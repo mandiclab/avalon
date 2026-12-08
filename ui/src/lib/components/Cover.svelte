@@ -39,6 +39,7 @@
 
   .check {
     position: absolute;
+    z-index: 3;
     top: 1vh;
     right: 1vh;
     display: grid;

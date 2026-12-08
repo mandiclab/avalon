@@ -31,18 +31,34 @@
     background: rgb(255 255 255 / 0.06);
     outline: 0.35vh solid transparent;
     transform-origin: center bottom;
-    filter: brightness(0.72);
+    /* Only transform and opacity animate: both run on the GPU compositor and
+       hold 60 fps without repainting the art. */
+    will-change: transform;
     transition:
       transform var(--motion-element) var(--ease-out),
-      outline-color var(--motion-micro) var(--ease-out),
-      filter var(--motion-micro) var(--ease-out);
+      outline-color var(--motion-micro) var(--ease-out);
   }
 
   .focused {
     transform: scale(1.09);
     outline-color: var(--accent);
-    filter: none;
     z-index: 1;
+  }
+
+  /* Dims unfocused tiles: an overlay fading in and out, cheaper than a filter. */
+  .tile::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: #000;
+    opacity: 0.28;
+    pointer-events: none;
+    transition: opacity var(--motion-micro) var(--ease-out);
+  }
+
+  .focused::before {
+    opacity: 0;
   }
 
   /* Highlight sweep, played once each time the tile gains focus. */
@@ -50,6 +66,7 @@
     content: "";
     position: absolute;
     inset: 0;
+    z-index: 2;
     background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%);
     transform: translateX(-120%);
     pointer-events: none;

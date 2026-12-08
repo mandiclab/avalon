@@ -14,6 +14,8 @@
   let installed = $state<Game[]>([]);
   let launchingId = $state<string | null>(null);
   let error = $state<string | null>(null);
+  // Home focus, kept here so coming back from "Add games" lands where you left.
+  let homeFocus = $state<string | null>(null);
 
   const libraryIds = $derived(new Set(library.map((game) => game.id)));
 
@@ -67,7 +69,7 @@
 
 {#if view === "home"}
   <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
-    <Home games={library} {launchingId} onLaunch={launch} onAddGames={openAddGames} />
+    <Home games={library} {launchingId} bind:focus={homeFocus} onLaunch={launch} onAddGames={openAddGames} />
   </div>
 {:else}
   <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>

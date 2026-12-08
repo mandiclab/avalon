@@ -35,6 +35,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - "Add games" prikazuje sve instalirane igre po abecedi: veliko podebljano slovo,
   ispod njega omoti igara na to slovo. Brojevi i znaci idu pod **#** na početak.
 - **A** dodaje ili uklanja igru (dodate imaju kvačicu), **B** vraća nazad.
+- Povratak iz "Add games" vraća izbor na pločicu **+**.
 - Na početnom ekranu igre su poređane po tome šta je poslednje igrano.
 - Spisak se čuva u `library.json` u podacima aplikacije.
 - Steam alatke (Redistributables, Proton, Linux Runtime, SteamVR) se ne prikazuju.
@@ -80,3 +81,6 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 - Naslov izabrane igre ulazi odozdo.
 - Prelaz između početnog ekrana i "Add games": ekran koji odlazi nestaje uz blago
   smanjenje, ekran koji dolazi se pojavljuje iz blagog uvećanja.
+- Animacije moraju biti glatke i na 60 Hz: animiraju se samo pomeranje, veličina i
+  providnost (rade na grafičkoj), a nova pozadina se prvo potpuno učita pa tek
+  onda kreće prelaz.

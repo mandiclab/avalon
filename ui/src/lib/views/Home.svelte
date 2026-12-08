@@ -9,15 +9,23 @@
   interface Props {
     games: Game[];
     launchingId: string | null;
+    /** What has focus: a game id, ADD_TILE, or null for the first tile. Bindable so
+        the parent can restore it when coming back to this view. */
+    focus?: string | null;
     onLaunch: (game: Game) => void;
     onAddGames: () => void;
   }
 
-  let { games, launchingId, onLaunch, onAddGames }: Props = $props();
+  const ADD_TILE = "add";
+
+  let { games, launchingId, focus = $bindable(null), onLaunch, onAddGames }: Props = $props();
 
   // Positions 0..games.length-1 are games; games.length is the "add" tile at the end.
-  let index = $state(0);
-  const position = $derived(Math.min(index, games.length));
+  // Focus is kept by identity, so it survives games being added or removed.
+  const position = $derived(
+    focus === ADD_TILE ? games.length : Math.max(games.findIndex((game) => game.id === focus), 0),
+  );
+  const focusAt = (next: number) => (focus = games[next]?.id ?? ADD_TILE);
   const focusedGame = $derived(games[position] ?? null);
 
   // The background follows focus after a short pause, so scrolling fast
@@ -35,14 +43,18 @@
   function handle(action: Action) {
     switch (action) {
       case "left":
-        index = Math.max(position - 1, 0);
+        focusAt(Math.max(position - 1, 0));
         break;
       case "right":
-        index = Math.min(position + 1, games.length);
+        focusAt(Math.min(position + 1, games.length));
         break;
       case "confirm":
-        if (focusedGame) onLaunch(focusedGame);
-        else onAddGames();
+        if (focusedGame) {
+          onLaunch(focusedGame);
+        } else {
+          focus = ADD_TILE;
+          onAddGames();
+        }
         break;
     }
   }

@@ -1,28 +1,40 @@
 <script lang="ts">
   import { imageSources } from "../api";
+  import { firstDecoded } from "../images";
   import { backdropSwap } from "../motion";
   import type { Game } from "../types";
-  import FallbackImage from "./FallbackImage.svelte";
 
   let { game }: { game: Game | null } = $props();
 
-  // Wide hero art, or the cover when a game has none.
-  const sources = $derived(
-    game ? [...imageSources(game.artwork.hero), ...imageSources(game.artwork.cover)] : [],
-  );
+  // What is on screen. It only changes once the next image is decoded, so the
+  // swap animation never waits on the decoder.
+  let shown = $state<{ id: string; src: string } | null>(null);
+
+  $effect(() => {
+    const target = game;
+    if (!target) {
+      shown = null;
+      return;
+    }
+    let current = true;
+    // Wide hero art, or the cover when a game has none.
+    const sources = [...imageSources(target.artwork.hero), ...imageSources(target.artwork.cover)];
+    firstDecoded(sources).then((src) => {
+      if (current) shown = src ? { id: target.id, src } : null;
+    });
+    return () => {
+      current = false;
+    };
+  });
 </script>
 
 <div class="backdrop">
-  {#key game?.id}
-    <div
-      class="layer"
-      in:backdropSwap={{ leaving: false }}
-      out:backdropSwap={{ leaving: true }}
-    >
-      <div class="pan">
-        <FallbackImage {sources} />
+  {#key shown?.id}
+    {#if shown}
+      <div class="layer" in:backdropSwap={{ leaving: false }} out:backdropSwap={{ leaving: true }}>
+        <img class="pan" src={shown.src} alt="" />
       </div>
-    </div>
+    {/if}
   {/key}
   <div class="shade"></div>
 </div>
@@ -44,9 +56,11 @@
     will-change: transform, opacity;
   }
 
-  /* While a game stays selected its art drifts slowly from left to right and back.
-     The curve starts moving at once and only eases into each end. */
+  /* While a game stays selected its art drifts slowly from left to right and back. */
   .pan {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
     animation: pan var(--motion-pan) var(--ease-drift) infinite alternate;
     will-change: transform;
   }
