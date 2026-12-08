@@ -44,9 +44,10 @@
     will-change: transform, opacity;
   }
 
-  /* While a game stays selected its art drifts slowly from left to right and back. */
+  /* While a game stays selected its art drifts slowly from left to right and back.
+     The curve starts moving at once and only eases into each end. */
   .pan {
-    animation: pan 36s ease-in-out infinite alternate;
+    animation: pan 30s cubic-bezier(0.2, 0.25, 0.55, 1) infinite alternate;
     will-change: transform;
   }
 

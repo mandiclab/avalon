@@ -49,13 +49,13 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
+    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%);
     transform: translateX(-120%);
     pointer-events: none;
   }
 
   .focused::after {
-    animation: sweep 750ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
+    animation: sweep 1800ms cubic-bezier(0.45, 0, 0.25, 1) 120ms;
   }
 
   @keyframes sweep {

@@ -25,7 +25,7 @@
 
   // The background follows focus after a short pause, so scrolling fast
   // through the shelf does not load and animate every hero along the way.
-  const BACKDROP_DELAY_MS = 140;
+  const BACKDROP_DELAY_MS = 100;
   let backdropGame = $state<Game | null>(null);
   $effect(() => {
     const game = focusedGame;
