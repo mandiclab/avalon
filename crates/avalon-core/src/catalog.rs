@@ -17,11 +17,11 @@ impl Catalog {
         self.sources.push(Box::new(source));
     }
 
-    /// Installed games from all sources, sorted by title.
-    pub fn installed_games(&self) -> Result<Vec<Game>> {
+    /// Every owned game from all sources, sorted by title.
+    pub fn games(&self) -> Result<Vec<Game>> {
         let mut games = Vec::new();
         for source in &self.sources {
-            games.extend(source.installed_games()?);
+            games.extend(source.games()?);
         }
         games.sort_by_cached_key(|game| game.title.to_lowercase());
         Ok(games)

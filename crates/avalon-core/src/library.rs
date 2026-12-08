@@ -56,13 +56,12 @@ impl Library {
         Ok(())
     }
 
-    /// The library's games that are currently installed, most recently played first.
-    ///
-    /// Games that were added but are no longer installed stay in the library
-    /// file and reappear once reinstalled.
-    pub fn resolve(&self, installed: Vec<Game>) -> Vec<Game> {
+    /// The library's games out of `available` (what the sources report), most
+    /// recently played first. Ids no source reports any more stay in the file
+    /// and reappear if the game comes back.
+    pub fn resolve(&self, available: Vec<Game>) -> Vec<Game> {
         let wanted: HashSet<&GameId> = self.games.iter().collect();
-        let mut games: Vec<Game> = installed
+        let mut games: Vec<Game> = available
             .into_iter()
             .filter(|game| wanted.contains(&game.id))
             .collect();
@@ -101,6 +100,7 @@ mod tests {
             title: title.into(),
             artwork: Artwork::default(),
             last_played,
+            installed: true,
         }
     }
 

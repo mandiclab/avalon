@@ -22,13 +22,13 @@ impl From<avalon_core::Error> for CommandError {
 
 type CommandResult<T> = Result<T, CommandError>;
 
-/// Every installed game from every source, sorted by title.
+/// Every owned game from every source, installed or not, sorted by title.
 #[tauri::command(async)]
-pub fn installed_games(state: State<'_, AppState>) -> CommandResult<Vec<Game>> {
-    Ok(state.catalog.installed_games()?)
+pub fn all_games(state: State<'_, AppState>) -> CommandResult<Vec<Game>> {
+    Ok(state.catalog.games()?)
 }
 
-/// The user's library: added games that are installed, most recently played first.
+/// The user's library: the games they added, most recently played first.
 #[tauri::command(async)]
 pub fn library(state: State<'_, AppState>) -> CommandResult<Vec<Game>> {
     resolved_library(&state)
@@ -52,8 +52,8 @@ pub fn launch_game(state: State<'_, AppState>, id: GameId) -> CommandResult<()> 
 }
 
 fn resolved_library(state: &AppState) -> CommandResult<Vec<Game>> {
-    let installed = state.catalog.installed_games()?;
-    Ok(lock(state).resolve(installed))
+    let games = state.catalog.games()?;
+    Ok(lock(state).resolve(games))
 }
 
 /// A panic while holding the lock cannot leave the library half-written

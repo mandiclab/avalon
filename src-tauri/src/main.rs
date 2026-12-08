@@ -52,7 +52,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            commands::installed_games,
+            commands::all_games,
             commands::library,
             commands::add_game,
             commands::remove_game,

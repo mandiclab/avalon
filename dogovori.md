@@ -34,11 +34,16 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Na početku nema igara. Igre se dodaju ručno preko pločice **+** na kraju reda.
 - "Add games" prikazuje sve instalirane igre po abecedi: veliko podebljano slovo,
   ispod njega omoti igara na to slovo. Brojevi i znaci idu pod **#** na početak.
-- **A** dodaje ili uklanja igru (dodate imaju kvačicu), **B** vraća nazad.
+- "Add games" prikazuje sve igre koje poseduješ na Steamu, i neinstalirane. Spisak
+  se čita sa diska (Steam keš i `appinfo.vdf`), bez prijave i bez API ključa.
+  Napomena: na računaru sa više Steam naloga vide se igre sa svih naloga.
+- Neinstalirane igre su crno-bele. **A** na njima otvara Steamov prozor za instalaciju.
+- Dodate igre su u punoj veličini i jasnije; nedodate su manje i tamnije. Nema kvačice.
+- **A** dodaje ili uklanja igru, **B** vraća nazad.
 - Povratak iz "Add games" vraća izbor na pločicu **+**.
 - Na početnom ekranu igre su poređane po tome šta je poslednje igrano.
 - Spisak se čuva u `library.json` u podacima aplikacije.
-- Steam alatke (Redistributables, Proton, Linux Runtime, SteamVR) se ne prikazuju.
+- Prikazuju se samo igre: Steam alatke i programi (OBS, Krita, Blender...) se ne prikazuju.
 
 ## Izgled
 

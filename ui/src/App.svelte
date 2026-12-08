@@ -11,7 +11,7 @@
 
   let view = $state<View>("home");
   let library = $state<Game[]>([]);
-  let installed = $state<Game[]>([]);
+  let allGames = $state<Game[]>([]);
   let launchingId = $state<string | null>(null);
   let error = $state<string | null>(null);
   // Home focus, kept here so coming back from "Add games" lands where you left.
@@ -35,7 +35,7 @@
 
   async function openAddGames() {
     await run(async () => {
-      installed = await api.installedGames();
+      allGames = await api.allGames();
       view = "add-games";
     });
   }
@@ -73,7 +73,7 @@
   </div>
 {:else}
   <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
-    <AddGames games={installed} {libraryIds} onToggle={toggle} onBack={() => (view = "home")} />
+    <AddGames games={allGames} {libraryIds} onToggle={toggle} onBack={() => (view = "home")} />
   </div>
 {/if}
 

@@ -1,20 +1,28 @@
 //! Steam as an Avalon [`GameSource`].
 //!
-//! Everything is read straight from the local Steam installation, no network
-//! or API key needed:
+//! Everything is read straight from the local Steam installation, no sign-in,
+//! network or API key needed:
 //! - library folders from `steamapps/libraryfolders.vdf`
 //! - installed games from each folder's `appmanifest_<appid>.acf`
-//! - artwork from Steam's own cache in `appcache/librarycache`
+//! - owned games: the client keeps a `appcache/librarycache/<appid>` folder for
+//!   every app in the library, named and typed by `appcache/appinfo.vdf`
+//! - artwork from that same cache
 //!
-//! Games are launched through the Steam client (`steam://rungameid/`), so the
-//! overlay, cloud saves, achievements and Steam Input keep working.
+//! Games run through the Steam client (`steam://rungameid/`), so the overlay,
+//! cloud saves, achievements and Steam Input keep working; games that are not
+//! installed open Steam's install dialog (`steam://install/`).
 
+mod appinfo;
 mod artwork;
 mod locate;
 mod manifest;
 mod vdf;
 
-use std::path::{Path, PathBuf};
+use std::{
+    collections::HashMap,
+    fs,
+    path::{Path, PathBuf},
+};
 
 use avalon_core::{Error, Game, GameId, GameSource, Result};
 
@@ -38,6 +46,25 @@ impl SteamSource {
     pub fn root(&self) -> &Path {
         &self.root
     }
+
+    fn is_installed(&self, app_id: u32) -> Result<bool> {
+        let manifest = format!("appmanifest_{app_id}.acf");
+        Ok(manifest::library_folders(&self.root)?
+            .iter()
+            .any(|folder| folder.join(&manifest).is_file()))
+    }
+}
+
+/// App ids that have a folder in the library cache.
+fn cached_app_ids(cache: &Path) -> Vec<u32> {
+    let Ok(entries) = fs::read_dir(cache) else {
+        return Vec::new();
+    };
+    entries
+        .filter_map(|entry| entry.ok())
+        .filter(|entry| entry.path().is_dir())
+        .filter_map(|entry| entry.file_name().to_str()?.parse().ok())
+        .collect()
 }
 
 impl GameSource for SteamSource {
@@ -45,20 +72,42 @@ impl GameSource for SteamSource {
         SOURCE_NAME
     }
 
-    fn installed_games(&self) -> Result<Vec<Game>> {
-        let library_cache = artwork::cache_dir(&self.root);
-        let games = manifest::library_folders(&self.root)?
+    fn games(&self) -> Result<Vec<Game>> {
+        let cache = artwork::cache_dir(&self.root);
+        let game = |app_id: u32, title: String, last_played, installed| Game {
+            id: GameId::new(SOURCE_NAME, &app_id.to_string()),
+            title,
+            artwork: artwork::find(&cache, app_id),
+            last_played,
+            installed,
+        };
+
+        // Without a readable app database, only installed apps can be named and
+        // the built-in tool list is the only filter.
+        let apps =
+            appinfo::read(&self.root.join("appcache").join("appinfo.vdf")).unwrap_or_default();
+        let is_game = |app_id: u32| apps.get(&app_id).is_none_or(appinfo::AppInfo::is_game);
+
+        let mut games: HashMap<u32, Game> = manifest::library_folders(&self.root)?
             .iter()
             .flat_map(|folder| manifest::installed_apps(folder))
-            .filter(|app| !app.is_tool())
-            .map(|app| Game {
-                id: GameId::new(SOURCE_NAME, &app.app_id.to_string()),
-                artwork: artwork::find(&library_cache, app.app_id),
-                title: app.name,
-                last_played: app.last_played,
+            .filter(|app| !app.is_tool() && is_game(app.app_id))
+            .map(|app| {
+                (
+                    app.app_id,
+                    game(app.app_id, app.name, app.last_played, true),
+                )
             })
             .collect();
-        Ok(games)
+
+        for app_id in cached_app_ids(&cache) {
+            if let Some(info) = apps.get(&app_id).filter(|info| info.is_game()) {
+                games
+                    .entry(app_id)
+                    .or_insert_with(|| game(app_id, info.name.clone(), None, false));
+            }
+        }
+        Ok(games.into_values().collect())
     }
 
     fn launch(&self, id: &GameId) -> Result<()> {
@@ -66,7 +115,12 @@ impl GameSource for SteamSource {
             .key()
             .parse()
             .map_err(|_| Error::InvalidGameId(id.to_string()))?;
-        open::that_detached(format!("steam://rungameid/{app_id}")).map_err(|e| Error::Launch {
+        let action = if self.is_installed(app_id)? {
+            "rungameid"
+        } else {
+            "install"
+        };
+        open::that_detached(format!("steam://{action}/{app_id}")).map_err(|e| Error::Launch {
             id: id.to_string(),
             message: e.to_string(),
         })
@@ -126,7 +180,7 @@ mod tests {
         )
         .unwrap();
 
-        let mut games = SteamSource::at(&root).installed_games().unwrap();
+        let mut games = SteamSource::at(&root).games().unwrap();
         games.sort_by(|a, b| a.title.cmp(&b.title));
 
         let summary: Vec<_> = games

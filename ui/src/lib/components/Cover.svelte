@@ -7,22 +7,21 @@
   interface Props {
     game: Game;
     focused?: boolean;
-    checked?: boolean;
+    /** Set back from the others (in Add games: not in the library). */
+    lowered?: boolean;
     pulsing?: boolean;
   }
 
-  let { game, focused = false, checked = false, pulsing = false }: Props = $props();
+  let { game, focused = false, lowered = false, pulsing = false }: Props = $props();
 </script>
 
-<Tile {focused} {pulsing}>
+<!-- Games that are not installed are shown in black and white. -->
+<Tile {focused} {lowered} {pulsing} muted={!game.installed}>
   <FallbackImage sources={imageSources(game.artwork.cover)} alt={game.title}>
     {#snippet fallback()}
       <span class="title">{game.title}</span>
     {/snippet}
   </FallbackImage>
-  {#if checked}
-    <span class="check" aria-label="In library">✓</span>
-  {/if}
 </Tile>
 
 <style>
@@ -35,20 +34,5 @@
     text-align: center;
     font-size: calc(var(--cover-height) * 0.07);
     font-weight: 600;
-  }
-
-  .check {
-    position: absolute;
-    z-index: 3;
-    top: 1vh;
-    right: 1vh;
-    display: grid;
-    place-items: center;
-    width: 3.2vh;
-    height: 3.2vh;
-    background: var(--accent);
-    color: #000;
-    font-size: 2vh;
-    font-weight: 800;
   }
 </style>

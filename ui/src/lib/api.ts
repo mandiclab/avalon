@@ -4,7 +4,7 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import type { Game, GameId, Image } from "./types";
 
 export const api = {
-  installedGames: () => invoke<Game[]>("installed_games"),
+  allGames: () => invoke<Game[]>("all_games"),
   library: () => invoke<Game[]>("library"),
   addGame: (id: GameId) => invoke<Game[]>("add_game", { id }),
   removeGame: (id: GameId) => invoke<Game[]>("remove_game", { id }),

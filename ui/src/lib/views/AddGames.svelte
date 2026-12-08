@@ -58,7 +58,7 @@
       <h2>{section.letter}</h2>
       <div class="grid">
         {#each section.games as game (game.id)}
-          <Cover {game} focused={ordered[index]?.id === game.id} checked={libraryIds.has(game.id)} />
+          <Cover {game} focused={ordered[index]?.id === game.id} lowered={!libraryIds.has(game.id)} />
         {/each}
       </div>
     </section>

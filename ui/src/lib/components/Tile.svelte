@@ -3,12 +3,16 @@
 
   interface Props {
     focused?: boolean;
+    /** Shown in black and white, e.g. a game that is not installed. */
+    muted?: boolean;
+    /** Set back: smaller and darker, so the others stand out. */
+    lowered?: boolean;
     pulsing?: boolean;
     label?: string;
     children: Snippet;
   }
 
-  let { focused = false, pulsing = false, label, children }: Props = $props();
+  let { focused = false, muted = false, lowered = false, pulsing = false, label, children }: Props = $props();
 </script>
 
 <!--
@@ -17,7 +21,7 @@
   a highlight across it; unfocused tiles sit back, slightly dimmed. Timing comes
   from the motion tokens (lib/motion.ts).
 -->
-<div class="tile" class:focused class:pulsing aria-label={label} data-nav>
+<div class="tile" class:focused class:muted class:lowered class:pulsing aria-label={label} data-nav>
   {@render children()}
 </div>
 
@@ -39,6 +43,11 @@
       outline-color var(--motion-micro) var(--ease-out);
   }
 
+  .lowered {
+    transform: scale(0.9);
+  }
+
+  /* Focus always wins: whatever the tile's state, the focused one is the largest. */
   .focused {
     transform: scale(1.09);
     outline-color: var(--accent);
@@ -57,8 +66,17 @@
     transition: opacity var(--motion-micro) var(--ease-out);
   }
 
+  .lowered::before {
+    opacity: 0.5;
+  }
+
   .focused::before {
     opacity: 0;
+  }
+
+  /* A static filter on the art only: it never animates, so it costs nothing per frame. */
+  .muted > :global(img) {
+    filter: grayscale(1);
   }
 
   /* Highlight sweep, played once each time the tile gains focus. */
