@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { fade } from "svelte/transition";
   import { imageSources } from "../api";
+  import { backdropSwap, type Heading } from "../motion";
   import type { Game } from "../types";
   import FallbackImage from "./FallbackImage.svelte";
 
-  let { game }: { game: Game | null } = $props();
+  let { game, heading }: { game: Game | null; heading: Heading } = $props();
 
   // Wide hero art, or the cover when a game has none.
   const sources = $derived(
@@ -14,8 +14,14 @@
 
 <div class="backdrop">
   {#key game?.id}
-    <div class="layer" transition:fade={{ duration: 450 }}>
-      <FallbackImage {sources} />
+    <div
+      class="layer"
+      in:backdropSwap={{ heading, leaving: false }}
+      out:backdropSwap={{ heading, leaving: true }}
+    >
+      <div class="pan">
+        <FallbackImage {sources} />
+      </div>
     </div>
   {/key}
   <div class="shade"></div>
@@ -24,6 +30,7 @@
 <style>
   .backdrop,
   .layer,
+  .pan,
   .shade {
     position: absolute;
     inset: 0;
@@ -31,6 +38,25 @@
 
   .backdrop {
     overflow: hidden;
+  }
+
+  .layer {
+    will-change: transform, opacity;
+  }
+
+  /* While a game stays selected its art drifts slowly from left to right and back. */
+  .pan {
+    animation: pan 36s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  @keyframes pan {
+    from {
+      transform: scale(1.08) translateX(-3%);
+    }
+    to {
+      transform: scale(1.08) translateX(3%);
+    }
   }
 
   /* Darkens the bottom so the shelf and title stay readable on any art. */

@@ -1,0 +1,76 @@
+<script lang="ts">
+  import type { Snippet } from "svelte";
+
+  interface Props {
+    focused?: boolean;
+    pulsing?: boolean;
+    label?: string;
+    children: Snippet;
+  }
+
+  let { focused = false, pulsing = false, label, children }: Props = $props();
+</script>
+
+<!--
+  A focusable 2:3 tile (box art, the "add" tile). Its height comes from the
+  parent's --cover-height. Focus pops it up with a slight overshoot and sweeps
+  a highlight across it; unfocused tiles sit back, slightly dimmed.
+-->
+<div class="tile" class:focused class:pulsing aria-label={label} data-nav>
+  {@render children()}
+</div>
+
+<style>
+  .tile {
+    position: relative;
+    flex: none;
+    height: var(--cover-height);
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    background: rgb(255 255 255 / 0.06);
+    outline: 0.35vh solid transparent;
+    transform-origin: center bottom;
+    filter: brightness(0.72);
+    transition:
+      transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      outline-color 160ms ease-out,
+      filter 220ms ease-out;
+  }
+
+  .focused {
+    transform: scale(1.09);
+    outline-color: var(--accent);
+    filter: none;
+    z-index: 1;
+  }
+
+  /* Highlight sweep, played once each time the tile gains focus. */
+  .tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
+    transform: translateX(-120%);
+    pointer-events: none;
+  }
+
+  .focused::after {
+    animation: sweep 750ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
+  }
+
+  @keyframes sweep {
+    to {
+      transform: translateX(120%);
+    }
+  }
+
+  .pulsing {
+    animation: pulse 0.9s ease-in-out infinite alternate;
+  }
+
+  @keyframes pulse {
+    to {
+      opacity: 0.45;
+    }
+  }
+</style>

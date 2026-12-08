@@ -2,6 +2,7 @@
   import { imageSources } from "../api";
   import type { Game } from "../types";
   import FallbackImage from "./FallbackImage.svelte";
+  import Tile from "./Tile.svelte";
 
   interface Props {
     game: Game;
@@ -13,8 +14,7 @@
   let { game, focused = false, checked = false, pulsing = false }: Props = $props();
 </script>
 
-<!-- Box art at a 2:3 ratio; its height comes from the parent's --cover-height. -->
-<div class="cover" class:focused class:pulsing data-nav>
+<Tile {focused} {pulsing}>
   <FallbackImage sources={imageSources(game.artwork.cover)} alt={game.title}>
     {#snippet fallback()}
       <span class="title">{game.title}</span>
@@ -23,37 +23,9 @@
   {#if checked}
     <span class="check" aria-label="In library">✓</span>
   {/if}
-</div>
+</Tile>
 
 <style>
-  .cover {
-    position: relative;
-    flex: none;
-    height: var(--cover-height);
-    aspect-ratio: 2 / 3;
-    background: rgb(255 255 255 / 0.06);
-    outline: 0.35vh solid transparent;
-    transition:
-      transform 140ms ease-out,
-      outline-color 140ms ease-out;
-  }
-
-  .focused {
-    transform: scale(1.07);
-    outline-color: var(--accent);
-    z-index: 1;
-  }
-
-  .pulsing {
-    animation: pulse 0.9s ease-in-out infinite alternate;
-  }
-
-  @keyframes pulse {
-    to {
-      opacity: 0.45;
-    }
-  }
-
   .title {
     position: absolute;
     inset: 0;
