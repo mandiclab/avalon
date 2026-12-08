@@ -5,9 +5,9 @@
 // The same tokens are exposed to CSS as custom properties (see applyMotionTokens):
 //   var(--motion-scene), var(--motion-element), var(--motion-micro),
 //   var(--motion-sweep), var(--motion-pan), var(--ease-out), var(--ease-in-out),
-//   var(--ease-drift).
+//   var(--ease-scene), var(--ease-drift).
 
-import { quintOut } from "svelte/easing";
+import { cubicOut, quintOut } from "svelte/easing";
 import type { TransitionConfig } from "svelte/transition";
 
 /** Durations in milliseconds. */
@@ -30,6 +30,8 @@ export const easing = {
   out: "cubic-bezier(0.22, 1, 0.36, 1)",
   /** Soft at both ends, for ambient effects. */
   inOut: "cubic-bezier(0.45, 0, 0.25, 1)",
+  /** Scene changes: an even glide that stays visible for its whole length. Same curve as `cubicOut`. */
+  scene: "cubic-bezier(0.33, 1, 0.68, 1)",
   /** Starts moving at once and only eases into the end, for the backdrop drift. */
   drift: "cubic-bezier(0.2, 0.25, 0.55, 1)",
 } as const;
@@ -41,6 +43,7 @@ export function applyMotionTokens(root: HTMLElement): void {
   }
   root.style.setProperty("--ease-out", easing.out);
   root.style.setProperty("--ease-in-out", easing.inOut);
+  root.style.setProperty("--ease-scene", easing.scene);
   root.style.setProperty("--ease-drift", easing.drift);
 }
 
@@ -56,7 +59,7 @@ export function backdropSwap(_node: Element, { leaving }: { leaving: boolean }):
   const side = leaving ? 1 : -1;
   return {
     duration: duration.scene,
-    easing: quintOut,
+    easing: cubicOut,
     css: (t, u) =>
       `opacity: ${t}; transform: translateX(${side * BACKDROP_SHIFT_PERCENT * u}%) scale(${1 + BACKDROP_ZOOM * u});`,
   };
@@ -72,7 +75,7 @@ export function viewSwap(_node: Element, { leaving }: { leaving: boolean }): Tra
   const zoom = leaving ? -VIEW_ZOOM : VIEW_ZOOM;
   return {
     duration: duration.scene,
-    easing: quintOut,
+    easing: cubicOut,
     css: (t, u) => `opacity: ${t}; transform: scale(${1 + zoom * u});`,
   };
 }

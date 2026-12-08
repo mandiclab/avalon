@@ -29,13 +29,15 @@
 </script>
 
 <div class="backdrop">
-  {#key shown?.id}
-    {#if shown}
+  <!-- The key block must directly wrap the layer: Svelte only plays a
+       transition when its own block is the one being created or destroyed. -->
+  {#if shown}
+    {#key shown.id}
       <div class="layer" in:backdropSwap={{ leaving: false }} out:backdropSwap={{ leaving: true }}>
         <img class="pan" src={shown.src} alt="" />
       </div>
-    {/if}
-  {/key}
+    {/key}
+  {/if}
   <div class="shade"></div>
 </div>
 
