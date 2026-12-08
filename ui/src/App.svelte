@@ -3,6 +3,7 @@
   import { api } from "./lib/api";
   import { startInput } from "./lib/input";
   import type { Game } from "./lib/types";
+  import { viewSwap } from "./lib/motion";
   import AddGames from "./lib/views/AddGames.svelte";
   import Home from "./lib/views/Home.svelte";
 
@@ -65,9 +66,13 @@
 </script>
 
 {#if view === "home"}
-  <Home games={library} {launchingId} onLaunch={launch} onAddGames={openAddGames} />
+  <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+    <Home games={library} {launchingId} onLaunch={launch} onAddGames={openAddGames} />
+  </div>
 {:else}
-  <AddGames games={installed} {libraryIds} onToggle={toggle} onBack={() => (view = "home")} />
+  <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+    <AddGames games={installed} {libraryIds} onToggle={toggle} onBack={() => (view = "home")} />
+  </div>
 {/if}
 
 {#if error}
@@ -75,6 +80,12 @@
 {/if}
 
 <style>
+  /* Views overlap while one animates out and the next one in. */
+  .view {
+    position: fixed;
+    inset: 0;
+  }
+
   .error {
     position: fixed;
     top: 3vh;

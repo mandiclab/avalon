@@ -1,10 +1,10 @@
 <script lang="ts">
   import { imageSources } from "../api";
-  import { backdropSwap, type Heading } from "../motion";
+  import { backdropSwap } from "../motion";
   import type { Game } from "../types";
   import FallbackImage from "./FallbackImage.svelte";
 
-  let { game, heading }: { game: Game | null; heading: Heading } = $props();
+  let { game }: { game: Game | null } = $props();
 
   // Wide hero art, or the cover when a game has none.
   const sources = $derived(
@@ -16,8 +16,8 @@
   {#key game?.id}
     <div
       class="layer"
-      in:backdropSwap={{ heading, leaving: false }}
-      out:backdropSwap={{ heading, leaving: true }}
+      in:backdropSwap={{ leaving: false }}
+      out:backdropSwap={{ leaving: true }}
     >
       <div class="pan">
         <FallbackImage {sources} />
@@ -47,7 +47,7 @@
   /* While a game stays selected its art drifts slowly from left to right and back.
      The curve starts moving at once and only eases into each end. */
   .pan {
-    animation: pan 30s cubic-bezier(0.2, 0.25, 0.55, 1) infinite alternate;
+    animation: pan var(--motion-pan) var(--ease-drift) infinite alternate;
     will-change: transform;
   }
 

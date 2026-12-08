@@ -10,14 +10,20 @@ export function isDirection(action: Action): action is Direction {
 
 type Handler = (action: Action) => void;
 
-const handlers = new Set<Handler>();
+// A stack: only the most recently subscribed handler receives actions. A view
+// that is still animating out has subscribed earlier, so it can never react
+// to input meant for the view that replaced it. Same for future overlays.
+const handlers: Handler[] = [];
 
 /** Subscribes to actions; returns the unsubscribe function. */
 export function onAction(handler: Handler): () => void {
-  handlers.add(handler);
-  return () => handlers.delete(handler);
+  handlers.push(handler);
+  return () => {
+    const index = handlers.lastIndexOf(handler);
+    if (index !== -1) handlers.splice(index, 1);
+  };
 }
 
 export function emit(action: Action): void {
-  for (const handler of handlers) handler(action);
+  handlers.at(-1)?.(action);
 }

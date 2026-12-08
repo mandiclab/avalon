@@ -13,8 +13,9 @@
 
 <!--
   A focusable 2:3 tile (box art, the "add" tile). Its height comes from the
-  parent's --cover-height. Focus pops it up with a slight overshoot and sweeps
-  a highlight across it; unfocused tiles sit back, slightly dimmed.
+  parent's --cover-height. Focus lifts it (no overshoot) and sweeps
+  a highlight across it; unfocused tiles sit back, slightly dimmed. Timing comes
+  from the motion tokens (lib/motion.ts).
 -->
 <div class="tile" class:focused class:pulsing aria-label={label} data-nav>
   {@render children()}
@@ -32,9 +33,9 @@
     transform-origin: center bottom;
     filter: brightness(0.72);
     transition:
-      transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
-      outline-color 160ms ease-out,
-      filter 220ms ease-out;
+      transform var(--motion-element) var(--ease-out),
+      outline-color var(--motion-micro) var(--ease-out),
+      filter var(--motion-micro) var(--ease-out);
   }
 
   .focused {
@@ -55,7 +56,7 @@
   }
 
   .focused::after {
-    animation: sweep 1800ms cubic-bezier(0.45, 0, 0.25, 1) 120ms;
+    animation: sweep var(--motion-sweep) var(--ease-in-out) 120ms;
   }
 
   @keyframes sweep {

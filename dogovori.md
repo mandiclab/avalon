@@ -1,0 +1,82 @@
+# Dogovori
+
+Sve što je dogovoreno za Avalon. Ništa se ne radi mimo ovoga: nova ideja se
+prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
+
+## Cilj
+
+- Avalon je open-source launcher za igre u stilu konzole (PS2 nostalgija),
+  zamena za Steam Big Picture, za PC na TV-u.
+- Radi na Windowsu i Linuxu, Mac ako je moguće.
+- Za sada samo Steam. Kasnije sistem dodataka (addon) i prodavnica dodataka
+  preko čistog API-ja.
+- "Duša" i easter eggovi su odloženi, ne prave se dok se ne dogovore.
+
+## Pravila rada
+
+- Kod je inženjerski čist, jasan, skalabilan i optimizovan.
+- Sve se prvo predloži, pa tek onda radi. Bez pisanja pa brisanja.
+- Svaka promena dizajna ili ponašanja se upiše u ovaj fajl.
+
+## Tehnika
+
+- Tauri 2: Rust jezgro + web interfejs (Svelte 5, TypeScript, Vite).
+- `crates/avalon-core`: igre, izvori igara (`GameSource`), katalog, biblioteka.
+  Ne zna za Steam ni za Tauri.
+- `crates/avalon-steam`: čita instalirane igre i grafiku direktno sa diska,
+  pokreće igre preko Steama (`steam://rungameid/`) da rade overlay, cloud i achievementi.
+- `src-tauri`: prozor i komande koje interfejs zove.
+- `ui`: interfejs. Gamepad i tastatura se pretvaraju u iste akcije.
+- Pokretanje: `open.bat` (dupli klik).
+
+## Biblioteka
+
+- Na početku nema igara. Igre se dodaju ručno preko pločice **+** na kraju reda.
+- "Add games" prikazuje sve instalirane igre po abecedi: veliko podebljano slovo,
+  ispod njega omoti igara na to slovo. Brojevi i znaci idu pod **#** na početak.
+- **A** dodaje ili uklanja igru (dodate imaju kvačicu), **B** vraća nazad.
+- Na početnom ekranu igre su poređane po tome šta je poslednje igrano.
+- Spisak se čuva u `library.json` u podacima aplikacije.
+- Steam alatke (Redistributables, Proton, Linux Runtime, SteamVR) se ne prikazuju.
+
+## Izgled
+
+- Oštro i minimalistički.
+- Pozadina izabrane igre preko celog ekrana, igre u redu na dnu ekrana.
+- Omoti su uspravni (2:3), kao kutije diskova.
+- Nigde nema zaobljenih ivica.
+- Okvir izabrane igre je beo i ide tačno uz ivicu omota, bez razmaka.
+- Font: Montserrat, ugrađen u aplikaciju.
+- Neizabrane igre su blago zatamnjene.
+- Tekst u aplikaciji je za sada na engleskom.
+
+## Grafika
+
+- Pozadina: Steam `library_hero_2x.jpg` (3840x1240) sa Steam servera, iste verzije
+  kao lokalna slika, skine se jednom i čuva na disku. Ako ne može, koristi se
+  lokalna slika iz Steam keša.
+- Omoti i logo iz lokalnog Steam keša.
+- AI upscale (Real-ESRGAN) je opcija za kasnije, ako 2x pozadine ne budu dovoljno oštre na 4K.
+
+## Animacije
+
+Sve animacije koriste iste šablone, definisane na jednom mestu
+(`ui/src/lib/motion.ts`). Nema odskakanja (bounce) ni preterivanja.
+
+| Šablon    | Trajanje | Kriva                 | Za šta                                      |
+| --------- | -------- | --------------------- | ------------------------------------------- |
+| Scena     | 650 ms   | brz početak, nežan kraj | Zamena pozadine, prelaz između ekrana     |
+| Element   | 280 ms   | brz početak, nežan kraj | Izbor igre, skrol reda, naslov            |
+| Mikro     | 160 ms   | brz početak, nežan kraj | Boja okvira, zatamnjenje                  |
+| Odsjaj    | 1800 ms  | blag početak i kraj   | Odsjaj preko igre kad se izabere            |
+| Pan       | 30 s     | kreće odmah, usporava pred kraj | Spori pomak pozadine levo-desno   |
+
+- Zamena pozadine: stara pozadina blago klizi udesno uz mali zoom i nestaje,
+  nova dolazi sa leve strane i smiruje se iz blagog zooma. Uvek u istom smeru,
+  bez obzira da li se ide levo ili desno, jer i pan ide sa leva na desno.
+- Pan pozadine kreće odmah čim se igra izabere.
+- Skrol kroz igre je kratak i "snappy". Izabrana igra stoji levo, red klizi ispod nje.
+- Izabrana igra se blago uveća (bez odskoka) i preko nje pređe odsjaj.
+- Naslov izabrane igre ulazi odozdo.
+- Prelaz između početnog ekrana i "Add games": ekran koji odlazi nestaje uz blago
+  smanjenje, ekran koji dolazi se pojavljuje iz blagog uvećanja.
