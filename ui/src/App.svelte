@@ -16,9 +16,18 @@
 
   const libraryIds = $derived(new Set(library.map((game) => game.id)));
 
+  // Reload whenever Avalon comes back to the front: games may have been
+  // installed or removed in Steam meanwhile.
+  const refreshLibrary = () => run(async () => (library = await api.library()));
+
   onMount(() => {
-    run(async () => (library = await api.library()));
-    return startInput();
+    refreshLibrary();
+    window.addEventListener("focus", refreshLibrary);
+    const stopInput = startInput();
+    return () => {
+      window.removeEventListener("focus", refreshLibrary);
+      stopInput();
+    };
   });
 
   async function openAddGames() {
