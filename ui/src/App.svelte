@@ -73,7 +73,6 @@
     translate: -50% 0;
     max-width: 70vw;
     padding: 1.2vh 2vh;
-    border-radius: var(--radius);
     background: rgb(180 30 30 / 0.92);
     font-size: 1.9vh;
   }

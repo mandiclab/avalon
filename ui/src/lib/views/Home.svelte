@@ -104,13 +104,11 @@
     place-items: center;
     height: var(--cover-height);
     aspect-ratio: 2 / 3;
-    border-radius: var(--radius);
     background: rgb(255 255 255 / 0.08);
     color: var(--text-dim);
     font-size: 8vh;
     font-weight: 200;
     outline: 0.35vh solid transparent;
-    outline-offset: 0.5vh;
     transition:
       transform 140ms ease-out,
       outline-color 140ms ease-out;

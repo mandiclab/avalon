@@ -31,10 +31,8 @@
     flex: none;
     height: var(--cover-height);
     aspect-ratio: 2 / 3;
-    border-radius: var(--radius);
     background: rgb(255 255 255 / 0.06);
     outline: 0.35vh solid transparent;
-    outline-offset: 0.5vh;
     transition:
       transform 140ms ease-out,
       outline-color 140ms ease-out;
@@ -75,7 +73,6 @@
     place-items: center;
     width: 3.2vh;
     height: 3.2vh;
-    border-radius: 50%;
     background: var(--accent);
     color: #000;
     font-size: 2vh;

@@ -46,7 +46,6 @@ pub fn cache_dir(steam_root: &Path) -> PathBuf {
 pub fn find(cache_dir: &Path, app_id: u32) -> Artwork {
     let app_dir = cache_dir.join(app_id.to_string());
     let subdirs = subdirectories(&app_dir);
-    let cdn = |name: &str| Image::Url(format!("{CDN}/{app_id}/{name}"));
 
     let candidates = |kind: &Kind| {
         let local = kind.names.iter().find_map(|name| {
@@ -55,6 +54,18 @@ pub fn find(cache_dir: &Path, app_id: u32) -> Artwork {
                 .chain(std::iter::once(cache_dir.join(format!("{app_id}_{name}"))))
                 .find(|path| path.is_file())
         });
+        // Art that the client keeps in a hashed folder is the current version;
+        // the CDN serves that same version under the same hash.
+        let version = local
+            .as_deref()
+            .and_then(|path| asset_version(&app_dir, path))
+            .map(str::to_owned);
+        let cdn = |name: &str| {
+            Image::Url(match &version {
+                Some(version) => format!("{CDN}/{app_id}/{version}/{name}"),
+                None => format!("{CDN}/{app_id}/{name}"),
+            })
+        };
         kind.remote_hd
             .map(cdn)
             .into_iter()
@@ -67,6 +78,14 @@ pub fn find(cache_dir: &Path, app_id: u32) -> Artwork {
         hero: candidates(&HERO),
         logo: candidates(&LOGO),
     }
+}
+
+/// Name of the hashed folder `<appid>/<hash>/` holding `file`, if it is in one.
+fn asset_version<'a>(app_dir: &Path, file: &'a Path) -> Option<&'a str> {
+    let folder = file.parent()?;
+    (folder.parent()? == app_dir)
+        .then(|| folder.file_name()?.to_str())
+        .flatten()
 }
 
 fn subdirectories(dir: &Path) -> Vec<PathBuf> {
