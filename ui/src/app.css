@@ -1,0 +1,33 @@
+:root {
+  color-scheme: dark;
+  --bg: #050506;
+  --text: #f4f4f5;
+  --text-dim: rgb(244 244 245 / 0.55);
+  --accent: #ffffff;
+  --edge: 5vw;
+  --gap: 1.6vh;
+  --radius: 0.6vh;
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  /* A console UI: no text selection, no pointer on the TV. */
+  user-select: none;
+  cursor: none;
+}
+
+img {
+  display: block;
+}

@@ -1,0 +1,25 @@
+import type { Action } from "./actions";
+import { emit, isDirection } from "./actions";
+
+const KEY_ACTIONS: Record<string, Action> = {
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  Enter: "confirm",
+  Escape: "back",
+  Backspace: "back",
+};
+
+export function startKeyboard(): () => void {
+  const onKeyDown = (event: KeyboardEvent) => {
+    const action = KEY_ACTIONS[event.key];
+    if (!action) return;
+    event.preventDefault();
+    // Holding a key repeats movement, but never a launch or a "back".
+    if (event.repeat && !isDirection(action)) return;
+    emit(action);
+  };
+  window.addEventListener("keydown", onKeyDown);
+  return () => window.removeEventListener("keydown", onKeyDown);
+}

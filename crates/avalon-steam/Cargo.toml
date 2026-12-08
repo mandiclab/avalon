@@ -1,0 +1,14 @@
+[package]
+name = "avalon-steam"
+description = "Steam game source for Avalon: library discovery, artwork and launching"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+
+[dependencies]
+avalon-core.workspace = true
+keyvalues-parser = "0.2"
+open = "5"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"

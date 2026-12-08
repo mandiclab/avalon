@@ -1,0 +1,15 @@
+[package]
+name = "avalon"
+description = "Avalon: a console-style game launcher"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+avalon-core.workspace = true
+avalon-steam.workspace = true
+serde.workspace = true
+tauri = { version = "2", features = ["protocol-asset"] }
