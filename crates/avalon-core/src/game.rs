@@ -50,14 +50,17 @@ pub enum Image {
     Url(String),
 }
 
+/// Each kind of art lists candidate images, best first. The UI shows the first
+/// one that loads, so a source can offer a sharp remote image with a local
+/// fallback for when it is offline.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Artwork {
     /// Portrait box art (2:3).
-    pub cover: Option<Image>,
+    pub cover: Vec<Image>,
     /// Wide background art.
-    pub hero: Option<Image>,
+    pub hero: Vec<Image>,
     /// Transparent title logo.
-    pub logo: Option<Image>,
+    pub logo: Vec<Image>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

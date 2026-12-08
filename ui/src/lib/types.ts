@@ -5,9 +5,10 @@ export type GameId = string;
 export type Image = { kind: "file"; value: string } | { kind: "url"; value: string };
 
 export interface Artwork {
-  cover: Image | null;
-  hero: Image | null;
-  logo: Image | null;
+  // Candidates, best first: show the first one that loads.
+  cover: Image[];
+  hero: Image[];
+  logo: Image[];
 }
 
 export interface Game {

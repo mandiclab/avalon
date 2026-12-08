@@ -11,8 +11,13 @@ export const api = {
   launchGame: (id: GameId) => invoke<void>("launch_game", { id }),
 };
 
-/** A URL the webview can load for `image`. */
-export function imageSrc(image: Image | null): string | undefined {
-  if (!image) return undefined;
-  return image.kind === "file" ? convertFileSrc(image.value) : image.value;
+/**
+ * URLs the webview can load for `images`. Local files go through Tauri's asset
+ * protocol; remote images through the `remote` protocol, which caches them on
+ * disk (src-tauri/src/remote_images.rs).
+ */
+export function imageSources(images: Image[]): string[] {
+  return images.map((image) =>
+    image.kind === "file" ? convertFileSrc(image.value) : convertFileSrc(image.value, "remote"),
+  );
 }

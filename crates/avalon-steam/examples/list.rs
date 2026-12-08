@@ -14,7 +14,7 @@ fn main() {
         .installed_games()
         .expect("failed to read the Steam library")
     {
-        let cover = match &game.artwork.cover {
+        let cover = match game.artwork.cover.first() {
             Some(avalon_core::Image::File(_)) => "local",
             Some(avalon_core::Image::Url(_)) => "cdn",
             None => "none",

@@ -1,0 +1,32 @@
+<script lang="ts">
+  import type { Snippet } from "svelte";
+
+  interface Props {
+    /** Candidate URLs, best first. */
+    sources: string[];
+    alt?: string;
+    /** Shown when no candidate loads. */
+    fallback?: Snippet;
+  }
+
+  let { sources, alt = "", fallback }: Props = $props();
+
+  // Index of the candidate being tried; moves on each time one fails to load.
+  let attempt = $state(0);
+  const src = $derived(sources[attempt]);
+</script>
+
+{#if src}
+  <img {src} {alt} loading="lazy" decoding="async" onerror={() => attempt++} />
+{:else}
+  {@render fallback?.()}
+{/if}
+
+<style>
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+  }
+</style>

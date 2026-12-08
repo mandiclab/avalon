@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { imageSrc } from "../api";
+  import { imageSources } from "../api";
   import type { Game } from "../types";
+  import FallbackImage from "./FallbackImage.svelte";
 
   interface Props {
     game: Game;
@@ -10,18 +11,15 @@
   }
 
   let { game, focused = false, checked = false, pulsing = false }: Props = $props();
-
-  const src = $derived(imageSrc(game.artwork.cover));
-  let failed = $state(false);
 </script>
 
 <!-- Box art at a 2:3 ratio; its height comes from the parent's --cover-height. -->
 <div class="cover" class:focused class:pulsing data-nav>
-  {#if src && !failed}
-    <img {src} alt={game.title} loading="lazy" decoding="async" onerror={() => (failed = true)} />
-  {:else}
-    <span class="fallback">{game.title}</span>
-  {/if}
+  <FallbackImage sources={imageSources(game.artwork.cover)} alt={game.title}>
+    {#snippet fallback()}
+      <span class="title">{game.title}</span>
+    {/snippet}
+  </FallbackImage>
   {#if checked}
     <span class="check" aria-label="In library">✓</span>
   {/if}
@@ -42,13 +40,6 @@
       outline-color 140ms ease-out;
   }
 
-  .cover img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: inherit;
-  }
-
   .focused {
     transform: scale(1.07);
     outline-color: var(--accent);
@@ -65,7 +56,7 @@
     }
   }
 
-  .fallback {
+  .title {
     position: absolute;
     inset: 0;
     display: grid;

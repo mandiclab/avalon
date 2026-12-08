@@ -2,11 +2,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+mod remote_images;
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use avalon_core::{Catalog, Library};
 use avalon_steam::SteamSource;
+use remote_images::RemoteImages;
 use tauri::Manager;
 
 /// Shared state behind every command.
@@ -17,23 +19,36 @@ pub struct AppState {
 
 fn main() {
     tauri::Builder::default()
+        .register_asynchronous_uri_scheme_protocol(
+            remote_images::SCHEME,
+            |ctx, request, responder| {
+                let images = Arc::clone(&ctx.app_handle().state::<Arc<RemoteImages>>());
+                tauri::async_runtime::spawn_blocking(move || {
+                    responder.respond(images.respond(request.uri()));
+                });
+            },
+        )
         .setup(|app| {
             let mut catalog = Catalog::new();
             if let Some(steam) = SteamSource::discover() {
                 catalog.register(steam);
             }
 
-            // The UI may only read images from the sources' artwork folders.
+            // The UI may only read local images from the sources' artwork folders.
             let scope = app.asset_protocol_scope();
             for dir in catalog.artwork_dirs() {
                 scope.allow_directory(&dir, true)?;
             }
 
-            let library = Library::load(app.path().app_data_dir()?.join("library.json"))?;
+            let paths = app.path();
+            let library = Library::load(paths.app_data_dir()?.join("library.json"))?;
+            let images = RemoteImages::new(paths.app_cache_dir()?.join("images"));
+
             app.manage(AppState {
                 catalog,
                 library: Mutex::new(library),
             });
+            app.manage(Arc::new(images));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

@@ -1,9 +1,12 @@
-//! Game artwork from Steam's local library cache, with the Steam CDN as fallback.
+//! Game artwork from Steam's local library cache and the Steam CDN.
 //!
 //! Steam keeps the art it shows in its own library under
 //! `appcache/librarycache`. Depending on the client version a file lives at
 //! `<appid>/<file>`, in a hashed subfolder `<appid>/<hash>/<file>`, or (older
 //! clients) at `<appid>_<file>` directly in the cache.
+//!
+//! The local hero is only 1920x620, too soft when stretched over a TV, so the
+//! CDN's 3840x1240 version comes first; the local file covers offline use.
 
 use std::{
     fs,
@@ -12,13 +15,29 @@ use std::{
 
 use avalon_core::{Artwork, Image};
 
-// Candidate file names per kind, preferred first. Newer clients call the
-// portrait cover `library_capsule.jpg`; the first name is also the CDN name.
-const COVER: &[&str] = &["library_600x900.jpg", "library_capsule.jpg"];
-const HERO: &[&str] = &["library_hero.jpg"];
-const LOGO: &[&str] = &["logo.png"];
-
 const CDN: &str = "https://shared.steamstatic.com/store_item_assets/steam/apps";
+
+/// Where one kind of art can be found, in order of preference.
+struct Kind {
+    /// Higher resolution CDN-only file, tried before anything local.
+    remote_hd: Option<&'static str>,
+    /// Local file names; the first is also the standard CDN name.
+    names: &'static [&'static str],
+}
+
+// Newer clients call the portrait cover `library_capsule.jpg`.
+const COVER: Kind = Kind {
+    remote_hd: None,
+    names: &["library_600x900.jpg", "library_capsule.jpg"],
+};
+const HERO: Kind = Kind {
+    remote_hd: Some("library_hero_2x.jpg"),
+    names: &["library_hero.jpg"],
+};
+const LOGO: Kind = Kind {
+    remote_hd: None,
+    names: &["logo.png"],
+};
 
 pub fn cache_dir(steam_root: &Path) -> PathBuf {
     steam_root.join("appcache").join("librarycache")
@@ -27,22 +46,26 @@ pub fn cache_dir(steam_root: &Path) -> PathBuf {
 pub fn find(cache_dir: &Path, app_id: u32) -> Artwork {
     let app_dir = cache_dir.join(app_id.to_string());
     let subdirs = subdirectories(&app_dir);
-    let image = |names: &[&str]| {
-        let local = names.iter().find_map(|name| {
+    let cdn = |name: &str| Image::Url(format!("{CDN}/{app_id}/{name}"));
+
+    let candidates = |kind: &Kind| {
+        let local = kind.names.iter().find_map(|name| {
             std::iter::once(app_dir.join(name))
                 .chain(subdirs.iter().map(|dir| dir.join(name)))
                 .chain(std::iter::once(cache_dir.join(format!("{app_id}_{name}"))))
                 .find(|path| path.is_file())
         });
-        Some(match local {
-            Some(path) => Image::File(path),
-            None => Image::Url(format!("{CDN}/{app_id}/{}", names[0])),
-        })
+        kind.remote_hd
+            .map(cdn)
+            .into_iter()
+            .chain(Some(local.map_or_else(|| cdn(kind.names[0]), Image::File)))
+            .collect()
     };
+
     Artwork {
-        cover: image(COVER),
-        hero: image(HERO),
-        logo: image(LOGO),
+        cover: candidates(&COVER),
+        hero: candidates(&HERO),
+        logo: candidates(&LOGO),
     }
 }
 
