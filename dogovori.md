@@ -51,7 +51,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   plus "Not installed" ako nije instalirana.
 - **A** na neinstaliranoj igri na početnom ekranu otvara Steamov prozor za instalaciju.
 - **A** dodaje ili uklanja igru, **B** vraća nazad.
-- Red na početnom ekranu: pločica biblioteke (4 kvadrata), igre, **+**, olovka.
+- Red na početnom ekranu: pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**, olovka.
+- Kad je kursor na pločici Home, ceo red se blago podigne, da se ispod vidi početak
+  sadržaja koji će tu doći. Na ostalim pločicama red je na svom mestu.
   Pri otvaranju kursor stoji na prvoj igri, ne na pločici biblioteke.
 - Biblioteka: sve igre koje poseduješ, A do Z; **A** pokreće ili instalira, **B** nazad.
 - U uređivanju se red igara podigne na sredinu ekrana, a pozadina se zatamni, da se
@@ -90,11 +92,13 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 
 ## Duša
 
-- **Svetla igara (napravljeno):** u temi za svaku instaliranu igru lebdi mala
-  svetla tačka u boji te igre (najizraženija živa boja sa omota, ista jačina za sve,
-  da se razlikuju samo po boji). Što je igra više igrana (sati iz Steama, čitaju se
-  sa diska), tačka jače svetli i malo je veća. Svaka igra uvek ima svoje mesto i svoj
-  spori pokret. Nova igra se polako upali.
+- **Svetla igara (napravljeno):** u temi za svaku igru iz reda na početnom ekranu
+  lebdi mala svetla tačka u boji te igre (najizraženija živa boja sa omota, ista
+  jačina za sve, da se razlikuju samo po boji). Prečnik tačke raste srazmerno
+  satima igranja (sati iz Steama, čitaju se sa diska); najmanje igrane su sitne
+  tačkice. Sjaj oko tačke je mali i fin (tri puta prečnik). Tačke blago svetlucaju,
+  svaka svojim tempom. Svaka igra uvek ima svoje mesto i svoj spori pokret. Nova
+  igra se polako upali.
 - Magla koja prati kursor: možda kasnije, Vuk razmišlja.
 - Doba dana (noću dublje plavo, uveče toplije): ideja za kasnije.
 - Brojevi u pozadini (broj igara, sati): odbijeno.
@@ -121,6 +125,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | Element   | 280 ms   | brz početak, nežan kraj | Izbor igre, skrol reda, naslov            |
 | Klizanje  | 450 ms   | odlučan početak, mekano sletanje (quart) | Pomeranje igre u redu i susedi koji se sklanjaju |
 | Pritisak  | 380 ms   | odlučan početak, mekano vraćanje | Dodavanje i uklanjanje igre |
+| Svetlucanje | 4 s    | blag početak i kraj   | Svetlucanje tačaka igara (svaka 0,7x do 1,6x) |
 | Mikro     | 160 ms   | brz početak, nežan kraj | Boja okvira, zatamnjenje                  |
 | Odsjaj    | 1800 ms  | blag početak i kraj   | Odsjaj preko igre kad se izabere, paljenje tačke nove igre |
 | Pan       | 30 s     | kreće odmah, usporava pred kraj | Spori pomak pozadine levo-desno   |

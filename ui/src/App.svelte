@@ -22,13 +22,7 @@
 
   // Reload whenever Avalon comes back to the front: games may have been
   // installed or removed in Steam meanwhile.
-  const refreshLibrary = () =>
-    run(async () => {
-      [library, allGames] = await Promise.all([api.library(), api.allGames()]);
-    });
-
-  // The theme shows a light for every installed game.
-  const installed = $derived(allGames.filter((game) => game.installed));
+  const refreshLibrary = () => run(async () => (library = await api.library()));
 
   onMount(() => {
     refreshLibrary();
@@ -80,7 +74,7 @@
 </script>
 
 <!-- Avalon's theme, behind every view; game art covers it where there is one. -->
-<Ambient games={installed} />
+<Ambient games={library} />
 
 {#if view === "home"}
   <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>

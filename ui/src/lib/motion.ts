@@ -4,7 +4,7 @@
 //
 // The same tokens are exposed to CSS as custom properties (see applyMotionTokens):
 //   var(--motion-scene), var(--motion-element), var(--motion-micro),
-//   var(--motion-sweep), var(--motion-pan), var(--motion-ambient), var(--motion-press), var(--motion-glide), var(--ease-out), var(--ease-in-out),
+//   var(--motion-sweep), var(--motion-pan), var(--motion-ambient), var(--motion-twinkle), var(--motion-press), var(--motion-glide), var(--ease-out), var(--ease-in-out),
 //   var(--ease-scene), var(--ease-drift), var(--ease-glide).
 
 import { cubicOut, quartOut, quintOut } from "svelte/easing";
@@ -28,6 +28,8 @@ export const duration = {
   pan: 30_000,
   /** One leg of the theme's drifting lights (the slowest light takes 1.6x). */
   ambient: 40_000,
+  /** One twinkle of a game's light in the theme (each light varies it). */
+  twinkle: 4000,
 } as const;
 
 /** CSS easing curves. No overshoot anywhere: motion settles, it never bounces. */

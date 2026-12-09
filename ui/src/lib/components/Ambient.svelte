@@ -5,8 +5,8 @@
   import { duration } from "../motion";
   import type { Game } from "../types";
 
-  // One small light per installed game, in the game's own colour; the more it
-  // has been played, the stronger it glows.
+  // One small light per game on the home row, in the game's own colour. Its
+  // diameter grows with the hours played, and it twinkles softly.
   let { games }: { games: Game[] } = $props();
 
   let colors = $state<Record<string, string>>({});
@@ -19,6 +19,9 @@
     }
   });
 
+  const MIN_CORE = 0.22;
+  const MAX_CORE = 1.1;
+
   const mostPlayed = $derived(Math.max(1, ...games.map((game) => game.playtime ?? 0)));
 
   // Each game's light always lives in the same spot and moves the same way.
@@ -27,7 +30,8 @@
       .filter((game) => colors[game.id])
       .map((game) => {
         const seed = hash(game.id);
-        const played = Math.log1p(game.playtime ?? 0) / Math.log1p(mostPlayed);
+        // Diameter in proportion to hours, so the difference between games shows.
+        const played = (game.playtime ?? 0) / mostPlayed;
         return {
           id: game.id,
           color: colors[game.id],
@@ -38,8 +42,10 @@
           // Each light takes its own time, so they never move in step.
           duration: 0.5 + random(seed, 5) * 0.5,
           delay: -random(seed, 6),
-          strength: 0.3 + 0.7 * played,
-          size: 0.75 + 0.5 * played,
+          // Core diameter in vh; the least played stay visible as a fine point.
+          size: MIN_CORE + (MAX_CORE - MIN_CORE) * played,
+          twinkle: 0.7 + random(seed, 7) * 0.9,
+          twinkleDelay: -random(seed, 8) * 2,
         };
       }),
   );
@@ -60,7 +66,7 @@
 <!--
   Avalon's own theme: what is on screen when no game art is. A deep navy field
   with a few large soft lights drifting very slowly, in the spirit of the PS2
-  menu, and a small light for every installed game. It sits behind every view,
+  menu, and a small light for every game on the home row. It sits behind every view,
   so it stays continuous when switching views.
 
   Everything is a pre-drawn radial gradient moved only with transform and
@@ -78,12 +84,17 @@
       style:--color={spark.color}
       style:--dx="{spark.dx}vw"
       style:--dy="{spark.dy}vh"
-      style:--size={spark.size}
-      style:opacity={spark.strength}
+      style:--size="{spark.size}vh"
       style:animation-duration="calc(var(--motion-ambient) * {spark.duration})"
       style:animation-delay="calc(var(--motion-ambient) * {spark.delay})"
       transition:fade={{ duration: duration.sweep, easing: cubicInOut }}
-    ></div>
+    >
+      <div
+        class="glint"
+        style:animation-duration="calc(var(--motion-twinkle) * {spark.twinkle})"
+        style:animation-delay="calc(var(--motion-twinkle) * {spark.twinkleDelay})"
+      ></div>
+    </div>
   {/each}
 </div>
 
@@ -152,22 +163,30 @@
     }
   }
 
-  /* A game's light: a bright core in its colour inside a soft halo, drawn once
-     and only moved. */
+  /* A game's light: a crisp core in its colour with a small, faint halo
+     (three times the core), drawn once and only moved. */
   .spark {
     position: absolute;
-    width: calc(4.5vh * var(--size));
-    height: calc(4.5vh * var(--size));
-    margin: calc(-2.25vh * var(--size));
-    background: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--color) 80%, white) 0%,
-      var(--color) 16%,
-      color-mix(in srgb, var(--color) 35%, transparent) 34%,
-      transparent 100%
-    );
+    width: calc(var(--size) * 3);
+    height: calc(var(--size) * 3);
+    margin: calc(var(--size) * -1.5);
     will-change: transform;
     animation: spark-drift var(--motion-ambient) var(--ease-in-out) infinite alternate;
+  }
+
+  .glint {
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--color) 75%, white) 0%,
+      var(--color) 26%,
+      color-mix(in srgb, var(--color) 22%, transparent) 36%,
+      color-mix(in srgb, var(--color) 6%, transparent) 62%,
+      transparent 100%
+    );
+    will-change: opacity;
+    animation: twinkle var(--motion-twinkle) var(--ease-in-out) infinite;
   }
 
   @keyframes spark-drift {
@@ -176,6 +195,23 @@
     }
     to {
       transform: translate(var(--dx), var(--dy));
+    }
+  }
+
+  /* Uneven steps, so the twinkle reads as light, not a pulse. */
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    35% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 0.9;
+    }
+    70% {
+      opacity: 0.45;
     }
   }
 </style>

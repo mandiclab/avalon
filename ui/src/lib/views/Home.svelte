@@ -22,6 +22,7 @@
   }
 
   const LIBRARY = "library";
+  const HOME = "home";
   const ADD = "add";
   const EDIT = "edit";
 
@@ -41,21 +42,22 @@
   let draft = $state<Game[] | null>(null);
   const shelf = $derived(draft ?? games);
 
-  // The row: library tile, games, add tile, edit tile. Focus is kept by
+  // The row: library tile, home tile, games, add tile, edit tile. Focus is kept by
   // identity, so it survives games being added, removed or moved.
-  const slots = $derived([LIBRARY, ...shelf.map((game) => game.id), ADD, EDIT]);
-  const FIRST_GAME = 1;
-  const lastGame = $derived(shelf.length);
+  const slots = $derived([LIBRARY, HOME, ...shelf.map((game) => game.id), ADD, EDIT]);
+  const FIRST_GAME = 2;
+  const lastGame = $derived(FIRST_GAME + shelf.length - 1);
   const position = $derived.by(() => {
     const at = focus === null ? -1 : slots.indexOf(focus);
     if (at !== -1) return at;
     return shelf.length > 0 ? FIRST_GAME : slots.indexOf(ADD);
   });
-  const focusedGame = $derived(shelf[position - 1] ?? null);
+  const focusedGame = $derived(shelf[position - FIRST_GAME] ?? null);
   const focusAt = (next: number) => (focus = slots[next]);
 
   const tileTitles: Record<string, string> = {
     [LIBRARY]: "Library",
+    [HOME]: "Home",
     [ADD]: "Add games",
     [EDIT]: "Edit library",
   };
@@ -141,7 +143,7 @@
     switch (action) {
       case "left":
       case "right": {
-        const from = position - 1;
+        const from = position - FIRST_GAME;
         const to = from + (action === "left" ? -1 : 1);
         if (to < 0 || to >= order.length) return;
         const next = [...order];
@@ -166,7 +168,8 @@
        clear the games are being arranged, not chosen. -->
   <div class="veil" class:editing></div>
 
-  <section class="bottom" class:editing>
+  <!-- On the home tile the row rises a little, showing the top of what lies below it. -->
+  <section class="bottom" class:editing class:raised={!editing && slots[position] === HOME}>
     <div class="heading">
       {#key slots[position]}
         <h1 class="title" in:textRise>{title}</h1>
@@ -186,13 +189,18 @@
             <rect x="13.5" y="13.5" width="7" height="7" />
           </svg>
         </Tile>
+        <Tile focused={slots[position] === HOME} dimmed={editing} label="Home">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3.5 11L12 3.5l8.5 7.5M5.5 9.5v11h13v-11M10 20.5v-6h4v6" />
+          </svg>
+        </Tile>
         {#each shelf as game, i (game.id)}
           <!-- Moving a game slides its neighbour into the freed place. -->
-          <div class="slot" class:carried={draft !== null && i + 1 === position} animate:flip={glide}>
+          <div class="slot" class:carried={draft !== null && i + FIRST_GAME === position} animate:flip={glide}>
             <Cover
               {game}
-              focused={i + 1 === position}
-              held={draft !== null && i + 1 === position}
+              focused={i + FIRST_GAME === position}
+              held={draft !== null && i + FIRST_GAME === position}
               pulsing={game.id === launchingId}
             />
           </div>
@@ -224,6 +232,10 @@
     right: 0;
     bottom: 5vh;
     transition: transform var(--motion-scene) var(--ease-scene);
+  }
+
+  .bottom.raised {
+    transform: translateY(-12vh);
   }
 
   .bottom.editing {
