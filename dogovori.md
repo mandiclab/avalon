@@ -43,8 +43,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Sve igre su u boji i iste veličine. Uvećana je samo igra pod kursorom (beli okvir i
   odsjaj). Dodate igre imaju trajni beli okvir, bez uvećanja. Neinstalirane igre su
   zatamnjene (ne crno-bele), i to važi i na početnom ekranu. Na omotima nema drugih oznaka.
-- Kad se igra doda, beli prsten se širi od omota uz blagi bljesak; kad se ukloni,
-  prsten se skuplja ka omotu i nestaje.
+- Kad se igra doda ili ukloni, omot se nežno utisne i vrati, kao pritisnuto dugme,
+  dok se okvir pojavi ili nestane. Animacija ostaje unutar omota.
+- Skrolovanje u "Add games" i biblioteci je jedno neprekidno klizanje koje prati
+  kursor, i kad se brzo ide gore-dole.
 - Gore stoji ime izabrane igre i njen status: "In library" ili "Not in library",
   plus "Not installed" ako nije instalirana.
 - **A** na neinstaliranoj igri na početnom ekranu otvara Steamov prozor za instalaciju.
@@ -99,6 +101,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | Scena     | 650 ms   | brz početak, nežan kraj | Zamena pozadine, prelaz između ekrana     |
 | Element   | 280 ms   | brz početak, nežan kraj | Izbor igre, skrol reda, naslov            |
 | Klizanje  | 450 ms   | odlučan početak, mekano sletanje (quart) | Pomeranje igre u redu i susedi koji se sklanjaju |
+| Pritisak  | 380 ms   | odlučan početak, mekano vraćanje | Dodavanje i uklanjanje igre |
 | Mikro     | 160 ms   | brz početak, nežan kraj | Boja okvira, zatamnjenje                  |
 | Odsjaj    | 1800 ms  | blag početak i kraj   | Odsjaj preko igre kad se izabere            |
 | Pan       | 30 s     | kreće odmah, usporava pred kraj | Spori pomak pozadine levo-desno   |

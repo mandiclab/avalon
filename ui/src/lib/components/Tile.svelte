@@ -4,7 +4,7 @@
   interface Props {
     focused?: boolean;
     /** Permanent outline, no lift (in Add games: in the library). Changing it
-        plays a short ring: outwards when marked, inwards when unmarked. */
+        presses the art in softly, like a button, as the outline comes or goes. */
     marked?: boolean;
     /** Darker than the rest (e.g. not installed, or not usable right now). */
     dimmed?: boolean;
@@ -25,15 +25,15 @@
     children,
   }: Props = $props();
 
-  // The ring only answers a change made while the tile is on screen, never the
-  // state it was first drawn with.
+  // The press only answers a change made while the tile is on screen, never
+  // the state it was first drawn with. Two identical animations take turns so
+  // a quick second press restarts it.
   let wasMarked = untrack(() => marked);
-  let rings = 0;
-  let ring = $state<{ id: number; marked: boolean } | null>(null);
+  let presses = $state(0);
   $effect(() => {
     if (marked === wasMarked) return;
     wasMarked = marked;
-    ring = { id: ++rings, marked };
+    presses += 1;
   });
 </script>
 
@@ -43,14 +43,9 @@
   sweeps a highlight across it. Timing comes from the motion tokens (lib/motion.ts).
 -->
 <div class="tile" class:focused class:marked class:dimmed class:held class:pulsing aria-label={label} data-nav>
-  <div class="art">
+  <div class="art" class:press-a={presses % 2 === 1} class:press-b={presses > 0 && presses % 2 === 0}>
     {@render children()}
   </div>
-  {#if ring}
-    {#key ring.id}
-      <span class="ring" class:out={ring.marked} class:in={!ring.marked} onanimationend={() => (ring = null)}></span>
-    {/key}
-  {/if}
 </div>
 
 <style>
@@ -133,49 +128,26 @@
     }
   }
 
-  /* Add/remove feedback: a white ring that leaves the tile with a flash of light
-     when it is added, and closes in on it when it is removed. */
-  .ring {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    outline: 0.35vh solid var(--accent);
-    pointer-events: none;
-    animation: var(--motion-scene) var(--ease-scene) forwards;
+  /* Add/remove feedback: the art sinks in a little and settles back, like a
+     soft button press, while the outline fades in or out. Inside the tile, so
+     it never reaches past the tile's edges. */
+  .press-a {
+    animation: press-a var(--motion-press) var(--ease-glide);
   }
 
-  /* The flash fades with the ring's opacity: nothing but transform and opacity animates. */
-  .ring.out {
-    background: rgb(255 255 255 / 0.3);
-    animation-name: ring-out;
+  .press-b {
+    animation: press-b var(--motion-press) var(--ease-glide);
   }
 
-  .ring.in {
-    animation-name: ring-in;
-  }
-
-  @keyframes ring-out {
-    from {
-      transform: scale(1);
-      opacity: 1;
-    }
-    to {
-      transform: scale(1.18);
-      opacity: 0;
+  @keyframes press-a {
+    30% {
+      transform: scale(0.95);
     }
   }
 
-  @keyframes ring-in {
-    from {
-      transform: scale(1.18);
-      opacity: 0;
-    }
-    35% {
-      opacity: 0.9;
-    }
-    to {
-      transform: scale(1);
-      opacity: 0;
+  @keyframes press-b {
+    30% {
+      transform: scale(0.95);
     }
   }
 

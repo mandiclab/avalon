@@ -4,7 +4,7 @@
 //
 // The same tokens are exposed to CSS as custom properties (see applyMotionTokens):
 //   var(--motion-scene), var(--motion-element), var(--motion-micro),
-//   var(--motion-sweep), var(--motion-pan), var(--ease-out), var(--ease-in-out),
+//   var(--motion-sweep), var(--motion-pan), var(--motion-press), var(--motion-glide), var(--ease-out), var(--ease-in-out),
 //   var(--ease-scene), var(--ease-drift), var(--ease-glide).
 
 import { cubicOut, quartOut, quintOut } from "svelte/easing";
@@ -18,6 +18,8 @@ export const duration = {
   element: 280,
   /** Rearranging: a game carried along the row and its neighbours making room. */
   glide: 450,
+  /** A tile pressed in and released: adding or removing a game. */
+  press: 380,
   /** Small property changes: outline color, dimming. */
   micro: 160,
   /** Highlight sweeping across a newly focused tile. */

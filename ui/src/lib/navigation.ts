@@ -39,7 +39,8 @@ export function nextInDirection(
 }
 
 /** Center and size of `element` in document layout, ignoring CSS transforms. */
-function layoutBox(element: HTMLElement) {
+/** Centre and size of `element` from layout (offsets), ignoring transforms and scrolling. */
+export function layoutBox(element: HTMLElement) {
   let x = 0;
   let y = 0;
   for (let node: HTMLElement | null = element; node; node = node.offsetParent as HTMLElement | null) {

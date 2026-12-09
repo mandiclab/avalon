@@ -4,6 +4,7 @@
   import { byFirstLetter } from "../grouping";
   import { onAction, type Action } from "../input";
   import { nextInDirection } from "../navigation";
+  import { centreFollower } from "../scroll";
   import type { Game } from "../types";
 
   // Every owned game, A to Z under big letters. Used by "Add games" (A adds or
@@ -35,9 +36,14 @@
 
   const items = () => [...list.querySelectorAll<HTMLElement>("[data-nav]")];
 
+  // The grid glides after focus; created once the scroller exists.
+  let follower: ReturnType<typeof centreFollower> | undefined;
   $effect(() => {
-    items()[index]?.scrollIntoView({ block: "center", behavior: "smooth" });
+    follower ??= centreFollower(list);
+    const item = items()[index];
+    if (item) follower.follow(item);
   });
+  $effect(() => () => follower?.stop());
 
   $effect(() => onAction(handle));
 
