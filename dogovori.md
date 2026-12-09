@@ -17,6 +17,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Kod je inženjerski čist, jasan, skalabilan i optimizovan.
 - Sve se prvo predloži, pa tek onda radi. Bez pisanja pa brisanja.
 - Svaka promena dizajna ili ponašanja se upiše u ovaj fajl.
+- **Svaka animacija mora da radi glatko na 60 Hz** (animiraju se samo pomeranje,
+  veličina i providnost) **i da bude nežna, lepa, prefinjena i premium.** Bez
+  naglih pokreta i bez odskoka. Ovo važi za sve što se ikad doda.
 
 ## Tehnika
 
@@ -54,7 +57,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   iz uređivanja i ostaje na igri koja je izabrana. Desno gore piše šta koje dugme radi.
 - Uputstva za dugmad koriste prave dugmiće kontrolera koji se poslednji koristio:
   Xbox Series (A, B), DualSense (krstić, kružić) ili tastatura (Enter, Esc, strelice).
-  Minimalistički: ceo beo krug (ili D-pad) sa izrezanim simbolom, tastatura bela pločica. Dok se ništa ne pritisne, prikazuje se Xbox.
+  Minimalistički: ceo beo krug (ili D-pad) sa izrezanim simbolom, tastatura bela pločica.
+  Slova A i B su iz Montserrata. Dok se ništa ne pritisne, prikazuje se Xbox.
 - Povratak iz drugog ekrana vraća izbor na pločicu sa koje se otišlo.
 - Igre na početnom ekranu su u redosledu koji korisnik namesti; nova igra ide na kraj.
 - Spisak se čuva u `library.json` u podacima aplikacije.
@@ -91,6 +95,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | --------- | -------- | --------------------- | ------------------------------------------- |
 | Scena     | 650 ms   | brz početak, nežan kraj | Zamena pozadine, prelaz između ekrana     |
 | Element   | 280 ms   | brz početak, nežan kraj | Izbor igre, skrol reda, naslov            |
+| Klizanje  | 460 ms   | blag početak i kraj   | Pomeranje igre u redu i susedi koji se sklanjaju |
 | Mikro     | 160 ms   | brz početak, nežan kraj | Boja okvira, zatamnjenje                  |
 | Odsjaj    | 1800 ms  | blag početak i kraj   | Odsjaj preko igre kad se izabere            |
 | Pan       | 30 s     | kreće odmah, usporava pred kraj | Spori pomak pozadine levo-desno   |

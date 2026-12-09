@@ -5,9 +5,9 @@
 // The same tokens are exposed to CSS as custom properties (see applyMotionTokens):
 //   var(--motion-scene), var(--motion-element), var(--motion-micro),
 //   var(--motion-sweep), var(--motion-pan), var(--ease-out), var(--ease-in-out),
-//   var(--ease-scene), var(--ease-drift).
+//   var(--ease-scene), var(--ease-drift), var(--ease-glide).
 
-import { cubicOut, quintOut } from "svelte/easing";
+import { cubicOut, quintOut, sineInOut } from "svelte/easing";
 import type { TransitionConfig } from "svelte/transition";
 
 /** Durations in milliseconds. */
@@ -16,6 +16,8 @@ export const duration = {
   scene: 650,
   /** One element changing: focus, shelf scroll, title. */
   element: 280,
+  /** Rearranging: a game carried along the row and its neighbours making room. */
+  glide: 460,
   /** Small property changes: outline color, dimming. */
   micro: 160,
   /** Highlight sweeping across a newly focused tile. */
@@ -34,6 +36,8 @@ export const easing = {
   scene: "cubic-bezier(0.33, 1, 0.68, 1)",
   /** Starts moving at once and only eases into the end, for the backdrop drift. */
   drift: "cubic-bezier(0.2, 0.25, 0.55, 1)",
+  /** Unhurried and soft at both ends, for rearranging. Same curve as `sineInOut`. */
+  glide: "cubic-bezier(0.37, 0, 0.63, 1)",
 } as const;
 
 /** Exposes the tokens as CSS custom properties on `root`. Call once at startup. */
@@ -45,7 +49,11 @@ export function applyMotionTokens(root: HTMLElement): void {
   root.style.setProperty("--ease-in-out", easing.inOut);
   root.style.setProperty("--ease-scene", easing.scene);
   root.style.setProperty("--ease-drift", easing.drift);
+  root.style.setProperty("--ease-glide", easing.glide);
 }
+
+/** For `animate:flip` while rearranging; matches `--motion-glide` and `--ease-glide`. */
+export const glide = { duration: duration.glide, easing: sineInOut };
 
 const BACKDROP_SHIFT_PERCENT = 2;
 const BACKDROP_ZOOM = 0.03;

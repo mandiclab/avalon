@@ -4,12 +4,6 @@
 
   // Each glyph's cut-out needs its own mask id on the page.
   let glyphs = 0;
-
-  // Letters as shapes, centred on (12, 12), so they sit exactly in the middle
-  // of the circle whatever the font. Inner holes use the even-odd rule.
-  const LETTER_A = "M12 5.6 16.8 18h-2.5l-1-2.8h-2.6l-1 2.8H7.2zM12 9.2l-1.6 4.2h3.2z";
-  const LETTER_B =
-    "M8.4 6h4.5a3 3 0 0 1 1.9 5.3 3.2 3.2 0 0 1-1.7 6.7H8.4zM10.7 8v2.9h2a1.45 1.45 0 0 0 0-2.9zm0 4.9V16h2.3a1.55 1.55 0 0 0 0-3.1z";
 </script>
 
 <script lang="ts">
@@ -52,7 +46,9 @@
           <circle cx="12" cy="12" r="4.8" fill="none" stroke="#000" stroke-width="2" />
         {/if}
       {:else}
-        <path d={button === "confirm" ? LETTER_A : LETTER_B} fill="#000" fill-rule="evenodd" />
+        <!-- Montserrat, like the rest of Avalon. The baseline sits half a cap
+             height below the centre, so the capital is centred exactly. -->
+        <text class="letter" x="12" y="16.55">{button === "confirm" ? "A" : "B"}</text>
       {/if}
     </mask>
     <circle cx="12" cy="12" r="11" mask="url(#{mask})" />
@@ -64,6 +60,14 @@
     width: 1.45em;
     height: 1.45em;
     fill: var(--text);
+  }
+
+  .letter {
+    fill: #000;
+    font-family: "Montserrat Variable", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    text-anchor: middle;
   }
 
   .key {

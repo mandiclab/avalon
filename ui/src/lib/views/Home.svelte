@@ -1,12 +1,11 @@
 <script lang="ts">
   import { flip } from "svelte/animate";
-  import { quintOut } from "svelte/easing";
   import Backdrop from "../components/Backdrop.svelte";
   import Cover from "../components/Cover.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
   import Tile from "../components/Tile.svelte";
   import { onAction, type Action } from "../input";
-  import { duration, textRise } from "../motion";
+  import { glide, textRise } from "../motion";
   import type { Game } from "../types";
 
   interface Props {
@@ -156,9 +155,6 @@
         break;
     }
   }
-
-  // Same timing as the row sliding, so a moved game and the row move as one.
-  const slide = { duration: duration.element, easing: quintOut };
 </script>
 
 <main class="home">
@@ -175,7 +171,7 @@
     </div>
     <div class="shelf">
       <!-- The focused tile stays anchored at the left edge; the row slides under it. -->
-      <div class="track" style:--position={position}>
+      <div class="track" class:rearranging={draft !== null} style:--position={position}>
         <Tile focused={position === 0} dimmed={editing} label="Library">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3.5" y="3.5" width="7" height="7" />
@@ -186,7 +182,7 @@
         </Tile>
         {#each shelf as game, i (game.id)}
           <!-- Moving a game slides its neighbour into the freed place. -->
-          <div class="slot" class:carried={draft !== null && i + 1 === position} animate:flip={slide}>
+          <div class="slot" class:carried={draft !== null && i + 1 === position} animate:flip={glide}>
             <Cover
               {game}
               focused={i + 1 === position}
@@ -256,6 +252,12 @@
     /* One step = one tile width (2:3 of its height) plus the gap. */
     transform: translateX(calc(var(--position) * -1 * (var(--cover-height) * 2 / 3 + var(--gap))));
     transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  /* While a game is carried, the row moves with it at the same gentle pace. */
+  .rearranging {
+    transition-duration: var(--motion-glide);
+    transition-timing-function: var(--ease-glide);
   }
 
   .slot {
