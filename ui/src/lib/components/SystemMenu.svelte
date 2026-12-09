@@ -104,7 +104,7 @@
 
   /* Each option is a white bar with its icon and text cut out of it, like the
      button glyphs: black on white, screened onto the darkened scene, lets the
-     scene show through the letters. The chosen one is solid and larger. */
+     scene show through the letters. The chosen one is larger. */
   li {
     display: flex;
     align-items: center;
@@ -118,14 +118,10 @@
     font-size: 2.8vh;
     font-weight: 700;
     mix-blend-mode: screen;
-    opacity: 0.35;
-    transition:
-      transform var(--motion-element) var(--ease-out),
-      opacity var(--motion-element) var(--ease-out);
+    transition: transform var(--motion-element) var(--ease-out);
   }
 
   li.focused {
-    opacity: 1;
     transform: scale(1.1);
   }
 

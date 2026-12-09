@@ -73,7 +73,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   i zatvara meni preko svega: "Exit avalon" i "Shut down computer". Gore/dole bira,
   **A** izvršava, **B** zatvara. Pozadina se zatamni (to ostaje), meni se nežno pojavi.
   Svaka opcija je beli pravougaonik sa izrezanom ikonicom i tekstom (kroz slova se vidi
-  scena iza), kao dugmići u uputstvima. Izabrana je puna i malo veća, ostale providne.
+  scena iza), kao dugmići u uputstvima. Izabrana je malo veća, ostale su iste, nisu zatamnjene.
   Ikonice: vrata sa strelicom (Exit avalon) i znak za gašenje (Shut down computer).
   Xbox dugme na Windowsu čita Rust (XInput), jer ga pregledač ne vidi.
 - Igre na početnom ekranu su u redosledu koji korisnik namesti; nova igra ide na kraj.
