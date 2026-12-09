@@ -223,7 +223,7 @@
 </script>
 
 <main class="home">
-  <Backdrop game={backdropGame} />
+  <Backdrop game={backdropGame} shaded={!exploring} />
   <!-- Edit mode: the art steps back and the row rises to the middle, so it is
        clear the games are being arranged, not chosen. -->
   <div class="veil" class:editing></div>

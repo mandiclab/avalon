@@ -3,7 +3,9 @@
   import { backdropSwap } from "../motion";
   import type { Game } from "../types";
 
-  let { game }: { game: Game | null } = $props();
+  // shaded: the bottom darkening for the row and title; off while the row has
+  // stepped down, so it does not dim the lights and their names.
+  let { game, shaded = true }: { game: Game | null; shaded?: boolean } = $props();
 
   // The art on screen, bottom to top. New art fades in on top while everything
   // beneath stays solid; once it has fully arrived, the layers it covers are
@@ -69,7 +71,7 @@
       <img class="pan" src={layer.src} alt="" />
     </div>
   {/each}
-  <div class="shade"></div>
+  <div class="shade" class:off={!shaded}></div>
 </div>
 
 <style>
@@ -109,6 +111,11 @@
 
   /* Darkens the bottom so the shelf and title stay readable on any art. */
   .shade {
+    transition: opacity var(--motion-scene) var(--ease-scene);
     background: linear-gradient(to top, rgb(0 0 0 / 0.9) 0%, rgb(0 0 0 / 0.45) 38%, rgb(0 0 0 / 0) 65%);
+  }
+
+  .shade.off {
+    opacity: 0;
   }
 </style>

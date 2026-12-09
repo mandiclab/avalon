@@ -121,6 +121,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   "45 min", "Not played yet"). Tačke kliznu u oslobođeni prostor. Dole ili **B** vraća.
   Natpisi blizu desne ivice stoje levo od tačke. Prvo se red spusti a tačke rasporede
   (zajedno), tek onda se ime i sati lagano pojave. Natpisi su sitni (ime 1.3vh, sati 1.15vh).
+  Zatamnjenje dna ekrana se tada skloni, da ne prekriva tačke.
 - Magla koja prati kursor: možda kasnije, Vuk razmišlja.
 - Doba dana (noću dublje plavo, uveče toplije): ideja za kasnije.
 - Brojevi u pozadini (broj igara, sati): odbijeno.
