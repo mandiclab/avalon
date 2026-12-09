@@ -1,5 +1,6 @@
 import type { Action } from "./actions";
 import { emit, isDirection } from "./actions";
+import { padFamily, usedDevice } from "./device.svelte";
 
 // Button indices of the W3C "standard" gamepad layout (Xbox naming).
 const BUTTON_ACTIONS: ReadonlyArray<[number, Action]> = [
@@ -54,6 +55,7 @@ function heldActions(): Set<Action> {
   const held = new Set<Action>();
   for (const pad of navigator.getGamepads()) {
     if (!pad) continue;
+    const before = held.size;
     for (const [index, action] of BUTTON_ACTIONS) {
       if (pad.buttons[index]?.pressed) held.add(action);
     }
@@ -62,6 +64,7 @@ function heldActions(): Set<Action> {
     if (x >= STICK_THRESHOLD) held.add("right");
     if (y <= -STICK_THRESHOLD) held.add("up");
     if (y >= STICK_THRESHOLD) held.add("down");
+    if (held.size > before) usedDevice(padFamily(pad));
   }
   return held;
 }

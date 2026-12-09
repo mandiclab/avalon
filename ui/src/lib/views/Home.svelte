@@ -3,6 +3,7 @@
   import { quintOut } from "svelte/easing";
   import Backdrop from "../components/Backdrop.svelte";
   import Cover from "../components/Cover.svelte";
+  import Hints, { type Hint } from "../components/Hints.svelte";
   import Tile from "../components/Tile.svelte";
   import { onAction, type Action } from "../input";
   import { duration, textRise } from "../motion";
@@ -60,7 +61,20 @@
     [EDIT]: "Edit library",
   };
   const title = $derived(focusedGame?.title ?? tileTitles[slots[position]]);
-  const hint = $derived(draft ? "◀ ▶ move · A place · B cancel" : editing ? "A move · B done" : "");
+  const hints: Hint[] = $derived(
+    draft
+      ? [
+          { button: "move", label: "Move" },
+          { button: "confirm", label: "Place" },
+          { button: "back", label: "Cancel" },
+        ]
+      : editing
+        ? [
+            { button: "confirm", label: "Move" },
+            { button: "back", label: "Done" },
+          ]
+        : [],
+  );
 
   // The background follows focus after a short pause, so scrolling fast
   // through the shelf does not load and animate every hero along the way.
@@ -115,8 +129,8 @@
         draft = [...games];
         break;
       case "back":
+        // Stays on the game in focus: that is where the user is looking.
         editing = false;
-        focus = EDIT;
         break;
     }
   }
@@ -155,8 +169,8 @@
       {#key slots[position]}
         <h1 class="title" in:textRise>{title}</h1>
       {/key}
-      {#if hint}
-        <p class="hint">{hint}</p>
+      {#if hints.length > 0}
+        <Hints {hints} />
       {/if}
     </div>
     <div class="shelf">
@@ -227,18 +241,12 @@
     text-overflow: ellipsis;
   }
 
-  /* Full white: the hint sits on any backdrop, bright ones included. */
-  .hint {
-    margin: 0;
-    flex: none;
-    font-size: 1.9vh;
-    font-weight: 500;
-  }
-
   .shelf {
     --cover-height: 30vh;
-    /* Room for the focused (or held) tile to grow without being clipped. */
-    padding: 3.5vh var(--edge) 1vh;
+    /* Room for the focused or held tile to grow without being clipped; the
+       negative margin keeps the row where it was. */
+    margin-top: -2vh;
+    padding: 5.5vh var(--edge) 1vh;
     overflow: hidden;
   }
 

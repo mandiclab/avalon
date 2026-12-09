@@ -90,7 +90,10 @@
       games={allGames}
       title="Library"
       status={(game) => (game.installed ? "Installed" : "Not installed")}
-      hint={(game) => `${game && !game.installed ? "A install" : "A play"} · B back`}
+      hints={(game) => [
+        { button: "confirm", label: game && !game.installed ? "Install" : "Play" },
+        { button: "back", label: "Back" },
+      ]}
       onConfirm={launch}
       onBack={() => (view = "home")}
     />
@@ -104,7 +107,10 @@
         [libraryIds.has(game.id) ? "In library" : "Not in library", ...(game.installed ? [] : ["Not installed"])].join(
           " · ",
         )}
-      hint={() => "A add or remove · B back"}
+      hints={(game) => [
+        { button: "confirm", label: game && libraryIds.has(game.id) ? "Remove" : "Add" },
+        { button: "back", label: "Back" },
+      ]}
       marked={(game) => libraryIds.has(game.id)}
       onConfirm={toggle}
       onBack={() => (view = "home")}

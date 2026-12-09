@@ -1,5 +1,6 @@
 <script lang="ts">
   import Cover from "../components/Cover.svelte";
+  import Hints, { type Hint } from "../components/Hints.svelte";
   import { byFirstLetter } from "../grouping";
   import { onAction, type Action } from "../input";
   import { nextInDirection } from "../navigation";
@@ -14,14 +15,14 @@
     title: string;
     /** Line under the focused game's title. */
     status: (game: Game) => string;
-    /** Bottom-right hint for the focused game, e.g. "A play · B back". */
-    hint: (game: Game | undefined) => string;
+    /** What the buttons do for the focused game. */
+    hints: (game: Game | undefined) => Hint[];
     marked?: (game: Game) => boolean;
     onConfirm: (game: Game) => void;
     onBack: () => void;
   }
 
-  let { games, title, status, hint, marked = () => false, onConfirm, onBack }: Props = $props();
+  let { games, title, status, hints, marked = () => false, onConfirm, onBack }: Props = $props();
 
   const sections = $derived(byFirstLetter(games));
   // Same order as the covers appear on screen.
@@ -64,7 +65,7 @@
       <h1>{focused?.title ?? title}</h1>
       <p class="status">{focused ? status(focused) : ""}</p>
     </div>
-    <p class="hint">{hint(focused)}</p>
+    <Hints hints={hints(focused)} />
   </header>
 
   {#each sections as section (section.letter)}
@@ -112,7 +113,6 @@
   }
 
   .status,
-  .hint,
   .empty {
     margin: 0.6vh 0 0;
     color: var(--text-dim);

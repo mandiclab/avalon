@@ -1,5 +1,6 @@
 import type { Action } from "./actions";
 import { emit, isDirection } from "./actions";
+import { usedDevice } from "./device.svelte";
 
 const KEY_ACTIONS: Record<string, Action> = {
   ArrowUp: "up",
@@ -16,6 +17,7 @@ export function startKeyboard(): () => void {
     const action = KEY_ACTIONS[event.key];
     if (!action) return;
     event.preventDefault();
+    usedDevice("keyboard");
     // Holding a key repeats movement, but never a launch or a "back".
     if (event.repeat && !isDirection(action)) return;
     emit(action);
