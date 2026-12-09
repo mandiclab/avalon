@@ -103,9 +103,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 ## Duša
 
 - **Svetla igara (napravljeno):** u temi za svaku igru iz reda na početnom ekranu
-  lebdi mala svetla tačka u boji te igre (najizraženija živa boja sa omota, ista
-  jačina za sve, da se razlikuju samo po boji). Boje koje su preblizu se razmaknu
-  po krugu boja, da nijedne dve tačke ne liče, a svaka ostane što bliže boji omota.
+  lebdi mala svetla tačka u boji te igre: boja loga igre (Vice City roze, Red Dead
+  crven), a sa omota samo kad je logo crno-beli ili ga nema. Boje koje su preblizu se
+  pomere po krugu boja najviše 8°, da svaka ostane svoja; one koje su i dalje blizu
+  razlikuju se po svetlini (svetlija, tamnija).
   Prečnik raste sa satima igranja (sati iz Steama, čitaju se sa diska), sve brže:
   0 h sitna vidljiva tačkica, 10 h primetna, 100 h solidna, 1000 h velika. Sjaj oko
   tačke je mali i fin (tri puta prečnik). Tačke blago svetlucaju, svaka svojim tempom.
@@ -118,7 +119,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Gore na redu igara:** red se spusti (vidi se oko 60% omota na dnu), pozadina
   igre ustupi mesto temi, a uz svaku tačku piše ime igre i koliko je igrana ("128 h",
   "45 min", "Not played yet"). Tačke kliznu u oslobođeni prostor. Dole ili **B** vraća.
-  Natpisi blizu desne ivice stoje levo od tačke.
+  Natpisi blizu desne ivice stoje levo od tačke. Prvo se red spusti a tačke rasporede
+  (zajedno), tek onda se ime i sati lagano pojave. Natpisi su sitni (ime 1.3vh, sati 1.15vh).
 - Magla koja prati kursor: možda kasnije, Vuk razmišlja.
 - Doba dana (noću dublje plavo, uveče toplije): ideja za kasnije.
 - Brojevi u pozadini (broj igara, sati): odbijeno.

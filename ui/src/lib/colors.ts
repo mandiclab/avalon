@@ -1,16 +1,19 @@
 import { imageSources } from "./api";
 import type { Game } from "./types";
 
-// Each game's colour for its light in the theme. It starts from the most
-// prominent vivid hue of the cover, then games whose hues are too close are
-// pushed apart around the colour wheel, so no two lights look alike while each
-// stays as near to its cover as it can.
+// Each game's colour for its light in the theme. It comes from the game's logo
+// (the colour people know a game by: Vice City pink, Red Dead red), or from the
+// cover when the logo is black and white or missing. Games whose hues are too
+// close are nudged apart a little around the wheel, never far from their own
+// colour; those still too close are told apart by brightness instead.
 
 /** For a cover that is (nearly) black and white; only the first such game keeps it. */
 const NEUTRAL = "hsl(220 25% 88%)";
 
 const SAMPLE_WIDTH = 24;
 const SAMPLE_HEIGHT = 36;
+const LOGO_WIDTH = 48;
+const LOGO_HEIGHT = 24;
 const HUE_BINS = 24;
 /** Below this (vividness of the winning hue per pixel) a cover counts as neutral. */
 const MIN_VIVID_WEIGHT = 0.01;
@@ -20,21 +23,31 @@ export type CoverHue = number | "neutral";
 
 const cache = new Map<string, Promise<CoverHue | null>>();
 
-/** The hue of the game's cover, or null when the cover cannot be read. */
+/** The game's hue, from its logo or else its cover, or null when neither can be read. */
 export function coverHue(game: Game): Promise<CoverHue | null> {
   let found = cache.get(game.id);
   if (!found) {
-    found = fromCover(imageSources(game.artwork.cover));
+    found = gameHue(game);
     cache.set(game.id, found);
   }
   return found;
 }
 
-/** Games' lights may not come closer than this on the colour wheel... */
+async function gameHue(game: Game): Promise<CoverHue | null> {
+  const logo = await fromImage(imageSources(game.artwork.logo), LOGO_WIDTH, LOGO_HEIGHT);
+  if (typeof logo === "number") return logo;
+  return (await fromImage(imageSources(game.artwork.cover), SAMPLE_WIDTH, SAMPLE_HEIGHT)) ?? logo;
+}
+
+/** Games' lights should not come closer than this on the colour wheel... */
 const MAX_SEPARATION = 50;
 /** ...shrinking as more games share the wheel. */
 const WHEEL_SHARE = 0.9;
 const SPREAD_ROUNDS = 200;
+/** No light moves further than this from its game's own hue. */
+const MAX_SHIFT = 8;
+/** Lightness for lights still close in hue, in turn: normal, lighter, deeper... */
+const LIGHTNESS = [64, 80, 50, 72, 57];
 
 /**
  * Distinct CSS colours for games, given their cover hues (in a stable order).
@@ -49,11 +62,14 @@ export function distinctColors(hues: [id: string, hue: CoverHue][]): Map<string,
   // Later black and white covers take a stable hue of their own.
   const lights = hues
     .filter(([id]) => id !== neutral?.[0])
-    .map(([id, hue]) => ({ id, hue: hue === "neutral" ? stableHue(id) : hue }))
+    .map(([id, hue]) => {
+      const own = hue === "neutral" ? stableHue(id) : hue;
+      return { id, own, hue: own };
+    })
     .sort((a, b) => a.hue - b.hue);
+  const separation = Math.min(MAX_SEPARATION, (360 / Math.max(lights.length, 1)) * WHEEL_SHARE);
 
   if (lights.length > 1) {
-    const separation = Math.min(MAX_SEPARATION, (360 / lights.length) * WHEEL_SHARE);
     for (let round = 0; round < SPREAD_ROUNDS; round++) {
       let moved = false;
       for (let i = 0; i < lights.length; i++) {
@@ -62,9 +78,11 @@ export function distinctColors(hues: [id: string, hue: CoverHue][]): Map<string,
         const gap = (b.hue - a.hue + 360) % 360;
         if (gap >= separation - 0.01) continue;
         const push = (separation - gap) / 2;
-        a.hue = (a.hue - push + 360) % 360;
-        b.hue = (b.hue + push) % 360;
-        moved = true;
+        const nextA = near(a.own, (a.hue - push + 360) % 360);
+        const nextB = near(b.own, (b.hue + push) % 360);
+        if (nextA !== a.hue || nextB !== b.hue) moved = true;
+        a.hue = nextA;
+        b.hue = nextB;
       }
       if (!moved) break;
       // Pushing may change who neighbours whom; keep the wheel in order.
@@ -72,9 +90,23 @@ export function distinctColors(hues: [id: string, hue: CoverHue][]): Map<string,
     }
   }
 
-  // Same saturation and lightness for all, so only the hue tells them apart.
-  for (const light of lights) colors.set(light.id, `hsl(${Math.round(light.hue)} 85% 64%)`);
+  // Runs of lights still closer than the separation take turns in brightness.
+  let step = 0;
+  lights.forEach((light, i) => {
+    const before = lights[(i - 1 + lights.length) % lights.length];
+    const close = i > 0 && (light.hue - before.hue + 360) % 360 < separation - 0.01;
+    step = close ? step + 1 : 0;
+    const lightness = LIGHTNESS[step % LIGHTNESS.length];
+    colors.set(light.id, `hsl(${Math.round(light.hue)} 85% ${lightness}%)`);
+  });
   return colors;
+}
+
+/** `hue`, held within MAX_SHIFT degrees of `own` around the wheel. */
+function near(own: number, hue: number): number {
+  const offset = ((hue - own + 540) % 360) - 180;
+  const held = Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, offset));
+  return (own + held + 360) % 360;
 }
 
 function stableHue(id: string): number {
@@ -83,7 +115,7 @@ function stableHue(id: string): number {
   return (h >>> 0) % 360;
 }
 
-async function fromCover(sources: string[]): Promise<CoverHue | null> {
+async function fromImage(sources: string[], width: number, height: number): Promise<CoverHue | null> {
   for (const src of sources) {
     try {
       const image = new Image();
@@ -91,7 +123,7 @@ async function fromCover(sources: string[]): Promise<CoverHue | null> {
       image.crossOrigin = "anonymous";
       image.src = src;
       await image.decode();
-      return dominantHue(pixels(image));
+      return dominantHue(pixels(image, width, height));
     } catch {
       // Missing, broken or unreadable: try the next candidate.
     }
@@ -99,11 +131,11 @@ async function fromCover(sources: string[]): Promise<CoverHue | null> {
   return null;
 }
 
-function pixels(image: HTMLImageElement): Uint8ClampedArray {
-  const canvas = new OffscreenCanvas(SAMPLE_WIDTH, SAMPLE_HEIGHT);
+function pixels(image: HTMLImageElement, width: number, height: number): Uint8ClampedArray {
+  const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext("2d", { willReadFrequently: true })!;
-  context.drawImage(image, 0, 0, SAMPLE_WIDTH, SAMPLE_HEIGHT);
-  return context.getImageData(0, 0, SAMPLE_WIDTH, SAMPLE_HEIGHT).data;
+  context.drawImage(image, 0, 0, width, height);
+  return context.getImageData(0, 0, width, height).data;
 }
 
 /** Pixels vote for their hue, weighted by how vivid they are; the winning hue is averaged. */
@@ -117,6 +149,8 @@ function dominantHue(data: Uint8ClampedArray): CoverHue {
     const max = Math.max(r, g, b);
     const chroma = max - Math.min(r, g, b);
     const vivid = chroma * max;
+    // Transparent logo pixels are not part of the picture.
+    if (data[i + 3] < 128) continue;
     total += 1;
     if (chroma < 0.12 || max < 0.18) continue;
     const bin = Math.floor((hue(r, g, b, max, chroma) / 360) * HUE_BINS) % HUE_BINS;

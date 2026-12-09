@@ -166,9 +166,12 @@
         style:animation-duration="calc(var(--motion-twinkle) * {spark.twinkle})"
         style:animation-delay="calc(var(--motion-twinkle) * {spark.twinkleDelay})"
       ></div>
-      <!-- While exploring: which game the light is and how long it was played. -->
+      <!-- While exploring: which game the light is and how long it was played.
+           Shown once the row has stepped down and the lights have settled. -->
       {#if stage.exploring}
-        <div class="label" class:left={spark.labelLeft} transition:fade={{ duration: duration.scene }}>
+        <div class="label" class:left={spark.labelLeft}
+          in:fade={{ delay: duration.scene, duration: duration.scene }}
+          out:fade={{ duration: duration.element }}>
           <span class="name">{spark.title}</span>
           <span class="hours">{spark.hours}</span>
         </div>
@@ -273,12 +276,12 @@
   }
 
   .name {
-    font-size: 1.7vh;
+    font-size: 1.3vh;
     font-weight: 600;
   }
 
   .hours {
-    font-size: 1.5vh;
+    font-size: 1.15vh;
     font-weight: 500;
     color: var(--text-dim);
   }
