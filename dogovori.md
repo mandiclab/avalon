@@ -118,7 +118,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   igra ide na kraj, pa ostale tačke ostaju gde su; nova tačka se polako upali.
 - **Gore sa Home pločice (samo odatle):** red se spusti (vidi se oko 60% omota na dnu), pozadina
   igre ustupi mesto temi, a uz svaku tačku piše ime igre i koliko je igrana ("128 h",
-  "45 min", "Not played yet"). Tačke kliznu u oslobođeni prostor. Dole ili **B** vraća.
+  "45 min", "Not played yet"). Tačke kliznu u oslobođeni prostor. Dole ili **B** vraća; levo/desno vraća i odmah
+  pomera izbor dalje kroz red.
   Natpisi blizu desne ivice stoje levo od tačke. Prvo se red spusti a tačke rasporede
   (zajedno), tek onda se ime i sati lagano pojave. Natpisi su sitni (ime 1.3vh, sati 1.15vh).
   Zatamnjenje dna ekrana se tada skloni, da ne prekriva tačke.

@@ -152,6 +152,11 @@
 
   function explore(action: Action) {
     if (action === "down" || action === "back") exploring = false;
+    // Left or right leave and move on along the row in the same press.
+    if (action === "left" || action === "right") {
+      exploring = false;
+      browse(action);
+    }
   }
 
   function browse(action: Action) {
