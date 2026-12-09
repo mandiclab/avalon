@@ -1,11 +1,11 @@
 # Dogovori
 
-Sve što je dogovoreno za Avalon. Ništa se ne radi mimo ovoga: nova ideja se
+Sve što je dogovoreno za avalon. Ništa se ne radi mimo ovoga: nova ideja se
 prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 
 ## Cilj
 
-- Avalon je open-source launcher za igre u stilu konzole (PS2 nostalgija),
+- avalon je open-source launcher za igre u stilu konzole (PS2 nostalgija),
   zamena za Steam Big Picture, za PC na TV-u.
 - Radi na Windowsu i Linuxu, Mac ako je moguće.
 - Za sada samo Steam. Kasnije sistem dodataka (addon) i prodavnica dodataka
@@ -83,7 +83,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Font: Montserrat, ugrađen u aplikaciju.
 - Neizabrane igre nisu zatamnjene. Zatamnjene su samo neinstalirane.
 - Tekst u aplikaciji je za sada na engleskom.
-- **Avalon tema** (opcija "Magla"): tamno teget-plava pozadina sa tri velika meka
+- Ime se svuda piše malim slovima: **avalon** (prozor, aplikacija, dokumenti).
+- **avalon tema** (opcija "Magla"): tamno teget-plava pozadina sa tri velika meka
   svetla (plavo, cijan, ljubičasto) koja veoma sporo plutaju. Stoji iza svih ekrana:
   vidi se na početnom ekranu kad nije izabrana igra (biblioteka, +, olovka), u
   Library i "Add games" iza omota, i na svim budućim ekranima. Pozadina igre je
@@ -137,10 +138,13 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | Mikro     | 160 ms   | brz početak, nežan kraj | Boja okvira, zatamnjenje                  |
 | Odsjaj    | 1800 ms  | blag početak i kraj   | Odsjaj preko igre kad se izabere, paljenje tačke nove igre |
 | Pan       | 30 s     | kreće odmah, usporava pred kraj | Spori pomak pozadine levo-desno   |
-| Tema      | 40 s     | blag početak i kraj   | Plutanje svetala u Avalon temi (sporija svetla 1,3x i 1,6x), tačke igara 0,5x do 1x |
+| Tema      | 40 s     | blag početak i kraj   | Plutanje svetala u avalon temi (sporija svetla 1,3x i 1,6x), tačke igara 0,5x do 1x |
 
-- Zamena pozadine između dve igre: u prelazu učestvuju samo te dve slike. Stara
-  ostaje puna ispod nove i nestaje tek na samom kraju, pa se tema i tačke ne vide.
+- Zamena pozadine između igara: u prelazu učestvuju samo slike igara. Nova slika
+  se pojavljuje preko stare, a stara ostaje puna ispod dok nova potpuno ne stigne,
+  pa se tema i tačke ne vide ni kad se brzo skroluje. Najviše tri slike odjednom.
+  Pozadina prati izbor tek posle kratke pauze (180 ms), da brzo skrolovanje ne
+  pokreće zamenu za svaku igru usput.
 - Zamena pozadine: stara pozadina blago klizi udesno uz mali zoom i nestaje,
   nova dolazi sa leve strane i smiruje se iz blagog zooma. Uvek u istom smeru,
   bez obzira da li se ide levo ili desno, jer i pan ide sa leva na desno.

@@ -1,4 +1,4 @@
-# Avalon
+# avalon
 
 A console-style game launcher for the TV: a fullscreen library you drive with a gamepad.
 

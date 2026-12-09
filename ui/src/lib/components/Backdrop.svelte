@@ -6,34 +6,68 @@
 
   let { game }: { game: Game | null } = $props();
 
-  // What is on screen. It only changes once the next image is decoded, so the
-  // swap animation never waits on the decoder.
-  let shown = $state<{ id: string; src: string } | null>(null);
+  // The art on screen, bottom to top. New art fades in on top while everything
+  // beneath stays solid; once it has fully arrived, the layers it covers are
+  // dropped. So however fast the user scrolls, only game art takes part in a
+  // swap and the theme never shows through. Going to the theme fades all out.
+  interface Layer {
+    key: number;
+    src: string;
+  }
+  let layers = $state<Layer[]>([]);
+  let nextKey = 0;
+  let showing: string | null = null;
+  // Swaps overlapping during fast scrolling: beyond this many layers the half
+  // arrived middle ones are let go, so the GPU never paints a stack of heroes.
+  const MAX_LAYERS = 3;
 
   $effect(() => {
     const target = game;
     if (!target) {
-      shown = null;
+      show(null);
       return;
     }
     let current = true;
-    // Wide hero art, or the cover when a game has none.
+    // Wide hero art, or the cover when a game has none. It is shown only once
+    // decoded, so the swap animation never waits on the decoder.
     const sources = [...imageSources(target.artwork.hero), ...imageSources(target.artwork.cover)];
     firstDecoded(sources).then((src) => {
-      if (current) shown = src ? { id: target.id, src } : null;
+      if (current) show(src ? { id: target.id, src } : null);
     });
     return () => {
       current = false;
     };
   });
+
+  function show(art: { id: string; src: string } | null) {
+    if (!art) {
+      showing = null;
+      layers = [];
+      return;
+    }
+    if (art.id === showing) return;
+    showing = art.id;
+    const kept = layers.length >= MAX_LAYERS ? [layers[0], layers[layers.length - 1]] : layers;
+    layers = [...kept, { key: ++nextKey, src: art.src }];
+  }
+
+  /** A layer has fully arrived: the ones beneath it are covered and can go. */
+  function arrived(key: number) {
+    const at = layers.findIndex((layer) => layer.key === key);
+    if (at > 0) layers = layers.slice(at);
+  }
 </script>
 
 <div class="backdrop">
-  <!-- A keyed each of at most one layer: Svelte only plays a transition when the
-       layer's own block is created or destroyed, so this way the art glides out
-       both when another game's art replaces it and when the theme shows instead. -->
-  {#each shown ? [shown] : [] as layer (layer.id)}
-    <div class="layer" in:backdropSwap={{ leaving: false }} out:backdropSwap={{ leaving: true, under: shown !== null }}>
+  <!-- A layer removed while art remains is covered and goes at once; removed
+       because the theme is coming, it glides out. -->
+  {#each layers as layer (layer.key)}
+    <div
+      class="layer"
+      in:backdropSwap={{ leaving: false }}
+      out:backdropSwap={{ leaving: true, covered: layers.length > 0 }}
+      onintroend={() => arrived(layer.key)}
+    >
       <img class="pan" src={layer.src} alt="" />
     </div>
   {/each}
@@ -49,20 +83,12 @@
     inset: 0;
   }
 
-  /* Its own stacking context: the layers' order stays inside, under the row. */
   .backdrop {
     overflow: hidden;
-    isolation: isolate;
   }
 
-  /* Arriving art is drawn above the art it replaces (which drops to 0 as it leaves). */
   .layer {
-    z-index: 1;
     will-change: transform, opacity;
-  }
-
-  .shade {
-    z-index: 2;
   }
 
   /* While a game stays selected its art drifts slowly from left to right and back. */
