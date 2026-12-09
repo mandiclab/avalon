@@ -69,6 +69,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Minimalistički: ceo beo krug (ili D-pad) sa izrezanim simbolom, tastatura bela pločica.
   Slova A i B su iz Montserrata, krupna u krugu. Dok se ništa ne pritisne, prikazuje se Xbox.
 - Povratak iz drugog ekrana vraća izbor na pločicu sa koje se otišlo.
+- **Sistemski meni:** glavno dugme kontrolera (Xbox, PS...) ili Home na tastaturi otvara
+  i zatvara meni preko svega: "Exit avalon" i "Shut down computer". Gore/dole bira,
+  **A** izvršava, **B** zatvara. Pozadina se zatamni, meni se pojavi kao prelaz ekrana.
+  Xbox dugme na Windowsu čita Rust (XInput), jer ga pregledač ne vidi.
 - Igre na početnom ekranu su u redosledu koji korisnik namesti; nova igra ide na kraj.
 - Spisak se čuva u `library.json` u podacima aplikacije.
 - Prikazuju se samo igre: Steam alatke i programi (OBS, Krita, Blender...) se ne prikazuju.

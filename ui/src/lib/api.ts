@@ -10,6 +10,8 @@ export const api = {
   removeGame: (id: GameId) => invoke<Game[]>("remove_game", { id }),
   reorderLibrary: (ids: GameId[]) => invoke<Game[]>("reorder_library", { ids }),
   launchGame: (id: GameId) => invoke<void>("launch_game", { id }),
+  exitApp: () => invoke<void>("exit_app"),
+  shutDown: () => invoke<void>("shut_down"),
 };
 
 /**

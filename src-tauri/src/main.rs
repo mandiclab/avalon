@@ -3,6 +3,7 @@
 
 mod commands;
 mod remote_images;
+mod system;
 
 use std::sync::{Arc, Mutex};
 
@@ -49,6 +50,7 @@ fn main() {
                 library: Mutex::new(library),
             });
             app.manage(Arc::new(images));
+            system::watch_guide_button(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -58,7 +60,9 @@ fn main() {
             commands::remove_game,
             commands::reorder_library,
             commands::launch_game,
+            system::exit_app,
+            system::shut_down,
         ])
         .run(tauri::generate_context!())
-        .expect("failed to start Avalon");
+        .expect("failed to start avalon");
 }

@@ -14,6 +14,12 @@ use crate::AppState;
 #[serde(transparent)]
 pub struct CommandError(String);
 
+impl From<String> for CommandError {
+    fn from(message: String) -> Self {
+        Self(message)
+    }
+}
+
 impl From<avalon_core::Error> for CommandError {
     fn from(error: avalon_core::Error) -> Self {
         Self(error.to_string())

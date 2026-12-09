@@ -1,8 +1,8 @@
-import type { Action } from "./actions";
+import type { Input } from "./actions";
 import { emit, isDirection } from "./actions";
 import { usedDevice } from "./device.svelte";
 
-const KEY_ACTIONS: Record<string, Action> = {
+const KEY_ACTIONS: Record<string, Input> = {
   ArrowUp: "up",
   ArrowDown: "down",
   ArrowLeft: "left",
@@ -10,6 +10,7 @@ const KEY_ACTIONS: Record<string, Action> = {
   Enter: "confirm",
   Escape: "back",
   Backspace: "back",
+  Home: "menu",
 };
 
 export function startKeyboard(): () => void {

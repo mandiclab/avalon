@@ -1,10 +1,11 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { api } from "./lib/api";
-  import { startInput } from "./lib/input";
+  import { onMenu, startInput } from "./lib/input";
   import type { Game } from "./lib/types";
   import { viewSwap } from "./lib/motion";
   import Ambient from "./lib/components/Ambient.svelte";
+  import SystemMenu from "./lib/components/SystemMenu.svelte";
   import GameGrid from "./lib/views/GameGrid.svelte";
   import Home from "./lib/views/Home.svelte";
 
@@ -14,6 +15,7 @@
   let library = $state<Game[]>([]);
   let allGames = $state<Game[]>([]);
   let launchingId = $state<string | null>(null);
+  let menuOpen = $state(false);
   let error = $state<string | null>(null);
   // Home focus, kept here so coming back from another view lands where you left.
   let homeFocus = $state<string | null>(null);
@@ -28,7 +30,9 @@
     refreshLibrary();
     window.addEventListener("focus", refreshLibrary);
     const stopInput = startInput();
+    const stopMenu = onMenu(() => (menuOpen = !menuOpen));
     return () => {
+      stopMenu();
       window.removeEventListener("focus", refreshLibrary);
       stopInput();
     };
@@ -120,6 +124,14 @@
       onBack={() => (view = "home")}
     />
   </div>
+{/if}
+
+{#if menuOpen}
+  <SystemMenu
+    onClose={() => (menuOpen = false)}
+    onExit={() => run(api.exitApp)}
+    onShutDown={() => run(api.shutDown)}
+  />
 {/if}
 
 {#if error}
