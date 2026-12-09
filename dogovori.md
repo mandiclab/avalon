@@ -139,6 +139,8 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | Pan       | 30 s     | kreće odmah, usporava pred kraj | Spori pomak pozadine levo-desno   |
 | Tema      | 40 s     | blag početak i kraj   | Plutanje svetala u Avalon temi (sporija svetla 1,3x i 1,6x), tačke igara 0,5x do 1x |
 
+- Zamena pozadine između dve igre: u prelazu učestvuju samo te dve slike. Stara
+  ostaje puna ispod nove i nestaje tek na samom kraju, pa se tema i tačke ne vide.
 - Zamena pozadine: stara pozadina blago klizi udesno uz mali zoom i nestaje,
   nova dolazi sa leve strane i smiruje se iz blagog zooma. Uvek u istom smeru,
   bez obzira da li se ide levo ili desno, jer i pan ide sa leva na desno.

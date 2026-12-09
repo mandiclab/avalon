@@ -64,19 +64,29 @@ export const glide = { duration: duration.glide, easing: quartOut };
 
 const BACKDROP_SHIFT_PERCENT = 2;
 const BACKDROP_ZOOM = 0.03;
+/** Share of the swap, at its end, in which art that stays beneath fades away. */
+const UNDER_FADE = 0.15;
 
 /**
  * Backdrop swap (scene). Always the same direction, matching the drift: the old
  * art slides gently right while zooming in and fading out, the new art arrives
  * from the left and settles from a slight zoom as it fades in.
+ *
+ * Art giving way to another game's art (`under`) stays solid beneath it, so
+ * only the two pictures take part and nothing behind them shows through.
  */
-export function backdropSwap(_node: Element, { leaving }: { leaving: boolean }): TransitionConfig {
+export function backdropSwap(
+  _node: Element,
+  { leaving, under = false }: { leaving: boolean; under?: boolean },
+): TransitionConfig {
   const side = leaving ? 1 : -1;
   return {
     duration: duration.scene,
     easing: cubicOut,
     css: (t, u) =>
-      `opacity: ${t}; transform: translateX(${side * BACKDROP_SHIFT_PERCENT * u}%) scale(${1 + BACKDROP_ZOOM * u});`,
+      // Under: solid until the very end, then gone in the last moment, so a
+      // swap cut short by a quick move away never pops.
+      `${under ? `z-index: 0; opacity: ${Math.min(1, t / UNDER_FADE)};` : `opacity: ${t};`} transform: translateX(${side * BACKDROP_SHIFT_PERCENT * u}%) scale(${1 + BACKDROP_ZOOM * u});`,
   };
 }
 

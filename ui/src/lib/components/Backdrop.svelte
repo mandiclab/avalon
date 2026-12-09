@@ -33,7 +33,7 @@
        layer's own block is created or destroyed, so this way the art glides out
        both when another game's art replaces it and when the theme shows instead. -->
   {#each shown ? [shown] : [] as layer (layer.id)}
-    <div class="layer" in:backdropSwap={{ leaving: false }} out:backdropSwap={{ leaving: true }}>
+    <div class="layer" in:backdropSwap={{ leaving: false }} out:backdropSwap={{ leaving: true, under: shown !== null }}>
       <img class="pan" src={layer.src} alt="" />
     </div>
   {/each}
@@ -49,12 +49,20 @@
     inset: 0;
   }
 
+  /* Its own stacking context: the layers' order stays inside, under the row. */
   .backdrop {
     overflow: hidden;
+    isolation: isolate;
   }
 
+  /* Arriving art is drawn above the art it replaces (which drops to 0 as it leaves). */
   .layer {
+    z-index: 1;
     will-change: transform, opacity;
+  }
+
+  .shade {
+    z-index: 2;
   }
 
   /* While a game stays selected its art drifts slowly from left to right and back. */
