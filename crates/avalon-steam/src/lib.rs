@@ -16,6 +16,7 @@ mod appinfo;
 mod artwork;
 mod locate;
 mod manifest;
+mod store;
 mod vdf;
 
 use std::{
@@ -24,12 +25,14 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use avalon_core::{Error, Game, GameId, GameSource, Result};
+use avalon_core::{Error, Game, GameId, GameSource, Image, Result};
+use store::Store;
 
 const SOURCE_NAME: &str = "steam";
 
 pub struct SteamSource {
     root: PathBuf,
+    store: Store,
 }
 
 impl SteamSource {
@@ -40,7 +43,10 @@ impl SteamSource {
 
     /// Uses the Steam installation at `root`.
     pub fn at(root: impl Into<PathBuf>) -> Self {
-        Self { root: root.into() }
+        Self {
+            root: root.into(),
+            store: Store::new(),
+        }
     }
 
     pub fn root(&self) -> &Path {
@@ -53,6 +59,12 @@ impl SteamSource {
             .iter()
             .any(|folder| folder.join(&manifest).is_file()))
     }
+}
+
+fn parse_app_id(id: &GameId) -> Result<u32> {
+    id.key()
+        .parse()
+        .map_err(|_| Error::InvalidGameId(id.to_string()))
 }
 
 /// App ids that have a folder in the library cache.
@@ -111,10 +123,7 @@ impl GameSource for SteamSource {
     }
 
     fn launch(&self, id: &GameId) -> Result<()> {
-        let app_id: u32 = id
-            .key()
-            .parse()
-            .map_err(|_| Error::InvalidGameId(id.to_string()))?;
+        let app_id = parse_app_id(id)?;
         let action = if self.is_installed(app_id)? {
             "rungameid"
         } else {
@@ -124,6 +133,17 @@ impl GameSource for SteamSource {
             id: id.to_string(),
             message: e.to_string(),
         })
+    }
+
+    /// Store screenshots, as gameplay backdrops after the hero art.
+    fn backgrounds(&self, id: &GameId) -> Result<Vec<Image>> {
+        let app_id = parse_app_id(id)?;
+        Ok(self
+            .store
+            .screenshots(app_id)
+            .into_iter()
+            .map(Image::Url)
+            .collect())
     }
 
     fn artwork_dirs(&self) -> Vec<PathBuf> {

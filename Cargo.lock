@@ -132,6 +132,8 @@ dependencies = [
  "avalon-core",
  "keyvalues-parser",
  "open",
+ "serde_json",
+ "ureq",
  "winreg",
 ]
 

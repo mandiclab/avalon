@@ -57,6 +57,7 @@ fn main() {
             commands::add_game,
             commands::remove_game,
             commands::launch_game,
+            commands::game_backgrounds,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Avalon");

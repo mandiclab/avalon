@@ -7,16 +7,13 @@
   interface Props {
     game: Game;
     focused?: boolean;
-    /** Set back from the others (in Add games: not in the library). */
-    lowered?: boolean;
     pulsing?: boolean;
   }
 
-  let { game, focused = false, lowered = false, pulsing = false }: Props = $props();
+  let { game, focused = false, pulsing = false }: Props = $props();
 </script>
 
-<!-- Games that are not installed are shown in black and white. -->
-<Tile {focused} {lowered} {pulsing} muted={!game.installed}>
+<Tile {focused} {pulsing}>
   <FallbackImage sources={imageSources(game.artwork.cover)} alt={game.title}>
     {#snippet fallback()}
       <span class="title">{game.title}</span>

@@ -103,7 +103,8 @@ fn cache_file_name(url: &str) -> String {
 }
 
 fn extension(url: &str) -> &str {
-    url.rsplit_once('.')
+    let path = url.split_once('?').map_or(url, |(path, _query)| path);
+    path.rsplit_once('.')
         .map(|(_, ext)| ext)
         .filter(|ext| ext.len() <= 4 && ext.chars().all(|c| c.is_ascii_alphanumeric()))
         .unwrap_or("img")

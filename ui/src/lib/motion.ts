@@ -22,6 +22,8 @@ export const duration = {
   sweep: 1800,
   /** One leg of the slow backdrop drift. */
   pan: 30_000,
+  /** How long each backdrop image stays before the next one takes over. */
+  slide: 12_000,
 } as const;
 
 /** CSS easing curves. No overshoot anywhere: motion settles, it never bounces. */

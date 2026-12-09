@@ -21,6 +21,16 @@
   let index = $state(0);
   let list: HTMLElement;
 
+  const focused = $derived(ordered[index]);
+  // Status of the focused game, so tiles stay clean: no badges, no marks.
+  const status = $derived(
+    focused &&
+      [
+        libraryIds.has(focused.id) ? "In library" : "Not in library",
+        ...(focused.installed ? [] : ["Not installed"]),
+      ].join(" · "),
+  );
+
   const items = () => [...list.querySelectorAll<HTMLElement>("[data-nav]")];
 
   $effect(() => {
@@ -32,7 +42,7 @@
   function handle(action: Action) {
     switch (action) {
       case "confirm":
-        if (ordered[index]) onToggle(ordered[index]);
+        if (focused) onToggle(focused);
         break;
       case "back":
         onBack();
@@ -49,7 +59,10 @@
 
 <main class="add-games" bind:this={list}>
   <header>
-    <h1>Add games</h1>
+    <div>
+      <h1>{focused?.title ?? "Add games"}</h1>
+      <p class="status">{status ?? ""}</p>
+    </div>
     <p class="hint">A add or remove · B back</p>
   </header>
 
@@ -58,12 +71,12 @@
       <h2>{section.letter}</h2>
       <div class="grid">
         {#each section.games as game (game.id)}
-          <Cover {game} focused={ordered[index]?.id === game.id} lowered={!libraryIds.has(game.id)} />
+          <Cover {game} focused={focused?.id === game.id} />
         {/each}
       </div>
     </section>
   {:else}
-    <p class="empty">No installed games found.</p>
+    <p class="empty">No games found.</p>
   {/each}
 </main>
 
@@ -77,10 +90,18 @@
     background: var(--bg);
   }
 
+  /* Stays on top while the grid scrolls beneath it. Sticky offsets count from
+     the scroller's content edge, so -6vh cancels its top padding. */
   header {
+    position: sticky;
+    top: -6vh;
+    z-index: 2;
     display: flex;
     align-items: baseline;
     justify-content: space-between;
+    margin: -6vh calc(-1 * var(--edge)) 0;
+    padding: 6vh var(--edge) 4vh;
+    background: linear-gradient(var(--bg) 80%, transparent);
   }
 
   h1 {
@@ -89,8 +110,10 @@
     font-weight: 600;
   }
 
+  .status,
   .hint,
   .empty {
+    margin: 0.6vh 0 0;
     color: var(--text-dim);
     font-size: 1.9vh;
   }
