@@ -95,6 +95,10 @@
           id: game.id,
           color: colors.get(game.id)!,
           ...place(u, v, innerWidth.current ?? 0, innerHeight.current ?? 0),
+          title: game.title,
+          hours: playtimeText(game.playtime ?? 0),
+          // Lights near the right edge carry their name on the left.
+          labelLeft: u > LABEL_FLIP,
           dx: (random(seed, 3) - 0.5) * 8,
           dy: (random(seed, 4) - 0.5) * 8,
           // Each light takes its own time, so they never move in step.
@@ -107,6 +111,14 @@
       ];
     }),
   );
+
+  const LABEL_FLIP = 0.75;
+
+  function playtimeText(minutes: number): string {
+    if (minutes === 0) return "Not played yet";
+    if (minutes < 60) return `${minutes} min`;
+    return `${Math.round(minutes / 60).toLocaleString("en-US")} h`;
+  }
 
   /** FNV-1a: a stable number for a game id. */
   function hash(text: string): number {
@@ -154,6 +166,13 @@
         style:animation-duration="calc(var(--motion-twinkle) * {spark.twinkle})"
         style:animation-delay="calc(var(--motion-twinkle) * {spark.twinkleDelay})"
       ></div>
+      <!-- While exploring: which game the light is and how long it was played. -->
+      {#if stage.exploring}
+        <div class="label" class:left={spark.labelLeft} transition:fade={{ duration: duration.scene }}>
+          <span class="name">{spark.title}</span>
+          <span class="hours">{spark.hours}</span>
+        </div>
+      {/if}
     </div>
     </div>
   {/each}
@@ -235,7 +254,37 @@
     transition: transform var(--motion-scene) var(--ease-scene);
   }
 
+  .label {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 0.2vh);
+    display: flex;
+    flex-direction: column;
+    gap: 0.2vh;
+    translate: 0 -50%;
+    white-space: nowrap;
+    text-shadow: 0 0.2vh 1vh rgb(0 0 0 / 0.6);
+  }
+
+  .label.left {
+    left: auto;
+    right: calc(100% + 0.2vh);
+    text-align: right;
+  }
+
+  .name {
+    font-size: 1.7vh;
+    font-weight: 600;
+  }
+
+  .hours {
+    font-size: 1.5vh;
+    font-weight: 500;
+    color: var(--text-dim);
+  }
+
   .spark {
+    position: relative;
     width: calc(var(--size) * 3);
     height: calc(var(--size) * 3);
     margin: calc(var(--size) * -1.5);

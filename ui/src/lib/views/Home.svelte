@@ -5,6 +5,7 @@
   import Hints, { type Hint } from "../components/Hints.svelte";
   import Tile from "../components/Tile.svelte";
   import { onAction, type Action } from "../input";
+  import { prefetchBackdrop, prepareBackdrop } from "../images";
   import { glide, textRise } from "../motion";
   import { stage } from "../stage.svelte";
   import type { Game } from "../types";
@@ -40,6 +41,9 @@
   // Edit mode: A picks a game up, left/right carry it, A puts it down. While a
   // game is held, `draft` is the order on screen; it is only saved on A.
   let editing = $state(false);
+  // Up on the row: the row steps down and the theme's lights show which game
+  // each one is and how long it was played. Down or B comes back.
+  let exploring = $state(false);
   let draft = $state<Game[] | null>(null);
   const shelf = $derived(draft ?? games);
 
@@ -77,17 +81,29 @@
           ]
         : editing
           ? [{ button: "confirm", label: "Done" }]
-          : [],
+          : exploring
+            ? [{ button: "back", label: "Back" }]
+            : [],
   );
 
   // The background follows focus after a short pause, so scrolling fast
   // through the shelf does not load and animate every hero along the way.
   const BACKDROP_DELAY_MS = 180;
+  // Decoding starts sooner, as soon as focus rests for a moment, so the art is
+  // ready by the time the swap begins; held keys (faster than this) skip it.
+  const PREPARE_DELAY_MS = 60;
   let backdropGame = $state<Game | null>(null);
+  // Every game's art is fetched once up front (downloaded and cached if remote).
+  $effect(() => shelf.forEach(prefetchBackdrop));
   $effect(() => {
-    const game = focusedGame;
+    // While exploring the lights the theme shows, not the game's art.
+    const game = exploring ? null : focusedGame;
+    const prepare = setTimeout(() => game && prepareBackdrop(game), PREPARE_DELAY_MS);
     const timer = setTimeout(() => (backdropGame = game), BACKDROP_DELAY_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(prepare);
+      clearTimeout(timer);
+    };
   });
 
   // Where the row will rest (its moves are still under way), told to the theme
@@ -95,13 +111,15 @@
   // transforms; the row's own shifts are added from the same state that drives them.
   const ROW_RAISE_VH = 12;
   const ROW_EDIT_RAISE_VH = 25;
-  const raised = $derived(!editing && position <= slots.indexOf(HOME));
+  // Exploring: about 60% of the covers stay in view at the bottom.
+  const ROW_LOWER_VH = 18;
+  const raised = $derived(!editing && !exploring && position <= slots.indexOf(HOME));
   let section: HTMLElement;
   let track: HTMLElement;
 
   $effect(() => {
     const at = position;
-    const lift = raised ? ROW_RAISE_VH : editing ? ROW_EDIT_RAISE_VH : 0;
+    const lift = raised ? ROW_RAISE_VH : editing ? ROW_EDIT_RAISE_VH : exploring ? -ROW_LOWER_VH : 0;
     void slots.length;
     const publish = () => {
       const tiles = track.children as HTMLCollectionOf<HTMLElement>;
@@ -118,17 +136,29 @@
     return () => window.removeEventListener("resize", publish);
   });
   $effect(() => () => (stage.shelf = null));
+  $effect(() => {
+    stage.exploring = exploring;
+    return () => (stage.exploring = false);
+  });
 
   $effect(() => onAction(handle));
 
   function handle(action: Action) {
     if (draft) carry(action, draft);
     else if (editing) edit(action);
+    else if (exploring) explore(action);
     else browse(action);
+  }
+
+  function explore(action: Action) {
+    if (action === "down" || action === "back") exploring = false;
   }
 
   function browse(action: Action) {
     switch (action) {
+      case "up":
+        exploring = true;
+        break;
       case "left":
         focusAt(Math.max(position - 1, 0));
         break;
@@ -201,7 +231,7 @@
   <!-- On the home tile the row rises a little, showing the top of what lies
        below it; it stays up on the library tile next to it, so one step left
        does not drop it again. -->
-  <section class="bottom" class:editing class:raised bind:this={section} style:--raise="{ROW_RAISE_VH}vh" style:--edit-raise="{ROW_EDIT_RAISE_VH}vh">
+  <section class="bottom" class:editing class:raised class:lowered={exploring} bind:this={section} style:--lower="{ROW_LOWER_VH}vh" style:--raise="{ROW_RAISE_VH}vh" style:--edit-raise="{ROW_EDIT_RAISE_VH}vh">
     <div class="heading">
       {#key slots[position]}
         <h1 class="title" in:textRise>{title}</h1>
@@ -268,6 +298,10 @@
 
   .bottom.raised {
     transform: translateY(calc(-1 * var(--raise)));
+  }
+
+  .bottom.lowered {
+    transform: translateY(var(--lower));
   }
 
   .bottom.editing {

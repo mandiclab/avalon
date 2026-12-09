@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { imageSources } from "../api";
-  import { firstDecoded } from "../images";
+  import { backdropSources, firstDecoded } from "../images";
   import { backdropSwap } from "../motion";
   import type { Game } from "../types";
 
@@ -30,8 +29,7 @@
     let current = true;
     // Wide hero art, or the cover when a game has none. It is shown only once
     // decoded, so the swap animation never waits on the decoder.
-    const sources = [...imageSources(target.artwork.hero), ...imageSources(target.artwork.cover)];
-    firstDecoded(sources).then((src) => {
+    firstDecoded(backdropSources(target)).then((src) => {
       if (current) show(src ? { id: target.id, src } : null);
     });
     return () => {

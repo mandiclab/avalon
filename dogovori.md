@@ -115,6 +115,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   nežno kliznu na nova mesta (Scena). U Library i "Add games" koriste ceo ekran.
   Mesto tačke zavisi od redosleda igre u redu, pokret je svoj za svaku igru. Nova
   igra ide na kraj, pa ostale tačke ostaju gde su; nova tačka se polako upali.
+- **Gore na redu igara:** red se spusti (vidi se oko 60% omota na dnu), pozadina
+  igre ustupi mesto temi, a uz svaku tačku piše ime igre i koliko je igrana ("128 h",
+  "45 min", "Not played yet"). Tačke kliznu u oslobođeni prostor. Dole ili **B** vraća.
+  Natpisi blizu desne ivice stoje levo od tačke.
 - Magla koja prati kursor: možda kasnije, Vuk razmišlja.
 - Doba dana (noću dublje plavo, uveče toplije): ideja za kasnije.
 - Brojevi u pozadini (broj igara, sati): odbijeno.
@@ -151,7 +155,8 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
   se pojavljuje preko stare, a stara ostaje puna ispod dok nova potpuno ne stigne,
   pa se tema i tačke ne vide ni kad se brzo skroluje. Najviše tri slike odjednom.
   Pozadina prati izbor tek posle kratke pauze (180 ms), da brzo skrolovanje ne
-  pokreće zamenu za svaku igru usput.
+  pokreće zamenu za svaku igru usput. Slika se počne pripremati već posle 60 ms mirovanja, a sve
+  pozadine iz reda se unapred učitaju, pa zamena kreće odmah kad se stane.
 - Zamena pozadine: stara pozadina blago klizi udesno uz mali zoom i nestaje,
   nova dolazi sa leve strane i smiruje se iz blagog zooma. Uvek u istom smeru,
   bez obzira da li se ide levo ili desno, jer i pan ide sa leva na desno.

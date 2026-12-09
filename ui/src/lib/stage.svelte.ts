@@ -8,4 +8,8 @@ export interface ShelfArea {
   right: number;
 }
 
-export const stage = $state<{ shelf: ShelfArea | null }>({ shelf: null });
+export const stage = $state<{
+  shelf: ShelfArea | null;
+  /** The row has stepped down to show the lights' names and hours. */
+  exploring: boolean;
+}>({ shelf: null, exploring: false });
