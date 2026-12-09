@@ -70,7 +70,10 @@ mod tests {
             );
             fs::write(dir.join("localconfig.vdf"), text).unwrap();
         };
-        config("1", r#""10" { "Playtime" "120" } "70" { "LastPlayed" "5" }"#);
+        config(
+            "1",
+            r#""10" { "Playtime" "120" } "70" { "LastPlayed" "5" }"#,
+        );
         config("2", r#""10" { "Playtime" "30" } "80" { "Playtime" "7" }"#);
 
         let minutes = read(&root);
