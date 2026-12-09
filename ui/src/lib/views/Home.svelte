@@ -6,6 +6,7 @@
   import Tile from "../components/Tile.svelte";
   import { onAction, type Action } from "../input";
   import { glide, textRise } from "../motion";
+  import { stage } from "../stage.svelte";
   import type { Game } from "../types";
 
   interface Props {
@@ -89,6 +90,35 @@
     return () => clearTimeout(timer);
   });
 
+  // Where the row will rest (its moves are still under way), told to the theme
+  // so its lights spread over all the free room. Layout offsets ignore
+  // transforms; the row's own shifts are added from the same state that drives them.
+  const ROW_RAISE_VH = 12;
+  const ROW_EDIT_RAISE_VH = 25;
+  const raised = $derived(!editing && position <= slots.indexOf(HOME));
+  let section: HTMLElement;
+  let track: HTMLElement;
+
+  $effect(() => {
+    const at = position;
+    const lift = raised ? ROW_RAISE_VH : editing ? ROW_EDIT_RAISE_VH : 0;
+    void slots.length;
+    const publish = () => {
+      const tiles = track.children as HTMLCollectionOf<HTMLElement>;
+      const last = tiles[tiles.length - 1];
+      if (!last) return;
+      const step = tiles.length > 1 ? tiles[1].offsetLeft - tiles[0].offsetLeft : 0;
+      stage.shelf = {
+        top: section.offsetTop - (lift * window.innerHeight) / 100,
+        right: section.offsetLeft + last.offsetLeft + last.offsetWidth - at * step,
+      };
+    };
+    publish();
+    window.addEventListener("resize", publish);
+    return () => window.removeEventListener("resize", publish);
+  });
+  $effect(() => () => (stage.shelf = null));
+
   $effect(() => onAction(handle));
 
   function handle(action: Action) {
@@ -171,7 +201,7 @@
   <!-- On the home tile the row rises a little, showing the top of what lies
        below it; it stays up on the library tile next to it, so one step left
        does not drop it again. -->
-  <section class="bottom" class:editing class:raised={!editing && position <= slots.indexOf(HOME)}>
+  <section class="bottom" class:editing class:raised bind:this={section} style:--raise="{ROW_RAISE_VH}vh" style:--edit-raise="{ROW_EDIT_RAISE_VH}vh">
     <div class="heading">
       {#key slots[position]}
         <h1 class="title" in:textRise>{title}</h1>
@@ -182,7 +212,7 @@
     </div>
     <div class="shelf">
       <!-- The focused tile stays anchored at the left edge; the row slides under it. -->
-      <div class="track" class:rearranging={draft !== null} style:--position={position}>
+      <div class="track" class:rearranging={draft !== null} style:--position={position} bind:this={track}>
         <Tile focused={position === 0} dimmed={editing} label="Library">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3.5" y="3.5" width="7" height="7" />
@@ -237,12 +267,12 @@
   }
 
   .bottom.raised {
-    transform: translateY(-12vh);
+    transform: translateY(calc(-1 * var(--raise)));
   }
 
   .bottom.editing {
     /* From the bottom of the screen to its vertical centre. */
-    transform: translateY(-25vh);
+    transform: translateY(calc(-1 * var(--edit-raise)));
   }
 
   .veil {

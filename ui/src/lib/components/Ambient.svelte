@@ -3,7 +3,9 @@
   import { fade } from "svelte/transition";
   import { coverHue, distinctColors, type CoverHue } from "../colors";
   import { duration } from "../motion";
+  import { stage } from "../stage.svelte";
   import type { Game } from "../types";
+  import { innerHeight, innerWidth } from "svelte/reactivity/window";
 
   // One small light per game on the home row, in the game's own colour. Its
   // diameter grows with the hours played, and it twinkles softly.
@@ -32,17 +34,67 @@
   const coreSize = (minutes: number) =>
     MIN_CORE * 2 ** (Math.log10(1 + minutes / 60) * DOUBLINGS_PER_DECADE);
 
-  // Each game's light always lives in the same spot and moves the same way.
+  // Free room for the lights, as fractions of the screen: margins at the edges,
+  // a gap above the home row (more than a light drifts), and a soft ramp where
+  // the row ends, so lights past its end may come all the way down.
+  const EDGE_X = 0.03;
+  const EDGE_TOP = 0.06;
+  const EDGE_BOTTOM = 0.08;
+  const SHELF_GAP = 0.06;
+  const PAST_SHELF = 0.02;
+  const RAMP = 0.12;
+
+  /**
+   * Where a light with stable coordinates (u, v) in [0, 1] sits, in px. Each
+   * light keeps its place relative to the free room: x across the whole width,
+   * y down the free height of its own column, so when the room changes every
+   * light glides to its new spot and none ever lands on the row.
+   */
+  function place(u: number, v: number, width: number, height: number) {
+    const x = width * (EDGE_X + u * (1 - 2 * EDGE_X));
+    const top = height * EDGE_TOP;
+    const floor = height * (1 - EDGE_BOTTOM);
+    const shelf = stage.shelf;
+    let bottom = floor;
+    if (shelf) {
+      const past = (x - shelf.right - width * PAST_SHELF) / (width * RAMP);
+      const t = smoothstep(Math.min(Math.max(past, 0), 1));
+      const aboveShelf = Math.max(shelf.top - height * SHELF_GAP, top);
+      bottom = aboveShelf + (floor - aboveShelf) * t;
+    }
+    return { x, y: top + v * (bottom - top) };
+  }
+
+  const smoothstep = (t: number) => t * t * (3 - 2 * t);
+
+  // Spots come from the R2 low-discrepancy sequence, taken in row order: any
+  // number of lights covers the room evenly, without clumps or empty corners,
+  // and adding a game (it goes to the end of the row) leaves the others where
+  // they are. A little stable jitter keeps the pattern from looking regular.
+  const R2_X = 0.7548776662466927;
+  const R2_Y = 0.5698402909980532;
+  const JITTER = 0.05;
+  const frac = (n: number) => n - Math.floor(n);
+  const clamp01 = (n: number) => Math.min(Math.max(n, 0), 1);
+
+  function spot(index: number, seed: number) {
+    return {
+      u: clamp01(frac(0.5 + index * R2_X) + (random(seed, 1) - 0.5) * JITTER),
+      v: clamp01(frac(0.5 + index * R2_Y) + (random(seed, 2) - 0.5) * JITTER),
+    };
+  }
+
+  // Each game's light keeps its own spot in the free room and moves its own way.
   const sparks = $derived(
-    games
-      .filter((game) => colors.has(game.id))
-      .map((game) => {
-        const seed = hash(game.id);
-        return {
+    games.flatMap((game, index) => {
+      if (!colors.has(game.id)) return [];
+      const seed = hash(game.id);
+      const { u, v } = spot(index, seed);
+      return [
+        {
           id: game.id,
           color: colors.get(game.id)!,
-          x: 4 + random(seed, 1) * 92,
-          y: 6 + random(seed, 2) * 62,
+          ...place(u, v, innerWidth.current ?? 0, innerHeight.current ?? 0),
           dx: (random(seed, 3) - 0.5) * 8,
           dy: (random(seed, 4) - 0.5) * 8,
           // Each light takes its own time, so they never move in step.
@@ -51,8 +103,9 @@
           size: coreSize(game.playtime ?? 0),
           twinkle: 0.7 + random(seed, 7) * 0.9,
           twinkleDelay: -random(seed, 8) * 2,
-        };
-      }),
+        },
+      ];
+    }),
   );
 
   /** FNV-1a: a stable number for a game id. */
@@ -83,22 +136,25 @@
   <div class="light three"></div>
   {#each sparks as spark (spark.id)}
     <div
+      class="place"
+      style:transform="translate({spark.x}px, {spark.y}px)"
+      transition:fade={{ duration: duration.sweep, easing: cubicInOut }}
+    >
+    <div
       class="spark"
-      style:left="{spark.x}%"
-      style:top="{spark.y}%"
       style:--color={spark.color}
       style:--dx="{spark.dx}vw"
       style:--dy="{spark.dy}vh"
       style:--size="{spark.size}vh"
       style:animation-duration="calc(var(--motion-ambient) * {spark.duration})"
       style:animation-delay="calc(var(--motion-ambient) * {spark.delay})"
-      transition:fade={{ duration: duration.sweep, easing: cubicInOut }}
     >
       <div
         class="glint"
         style:animation-duration="calc(var(--motion-twinkle) * {spark.twinkle})"
         style:animation-delay="calc(var(--motion-twinkle) * {spark.twinkleDelay})"
       ></div>
+    </div>
     </div>
   {/each}
 </div>
@@ -170,8 +226,16 @@
 
   /* A game's light: a crisp core in its colour with a small, faint halo
      (three times the core), drawn once and only moved. */
-  .spark {
+  /* Where the light rests; it glides there when the free room changes. */
+  .place {
     position: absolute;
+    left: 0;
+    top: 0;
+    will-change: transform;
+    transition: transform var(--motion-scene) var(--ease-scene);
+  }
+
+  .spark {
     width: calc(var(--size) * 3);
     height: calc(var(--size) * 3);
     margin: calc(var(--size) * -1.5);
