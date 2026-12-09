@@ -41,7 +41,7 @@
   // Edit mode: A picks a game up, left/right carry it, A puts it down. While a
   // game is held, `draft` is the order on screen; it is only saved on A.
   let editing = $state(false);
-  // Up on the row: the row steps down and the theme's lights show which game
+  // Up on the Home tile: the row steps down and the theme's lights show which game
   // each one is and how long it was played. Down or B comes back.
   let exploring = $state(false);
   let draft = $state<Game[] | null>(null);
@@ -157,7 +157,8 @@
   function browse(action: Action) {
     switch (action) {
       case "up":
-        exploring = true;
+        // Only from the Home tile.
+        if (slots[position] === HOME) exploring = true;
         break;
       case "left":
         focusAt(Math.max(position - 1, 0));

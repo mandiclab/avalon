@@ -116,7 +116,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   nežno kliznu na nova mesta (Scena). U Library i "Add games" koriste ceo ekran.
   Mesto tačke zavisi od redosleda igre u redu, pokret je svoj za svaku igru. Nova
   igra ide na kraj, pa ostale tačke ostaju gde su; nova tačka se polako upali.
-- **Gore na redu igara:** red se spusti (vidi se oko 60% omota na dnu), pozadina
+- **Gore sa Home pločice (samo odatle):** red se spusti (vidi se oko 60% omota na dnu), pozadina
   igre ustupi mesto temi, a uz svaku tačku piše ime igre i koliko je igrana ("128 h",
   "45 min", "Not played yet"). Tačke kliznu u oslobođeni prostor. Dole ili **B** vraća.
   Natpisi blizu desne ivice stoje levo od tačke. Prvo se red spusti a tačke rasporede
