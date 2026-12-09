@@ -98,7 +98,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | --------- | -------- | --------------------- | ------------------------------------------- |
 | Scena     | 650 ms   | brz početak, nežan kraj | Zamena pozadine, prelaz između ekrana     |
 | Element   | 280 ms   | brz početak, nežan kraj | Izbor igre, skrol reda, naslov            |
-| Klizanje  | 420 ms   | expo: odmah krene, dugo i nežno se smiri | Pomeranje igre u redu i susedi koji se sklanjaju |
+| Klizanje  | 450 ms   | odlučan početak, mekano sletanje (quart) | Pomeranje igre u redu i susedi koji se sklanjaju |
 | Mikro     | 160 ms   | brz početak, nežan kraj | Boja okvira, zatamnjenje                  |
 | Odsjaj    | 1800 ms  | blag početak i kraj   | Odsjaj preko igre kad se izabere            |
 | Pan       | 30 s     | kreće odmah, usporava pred kraj | Spori pomak pozadine levo-desno   |
