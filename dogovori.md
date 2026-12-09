@@ -50,11 +50,11 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Pri otvaranju kursor stoji na prvoj igri, ne na pločici biblioteke.
 - Biblioteka: sve igre koje poseduješ, A do Z; **A** pokreće ili instalira, **B** nazad.
 - Olovka uključuje uređivanje. Prva funkcija je pomeranje: **A** podigne igru,
-  levo/desno je nosi, **A** je spusti (čuva se), **B** otkaže pomeranje ili izađe
+  levo/desno je nosi (igra koja se nosi je iznad ostalih, one prolaze ispod), **A** je spusti (čuva se), **B** otkaže pomeranje ili izađe
   iz uređivanja i ostaje na igri koja je izabrana. Desno gore piše šta koje dugme radi.
 - Uputstva za dugmad koriste prave dugmiće kontrolera koji se poslednji koristio:
-  Xbox Series (A zeleno, B crveno), DualSense (krstić, kružić) ili tastatura
-  (Enter, Esc, strelice). Dok se ništa ne pritisne, prikazuje se Xbox.
+  Xbox Series (A, B), DualSense (krstić, kružić) ili tastatura (Enter, Esc, strelice).
+  Minimalistički: ceo beo krug (ili D-pad) sa izrezanim simbolom, tastatura bela pločica. Dok se ništa ne pritisne, prikazuje se Xbox.
 - Povratak iz drugog ekrana vraća izbor na pločicu sa koje se otišlo.
 - Igre na početnom ekranu su u redosledu koji korisnik namesti; nova igra ide na kraj.
 - Spisak se čuva u `library.json` u podacima aplikacije.

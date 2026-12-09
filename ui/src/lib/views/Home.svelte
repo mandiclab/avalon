@@ -186,7 +186,7 @@
         </Tile>
         {#each shelf as game, i (game.id)}
           <!-- Moving a game slides its neighbour into the freed place. -->
-          <div class="slot" animate:flip={slide}>
+          <div class="slot" class:carried={draft !== null && i + 1 === position} animate:flip={slide}>
             <Cover
               {game}
               focused={i + 1 === position}
@@ -261,6 +261,12 @@
   .slot {
     display: flex;
     flex: none;
+  }
+
+  /* The carried game rides above the row: its neighbours pass underneath. */
+  .carried {
+    position: relative;
+    z-index: 2;
   }
 
   /* Line icons for the library, add and edit tiles, as thin as the old "+". */

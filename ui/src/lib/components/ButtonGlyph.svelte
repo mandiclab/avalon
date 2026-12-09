@@ -1,44 +1,61 @@
 <script lang="ts" module>
   /** What a hint asks for: the confirm button, the back button, or left/right. */
   export type Button = "confirm" | "back" | "move";
+
+  // Each glyph's cut-out needs its own mask id on the page.
+  let glyphs = 0;
+
+  // Letters as shapes, centred on (12, 12), so they sit exactly in the middle
+  // of the circle whatever the font. Inner holes use the even-odd rule.
+  const LETTER_A = "M12 5.6 16.8 18h-2.5l-1-2.8h-2.6l-1 2.8H7.2zM12 9.2l-1.6 4.2h3.2z";
+  const LETTER_B =
+    "M8.4 6h4.5a3 3 0 0 1 1.9 5.3 3.2 3.2 0 0 1-1.7 6.7H8.4zM10.7 8v2.9h2a1.45 1.45 0 0 0 0-2.9zm0 4.9V16h2.3a1.55 1.55 0 0 0 0-3.1z";
 </script>
 
 <script lang="ts">
   import { input } from "../input";
 
   let { button }: { button: Button } = $props();
+
+  const mask = `glyph-${++glyphs}`;
 </script>
 
 <!--
-  The button as it looks on the controller in use: Xbox Series (colored letters),
-  DualSense (cross / circle) or the keyboard. Drawn here, sized by the font.
+  The button of the controller in use, drawn minimal: a solid white shape with
+  the symbol cut out. Xbox Series shows A / B, DualSense cross / circle, the
+  keyboard its keys. Sized by the surrounding font.
 -->
 {#if input.device === "keyboard"}
   <span class="key">{button === "confirm" ? "Enter" : button === "back" ? "Esc" : "← →"}</span>
 {:else if button === "move"}
-  <svg class="glyph" viewBox="0 0 24 24" aria-label="D-pad left or right">
-    {#if input.device === "playstation"}
-      <!-- DualSense: four separate arrow buttons. -->
-      <path class="pad" d="M9.5 2h5v4.5L12 9 9.5 6.5zM9.5 22h5v-4.5L12 15l-2.5 2.5z" />
-      <path class="lit" d="M2 9.5v5h4.5L9 12 6.5 9.5zM22 9.5v5h-4.5L15 12l2.5-2.5z" />
-    {:else}
-      <!-- Xbox: one cross-shaped pad. -->
-      <path class="pad" d="M8.5 2h7v6.5h-7zM8.5 15.5h7V22h-7zM8.5 8.5h7v7h-7z" />
-      <path class="lit" d="M2 8.5h6.5v7H2zM15.5 8.5H22v7h-6.5z" />
-    {/if}
+  <svg class="glyph" viewBox="0 0 24 24" aria-label="Left or right">
+    <!-- The pad in white with arrows cut into its left and right arms. -->
+    <mask id={mask}>
+      <path
+        fill="#fff"
+        d={input.device === "playstation"
+          ? "M9.5 2h5v4.5L12 9 9.5 6.5zM9.5 22h5v-4.5L12 15l-2.5 2.5zM2 9.5v5h4.5L9 12 6.5 9.5zM22 9.5v5h-4.5L15 12l2.5-2.5z"
+          : "M8.5 2h7v6.5H22v7h-6.5V22h-7v-6.5H2v-7h6.5z"}
+      />
+      <path fill="#000" d="M3.6 12l2.6-2v4zM20.4 12l-2.6-2v4z" />
+    </mask>
+    <rect width="24" height="24" mask="url(#{mask})" />
   </svg>
 {:else}
   <svg class="glyph" viewBox="0 0 24 24" aria-label={button}>
-    <circle class="face" cx="12" cy="12" r="11" />
-    {#if input.device === "playstation"}
-      {#if button === "confirm"}
-        <path class="symbol" d="M7.5 7.5l9 9M16.5 7.5l-9 9" />
+    <mask id={mask}>
+      <circle cx="12" cy="12" r="11" fill="#fff" />
+      {#if input.device === "playstation"}
+        {#if button === "confirm"}
+          <path d="M7.8 7.8l8.4 8.4M16.2 7.8l-8.4 8.4" stroke="#000" stroke-width="2" stroke-linecap="round" />
+        {:else}
+          <circle cx="12" cy="12" r="4.8" fill="none" stroke="#000" stroke-width="2" />
+        {/if}
       {:else}
-        <circle class="symbol" cx="12" cy="12" r="5" />
+        <path d={button === "confirm" ? LETTER_A : LETTER_B} fill="#000" fill-rule="evenodd" />
       {/if}
-    {:else}
-      <text class="letter {button}" x="12" y="12.5">{button === "confirm" ? "A" : "B"}</text>
-    {/if}
+    </mask>
+    <circle cx="12" cy="12" r="11" mask="url(#{mask})" />
   </svg>
 {/if}
 
@@ -46,47 +63,6 @@
   .glyph {
     width: 1.45em;
     height: 1.45em;
-    vertical-align: -0.38em;
-    overflow: visible;
-  }
-
-  .face {
-    fill: #161616;
-    stroke: rgb(255 255 255 / 0.35);
-    stroke-width: 0.8;
-  }
-
-  .letter {
-    font-size: 13px;
-    font-weight: 700;
-    text-anchor: middle;
-    dominant-baseline: central;
-  }
-
-  /* Xbox Series face button colors. */
-  .letter.confirm {
-    fill: #4fbf3a;
-  }
-
-  .letter.back {
-    fill: #e5332a;
-  }
-
-  /* DualSense symbols are light grey line art. */
-  .symbol {
-    fill: none;
-    stroke: #d9dde3;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-  }
-
-  .pad {
-    fill: #161616;
-    stroke: rgb(255 255 255 / 0.35);
-    stroke-width: 0.6;
-  }
-
-  .lit {
     fill: var(--text);
   }
 
@@ -94,12 +70,11 @@
     display: inline-block;
     min-width: 1.45em;
     padding: 0.1em 0.45em;
-    border: 0.1em solid rgb(255 255 255 / 0.55);
-    background: #161616;
+    background: var(--text);
+    color: var(--bg);
     font-size: 0.8em;
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.3;
     text-align: center;
-    vertical-align: 0.1em;
   }
 </style>
