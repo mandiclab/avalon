@@ -53,7 +53,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Pri otvaranju kursor stoji na prvoj igri, ne na pločici biblioteke.
 - Biblioteka: sve igre koje poseduješ, A do Z; **A** pokreće ili instalira, **B** nazad.
 - U uređivanju se red igara podigne na sredinu ekrana, a pozadina se zatamni, da se
-  jasno vidi da se igre slažu, a ne biraju.
+  jasno vidi da se igre slažu, a ne biraju. Kursor ostaje na olovci, red se ne
+  pomera na početak. **A** na olovci završava uređivanje, kao i **B**.
 - Olovka uključuje uređivanje. Prva funkcija je pomeranje: **A** podigne igru,
   levo/desno je nosi (igra koja se nosi je iznad ostalih, one prolaze ispod), **A** je spusti (čuva se), **B** otkaže pomeranje ili izađe
   iz uređivanja i ostaje na igri koja je izabrana. Desno gore piše šta koje dugme radi.
@@ -97,7 +98,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | --------- | -------- | --------------------- | ------------------------------------------- |
 | Scena     | 650 ms   | brz početak, nežan kraj | Zamena pozadine, prelaz između ekrana     |
 | Element   | 280 ms   | brz početak, nežan kraj | Izbor igre, skrol reda, naslov            |
-| Klizanje  | 340 ms   | blag početak i kraj   | Pomeranje igre u redu i susedi koji se sklanjaju |
+| Klizanje  | 420 ms   | expo: odmah krene, dugo i nežno se smiri | Pomeranje igre u redu i susedi koji se sklanjaju |
 | Mikro     | 160 ms   | brz početak, nežan kraj | Boja okvira, zatamnjenje                  |
 | Odsjaj    | 1800 ms  | blag početak i kraj   | Odsjaj preko igre kad se izabere            |
 | Pan       | 30 s     | kreće odmah, usporava pred kraj | Spori pomak pozadine levo-desno   |

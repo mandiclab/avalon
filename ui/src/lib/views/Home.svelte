@@ -67,12 +67,14 @@
           { button: "confirm", label: "Place" },
           { button: "back", label: "Cancel" },
         ]
-      : editing
+      : editing && focusedGame
         ? [
             { button: "confirm", label: "Move" },
             { button: "back", label: "Done" },
           ]
-        : [],
+        : editing
+          ? [{ button: "confirm", label: "Done" }]
+          : [],
   );
 
   // The background follows focus after a short pause, so scrolling fast
@@ -107,10 +109,8 @@
         if (focusedGame) onLaunch(focusedGame);
         else if (slot === LIBRARY) onLibrary();
         else if (slot === ADD) onAddGames();
-        else if (slot === EDIT && games.length > 0) {
-          editing = true;
-          focusAt(FIRST_GAME);
-        }
+        // Focus stays on the pencil: only the row moves (up to the middle).
+        else if (slot === EDIT && games.length > 0) editing = true;
         break;
       }
     }
@@ -118,14 +118,17 @@
 
   function edit(action: Action) {
     switch (action) {
+      // Games and the pencil only (A on the pencil finishes, like B); the add
+      // tile in between is stepped over.
       case "left":
-        focusAt(Math.max(position - 1, FIRST_GAME));
+        focusAt(slots[position] === EDIT ? lastGame : Math.max(position - 1, FIRST_GAME));
         break;
       case "right":
-        focusAt(Math.min(position + 1, lastGame));
+        if (focusedGame) focusAt(position === lastGame ? slots.indexOf(EDIT) : position + 1);
         break;
       case "confirm":
-        draft = [...games];
+        if (focusedGame) draft = [...games];
+        else editing = false;
         break;
       case "back":
         // Stays on the game in focus: that is where the user is looking.
