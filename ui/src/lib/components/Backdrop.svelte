@@ -29,15 +29,14 @@
 </script>
 
 <div class="backdrop">
-  <!-- The key block must directly wrap the layer: Svelte only plays a
-       transition when its own block is the one being created or destroyed. -->
-  {#if shown}
-    {#key shown.id}
-      <div class="layer" in:backdropSwap={{ leaving: false }} out:backdropSwap={{ leaving: true }}>
-        <img class="pan" src={shown.src} alt="" />
-      </div>
-    {/key}
-  {/if}
+  <!-- A keyed each of at most one layer: Svelte only plays a transition when the
+       layer's own block is created or destroyed, so this way the art glides out
+       both when another game's art replaces it and when the theme shows instead. -->
+  {#each shown ? [shown] : [] as layer (layer.id)}
+    <div class="layer" in:backdropSwap={{ leaving: false }} out:backdropSwap={{ leaving: true }}>
+      <img class="pan" src={layer.src} alt="" />
+    </div>
+  {/each}
   <div class="shade"></div>
 </div>
 
