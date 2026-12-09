@@ -7,14 +7,16 @@
   interface Props {
     game: Game;
     focused?: boolean;
-    raised?: boolean;
+    /** Permanent outline (in Add games: in the library). */
+    marked?: boolean;
     pulsing?: boolean;
   }
 
-  let { game, focused = false, raised = false, pulsing = false }: Props = $props();
+  let { game, focused = false, marked = false, pulsing = false }: Props = $props();
 </script>
 
-<Tile {focused} {raised} {pulsing}>
+<!-- Games that are not installed sit darker. -->
+<Tile {focused} {marked} {pulsing} dimmed={!game.installed}>
   <FallbackImage sources={imageSources(game.artwork.cover)} alt={game.title}>
     {#snippet fallback()}
       <span class="title">{game.title}</span>

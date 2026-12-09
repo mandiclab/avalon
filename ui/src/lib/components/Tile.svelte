@@ -3,14 +3,16 @@
 
   interface Props {
     focused?: boolean;
-    /** Picked (in Add games: in the library): lifted and bright, without the outline. */
-    raised?: boolean;
+    /** Permanent outline, no lift (in Add games: in the library). */
+    marked?: boolean;
+    /** Darker than the rest (e.g. not installed). */
+    dimmed?: boolean;
     pulsing?: boolean;
     label?: string;
     children: Snippet;
   }
 
-  let { focused = false, raised = false, pulsing = false, label, children }: Props = $props();
+  let { focused = false, marked = false, dimmed = false, pulsing = false, label, children }: Props = $props();
 </script>
 
 <!--
@@ -19,7 +21,7 @@
   a highlight across it; unfocused tiles sit back, slightly dimmed. Timing comes
   from the motion tokens (lib/motion.ts).
 -->
-<div class="tile" class:focused class:raised class:pulsing aria-label={label} data-nav>
+<div class="tile" class:focused class:marked class:dimmed class:pulsing aria-label={label} data-nav>
   {@render children()}
 </div>
 
@@ -41,19 +43,19 @@
       outline-color var(--motion-micro) var(--ease-out);
   }
 
-  /* Raised tiles are lifted like a focused one; only focus adds the white
-     outline and the highlight sweep. */
-  .raised,
+  /* Only focus changes a tile's size. */
   .focused {
     transform: scale(1.09);
     z-index: 1;
   }
 
+  .marked,
   .focused {
     outline-color: var(--accent);
   }
 
-  /* Dims unfocused tiles: an overlay fading in and out, cheaper than a filter. */
+  /* Dims tiles with an overlay fading in and out, cheaper than a filter. The
+     resting dim of unfocused tiles comes from --tile-dim (0 turns it off). */
   .tile::before {
     content: "";
     position: absolute;
@@ -65,7 +67,10 @@
     transition: opacity var(--motion-micro) var(--ease-out);
   }
 
-  .raised::before,
+  .dimmed::before {
+    opacity: 0.55;
+  }
+
   .focused::before {
     opacity: 0;
   }

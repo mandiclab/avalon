@@ -37,8 +37,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - "Add games" prikazuje sve igre koje poseduješ na Steamu, i neinstalirane. Spisak
   se čita sa diska (Steam keš i `appinfo.vdf`), bez prijave i bez API ključa.
   Napomena: na računaru sa više Steam naloga vide se igre sa svih naloga.
-- Sve igre su u boji. Dodate igre su uvećane i svetle, nedodate su normalne
-  veličine i tamnije. Kursor je beli okvir sa odsjajem. Na omotima nema oznaka.
+- Sve igre su u boji i iste veličine. Uvećana je samo igra pod kursorom (beli okvir i
+  odsjaj). Dodate igre imaju trajni beli okvir, bez uvećanja. Neinstalirane igre su
+  zatamnjene (ne crno-bele), i to važi i na početnom ekranu. Na omotima nema drugih oznaka.
 - Gore stoji ime izabrane igre i njen status: "In library" ili "Not in library",
   plus "Not installed" ako nije instalirana.
 - **A** na neinstaliranoj igri na početnom ekranu otvara Steamov prozor za instalaciju.

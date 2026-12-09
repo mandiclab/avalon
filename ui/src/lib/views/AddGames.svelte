@@ -71,7 +71,7 @@
       <h2>{section.letter}</h2>
       <div class="grid">
         {#each section.games as game (game.id)}
-          <Cover {game} focused={focused?.id === game.id} raised={libraryIds.has(game.id)} />
+          <Cover {game} focused={focused?.id === game.id} marked={libraryIds.has(game.id)} />
         {/each}
       </div>
     </section>
@@ -127,11 +127,12 @@
 
   .grid {
     --cover-height: 24vh;
-    /* Games not in the library sit further back, so the added ones stand out. */
-    --tile-dim: 0.5;
+    /* No resting dim here: only games that are not installed are darker. */
+    --tile-dim: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--gap);
+    /* Room above each row for the focused tile, which grows upwards. */
+    gap: calc(var(--cover-height) * 0.12) var(--gap);
     padding: 1.2vh 0;
   }
 </style>
