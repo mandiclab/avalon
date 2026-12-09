@@ -5,14 +5,23 @@
   import { nextInDirection } from "../navigation";
   import type { Game } from "../types";
 
+  // Every owned game, A to Z under big letters. Used by "Add games" (A adds or
+  // removes) and "Library" (A plays or installs); only the wording and what A
+  // does differ.
   interface Props {
     games: Game[];
-    libraryIds: ReadonlySet<string>;
-    onToggle: (game: Game) => void;
+    /** Heading while nothing is focused. */
+    title: string;
+    /** Line under the focused game's title. */
+    status: (game: Game) => string;
+    /** Bottom-right hint for the focused game, e.g. "A play · B back". */
+    hint: (game: Game | undefined) => string;
+    marked?: (game: Game) => boolean;
+    onConfirm: (game: Game) => void;
     onBack: () => void;
   }
 
-  let { games, libraryIds, onToggle, onBack }: Props = $props();
+  let { games, title, status, hint, marked = () => false, onConfirm, onBack }: Props = $props();
 
   const sections = $derived(byFirstLetter(games));
   // Same order as the covers appear on screen.
@@ -22,14 +31,6 @@
   let list: HTMLElement;
 
   const focused = $derived(ordered[index]);
-  // Status of the focused game, so tiles stay clean: no badges, no marks.
-  const status = $derived(
-    focused &&
-      [
-        libraryIds.has(focused.id) ? "In library" : "Not in library",
-        ...(focused.installed ? [] : ["Not installed"]),
-      ].join(" · "),
-  );
 
   const items = () => [...list.querySelectorAll<HTMLElement>("[data-nav]")];
 
@@ -42,7 +43,7 @@
   function handle(action: Action) {
     switch (action) {
       case "confirm":
-        if (focused) onToggle(focused);
+        if (focused) onConfirm(focused);
         break;
       case "back":
         onBack();
@@ -57,13 +58,13 @@
   }
 </script>
 
-<main class="add-games" bind:this={list}>
+<main class="grid-view" bind:this={list}>
   <header>
     <div>
-      <h1>{focused?.title ?? "Add games"}</h1>
-      <p class="status">{status ?? ""}</p>
+      <h1>{focused?.title ?? title}</h1>
+      <p class="status">{focused ? status(focused) : ""}</p>
     </div>
-    <p class="hint">A add or remove · B back</p>
+    <p class="hint">{hint(focused)}</p>
   </header>
 
   {#each sections as section (section.letter)}
@@ -71,7 +72,7 @@
       <h2>{section.letter}</h2>
       <div class="grid">
         {#each section.games as game (game.id)}
-          <Cover {game} focused={focused?.id === game.id} marked={libraryIds.has(game.id)} />
+          <Cover {game} focused={focused?.id === game.id} marked={marked(game)} />
         {/each}
       </div>
     </section>
@@ -81,7 +82,7 @@
 </main>
 
 <style>
-  .add-games {
+  .grid-view {
     position: fixed;
     inset: 0;
     padding: 6vh var(--edge) 10vh;
@@ -127,8 +128,6 @@
 
   .grid {
     --cover-height: 24vh;
-    /* No resting dim here: only games that are not installed are darker. */
-    --tile-dim: 0;
     display: flex;
     flex-wrap: wrap;
     /* Room above each row for the focused tile, which grows upwards. */

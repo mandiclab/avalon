@@ -1,4 +1,4 @@
-use std::{collections::HashSet, fs, path::PathBuf};
+use std::{collections::HashMap, fs, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -56,21 +56,40 @@ impl Library {
         Ok(())
     }
 
-    /// The library's games out of `available` (what the sources report), most
-    /// recently played first. Ids no source reports any more stay in the file
-    /// and reappear if the game comes back.
+    /// Puts the library in the order of `ids`, the order the user arranged on the
+    /// home screen. Ids not in the library are ignored; library games missing
+    /// from `ids` (e.g. no source reports them right now) keep their place at the end.
+    pub fn reorder(&mut self, ids: &[GameId]) -> Result<()> {
+        let mut ordered: Vec<GameId> = Vec::with_capacity(self.games.len());
+        for id in ids {
+            if self.contains(id) && !ordered.contains(id) {
+                ordered.push(id.clone());
+            }
+        }
+        for id in &self.games {
+            if !ordered.contains(id) {
+                ordered.push(id.clone());
+            }
+        }
+        if ordered != self.games {
+            self.games = ordered;
+            self.save()?;
+        }
+        Ok(())
+    }
+
+    /// The library's games out of `available` (what the sources report), in the
+    /// user's order; new games go last. Ids no source reports any more stay in
+    /// the file and reappear in place if the game comes back.
     pub fn resolve(&self, available: Vec<Game>) -> Vec<Game> {
-        let wanted: HashSet<&GameId> = self.games.iter().collect();
-        let mut games: Vec<Game> = available
+        let mut by_id: HashMap<GameId, Game> = available
             .into_iter()
-            .filter(|game| wanted.contains(&game.id))
+            .map(|game| (game.id.clone(), game))
             .collect();
-        games.sort_by(|a, b| {
-            b.last_played
-                .cmp(&a.last_played)
-                .then_with(|| a.title.to_lowercase().cmp(&b.title.to_lowercase()))
-        });
-        games
+        self.games
+            .iter()
+            .filter_map(|id| by_id.remove(id))
+            .collect()
     }
 
     /// Writes atomically: a crash mid-write never leaves a corrupt library.
@@ -114,18 +133,29 @@ mod tests {
         library.add(GameId::new("test", "2")).unwrap();
         library.add(GameId::new("test", "2")).unwrap();
 
+        let available = || {
+            vec![
+                game("1", "First", Some(10)),
+                game("2", "Second", Some(20)),
+                game("3", "Not added", Some(30)),
+            ]
+        };
+        let titles = |library: &Library| -> Vec<String> {
+            library
+                .resolve(available())
+                .into_iter()
+                .map(|g| g.title)
+                .collect()
+        };
+
+        let mut library = Library::load(&path).unwrap();
+        assert_eq!(titles(&library), ["First", "Second"]);
+
+        library
+            .reorder(&[GameId::new("test", "2"), GameId::new("test", "9")])
+            .unwrap();
         let library = Library::load(&path).unwrap();
-        let installed = vec![
-            game("1", "Old", Some(10)),
-            game("2", "New", Some(20)),
-            game("3", "Not added", Some(30)),
-        ];
-        let titles: Vec<_> = library
-            .resolve(installed)
-            .into_iter()
-            .map(|g| g.title)
-            .collect();
-        assert_eq!(titles, ["New", "Old"]);
+        assert_eq!(titles(&library), ["Second", "First"]);
 
         fs::remove_dir_all(dir).unwrap();
     }

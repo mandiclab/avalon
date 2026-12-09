@@ -1,32 +1,66 @@
 <script lang="ts">
+  import { flip } from "svelte/animate";
+  import { quintOut } from "svelte/easing";
   import Backdrop from "../components/Backdrop.svelte";
   import Cover from "../components/Cover.svelte";
   import Tile from "../components/Tile.svelte";
   import { onAction, type Action } from "../input";
-  import { textRise } from "../motion";
+  import { duration, textRise } from "../motion";
   import type { Game } from "../types";
 
   interface Props {
     games: Game[];
     launchingId: string | null;
-    /** What has focus: a game id, ADD_TILE, or null for the first tile. Bindable so
-        the parent can restore it when coming back to this view. */
+    /** What has focus: a game id, a tile id (library, add, edit), or null for the
+        first game. Bindable so the parent can restore it when coming back. */
     focus?: string | null;
     onLaunch: (game: Game) => void;
+    onLibrary: () => void;
     onAddGames: () => void;
+    /** The user rearranged the games; called with the new order. */
+    onReorder: (games: Game[]) => void;
   }
 
-  const ADD_TILE = "add";
+  const LIBRARY = "library";
+  const ADD = "add";
+  const EDIT = "edit";
 
-  let { games, launchingId, focus = $bindable(null), onLaunch, onAddGames }: Props = $props();
+  let {
+    games,
+    launchingId,
+    focus = $bindable(null),
+    onLaunch,
+    onLibrary,
+    onAddGames,
+    onReorder,
+  }: Props = $props();
 
-  // Positions 0..games.length-1 are games; games.length is the "add" tile at the end.
-  // Focus is kept by identity, so it survives games being added or removed.
-  const position = $derived(
-    focus === ADD_TILE ? games.length : Math.max(games.findIndex((game) => game.id === focus), 0),
-  );
-  const focusAt = (next: number) => (focus = games[next]?.id ?? ADD_TILE);
-  const focusedGame = $derived(games[position] ?? null);
+  // Edit mode: A picks a game up, left/right carry it, A puts it down. While a
+  // game is held, `draft` is the order on screen; it is only saved on A.
+  let editing = $state(false);
+  let draft = $state<Game[] | null>(null);
+  const shelf = $derived(draft ?? games);
+
+  // The row: library tile, games, add tile, edit tile. Focus is kept by
+  // identity, so it survives games being added, removed or moved.
+  const slots = $derived([LIBRARY, ...shelf.map((game) => game.id), ADD, EDIT]);
+  const FIRST_GAME = 1;
+  const lastGame = $derived(shelf.length);
+  const position = $derived.by(() => {
+    const at = focus === null ? -1 : slots.indexOf(focus);
+    if (at !== -1) return at;
+    return shelf.length > 0 ? FIRST_GAME : slots.indexOf(ADD);
+  });
+  const focusedGame = $derived(shelf[position - 1] ?? null);
+  const focusAt = (next: number) => (focus = slots[next]);
+
+  const tileTitles: Record<string, string> = {
+    [LIBRARY]: "Library",
+    [ADD]: "Add games",
+    [EDIT]: "Edit library",
+  };
+  const title = $derived(focusedGame?.title ?? tileTitles[slots[position]]);
+  const hint = $derived(draft ? "◀ ▶ move · A place · B cancel" : editing ? "A move · B done" : "");
 
   // The background follows focus after a short pause, so scrolling fast
   // through the shelf does not load and animate every hero along the way.
@@ -41,42 +75,121 @@
   $effect(() => onAction(handle));
 
   function handle(action: Action) {
+    if (draft) carry(action, draft);
+    else if (editing) edit(action);
+    else browse(action);
+  }
+
+  function browse(action: Action) {
     switch (action) {
       case "left":
         focusAt(Math.max(position - 1, 0));
         break;
       case "right":
-        focusAt(Math.min(position + 1, games.length));
+        focusAt(Math.min(position + 1, slots.length - 1));
+        break;
+      case "confirm": {
+        const slot = slots[position];
+        focus = slot;
+        if (focusedGame) onLaunch(focusedGame);
+        else if (slot === LIBRARY) onLibrary();
+        else if (slot === ADD) onAddGames();
+        else if (slot === EDIT && games.length > 0) {
+          editing = true;
+          focusAt(FIRST_GAME);
+        }
+        break;
+      }
+    }
+  }
+
+  function edit(action: Action) {
+    switch (action) {
+      case "left":
+        focusAt(Math.max(position - 1, FIRST_GAME));
+        break;
+      case "right":
+        focusAt(Math.min(position + 1, lastGame));
         break;
       case "confirm":
-        if (focusedGame) {
-          onLaunch(focusedGame);
-        } else {
-          focus = ADD_TILE;
-          onAddGames();
-        }
+        draft = [...games];
+        break;
+      case "back":
+        editing = false;
+        focus = EDIT;
         break;
     }
   }
+
+  function carry(action: Action, order: Game[]) {
+    switch (action) {
+      case "left":
+      case "right": {
+        const from = position - 1;
+        const to = from + (action === "left" ? -1 : 1);
+        if (to < 0 || to >= order.length) return;
+        const next = [...order];
+        [next[from], next[to]] = [next[to], next[from]];
+        draft = next;
+        break;
+      }
+      case "confirm":
+        onReorder(order);
+        draft = null;
+        break;
+      case "back":
+        draft = null;
+        break;
+    }
+  }
+
+  // Same timing as the row sliding, so a moved game and the row move as one.
+  const slide = { duration: duration.element, easing: quintOut };
 </script>
 
 <main class="home">
   <Backdrop game={backdropGame} />
 
   <section class="bottom">
-    {#key position}
-      <h1 class="title" in:textRise>
-        {focusedGame?.title ?? "Add games"}
-      </h1>
-    {/key}
+    <div class="heading">
+      {#key slots[position]}
+        <h1 class="title" in:textRise>{title}</h1>
+      {/key}
+      {#if hint}
+        <p class="hint">{hint}</p>
+      {/if}
+    </div>
     <div class="shelf">
       <!-- The focused tile stays anchored at the left edge; the row slides under it. -->
       <div class="track" style:--position={position}>
-        {#each games as game, i (game.id)}
-          <Cover {game} focused={i === position} pulsing={game.id === launchingId} />
+        <Tile focused={position === 0} dimmed={editing} label="Library">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="7" height="7" />
+            <rect x="13.5" y="3.5" width="7" height="7" />
+            <rect x="3.5" y="13.5" width="7" height="7" />
+            <rect x="13.5" y="13.5" width="7" height="7" />
+          </svg>
+        </Tile>
+        {#each shelf as game, i (game.id)}
+          <!-- Moving a game slides its neighbour into the freed place. -->
+          <div class="slot" animate:flip={slide}>
+            <Cover
+              {game}
+              focused={i + 1 === position}
+              held={draft !== null && i + 1 === position}
+              pulsing={game.id === launchingId}
+            />
+          </div>
         {/each}
-        <Tile focused={position === games.length} label="Add games">
-          <span class="plus">+</span>
+        <Tile focused={slots[position] === ADD} dimmed={editing} label="Add games">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 4v16M4 12h16" />
+          </svg>
+        </Tile>
+        <Tile focused={slots[position] === EDIT} marked={editing} label="Edit library">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15.5 4.5l4 4L8 20H4v-4zM13 7l4 4" />
+          </svg>
         </Tile>
       </div>
     </div>
@@ -96,19 +209,35 @@
     bottom: 5vh;
   }
 
-  .title {
+  .heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4vh;
     margin: 0 var(--edge) 1vh;
+    text-shadow: 0 0.2vh 1vh rgb(0 0 0 / 0.6);
+  }
+
+  .title {
+    margin: 0;
     font-size: 3.4vh;
     font-weight: 600;
-    text-shadow: 0 0.2vh 1vh rgb(0 0 0 / 0.6);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
+  /* Full white: the hint sits on any backdrop, bright ones included. */
+  .hint {
+    margin: 0;
+    flex: none;
+    font-size: 1.9vh;
+    font-weight: 500;
+  }
+
   .shelf {
     --cover-height: 30vh;
-    /* Room for the focused tile to grow without being clipped. */
+    /* Room for the focused (or held) tile to grow without being clipped. */
     padding: 3.5vh var(--edge) 1vh;
     overflow: hidden;
   }
@@ -121,12 +250,21 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  .plus {
-    display: grid;
-    place-items: center;
+  .slot {
+    display: flex;
+    flex: none;
+  }
+
+  /* Line icons for the library, add and edit tiles, as thin as the old "+". */
+  .icon {
+    position: absolute;
+    inset: 0;
+    width: 34%;
     height: 100%;
-    color: var(--text);
-    font-size: 8vh;
-    font-weight: 200;
+    margin: auto;
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 1;
+    stroke-linejoin: miter;
   }
 </style>

@@ -9,14 +9,16 @@
     focused?: boolean;
     /** Permanent outline (in Add games: in the library). */
     marked?: boolean;
+    /** Picked up to be moved (home edit mode). */
+    held?: boolean;
     pulsing?: boolean;
   }
 
-  let { game, focused = false, marked = false, pulsing = false }: Props = $props();
+  let { game, focused = false, marked = false, held = false, pulsing = false }: Props = $props();
 </script>
 
 <!-- Games that are not installed sit darker. -->
-<Tile {focused} {marked} {pulsing} dimmed={!game.installed}>
+<Tile {focused} {marked} {held} {pulsing} dimmed={!game.installed}>
   <FallbackImage sources={imageSources(game.artwork.cover)} alt={game.title}>
     {#snippet fallback()}
       <span class="title">{game.title}</span>

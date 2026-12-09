@@ -40,12 +40,20 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Sve igre su u boji i iste veličine. Uvećana je samo igra pod kursorom (beli okvir i
   odsjaj). Dodate igre imaju trajni beli okvir, bez uvećanja. Neinstalirane igre su
   zatamnjene (ne crno-bele), i to važi i na početnom ekranu. Na omotima nema drugih oznaka.
+- Kad se igra doda, beli prsten se širi od omota uz blagi bljesak; kad se ukloni,
+  prsten se skuplja ka omotu i nestaje.
 - Gore stoji ime izabrane igre i njen status: "In library" ili "Not in library",
   plus "Not installed" ako nije instalirana.
 - **A** na neinstaliranoj igri na početnom ekranu otvara Steamov prozor za instalaciju.
 - **A** dodaje ili uklanja igru, **B** vraća nazad.
-- Povratak iz "Add games" vraća izbor na pločicu **+**.
-- Na početnom ekranu igre su poređane po tome šta je poslednje igrano.
+- Red na početnom ekranu: pločica biblioteke (4 kvadrata), igre, **+**, olovka.
+  Pri otvaranju kursor stoji na prvoj igri, ne na pločici biblioteke.
+- Biblioteka: sve igre koje poseduješ, A do Z; **A** pokreće ili instalira, **B** nazad.
+- Olovka uključuje uređivanje. Prva funkcija je pomeranje: **A** podigne igru,
+  levo/desno je nosi, **A** je spusti (čuva se), **B** otkaže pomeranje ili izađe
+  iz uređivanja. Desno gore piše šta koje dugme radi.
+- Povratak iz drugog ekrana vraća izbor na pločicu sa koje se otišlo.
+- Igre na početnom ekranu su u redosledu koji korisnik namesti; nova igra ide na kraj.
 - Spisak se čuva u `library.json` u podacima aplikacije.
 - Prikazuju se samo igre: Steam alatke i programi (OBS, Krita, Blender...) se ne prikazuju.
 
@@ -57,7 +65,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Nigde nema zaobljenih ivica.
 - Okvir izabrane igre je beo i ide tačno uz ivicu omota, bez razmaka.
 - Font: Montserrat, ugrađen u aplikaciju.
-- Neizabrane igre su blago zatamnjene.
+- Neizabrane igre nisu zatamnjene. Zatamnjene su samo neinstalirane.
 - Tekst u aplikaciji je za sada na engleskom.
 
 ## Grafika

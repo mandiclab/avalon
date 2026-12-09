@@ -56,6 +56,7 @@ fn main() {
             commands::library,
             commands::add_game,
             commands::remove_game,
+            commands::reorder_library,
             commands::launch_game,
         ])
         .run(tauri::generate_context!())

@@ -28,7 +28,7 @@ pub fn all_games(state: State<'_, AppState>) -> CommandResult<Vec<Game>> {
     Ok(state.catalog.games()?)
 }
 
-/// The user's library: the games they added, most recently played first.
+/// The user's library: the games they added, in their order.
 #[tauri::command(async)]
 pub fn library(state: State<'_, AppState>) -> CommandResult<Vec<Game>> {
     resolved_library(&state)
@@ -43,6 +43,13 @@ pub fn add_game(state: State<'_, AppState>, id: GameId) -> CommandResult<Vec<Gam
 #[tauri::command(async)]
 pub fn remove_game(state: State<'_, AppState>, id: GameId) -> CommandResult<Vec<Game>> {
     lock(&state).remove(&id)?;
+    resolved_library(&state)
+}
+
+/// Saves the order the user arranged on the home screen.
+#[tauri::command(async)]
+pub fn reorder_library(state: State<'_, AppState>, ids: Vec<GameId>) -> CommandResult<Vec<Game>> {
+    lock(&state).reorder(&ids)?;
     resolved_library(&state)
 }
 

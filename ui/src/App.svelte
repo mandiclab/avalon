@@ -4,17 +4,17 @@
   import { startInput } from "./lib/input";
   import type { Game } from "./lib/types";
   import { viewSwap } from "./lib/motion";
-  import AddGames from "./lib/views/AddGames.svelte";
+  import GameGrid from "./lib/views/GameGrid.svelte";
   import Home from "./lib/views/Home.svelte";
 
-  type View = "home" | "add-games";
+  type View = "home" | "library" | "add-games";
 
   let view = $state<View>("home");
   let library = $state<Game[]>([]);
   let allGames = $state<Game[]>([]);
   let launchingId = $state<string | null>(null);
   let error = $state<string | null>(null);
-  // Home focus, kept here so coming back from "Add games" lands where you left.
+  // Home focus, kept here so coming back from another view lands where you left.
   let homeFocus = $state<string | null>(null);
 
   const libraryIds = $derived(new Set(library.map((game) => game.id)));
@@ -33,11 +33,16 @@
     };
   });
 
-  async function openAddGames() {
+  async function open(next: Exclude<View, "home">) {
     await run(async () => {
       allGames = await api.allGames();
-      view = "add-games";
+      view = next;
     });
+  }
+
+  function reorder(games: Game[]) {
+    library = games; // shown at once; the saved order follows
+    run(async () => (library = await api.reorderLibrary(games.map((game) => game.id))));
   }
 
   function toggle(game: Game) {
@@ -69,11 +74,41 @@
 
 {#if view === "home"}
   <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
-    <Home games={library} {launchingId} bind:focus={homeFocus} onLaunch={launch} onAddGames={openAddGames} />
+    <Home
+      games={library}
+      {launchingId}
+      bind:focus={homeFocus}
+      onLaunch={launch}
+      onLibrary={() => open("library")}
+      onAddGames={() => open("add-games")}
+      onReorder={reorder}
+    />
+  </div>
+{:else if view === "library"}
+  <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+    <GameGrid
+      games={allGames}
+      title="Library"
+      status={(game) => (game.installed ? "Installed" : "Not installed")}
+      hint={(game) => `${game && !game.installed ? "A install" : "A play"} · B back`}
+      onConfirm={launch}
+      onBack={() => (view = "home")}
+    />
   </div>
 {:else}
   <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
-    <AddGames games={allGames} {libraryIds} onToggle={toggle} onBack={() => (view = "home")} />
+    <GameGrid
+      games={allGames}
+      title="Add games"
+      status={(game) =>
+        [libraryIds.has(game.id) ? "In library" : "Not in library", ...(game.installed ? [] : ["Not installed"])].join(
+          " · ",
+        )}
+      hint={() => "A add or remove · B back"}
+      marked={(game) => libraryIds.has(game.id)}
+      onConfirm={toggle}
+      onBack={() => (view = "home")}
+    />
   </div>
 {/if}
 
