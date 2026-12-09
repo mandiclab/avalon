@@ -1,7 +1,7 @@
 <script lang="ts">
   import { cubicInOut } from "svelte/easing";
   import { fade } from "svelte/transition";
-  import { gameColor } from "../colors";
+  import { coverHue, distinctColors, type CoverHue } from "../colors";
   import { duration } from "../motion";
   import type { Game } from "../types";
 
@@ -9,32 +9,38 @@
   // diameter grows with the hours played, and it twinkles softly.
   let { games }: { games: Game[] } = $props();
 
-  let colors = $state<Record<string, string>>({});
+  let hues = $state<Record<string, CoverHue>>({});
   $effect(() => {
     for (const game of games) {
-      if (colors[game.id]) continue;
-      gameColor(game).then((color) => {
-        if (color) colors[game.id] = color;
+      if (game.id in hues) continue;
+      coverHue(game).then((hue) => {
+        if (hue !== null) hues[game.id] = hue;
       });
     }
   });
 
-  const MIN_CORE = 0.22;
-  const MAX_CORE = 1.1;
+  // In row order, so the spreading is stable while the row stays the same.
+  const colors = $derived(
+    distinctColors(games.filter((game) => game.id in hues).map((game) => [game.id, hues[game.id]])),
+  );
 
-  const mostPlayed = $derived(Math.max(1, ...games.map((game) => game.playtime ?? 0)));
+  // Core diameter in vh by hours played: grows faster and faster, so a game
+  // with a thousand hours stands out. 0 h a fine point, 10 h noticeable,
+  // 100 h solid, 1000 h big.
+  const MIN_CORE = 0.25;
+  const DOUBLINGS_PER_DECADE = 1.2;
+  const coreSize = (minutes: number) =>
+    MIN_CORE * 2 ** (Math.log10(1 + minutes / 60) * DOUBLINGS_PER_DECADE);
 
   // Each game's light always lives in the same spot and moves the same way.
   const sparks = $derived(
     games
-      .filter((game) => colors[game.id])
+      .filter((game) => colors.has(game.id))
       .map((game) => {
         const seed = hash(game.id);
-        // Diameter in proportion to hours, so the difference between games shows.
-        const played = (game.playtime ?? 0) / mostPlayed;
         return {
           id: game.id,
-          color: colors[game.id],
+          color: colors.get(game.id)!,
           x: 4 + random(seed, 1) * 92,
           y: 6 + random(seed, 2) * 62,
           dx: (random(seed, 3) - 0.5) * 8,
@@ -42,8 +48,7 @@
           // Each light takes its own time, so they never move in step.
           duration: 0.5 + random(seed, 5) * 0.5,
           delay: -random(seed, 6),
-          // Core diameter in vh; the least played stay visible as a fine point.
-          size: MIN_CORE + (MAX_CORE - MIN_CORE) * played,
+          size: coreSize(game.playtime ?? 0),
           twinkle: 0.7 + random(seed, 7) * 0.9,
           twinkleDelay: -random(seed, 8) * 2,
         };

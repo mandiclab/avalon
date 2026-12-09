@@ -168,8 +168,10 @@
        clear the games are being arranged, not chosen. -->
   <div class="veil" class:editing></div>
 
-  <!-- On the home tile the row rises a little, showing the top of what lies below it. -->
-  <section class="bottom" class:editing class:raised={!editing && slots[position] === HOME}>
+  <!-- On the home tile the row rises a little, showing the top of what lies
+       below it; it stays up on the library tile next to it, so one step left
+       does not drop it again. -->
+  <section class="bottom" class:editing class:raised={!editing && position <= slots.indexOf(HOME)}>
     <div class="heading">
       {#key slots[position]}
         <h1 class="title" in:textRise>{title}</h1>
@@ -191,7 +193,7 @@
         </Tile>
         <Tile focused={slots[position] === HOME} dimmed={editing} label="Home">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3.5 11L12 3.5l8.5 7.5M5.5 9.5v11h13v-11M10 20.5v-6h4v6" />
+            <path d="M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12" />
           </svg>
         </Tile>
         {#each shelf as game, i (game.id)}

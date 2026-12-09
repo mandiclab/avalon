@@ -52,8 +52,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **A** na neinstaliranoj igri na početnom ekranu otvara Steamov prozor za instalaciju.
 - **A** dodaje ili uklanja igru, **B** vraća nazad.
 - Red na početnom ekranu: pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**, olovka.
-- Kad je kursor na pločici Home, ceo red se blago podigne, da se ispod vidi početak
-  sadržaja koji će tu doći. Na ostalim pločicama red je na svom mestu.
+- Kad je kursor na pločici Home ili na pločici biblioteke levo od nje, ceo red je blago
+  podignut, da se ispod vidi početak sadržaja koji će tu doći. Na igrama, **+** i olovci
+  red je na svom mestu.
+- Kućica: krov bez vrata, krov viri sa strane preko zidova; iste tanke linije kao ostale ikonice.
   Pri otvaranju kursor stoji na prvoj igri, ne na pločici biblioteke.
 - Biblioteka: sve igre koje poseduješ, A do Z; **A** pokreće ili instalira, **B** nazad.
 - U uređivanju se red igara podigne na sredinu ekrana, a pozadina se zatamni, da se
@@ -94,9 +96,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 
 - **Svetla igara (napravljeno):** u temi za svaku igru iz reda na početnom ekranu
   lebdi mala svetla tačka u boji te igre (najizraženija živa boja sa omota, ista
-  jačina za sve, da se razlikuju samo po boji). Prečnik tačke raste srazmerno
-  satima igranja (sati iz Steama, čitaju se sa diska); najmanje igrane su sitne
-  tačkice. Sjaj oko tačke je mali i fin (tri puta prečnik). Tačke blago svetlucaju,
+  jačina za sve, da se razlikuju samo po boji). Boje koje su preblizu se razmaknu
+  po krugu boja, da nijedne dve tačke ne liče, a svaka ostane što bliže boji omota.
+  Prečnik raste sa satima igranja (sati iz Steama, čitaju se sa diska), sve brže:
+  0 h sitna vidljiva tačkica, 10 h primetna, 100 h solidna, 1000 h velika. Sjaj oko tačke je mali i fin (tri puta prečnik). Tačke blago svetlucaju,
   svaka svojim tempom. Svaka igra uvek ima svoje mesto i svoj spori pokret. Nova
   igra se polako upali.
 - Magla koja prati kursor: možda kasnije, Vuk razmišlja.
