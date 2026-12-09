@@ -99,9 +99,14 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   jačina za sve, da se razlikuju samo po boji). Boje koje su preblizu se razmaknu
   po krugu boja, da nijedne dve tačke ne liče, a svaka ostane što bliže boji omota.
   Prečnik raste sa satima igranja (sati iz Steama, čitaju se sa diska), sve brže:
-  0 h sitna vidljiva tačkica, 10 h primetna, 100 h solidna, 1000 h velika. Sjaj oko tačke je mali i fin (tri puta prečnik). Tačke blago svetlucaju,
-  svaka svojim tempom. Svaka igra uvek ima svoje mesto i svoj spori pokret. Nova
-  igra se polako upali.
+  0 h sitna vidljiva tačkica, 10 h primetna, 100 h solidna, 1000 h velika. Sjaj oko
+  tačke je mali i fin (tri puta prečnik). Tačke blago svetlucaju, svaka svojim tempom.
+- Tačke zauzimaju sav slobodan prostor: ravnomerno su raspoređene (bez grupisanja i
+  praznih uglova) po celoj širini, a po visini do reda igara; desno od kraja reda
+  (npr. na + i olovci) silaze do dna ekrana. Kad se red pomeri ili podigne, tačke
+  nežno kliznu na nova mesta (Scena). U Library i "Add games" koriste ceo ekran.
+  Mesto tačke zavisi od redosleda igre u redu, pokret je svoj za svaku igru. Nova
+  igra ide na kraj, pa ostale tačke ostaju gde su; nova tačka se polako upali.
 - Magla koja prati kursor: možda kasnije, Vuk razmišlja.
 - Doba dana (noću dublje plavo, uveče toplije): ideja za kasnije.
 - Brojevi u pozadini (broj igara, sati): odbijeno.
