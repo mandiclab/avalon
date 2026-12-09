@@ -7,13 +7,14 @@
   interface Props {
     game: Game;
     focused?: boolean;
+    raised?: boolean;
     pulsing?: boolean;
   }
 
-  let { game, focused = false, pulsing = false }: Props = $props();
+  let { game, focused = false, raised = false, pulsing = false }: Props = $props();
 </script>
 
-<Tile {focused} {pulsing}>
+<Tile {focused} {raised} {pulsing}>
   <FallbackImage sources={imageSources(game.artwork.cover)} alt={game.title}>
     {#snippet fallback()}
       <span class="title">{game.title}</span>

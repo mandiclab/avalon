@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::{Error, Game, GameId, GameSource, Image, Result};
+use crate::{Error, Game, GameId, GameSource, Result};
 
 /// Every registered [`GameSource`] behind a single interface.
 #[derive(Default)]
@@ -29,10 +29,6 @@ impl Catalog {
 
     pub fn launch(&self, id: &GameId) -> Result<()> {
         self.source(id.source())?.launch(id)
-    }
-
-    pub fn backgrounds(&self, id: &GameId) -> Result<Vec<Image>> {
-        self.source(id.source())?.backgrounds(id)
     }
 
     pub fn artwork_dirs(&self) -> Vec<PathBuf> {

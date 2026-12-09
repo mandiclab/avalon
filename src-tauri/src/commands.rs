@@ -3,7 +3,7 @@
 
 use std::sync::{MutexGuard, PoisonError};
 
-use avalon_core::{Game, GameId, Image, Library};
+use avalon_core::{Game, GameId, Library};
 use serde::Serialize;
 use tauri::State;
 
@@ -44,12 +44,6 @@ pub fn add_game(state: State<'_, AppState>, id: GameId) -> CommandResult<Vec<Gam
 pub fn remove_game(state: State<'_, AppState>, id: GameId) -> CommandResult<Vec<Game>> {
     lock(&state).remove(&id)?;
     resolved_library(&state)
-}
-
-/// More backdrop images for a game, shown in turn after its hero art.
-#[tauri::command(async)]
-pub fn game_backgrounds(state: State<'_, AppState>, id: GameId) -> CommandResult<Vec<Image>> {
-    Ok(state.catalog.backgrounds(&id)?)
 }
 
 #[tauri::command(async)]

@@ -71,7 +71,7 @@
       <h2>{section.letter}</h2>
       <div class="grid">
         {#each section.games as game (game.id)}
-          <Cover {game} focused={focused?.id === game.id} />
+          <Cover {game} focused={focused?.id === game.id} raised={libraryIds.has(game.id)} />
         {/each}
       </div>
     </section>
@@ -127,6 +127,8 @@
 
   .grid {
     --cover-height: 24vh;
+    /* Games not in the library sit further back, so the added ones stand out. */
+    --tile-dim: 0.5;
     display: flex;
     flex-wrap: wrap;
     gap: var(--gap);

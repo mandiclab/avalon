@@ -9,8 +9,6 @@ repository.workspace = true
 avalon-core.workspace = true
 keyvalues-parser = "0.2"
 open = "5"
-serde_json.workspace = true
-ureq = "3"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"
