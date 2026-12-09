@@ -1,18 +1,90 @@
 <script lang="ts">
+  import { cubicInOut } from "svelte/easing";
+  import { fade } from "svelte/transition";
+  import { gameColor } from "../colors";
+  import { duration } from "../motion";
+  import type { Game } from "../types";
+
+  // One small light per installed game, in the game's own colour; the more it
+  // has been played, the stronger it glows.
+  let { games }: { games: Game[] } = $props();
+
+  let colors = $state<Record<string, string>>({});
+  $effect(() => {
+    for (const game of games) {
+      if (colors[game.id]) continue;
+      gameColor(game).then((color) => {
+        if (color) colors[game.id] = color;
+      });
+    }
+  });
+
+  const mostPlayed = $derived(Math.max(1, ...games.map((game) => game.playtime ?? 0)));
+
+  // Each game's light always lives in the same spot and moves the same way.
+  const sparks = $derived(
+    games
+      .filter((game) => colors[game.id])
+      .map((game) => {
+        const seed = hash(game.id);
+        const played = Math.log1p(game.playtime ?? 0) / Math.log1p(mostPlayed);
+        return {
+          id: game.id,
+          color: colors[game.id],
+          x: 4 + random(seed, 1) * 92,
+          y: 6 + random(seed, 2) * 62,
+          dx: (random(seed, 3) - 0.5) * 8,
+          dy: (random(seed, 4) - 0.5) * 8,
+          // Each light takes its own time, so they never move in step.
+          duration: 0.5 + random(seed, 5) * 0.5,
+          delay: -random(seed, 6),
+          strength: 0.3 + 0.7 * played,
+          size: 0.75 + 0.5 * played,
+        };
+      }),
+  );
+
+  /** FNV-1a: a stable number for a game id. */
+  function hash(text: string): number {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+    return h >>> 0;
+  }
+
+  /** A stable value in [0, 1) for one property (`salt`) of a game. */
+  function random(seed: number, salt: number): number {
+    return (hash(`${seed}:${salt}`) % 10_000) / 10_000;
+  }
 </script>
 
 <!--
   Avalon's own theme: what is on screen when no game art is. A deep navy field
   with a few large soft lights drifting very slowly, in the spirit of the PS2
-  menu. It sits behind every view, so it stays continuous when switching views.
+  menu, and a small light for every installed game. It sits behind every view,
+  so it stays continuous when switching views.
 
-  Each light is a pre-drawn radial gradient moved only with transform, so the
-  drift is composited on the GPU and never repaints.
+  Everything is a pre-drawn radial gradient moved only with transform and
+  opacity, so the drift is composited on the GPU and never repaints.
 -->
 <div class="ambient" aria-hidden="true">
   <div class="light one"></div>
   <div class="light two"></div>
   <div class="light three"></div>
+  {#each sparks as spark (spark.id)}
+    <div
+      class="spark"
+      style:left="{spark.x}%"
+      style:top="{spark.y}%"
+      style:--color={spark.color}
+      style:--dx="{spark.dx}vw"
+      style:--dy="{spark.dy}vh"
+      style:--size={spark.size}
+      style:opacity={spark.strength}
+      style:animation-duration="calc(var(--motion-ambient) * {spark.duration})"
+      style:animation-delay="calc(var(--motion-ambient) * {spark.delay})"
+      transition:fade={{ duration: duration.sweep, easing: cubicInOut }}
+    ></div>
+  {/each}
 </div>
 
 <style>
@@ -77,6 +149,33 @@
     }
     to {
       transform: translate(24vw, 26vh) scale(0.95);
+    }
+  }
+
+  /* A game's light: a bright core in its colour inside a soft halo, drawn once
+     and only moved. */
+  .spark {
+    position: absolute;
+    width: calc(4.5vh * var(--size));
+    height: calc(4.5vh * var(--size));
+    margin: calc(-2.25vh * var(--size));
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--color) 80%, white) 0%,
+      var(--color) 16%,
+      color-mix(in srgb, var(--color) 35%, transparent) 34%,
+      transparent 100%
+    );
+    will-change: transform;
+    animation: spark-drift var(--motion-ambient) var(--ease-in-out) infinite alternate;
+  }
+
+  @keyframes spark-drift {
+    from {
+      transform: translate(0, 0);
+    }
+    to {
+      transform: translate(var(--dx), var(--dy));
     }
   }
 </style>

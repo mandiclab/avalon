@@ -71,6 +71,8 @@ pub struct Game {
     pub artwork: Artwork,
     /// Unix timestamp (seconds) of the last session, if known.
     pub last_played: Option<u64>,
+    /// Minutes played in total, if known.
+    pub playtime: Option<u64>,
     /// Ready to play. Owned games that are not installed are still listed, so
     /// they can be installed from the launcher.
     pub installed: bool,

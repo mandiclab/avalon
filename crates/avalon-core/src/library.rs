@@ -119,6 +119,7 @@ mod tests {
             title: title.into(),
             artwork: Artwork::default(),
             last_played,
+            playtime: None,
             installed: true,
         }
     }

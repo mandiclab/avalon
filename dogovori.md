@@ -10,7 +10,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Radi na Windowsu i Linuxu, Mac ako je moguće.
 - Za sada samo Steam. Kasnije sistem dodataka (addon) i prodavnica dodataka
   preko čistog API-ja.
-- "Duša" i easter eggovi su odloženi, ne prave se dok se ne dogovore.
+- "Duša" i easter eggovi se prave samo kad se dogovore (vidi "Duša" ispod).
 
 ## Pravila rada
 
@@ -85,6 +85,19 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Library i "Add games" iza omota, i na svim budućim ekranima. Pozadina igre je
   prekriva kad je igra izabrana. U Library i "Add games" omoti pri skrolovanju
   nestaju u providno ispod naslova, bez pune trake.
+- Kad se sa igre pređe na pločicu bez igre, pozadina igre klizi i nestaje u temu,
+  istim prelazom kao zamena pozadine.
+
+## Duša
+
+- **Svetla igara (napravljeno):** u temi za svaku instaliranu igru lebdi mala
+  svetla tačka u boji te igre (najizraženija živa boja sa omota, ista jačina za sve,
+  da se razlikuju samo po boji). Što je igra više igrana (sati iz Steama, čitaju se
+  sa diska), tačka jače svetli i malo je veća. Svaka igra uvek ima svoje mesto i svoj
+  spori pokret. Nova igra se polako upali.
+- Magla koja prati kursor: možda kasnije, Vuk razmišlja.
+- Doba dana (noću dublje plavo, uveče toplije): ideja za kasnije.
+- Brojevi u pozadini (broj igara, sati): odbijeno.
 
 ## Grafika
 
@@ -109,9 +122,9 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | Klizanje  | 450 ms   | odlučan početak, mekano sletanje (quart) | Pomeranje igre u redu i susedi koji se sklanjaju |
 | Pritisak  | 380 ms   | odlučan početak, mekano vraćanje | Dodavanje i uklanjanje igre |
 | Mikro     | 160 ms   | brz početak, nežan kraj | Boja okvira, zatamnjenje                  |
-| Odsjaj    | 1800 ms  | blag početak i kraj   | Odsjaj preko igre kad se izabere            |
+| Odsjaj    | 1800 ms  | blag početak i kraj   | Odsjaj preko igre kad se izabere, paljenje tačke nove igre |
 | Pan       | 30 s     | kreće odmah, usporava pred kraj | Spori pomak pozadine levo-desno   |
-| Tema      | 40 s     | blag početak i kraj   | Plutanje svetala u Avalon temi (sporija svetla 1,3x i 1,6x) |
+| Tema      | 40 s     | blag početak i kraj   | Plutanje svetala u Avalon temi (sporija svetla 1,3x i 1,6x), tačke igara 0,5x do 1x |
 
 - Zamena pozadine: stara pozadina blago klizi udesno uz mali zoom i nestaje,
   nova dolazi sa leve strane i smiruje se iz blagog zooma. Uvek u istom smeru,

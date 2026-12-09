@@ -16,6 +16,8 @@ export interface Game {
   title: string;
   artwork: Artwork;
   lastPlayed: number | null;
+  /** Minutes played in total, if known. */
+  playtime: number | null;
   /** Owned but not installed games are listed too; launching one installs it. */
   installed: boolean;
 }

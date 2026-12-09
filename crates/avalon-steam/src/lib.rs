@@ -16,6 +16,7 @@ mod appinfo;
 mod artwork;
 mod locate;
 mod manifest;
+mod playtime;
 mod vdf;
 
 use std::{
@@ -74,11 +75,13 @@ impl GameSource for SteamSource {
 
     fn games(&self) -> Result<Vec<Game>> {
         let cache = artwork::cache_dir(&self.root);
+        let playtime = playtime::read(&self.root);
         let game = |app_id: u32, title: String, last_played, installed| Game {
             id: GameId::new(SOURCE_NAME, &app_id.to_string()),
             title,
             artwork: artwork::find(&cache, app_id),
             last_played,
+            playtime: playtime.get(&app_id).copied(),
             installed,
         };
 
