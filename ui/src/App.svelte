@@ -4,6 +4,7 @@
   import { startInput } from "./lib/input";
   import type { Game } from "./lib/types";
   import { viewSwap } from "./lib/motion";
+  import Ambient from "./lib/components/Ambient.svelte";
   import GameGrid from "./lib/views/GameGrid.svelte";
   import Home from "./lib/views/Home.svelte";
 
@@ -71,6 +72,9 @@
     }
   }
 </script>
+
+<!-- Avalon's theme, behind every view; game art covers it where there is one. -->
+<Ambient />
 
 {#if view === "home"}
   <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>

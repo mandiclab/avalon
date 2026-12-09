@@ -65,14 +65,16 @@
   }
 </script>
 
+<!-- Fixed above the scroller, which fades covers out beneath it. -->
+<header>
+  <div>
+    <h1>{focused?.title ?? title}</h1>
+    <p class="status">{focused ? status(focused) : ""}</p>
+  </div>
+  <Hints hints={hints(focused)} />
+</header>
+
 <main class="grid-view" bind:this={list}>
-  <header>
-    <div>
-      <h1>{focused?.title ?? title}</h1>
-      <p class="status">{focused ? status(focused) : ""}</p>
-    </div>
-    <Hints hints={hints(focused)} />
-  </header>
 
   {#each sections as section (section.letter)}
     <section>
@@ -92,24 +94,24 @@
   .grid-view {
     position: fixed;
     inset: 0;
-    padding: 6vh var(--edge) 10vh;
+    padding: 17vh var(--edge) 10vh;
     overflow-y: auto;
     scrollbar-width: none;
-    background: var(--bg);
+    /* Covers scrolling up fade out before they reach the header, so the theme
+       shows through instead of a solid band. */
+    mask-image: linear-gradient(transparent 14vh, #000 21vh);
   }
 
-  /* Stays on top while the grid scrolls beneath it. Sticky offsets count from
-     the scroller's content edge, so -6vh cancels its top padding. */
   header {
-    position: sticky;
-    top: -6vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
     z-index: 2;
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    margin: -6vh calc(-1 * var(--edge)) 0;
-    padding: 6vh var(--edge) 4vh;
-    background: linear-gradient(var(--bg) 80%, transparent);
+    padding: 6vh var(--edge) 0;
   }
 
   h1 {

@@ -79,6 +79,12 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Font: Montserrat, ugrađen u aplikaciju.
 - Neizabrane igre nisu zatamnjene. Zatamnjene su samo neinstalirane.
 - Tekst u aplikaciji je za sada na engleskom.
+- **Avalon tema** (opcija "Magla"): tamno teget-plava pozadina sa tri velika meka
+  svetla (plavo, cijan, ljubičasto) koja veoma sporo plutaju. Stoji iza svih ekrana:
+  vidi se na početnom ekranu kad nije izabrana igra (biblioteka, +, olovka), u
+  Library i "Add games" iza omota, i na svim budućim ekranima. Pozadina igre je
+  prekriva kad je igra izabrana. U Library i "Add games" omoti pri skrolovanju
+  nestaju u providno ispod naslova, bez pune trake.
 
 ## Grafika
 
@@ -105,6 +111,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | Mikro     | 160 ms   | brz početak, nežan kraj | Boja okvira, zatamnjenje                  |
 | Odsjaj    | 1800 ms  | blag početak i kraj   | Odsjaj preko igre kad se izabere            |
 | Pan       | 30 s     | kreće odmah, usporava pred kraj | Spori pomak pozadine levo-desno   |
+| Tema      | 40 s     | blag početak i kraj   | Plutanje svetala u Avalon temi (sporija svetla 1,3x i 1,6x) |
 
 - Zamena pozadine: stara pozadina blago klizi udesno uz mali zoom i nestaje,
   nova dolazi sa leve strane i smiruje se iz blagog zooma. Uvek u istom smeru,
