@@ -48,7 +48,7 @@
       {:else}
         <!-- Montserrat, like the rest of Avalon. The baseline sits half a cap
              height below the centre, so the capital is centred exactly. -->
-        <text class="letter" x="12" y="16.55">{button === "confirm" ? "A" : "B"}</text>
+        <text class="letter" x="12" y="17.25">{button === "confirm" ? "A" : "B"}</text>
       {/if}
     </mask>
     <circle cx="12" cy="12" r="11" mask="url(#{mask})" />
@@ -65,7 +65,7 @@
   .letter {
     fill: #000;
     font-family: "Montserrat Variable", sans-serif;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 700;
     text-anchor: middle;
   }

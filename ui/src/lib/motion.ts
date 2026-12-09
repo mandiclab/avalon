@@ -17,7 +17,7 @@ export const duration = {
   /** One element changing: focus, shelf scroll, title. */
   element: 280,
   /** Rearranging: a game carried along the row and its neighbours making room. */
-  glide: 460,
+  glide: 340,
   /** Small property changes: outline color, dimming. */
   micro: 160,
   /** Highlight sweeping across a newly focused tile. */

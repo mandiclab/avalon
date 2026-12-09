@@ -159,8 +159,11 @@
 
 <main class="home">
   <Backdrop game={backdropGame} />
+  <!-- Edit mode: the art steps back and the row rises to the middle, so it is
+       clear the games are being arranged, not chosen. -->
+  <div class="veil" class:editing></div>
 
-  <section class="bottom">
+  <section class="bottom" class:editing>
     <div class="heading">
       {#key slots[position]}
         <h1 class="title" in:textRise>{title}</h1>
@@ -217,6 +220,25 @@
     left: 0;
     right: 0;
     bottom: 5vh;
+    transition: transform var(--motion-scene) var(--ease-scene);
+  }
+
+  .bottom.editing {
+    /* From the bottom of the screen to its vertical centre. */
+    transform: translateY(-25vh);
+  }
+
+  .veil {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-scene) var(--ease-scene);
+  }
+
+  .veil.editing {
+    opacity: 0.6;
   }
 
   .heading {

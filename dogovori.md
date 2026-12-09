@@ -52,13 +52,15 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Red na početnom ekranu: pločica biblioteke (4 kvadrata), igre, **+**, olovka.
   Pri otvaranju kursor stoji na prvoj igri, ne na pločici biblioteke.
 - Biblioteka: sve igre koje poseduješ, A do Z; **A** pokreće ili instalira, **B** nazad.
+- U uređivanju se red igara podigne na sredinu ekrana, a pozadina se zatamni, da se
+  jasno vidi da se igre slažu, a ne biraju.
 - Olovka uključuje uređivanje. Prva funkcija je pomeranje: **A** podigne igru,
   levo/desno je nosi (igra koja se nosi je iznad ostalih, one prolaze ispod), **A** je spusti (čuva se), **B** otkaže pomeranje ili izađe
   iz uređivanja i ostaje na igri koja je izabrana. Desno gore piše šta koje dugme radi.
 - Uputstva za dugmad koriste prave dugmiće kontrolera koji se poslednji koristio:
   Xbox Series (A, B), DualSense (krstić, kružić) ili tastatura (Enter, Esc, strelice).
   Minimalistički: ceo beo krug (ili D-pad) sa izrezanim simbolom, tastatura bela pločica.
-  Slova A i B su iz Montserrata. Dok se ništa ne pritisne, prikazuje se Xbox.
+  Slova A i B su iz Montserrata, krupna u krugu. Dok se ništa ne pritisne, prikazuje se Xbox.
 - Povratak iz drugog ekrana vraća izbor na pločicu sa koje se otišlo.
 - Igre na početnom ekranu su u redosledu koji korisnik namesti; nova igra ide na kraj.
 - Spisak se čuva u `library.json` u podacima aplikacije.
@@ -95,7 +97,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | --------- | -------- | --------------------- | ------------------------------------------- |
 | Scena     | 650 ms   | brz početak, nežan kraj | Zamena pozadine, prelaz između ekrana     |
 | Element   | 280 ms   | brz početak, nežan kraj | Izbor igre, skrol reda, naslov            |
-| Klizanje  | 460 ms   | blag početak i kraj   | Pomeranje igre u redu i susedi koji se sklanjaju |
+| Klizanje  | 340 ms   | blag početak i kraj   | Pomeranje igre u redu i susedi koji se sklanjaju |
 | Mikro     | 160 ms   | brz početak, nežan kraj | Boja okvira, zatamnjenje                  |
 | Odsjaj    | 1800 ms  | blag početak i kraj   | Odsjaj preko igre kad se izabere            |
 | Pan       | 30 s     | kreće odmah, usporava pred kraj | Spori pomak pozadine levo-desno   |
