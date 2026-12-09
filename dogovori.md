@@ -82,7 +82,7 @@ Sve animacije koriste iste Å¡ablone, definisane na jednom mestu
 | Mikro     | 160 ms   | brz poÄetak, neÅ¾an kraj | Boja okvira, zatamnjenje                  |
 | Odsjaj    | 1800 ms  | blag poÄetak i kraj   | Odsjaj preko igre kad se izabere            |
 | Pan       | 30 s     | kreÄe odmah, usporava pred kraj | Spori pomak pozadine levo-desno   |
-| Slajd     | 12 s     | —                     | Koliko dugo stoji jedna pozadina pre sledeÄe |
+| Slajd     | 12 s     | —                     | Koliko dugo stoji jedna pozadina pre sledeće |
 
 - Zamena pozadine: stara pozadina blago klizi udesno uz mali zoom i nestaje,
   nova dolazi sa leve strane i smiruje se iz blagog zooma. Uvek u istom smeru,
