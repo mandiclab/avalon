@@ -12,8 +12,8 @@
   interface Props {
     games: Game[];
     launchingId: string | null;
-    /** What has focus: a game id, a tile id (library, add, edit), or null for the
-        first game. Bindable so the parent can restore it when coming back. */
+    /** What has focus: a game id, a tile id (library, home, add, edit), or null for
+        the home tile, where avalon opens. Bindable so the parent can restore it when coming back. */
     focus?: string | null;
     onLaunch: (game: Game) => void;
     onLibrary: () => void;
@@ -51,7 +51,7 @@
   const position = $derived.by(() => {
     const at = focus === null ? -1 : slots.indexOf(focus);
     if (at !== -1) return at;
-    return shelf.length > 0 ? FIRST_GAME : slots.indexOf(ADD);
+    return slots.indexOf(HOME);
   });
   const focusedGame = $derived(shelf[position - FIRST_GAME] ?? null);
   const focusAt = (next: number) => (focus = slots[next]);

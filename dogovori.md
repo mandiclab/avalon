@@ -56,7 +56,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   podignut, da se ispod vidi početak sadržaja koji će tu doći. Na igrama, **+** i olovci
   red je na svom mestu.
 - Kućica: krov bez vrata, krov viri sa strane preko zidova; iste tanke linije kao ostale ikonice.
-  Pri otvaranju kursor stoji na prvoj igri, ne na pločici biblioteke.
+  Pri otvaranju kursor stoji na pločici Home.
 - Biblioteka: sve igre koje poseduješ, A do Z; **A** pokreće ili instalira, **B** nazad.
 - U uređivanju se red igara podigne na sredinu ekrana, a pozadina se zatamni, da se
   jasno vidi da se igre slažu, a ne biraju. Kursor ostaje na olovci, red se ne
@@ -71,7 +71,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Povratak iz drugog ekrana vraća izbor na pločicu sa koje se otišlo.
 - **Sistemski meni:** glavno dugme kontrolera (Xbox, PS...) ili Home na tastaturi otvara
   i zatvara meni preko svega: "Exit avalon" i "Shut down computer". Gore/dole bira,
-  **A** izvršava, **B** zatvara. Pozadina se zatamni, meni se pojavi kao prelaz ekrana.
+  **A** izvršava, **B** zatvara. Pozadina se zatamni (to ostaje), meni se nežno pojavi.
+  Svaka opcija je beli pravougaonik sa izrezanom ikonicom i tekstom (kroz slova se vidi
+  scena iza), kao dugmići u uputstvima. Izabrana je puna i malo veća, ostale providne.
+  Ikonice: vrata sa strelicom (Exit avalon) i znak za gašenje (Shut down computer).
   Xbox dugme na Windowsu čita Rust (XInput), jer ga pregledač ne vidi.
 - Igre na početnom ekranu su u redosledu koji korisnik namesti; nova igra ide na kraj.
 - Spisak se čuva u `library.json` u podacima aplikacije.
