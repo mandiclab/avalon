@@ -123,15 +123,13 @@
     font-size: 2.4vh;
     text-shadow: 0 0.2vh 1vh rgb(0 0 0 / 0.6);
     opacity: 0;
-    transform: translate(-50%, -50%) translateX(0.8vh);
-    transition:
-      opacity var(--motion-scene) var(--ease-out),
-      transform var(--motion-scene) var(--ease-out);
+    transform: translate(-50%, -50%);
+    transition: opacity var(--motion-scene) var(--ease-out);
   }
 
+  /* It only fades in and out, where it stands. */
   .hint.hinting {
     opacity: 1;
-    transform: translate(-50%, -50%);
   }
 
   .does {
