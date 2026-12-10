@@ -11,9 +11,9 @@
 
   /** The sleeve's picture changes while the record is inside. */
   const ART_AT = LIFT_MS + BACK_MS * 0.4;
-  const ART_MS = 550;
+  const ART_MS = 420;
   /** The first song (the player appearing): the record comes out at once, the arm already up. */
-  const ENTER_MS = 250;
+  const ENTER_MS = 200;
   /** When the arm starts down and when it lands after appearing (after a change: CHANGE). */
   const ENTER = { down: ENTER_MS + OUT_MS + BREATH_MS, lands: ENTER_MS + OUT_MS + BREATH_MS + SET_MS };
   /** Catching up with a song moved by hand (seek, pause). */
@@ -63,9 +63,11 @@
 
   const picture = $derived(tags?.picture && media.source ? media.source.picture(now.file) : null);
 
-  /** When it appeared: what comes in with it comes in as the player appears. */
-  const born = performance.now();
-  const appearing = () => performance.now() - born < 100;
+  // The first record is the one it appeared with: it comes in with the player
+  // (or, settled, is just there). Counted, not timed: a busy moment can hold
+  // the first record's entrance back past any time limit.
+  let firstIn = true;
+  let firstSpin = true;
 
   let arm: SVGGElement;
   let armFor: string | null = settled ? untrack(() => now.file) : null;
@@ -130,9 +132,11 @@
   }
 
   function out(_node: Element) {
-    if (settled && appearing()) return { duration: 0 };
+    const first = firstIn;
+    firstIn = false;
+    if (settled && first) return { duration: 0 };
     return {
-      delay: appearing() ? ENTER_MS : LIFT_MS + BACK_MS,
+      delay: first ? ENTER_MS : LIFT_MS + BACK_MS,
       duration: OUT_MS,
       easing: cubicOut,
       css: (t: number, u: number) => `opacity: ${Math.min(t * 1.6, 1)}; transform: translateX(${u * -72}%)`,
@@ -148,7 +152,8 @@
       iterations: Infinity,
     });
     // Settled, it is already turning (or still); otherwise a new record starts still.
-    turning.playbackRate = settled && appearing() && playing ? 1 : 0;
+    turning.playbackRate = settled && firstSpin && playing ? 1 : 0;
+    firstSpin = false;
     let frame = 0;
     const toward = (on: boolean) => {
       cancelAnimationFrame(frame);

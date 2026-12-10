@@ -3,11 +3,11 @@
 // next sleeve, and only then, after a breath, the arm sets down (ms). Drawn by
 // Record.svelte; a skip's next song is asked to start as the needle lands.
 
-export const LIFT_MS = 450;
-export const BACK_MS = 600;
-export const OUT_MS = 750;
-export const BREATH_MS = 150;
-export const SET_MS = 950;
+export const LIFT_MS = 300;
+export const BACK_MS = 420;
+export const OUT_MS = 520;
+export const BREATH_MS = 80;
+export const SET_MS = 600;
 /** When the arm starts down and when it lands, from the new song being told. */
 export const CHANGE = {
   down: LIFT_MS + BACK_MS + OUT_MS + BREATH_MS,
