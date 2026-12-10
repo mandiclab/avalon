@@ -1,7 +1,8 @@
 //! The `addon` URI scheme: `addon://localhost/<id>/<file>`
 //! (`http://addon.localhost/<id>/<file>` on Windows) serves an addon's own
 //! files, and `<id>/` the page its sandbox runs: avalon's addon API, then the
-//! addon's script. Nothing outside the addon's folder can be reached.
+//! addon's script. `<id>/<song>?picture` serves the cover picture inside one
+//! of its songs. Nothing outside the addon's folder can be reached.
 
 use std::{
     fs::File,
@@ -48,6 +49,12 @@ pub fn respond<'a>(
     let Ok(path) = addons().file(id, file) else {
         return not_found();
     };
+    if request.uri().query() == Some("picture") {
+        return match avalon_addons::tags::picture(&path) {
+            Some((bytes, kind)) => ok(kind, bytes),
+            None => not_found(),
+        };
+    }
     serve(request, &path).unwrap_or_else(|_| not_found())
 }
 

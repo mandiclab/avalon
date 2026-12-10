@@ -12,7 +12,9 @@
 mod error;
 mod manifest;
 mod registry;
+pub mod tags;
 
 pub use error::{Error, Result};
 pub use manifest::{Manifest, Setting, SettingKind};
 pub use registry::{Addon, Addons};
+pub use tags::Tags;
