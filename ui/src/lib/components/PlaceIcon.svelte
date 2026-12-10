@@ -2,25 +2,23 @@
   /** The places of the home row that are not games, each with its line icon. */
   export type Place = "addons" | "settings" | "library" | "home" | "add";
 
-  /** Puzzle pieces drawn at most: a square of four. */
-  const MOST_PIECES = 4;
-  /** Pieces drawn at least, so there is always something to fit together. */
-  const LEAST_PIECES = 2;
+  /** Pieces that lock onto the icon's own at most: a square of four in all. */
+  const MOST_ADDONS = 3;
+  /** With no addons, this many come to show how it works, and go again. */
+  const DEMO_PIECES = 2;
 
-  // The icon's own piece and the three that lock onto it, all the same size:
-  // the icon's piece is the bottom left of a square of four. Every inner edge
-  // carries a knob on one side and the matching hole on the other, and the
-  // outer edges have knobs and holes too, so more could lock on all round
-  // (there may be many addons). Edges in order top, right, bottom, left: 1 a
-  // knob out, -1 a hole. In the order they come: the icon's piece, then right
-  // of it, then the two above.
+  // The icon's own piece and the three that lock onto it, all alike: knobs
+  // up and right, holes down and left, so each fits the next and more could
+  // always lock on. The icon's piece is the bottom left of a square of four.
+  // Edges in order top, right, bottom, left: 1 a knob out, -1 a hole. In the
+  // order they come: the icon's piece, then right of it, then the two above.
   const CELL = 13;
   const KNOB = 2.6;
   const PIECES = [
-    { x: 4, y: 6.8, edges: [1, 1, -1, 1], from: [0, 0] },
-    { x: 17, y: 6.8, edges: [-1, 1, 1, -1], from: [7, 3] },
+    { x: 4, y: 6.8, edges: [1, 1, -1, -1], from: [0, 0] },
+    { x: 17, y: 6.8, edges: [1, 1, -1, -1], from: [7, 3] },
     { x: 4, y: -6.2, edges: [1, 1, -1, -1], from: [-6, -6] },
-    { x: 17, y: -6.2, edges: [-1, -1, 1, -1], from: [7, -6] },
+    { x: 17, y: -6.2, edges: [1, 1, -1, -1], from: [7, -6] },
   ];
 
   /** A piece's outline, drawn clockwise; a knob bulges out, a hole bites in. */
@@ -55,10 +53,10 @@
   //
   // On its tile, while chosen (`active`), it shows what the place is for, once
   // and quietly, and comes back to itself when the cursor leaves:
-  //   addons:   dark pieces glide in from around and lock together, then one
-  //             fills for each installed addon (`pieces`): bright for one
-  //             switched on (`on`), grey for one switched off; at least two
-  //             come, so with fewer addons the rest stay dark, waiting
+  //   addons:   the icon's piece stays as it is and one piece per installed
+  //             addon (`pieces`, up to three) glides in and locks on: white
+  //             for an addon switched on (`on`), grey for one switched off.
+  //             With no addons, two grey ones come to show how, then go
   //   settings: the sliders' knobs glide to new places
   //   library:  two squares swap places, one lifted over the other, like a game
   //             moved on a shelf; then the two below
@@ -67,19 +65,27 @@
   //             line, then the crossing one
   let { place, active = false, pieces = 0, on = 0 }: { place: Place; active?: boolean; pieces?: number; on?: number } = $props();
 
-  const shown = $derived(Math.min(Math.max(pieces, LEAST_PIECES), MOST_PIECES));
+  const demo = $derived(pieces === 0);
+  /** The pieces drawn: the icon's own, then those that lock on. */
+  const shown = $derived(1 + (demo ? DEMO_PIECES : Math.min(pieces, MOST_ADDONS)));
 </script>
 
 <svg class="place {place}" class:active viewBox="0 0 24 24" aria-hidden="true">
   {#if place === "addons"}
     <!-- A puzzle piece: the body is the square, its knobs reach out of it.
          Chosen, it stays as it is and the others come and lock onto it. -->
-    <g class="pieces">
+    <g class="pieces" class:demo>
       {#each PIECE_PATHS.slice(0, shown) as d, i (i)}
-        <g class="piece" class:own={i === 0} style:--from-x="{PIECES[i].from[0]}px" style:--from-y="{PIECES[i].from[1]}px" style:--i={i}>
-          <!-- Joined, each piece lights up for an addon: bright if it is switched on, grey if not. -->
-          <path class="fill" class:on={i < on} class:off={i >= on && i < pieces} {d} />
-          <path class="lit" class:empty={i >= pieces} {d} />
+        <!-- Switched-on addons first (white), then switched-off ones (grey). -->
+        <g
+          class="piece"
+          class:own={i === 0}
+          class:off={i > 0 && (demo || i > on)}
+          style:--from-x="{PIECES[i].from[0]}px"
+          style:--from-y="{PIECES[i].from[1]}px"
+          style:--i={i}
+        >
+          <path {d} />
         </g>
       {/each}
     </g>
@@ -132,17 +138,13 @@
       transform var(--motion-element) var(--ease-out);
   }
 
-  .piece:not(.own) .lit {
-    opacity: 0.3;
+  /* A piece for an addon switched off, or a demo piece: grey. */
+  .piece.off path {
+    opacity: 0.4;
   }
 
-  .lit {
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  /* Arriving: the icon's piece stays where it is, the others glide in dark
-     one after another and lock onto it, then the ones for installed addons
-     light up. */
+  /* Arriving: the icon's piece stays where it is, the others glide in one
+     after another and lock onto it. */
   .active .piece:not(.own) {
     opacity: 1;
     transform: none;
@@ -151,33 +153,27 @@
       transform 700ms var(--ease-glide) calc(120ms + var(--i) * 110ms);
   }
 
-  .active .lit:not(.empty) {
-    opacity: 1;
-    transition: opacity 500ms var(--ease-out) 1150ms;
+  /* No addons: the grey ones come, lock on for a moment to show how, and go. */
+  .active .demo .piece:not(.own) {
+    animation: demo 2600ms var(--ease-in-out) calc(120ms + var(--i) * 110ms) both;
   }
 
-  /* Once joined, a piece for an addon fills: bright when the addon is on, grey when off. */
-  .fill {
-    fill: var(--text);
-    stroke: none;
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  .active .fill.on {
-    opacity: 0.85;
-    transition: opacity 500ms var(--ease-out) 1150ms;
-  }
-
-  .active .fill.off {
-    opacity: 0.22;
-    transition: opacity 500ms var(--ease-out) 1150ms;
-  }
-
-  /* With no addons at all, the icon's own piece waits dark with the rest. */
-  .active .own .lit.empty {
-    opacity: 0.3;
-    transition: opacity 500ms var(--ease-out) 1150ms;
+  @keyframes demo {
+    from {
+      opacity: 0;
+      transform: translate(var(--from-x), var(--from-y));
+    }
+    30% {
+      opacity: 1;
+      transform: none;
+    }
+    72% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      transform: none;
+    }
   }
 
   /* Settings: the knobs glide, their tracks stretching and shrinking with them. */

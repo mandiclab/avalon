@@ -121,11 +121,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   ne vide (Vuk, 2026-12-10). X, bumperi i Y rade bilo gde u meniju. Plejer se otvara
   samo iz View menija; **D-pad gore** sa igre na redu ne radi ništa (Vuk, 2026-12-10). Dok svira muzika iz plejera, ambijentalna muzika ćuti.
 - **Žive pločice** (Vuk, 2026-12-10): kad se pločica izabere, njena ikonica jednom, tiho pokaže
-  čemu služi, i vrati se kad kursor ode. Addons: tamni delovi slagalice doklize sa strane i
-  spoje se, pa se za svaki instaliran addon jedan ispuni: svetao ako je addon uključen, siv ako
-  je isključen (najmanje dva dela, višak ostaje taman, najviše četiri). Delovi imaju ispupčenja i
-  udubljenja i na spoljnim stranama (i dole i levo), da se vidi da može da ih se spoji još
-  (Vuk, 2026-12-10). Settings: kvadratići na klizačima odu na nova mesta. Library: gornja dva
+  čemu služi, i vrati se kad kursor ode. Addons: deo ikonice je uvek isti, samo obrisna linija, ispupčenja gore i desno, udubljenja
+  dole i levo. Kad se izabere, za svaki instaliran addon (najviše tri) doklizi deo i zakači se:
+  beo ako je addon uključen, siv ako nije, samo obris, bez ispune. Bez ijednog addona dođu dva
+  siva dela kao demo (jedan desno, jedan gore), zakače se pa nestanu (Vuk, 2026-12-10). Settings: kvadratići na klizačima odu na nova mesta. Library: gornja dva
   kvadrata zamene mesta (levi podignut preko desnog), pa donja dva. Home: kućica se iscrta
   jednom linijom. +: plus se ponovo nacrta iz sredine, prvo uspravna linija pa poprečna, kao kuća na Home (Vuk, 2026-12-10).
   Naslovi ekrana se ne animiraju. Library kasnije može da zavisi od broja igara i sati.
