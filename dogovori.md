@@ -102,8 +102,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   **View** (M) otvara meni sleva: gore plejer kao widget (omot i ploča, pesma, linija,
   mala dugmad), ispod trake za brz odlazak (Home, Library, Settings, Addons). A na plejeru
   ga uveća u pravi plejer: veća ploča, linija sa vremenima (levo/desno premotava po 10 s),
-  prethodna / play-pauza / sledeća sa dugmetom ispod svake (LB, X, RB); dugme se vidno
-  pritisne kad se upotrebi. X, bumperi i Y rade bilo gde u meniju. **D-pad gore** sa igre
+  prethodna / play-pauza / sledeća sa dugmetom ispod svake (LB, X, RB), sve tri na istoj
+  srednjoj liniji; dugme se blago pritisne kad se upotrebi. U malom widgetu se dugmad ispod
+  ne vide (Vuk, 2026-12-10). X, bumperi i Y rade bilo gde u meniju. **D-pad gore** sa igre
   na redu otvara plejer odmah. Dok svira muzika iz plejera, ambijentalna muzika ćuti.
 - **Žive pločice** (Vuk, 2026-12-10): kad se pločica izabere, njena ikonica jednom, tiho pokaže
   čemu služi, i vrati se kad kursor ode. Addons: tamni delovi slagalice doklize sa strane i
@@ -193,7 +194,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   svoja pločica** (strelice, Q E R F, + −), ne jedan spojen pravougaonik. D-pad je bez
   strelica: krakovi koji se koriste (levo i desno) svetle, ostatak i sredina su tamni.
   Okidači (LT/RT, L2/R2) su viđeni spreda, spoljni gornji ugao im je zaobljen kao na
-  pravom kontroleru (Vuk, 2026-12-10).
+  pravom kontroleru, a ostali uglovi malo zaobljeni; isto bumperi (LB/RB, L1/R1) (Vuk, 2026-12-10).
   Slova A i B su iz Montserrata, krupna u krugu. Dok se ništa ne pritisne, prikazuje se Xbox.
 - Povratak iz drugog ekrana vraća izbor na pločicu sa koje se otišlo.
 - **Sistemski meni:** glavno dugme kontrolera (Xbox, PS...) ili Home na tastaturi otvara

@@ -68,12 +68,14 @@
     <rect width="46" height="24" mask="url(#{mask})" />
   </svg>
 {:else if button === "previous" || button === "next"}
-  <!-- One bumper from the front, its outer end rounded. -->
+  <!-- One bumper from the front, its outer end swept round, the inner corners eased a little. -->
   <svg class="glyph" viewBox="0 0 24 24" aria-label={button === "previous" ? "LB" : "RB"}>
     <mask id={mask}>
       <path
         fill="#fff"
-        d={button === "previous" ? "M8 5.5h15v13H4.5Q1 18.5 1 15v-2.5C1 8.5 3.5 5.5 8 5.5z" : "M16 5.5H1v13h18.5q3.5 0 3.5-3.5v-2.5c0-4-2.5-7-7-7z"}
+        d={button === "previous"
+          ? "M8 5.5H21Q23 5.5 23 7.5v9Q23 18.5 21 18.5H4.5Q1 18.5 1 15v-2.5C1 8.5 3.5 5.5 8 5.5z"
+          : "M16 5.5H3Q1 5.5 1 7.5v9Q1 18.5 3 18.5h16.5q3.5 0 3.5-3.5v-2.5c0-4-2.5-7-7-7z"}
       />
       <text class="letter small" x="12" y="15.1">
         {input.device === "playstation" ? (button === "previous" ? "L1" : "R1") : button === "previous" ? "LB" : "RB"}
@@ -82,10 +84,13 @@
     <rect width="24" height="24" mask="url(#{mask})" />
   </svg>
 {:else if button === "bumpers"}
-  <!-- Both bumpers from the front: long and low, the outer ends rounded. -->
+  <!-- Both bumpers from the front: long and low, the outer ends swept round, the inner corners eased a little. -->
   <svg class="glyph wide" viewBox="0 0 46 24" aria-label="Bumpers">
     <mask id={mask}>
-      <path fill="#fff" d="M8 5.5H21v13H4.5Q1 18.5 1 15v-2.5C1 8.5 3.5 5.5 8 5.5zM38 5.5H25v13h16.5q3.5 0 3.5-3.5v-2.5c0-4-2.5-7-7-7z" />
+      <path
+        fill="#fff"
+        d="M8 5.5H19Q21 5.5 21 7.5v9Q21 18.5 19 18.5H4.5Q1 18.5 1 15v-2.5C1 8.5 3.5 5.5 8 5.5zM38 5.5H27Q25 5.5 25 7.5v9Q25 18.5 27 18.5h14.5q3.5 0 3.5-3.5v-2.5c0-4-2.5-7-7-7z"
+      />
       <text class="letter small" x="12" y="15.1">{input.device === "playstation" ? "L1" : "LB"}</text>
       <text class="letter small" x="34" y="15.1">{input.device === "playstation" ? "R1" : "RB"}</text>
     </mask>

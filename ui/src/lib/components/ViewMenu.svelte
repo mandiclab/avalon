@@ -73,7 +73,7 @@
     return now ? positionNow(now) : 0;
   });
 
-  // The player's buttons, pressed in as their button is.
+  // The player's buttons, pressed in a little as their button is.
   const controls: { previous?: Element; pause?: Element; next?: Element } = $state({
     previous: undefined,
     pause: undefined,
@@ -81,8 +81,8 @@
   });
   function press(control: keyof typeof controls) {
     controls[control]?.animate(
-      [{ transform: "scale(1)" }, { transform: "scale(0.8)", offset: 0.35 }, { transform: "scale(1)" }],
-      { duration: 260, easing: "ease-out" },
+      [{ transform: "scale(1)" }, { transform: "scale(0.9)", offset: 0.3 }, { transform: "scale(1)" }],
+      { duration: 240, easing: "ease-out" },
     );
   }
 
@@ -169,26 +169,32 @@
       </div>
       <div class="controls">
         <div class="control">
-          <svg bind:this={controls.previous} viewBox="0 0 24 24" aria-label="Previous">
-            <path d="M5 5h2.5v14H5zM19 5v14L8.5 12z" />
-          </svg>
-          <ButtonGlyph button="previous" />
+          <span class="symbol">
+            <svg bind:this={controls.previous} viewBox="0 0 24 24" aria-label="Previous">
+              <path d="M5 5h2.5v14H5zM19 5v14L8.5 12z" />
+            </svg>
+          </span>
+          <span class="button"><ButtonGlyph button="previous" /></span>
         </div>
         <div class="control main">
-          <svg bind:this={controls.pause} viewBox="0 0 24 24" aria-label={now.playing ? "Pause" : "Play"}>
-            {#if now.playing}
-              <path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" />
-            {:else}
-              <path d="M7 4l13 8-13 8z" />
-            {/if}
-          </svg>
-          <ButtonGlyph button="pause" />
+          <span class="symbol">
+            <svg bind:this={controls.pause} viewBox="0 0 24 24" aria-label={now.playing ? "Pause" : "Play"}>
+              {#if now.playing}
+                <path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" />
+              {:else}
+                <path d="M7 4l13 8-13 8z" />
+              {/if}
+            </svg>
+          </span>
+          <span class="button"><ButtonGlyph button="pause" /></span>
         </div>
         <div class="control">
-          <svg bind:this={controls.next} viewBox="0 0 24 24" aria-label="Next">
-            <path d="M16.5 5H19v14h-2.5zM5 5v14l10.5-7z" />
-          </svg>
-          <ButtonGlyph button="next" />
+          <span class="symbol">
+            <svg bind:this={controls.next} viewBox="0 0 24 24" aria-label="Next">
+              <path d="M16.5 5H19v14h-2.5zM5 5v14l10.5-7z" />
+            </svg>
+          </span>
+          <span class="button"><ButtonGlyph button="next" /></span>
         </div>
       </div>
     {:else}
@@ -382,25 +388,40 @@
     font-size: 1.8vh;
   }
 
-  .control > :global(:not(svg)) {
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
+  /* Every symbol in a box as tall as the biggest, so all sit on one middle line. */
+  .symbol {
+    display: grid;
+    place-items: center;
+    height: 6vh;
   }
 
-  .open .control > :global(:not(svg)) {
-    opacity: 1;
-    transition-delay: 120ms;
-  }
-
-  .control > svg {
+  .symbol > svg {
     width: 4.4vh;
     height: 4.4vh;
     fill: var(--text);
   }
 
-  .control.main > svg {
+  .main .symbol > svg {
     width: 6vh;
     height: 6vh;
+  }
+
+  /* The buttons that do them only in the whole player, not in the widget. */
+  .button {
+    display: flex;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--motion-micro) var(--ease-out),
+      visibility 0s linear var(--motion-micro);
+  }
+
+  .open .button {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity var(--motion-micro) var(--ease-out) 120ms,
+      visibility 0s;
   }
 
   .nothing {
