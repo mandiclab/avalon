@@ -202,6 +202,7 @@ function nowFrom(value: unknown): Omit<media.NowPlaying, "at"> | null {
   if (!file) throw new Error("what is playing needs its file");
   return {
     file,
+    title: text(now.title),
     game: text(now.game),
     position: seconds(now.position) ?? 0,
     duration: seconds(now.duration),

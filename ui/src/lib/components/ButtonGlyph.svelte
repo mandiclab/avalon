@@ -2,7 +2,7 @@
   /** What a hint asks for: the confirm button, the back button, left/right, the
       options button, the left stick (moving freely), the right stick (turning)
       or the triggers (zooming). */
-  export type Button = "confirm" | "back" | "move" | "options" | "stick" | "turn" | "zoom" | "pause" | "bumpers" | "media";
+  export type Button = "confirm" | "back" | "move" | "options" | "stick" | "turn" | "zoom" | "pause" | "bumpers" | "media" | "previous" | "next" | "continue";
 
   // Each glyph's cut-out needs its own mask id on the page.
   let glyphs = 0;
@@ -27,6 +27,9 @@
     pause: ["Space"],
     bumpers: ["PgUp", "PgDn"],
     media: ["M"],
+    previous: ["PgUp"],
+    next: ["PgDn"],
+    continue: ["C"],
   };
 </script>
 
@@ -64,6 +67,20 @@
     </mask>
     <rect width="46" height="24" mask="url(#{mask})" />
   </svg>
+{:else if button === "previous" || button === "next"}
+  <!-- One bumper from the front, its outer end rounded. -->
+  <svg class="glyph" viewBox="0 0 24 24" aria-label={button === "previous" ? "LB" : "RB"}>
+    <mask id={mask}>
+      <path
+        fill="#fff"
+        d={button === "previous" ? "M8 5.5h15v13H4.5Q1 18.5 1 15v-2.5C1 8.5 3.5 5.5 8 5.5z" : "M16 5.5H1v13h18.5q3.5 0 3.5-3.5v-2.5c0-4-2.5-7-7-7z"}
+      />
+      <text class="letter small" x="12" y="15.1">
+        {input.device === "playstation" ? (button === "previous" ? "L1" : "R1") : button === "previous" ? "LB" : "RB"}
+      </text>
+    </mask>
+    <rect width="24" height="24" mask="url(#{mask})" />
+  </svg>
 {:else if button === "bumpers"}
   <!-- Both bumpers from the front: long and low, the outer ends rounded. -->
   <svg class="glyph wide" viewBox="0 0 46 24" aria-label="Bumpers">
@@ -99,13 +116,15 @@
           <path d="M7.8 7.8l8.4 8.4M16.2 7.8l-8.4 8.4" stroke="#000" stroke-width="2" stroke-linecap="round" />
         {:else if button === "pause"}
           <path d="M8 8h8v8H8z" fill="none" stroke="#000" stroke-width="2" />
+        {:else if button === "continue"}
+          <path d="M12 7l5 8.5H7z" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round" />
         {:else}
           <circle cx="12" cy="12" r="4.8" fill="none" stroke="#000" stroke-width="2" />
         {/if}
       {:else}
         <!-- Montserrat, like the rest of Avalon. The baseline sits half a cap
              height below the centre, so the capital is centred exactly. -->
-        <text class="letter" x="12" y="17.25">{button === "confirm" ? "A" : button === "pause" ? "X" : "B"}</text>
+        <text class="letter" x="12" y="17.25">{button === "confirm" ? "A" : button === "pause" ? "X" : button === "continue" ? "Y" : "B"}</text>
       {/if}
     </mask>
     <circle cx="12" cy="12" r="11" mask="url(#{mask})" />

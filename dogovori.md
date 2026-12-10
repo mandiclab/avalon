@@ -83,14 +83,17 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   unazad. Dok je strana otvorena, njena igra je izabrana (svira njena muzika).
 - **Muzički plejer** (Vuk, 2026-12-10): avalon ima svoj plejer, a addon (Needle) samo
   ubacuje muziku u njega (media API, ADDONS.md). Dok nešto svira, gore levo (na Home i na
-  strani igre) stoji mali kvadrat sa slikom pesme (omot iz pesme, inače omot igre) i ispod
-  njega tanka linija sa kružićem koji putuje od početka do kraja pesme. Nova pesma ga na
-  4 s otvori sa naslovom i izvođačem (bez naslova u tagu: ime fajla), pa se vrati u kvadrat.
-  Pauzirano: slika zatamnjena sa dve crtice; zakačena muzika: mala bela značka sa iglom.
-  **View** (M na tastaturi) otvara panel sleva bilo gde: gore šta svira, velika slika, linija
-  sa kružićem i vremena; ispod igre sa muzikom, **A** otvara njihove pesme, **A** na pesmi je
-  pušta i **kači** (svira dalje šta god da je izabrano, dok se ne pauzira i ne izabere druga
-  igra sa muzikom). **X** (Space) pauza, **LB/RB** (PgUp/PgDn) prethodna/sledeća, **B** nazad.
+  strani igre) stoji mali gramofon: singl ploča (velika rupa) čija je etiketa omot igre, vrti
+  se na 45 dok pesma svira, a ručica sa iglom dođe na ploču kad pesma krene i putuje od prvog
+  do poslednjeg žleba kako pesma prolazi. Nova pesma ga na 4 s otvori sa naslovom i
+  izvođačem; theme pesma piše samo "Theme song" i ime igre.
+  **Y** (C na tastaturi) bilo gde: muzika nastavlja da svira gde god da odeš (mala bela
+  značka sa iglom); Y opet pauzira, pa opet nastavlja. Zakačena muzika se pušta tek kad je
+  pauzirana i izabere se druga igra sa muzikom.
+  **View** (M) otvara kratak meni sleva, za sad samo **Player** (A ga otvori, B zatvori).
+  Otvoren: velika ploča sa ručicom, naslov, linija vremena sa kružićem i vremena (levo/desno
+  premotava po 10 s), ispod prethodna / play-pauza / sledeća, a ispod svakog dugme koje to
+  radi (LB, X, RB). **D-pad gore** sa igre na redu otvara plejer odmah.
   Dok svira muzika iz plejera, avalonova ambijentalna muzika ćuti.
 - **Žive pločice** (Vuk, 2026-12-10): kad se pločica izabere, njena ikonica jednom, tiho pokaže
   čemu služi, i vrati se kad kursor ode. Addons: tamni delovi slagalice doklize sa strane i

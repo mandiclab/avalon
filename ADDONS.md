@@ -79,9 +79,9 @@ const games = await avalon.games(); // [{ id, title, installed }]
 
 ### Music in avalon's player
 
-avalon has a music player of its own (View on a controller, M on a
-keyboard): what is playing, top left on Home and on a game's page, and a
-panel with every game's songs. An addon that plays music can fill it. The
+avalon has a music player of its own: what is playing, top left on Home and
+on a game's page (a record turning, the needle travelling in as the song
+plays), and a whole player in the View button's menu (M on a keyboard). An addon that plays music can fill it. The
 addon still plays the music; avalon shows it, reading each song's title,
 artist, album, length and cover picture from its tags (a song without a title
 is shown by its file name), and passes on what the user asks.
@@ -91,12 +91,14 @@ is shown by its file name), and passes on what the user asks.
 await avalon.media.albums([{ game: "271590", files: ["music/gta5/theme.mp3"] }]);
 
 // What is playing, each time it changes (a new song, a pause, a skip), with
-// the times in seconds; null when nothing is. "pinned": it was picked in the
-// player and plays on whatever game is chosen.
-await avalon.media.playing({ file, game, position, duration, playing: true, pinned: false });
+// the times in seconds; null when nothing is. "title" names it over the song's
+// own title ("Theme song", or null). "pinned": continued with Y, it plays on
+// whatever game is chosen.
+await avalon.media.playing({ file, title, game, position, duration, playing: true, pinned: false });
 
-// What the user asks: { action: "play", game, file } (a song picked in the
-// panel), "pause", "resume", "next" or "previous". Only when it happens.
+// What the user asks: "continue" (Y: keep it playing wherever they go),
+// "pause", "resume", "next", "previous", { action: "seek", position } (seconds
+// into the song) or { action: "play", game, file }. Only when it happens.
 avalon.on("media", (asked) => { ... });
 ```
 

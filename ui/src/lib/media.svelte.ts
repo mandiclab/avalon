@@ -23,6 +23,8 @@ export interface Album {
 /** What is playing now, as the source last said. */
 export interface NowPlaying {
   file: string;
+  /** What the source calls it ("Theme song"), over the song's own title. */
+  title: string | null;
   /** The game the song belongs to, if any. */
   game: string | null;
   /** Seconds into the song, at `at`. */
@@ -30,7 +32,7 @@ export interface NowPlaying {
   /** The song's length in seconds; null if unknown. */
   duration: number | null;
   playing: boolean;
-  /** Picked in the player: it plays on, whatever game is chosen. */
+  /** Continued (Y): it plays on, whatever game is chosen. */
   pinned: boolean;
   /** When the source said it (performance.now()). */
   at: number;
@@ -39,6 +41,8 @@ export interface NowPlaying {
 export type Command =
   | { action: "play"; game: string; file: string }
   | { action: "pause" }
+  | { action: "continue" }
+  | { action: "seek"; position: number }
   | { action: "resume" }
   | { action: "next" }
   | { action: "previous" };

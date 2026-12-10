@@ -15,6 +15,8 @@ const KEY_ACTIONS: Record<string, Input> = {
   Home: "menu",
   m: "media",
   M: "media",
+  c: "continue",
+  C: "continue",
   " ": "pause",
   PageUp: "previous",
   PageDown: "next",

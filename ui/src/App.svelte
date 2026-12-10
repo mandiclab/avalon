@@ -7,8 +7,8 @@
   import { api } from "./lib/api";
   import { cue, powerUp, setAmbient, setVolumes } from "./lib/audio";
   import { watchDownloads } from "./lib/downloads.svelte";
-  import { onMedia, onMenu, startInput } from "./lib/input";
-  import { media } from "./lib/media.svelte";
+  import { onContinue, onMedia, onMenu, startInput } from "./lib/input";
+  import { command, media } from "./lib/media.svelte";
   import type { Game, Profile, Shelf } from "./lib/types";
   import { duration, viewSwap } from "./lib/motion";
   import Ambient from "./lib/components/Ambient.svelte";
@@ -17,7 +17,7 @@
   import Starting from "./lib/components/Starting.svelte";
   import Menu, { type MenuOption } from "./lib/components/Menu.svelte";
   import MiniPlayer from "./lib/components/MiniPlayer.svelte";
-  import MusicPanel from "./lib/components/MusicPanel.svelte";
+  import ViewMenu from "./lib/components/ViewMenu.svelte";
   import TopBar from "./lib/components/TopBar.svelte";
   import GameGrid, { type GridSection } from "./lib/views/GameGrid.svelte";
   import ShelfEditor from "./lib/views/ShelfEditor.svelte";
@@ -53,8 +53,8 @@
   // ...and then it is being played, avalon behind it, until it closes.
   let playing = $state(false);
   let menuOpen = $state(false);
-  // The music player's panel (View, M).
-  let musicOpen = $state(false);
+  // The View button's menu (M), and whether it opened straight into the player.
+  let viewMenu = $state<{ expanded: boolean } | null>(null);
   const gamesById = $derived(new Map(allGames.map((game) => [game.id, game])));
   // The game whose options are open (the options button on a game), if any.
   let gameMenu = $state<Game | null>(null);
@@ -153,12 +153,24 @@
       cue(menuOpen ? "menuClose" : "menuOpen");
       menuOpen = !menuOpen;
     });
-    // View opens the music player wherever you are, once there is music.
+    // View opens its menu wherever you are, and closes it.
     const stopMedia = onMedia(() => {
       if (power !== "on" || starting || menuOpen || gameMenu) return;
-      if (!media.source && !musicOpen) return cue("bump");
-      cue(musicOpen ? "menuClose" : "menuOpen");
-      musicOpen = !musicOpen;
+      cue(viewMenu ? "menuClose" : "menuOpen");
+      viewMenu = viewMenu ? null : { expanded: false };
+    });
+    // Y keeps the music playing wherever you go; pressed again it pauses, and
+    // again it carries on.
+    const stopContinue = onContinue(() => {
+      const now = media.now;
+      if (power !== "on" || starting || !now) return cue("bump");
+      if (!now.pinned) {
+        cue("toggleOn");
+        command({ action: "continue" });
+      } else {
+        cue(now.playing ? "toggleOff" : "toggleOn");
+        command({ action: now.playing ? "pause" : "resume" });
+      }
     });
     // Closing the window (X, Alt+F4) goes through the same goodbye as the menu;
     // a second close while it plays closes at once.
@@ -195,6 +207,7 @@
       stopDownloads();
       stopMenu();
       stopMedia();
+      stopContinue();
       window.removeEventListener("focus", refresh);
       stopInput();
     };
@@ -497,6 +510,13 @@
     }
   }
 
+  /** D-pad up from a game on the row: the player, if there is music. */
+  function openPlayer() {
+    if (!media.now) return cue("bump");
+    cue("menuOpen");
+    viewMenu = { expanded: true };
+  }
+
   const ERROR_VISIBLE_MS = 6000;
 
   function showError(cause: unknown) {
@@ -534,6 +554,7 @@
         {launchingId}
         bind:focus={homeFocus}
         onLaunch={(game) => openPage(game, true)}
+        onPlayer={openPlayer}
         paged={page !== null && !page.closing}
         onLibrary={() => openLibrary(false)}
         onAddGames={() => openLibrary(true)}
@@ -658,11 +679,11 @@
 <!-- What is playing, top left, where the screen has room for it. -->
 <MiniPlayer
   games={gamesById}
-  shown={(view === "home" || page !== null) && !stage.exploring && power === "on" && !starting && !musicOpen}
+  shown={(view === "home" || page !== null) && !stage.exploring && power === "on" && !starting && !viewMenu}
 />
 
-{#if musicOpen}
-  <MusicPanel games={gamesById} onClose={() => (musicOpen = false)} />
+{#if viewMenu}
+  <ViewMenu games={gamesById} expanded={viewMenu.expanded} onClose={() => (viewMenu = null)} />
 {/if}
 
 {#if menuOpen}

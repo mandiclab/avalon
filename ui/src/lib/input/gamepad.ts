@@ -9,6 +9,7 @@ const BUTTON_ACTIONS: ReadonlyArray<[number, Input]> = [
   [0, "confirm"], // A
   [1, "back"], // B
   [2, "pause"], // X
+  [3, "continue"], // Y
   [4, "previous"], // LB
   [5, "next"], // RB
   [8, "media"], // View (Xbox) / Create (PlayStation)

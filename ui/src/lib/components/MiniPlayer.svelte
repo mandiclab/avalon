@@ -2,12 +2,11 @@
   import { untrack } from "svelte";
   import { media, songName, tagsOf, type Tags } from "../media.svelte";
   import type { Game } from "../types";
-  import Progress from "./Progress.svelte";
-  import SongArt from "./SongArt.svelte";
+  import Record from "./Record.svelte";
 
-  // Top left, while music plays: the song's picture, small, and under it how
-  // far it has played. A new song opens it out for a few seconds with its
-  // title and artist; then it is just the picture again.
+  // Top left, while music plays: a small turntable, the record turning and
+  // the needle travelling in as the song plays. A new song opens it out for a
+  // few seconds with its title and artist; then it is just the record again.
   interface Props {
     games: Map<string, Game>;
     /** The screen has room for it (Home, a game's page). */
@@ -44,21 +43,15 @@
 {#if now}
   <div class="mini" class:shown class:open class:paused={!now.playing}>
     <div class="cover">
-      <div class="square">
-        <SongArt file={now.file} {tags} {game} />
-        {#if !now.playing}
-          <svg class="pause" viewBox="0 0 24 24" aria-label="Paused"><path d="M8 6h3v12H8zM13 6h3v12h-3z" /></svg>
-        {/if}
-      </div>
+      <Record {now} {game} />
       {#if now.pinned}
-        <!-- Picked in the player: it plays on whatever is chosen. -->
-        <svg class="pin" viewBox="0 0 24 24" aria-label="Pinned"><path d="M9 3h6l-1 6 3 3v2h-4v7l-1 1-1-1v-7H7v-2l3-3z" /></svg>
+        <!-- Continued (Y): it plays on whatever is chosen. -->
+        <svg class="pin" viewBox="0 0 24 24" aria-label="Continues"><path d="M9 3h6l-1 6 3 3v2h-4v7l-1 1-1-1v-7H7v-2l3-3z" /></svg>
       {/if}
-      <div class="line"><Progress {now} /></div>
     </div>
     <div class="about">
-      <span class="title">{songName(now.file, tags)}</span>
-      <span class="artist">{tags?.artist ?? game?.title ?? ""}</span>
+      <span class="title">{now.title ?? songName(now.file, tags)}</span>
+      <span class="artist">{(now.title ? null : tags?.artist) ?? game?.title ?? ""}</span>
     </div>
   </div>
 {/if}
@@ -86,48 +79,19 @@
 
   .cover {
     position: relative;
-    width: 5.6vh;
-  }
-
-  .square {
-    position: relative;
-    height: 5.6vh;
-    /* A hairline edge, like the player's own picture on the right. */
-    outline: 0.12vh solid rgb(255 255 255 / 0.28);
-    outline-offset: -0.12vh;
-    box-shadow: 0 0.4vh 1.6vh rgb(0 0 0 / 0.45);
-  }
-
-  .square > :global(.art) {
-    transition: opacity var(--motion-element) var(--ease-out);
-  }
-
-  .paused .square > :global(.art) {
-    opacity: 0.45;
-  }
-
-  .pause {
-    position: absolute;
-    inset: 25%;
-    fill: var(--text);
+    --size: 6.4vh;
   }
 
   .pin {
     position: absolute;
-    top: -0.8vh;
-    right: -0.8vh;
+    top: -0.6vh;
+    left: -0.6vh;
     width: 1.9vh;
     height: 1.9vh;
     padding: 0.25vh;
     border-radius: 50%;
     background: var(--accent);
     fill: #000;
-  }
-
-  .line {
-    margin-top: 0.9vh;
-    --dot: 0.8vh;
-    --line: 0.25vh;
   }
 
   .about {
