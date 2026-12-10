@@ -301,6 +301,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     Isto i kad je pri izlasku izabrana igra: svemir se tada budi iza njene slike, pa i on
     dobije ceo ekran umesto da ostane zamrznut gore.
   - Dijamant i broj Perfect igara stoje desno od avatara i blesnu jednom kad broj poraste.
+  - Između avatara i dijamanta: bela peščanik ikonica i ukupni sati svih igara koje nisu
+    sakrivene (spojene igre se broje jednom), npr. "5,012 h" (Vuk, 2026-12-10).
 - **Svetla igara (scena `lights`, sada isključena):** u temi za svaku igru iz reda na početnom ekranu
   lebdi mala svetla tačka u boji te igre: boja loga igre (Vice City roze, Red Dead
   crven), a sa omota samo kad je logo crno-beli ili ga nema. Boje koje su preblizu se

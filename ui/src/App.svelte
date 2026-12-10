@@ -22,7 +22,7 @@
   import Settings from "./lib/views/Settings.svelte";
   import { DESIGNED_VOLUME, settings } from "./lib/settings.svelte";
   import { stage, type Power } from "./lib/stage.svelte";
-  import { perfectGames } from "./lib/stats";
+  import { perfectGames, totalHours } from "./lib/stats";
 
   type View = "home" | "library" | "shelves" | "addons" | "settings" | "hidden" | "merge";
 
@@ -491,6 +491,7 @@
       <TopBar
         {profile}
         perfect={ownedLoaded ? perfectGames(allGames) : null}
+        hours={ownedLoaded ? totalHours(allGames) : null}
         ready={power === "on"}
         hidden={stage.exploring}
       />

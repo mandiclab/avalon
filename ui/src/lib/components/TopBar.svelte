@@ -5,19 +5,22 @@
   import FallbackImage from "./FallbackImage.svelte";
 
   // Top right of the home screen: the time, then who is playing (Steam name
-  // and square picture), then their diamonds: one for every game with all its
+  // and square picture), the hours they have played over all their games (the
+  // hidden ones left out), then their diamonds: one for every game with all its
   // achievements, like platinum trophies.
   interface Props {
     profile: Profile | null;
     /** Games with every achievement; null until the games are known. */
     perfect: number | null;
+    /** Hours played over every game shown (not hidden); null until the games are known. */
+    hours: number | null;
     /** The home screen can be seen (avalon has woken up). */
     ready: boolean;
     /** Stepped away (exploring the scene, which then has the whole screen). */
     hidden: boolean;
   }
 
-  let { profile, perfect, ready, hidden }: Props = $props();
+  let { profile, perfect, hours, ready, hidden }: Props = $props();
   const id = $props.id();
   const facets = `facets-${id}`;
 
@@ -68,6 +71,17 @@
         {/snippet}
       </FallbackImage>
     </div>
+  {/if}
+  {#if hours}
+    <span class="figure" aria-label="{hours} hours played">
+      <!-- An hourglass in white, like the diamond a solid shape. -->
+      <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M5 2h14v1.8H5zM5 20.2h14V22H5zM6.6 4.8h10.8c0 4-2.4 6.2-4.2 7.2 1.8 1 4.2 3.2 4.2 7.2H6.6c0-4 2.4-6.2 4.2-7.2-1.8-1-4.2-3.2-4.2-7.2z"
+        />
+      </svg>
+      {hours.toLocaleString("en-US")} h
+    </span>
   {/if}
   {#if perfect}
     <span class="diamonds" aria-label="{perfect} perfect games">
@@ -149,6 +163,20 @@
   .initial {
     font-size: 2.6vh;
     font-weight: 700;
+  }
+
+  .figure {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5vh;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .symbol {
+    width: 2.4vh;
+    height: 2.4vh;
+    fill: var(--text);
+    filter: drop-shadow(0 0.2vh 0.6vh rgb(0 0 0 / 0.5));
   }
 
   .diamonds {
