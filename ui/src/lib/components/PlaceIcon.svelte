@@ -20,11 +20,6 @@
     { x: 4, y: -6.2, edges: [0, 1, -1, 0], from: [-6, -6] },
     { x: 17, y: -6.2, edges: [0, 0, 1, -1], from: [7, -6] },
   ];
-  // The pieces that come shrink together into the icon's square: the middle
-  // of what is there moves to the middle of the grid.
-  const FIT = 0.74;
-  const fitted = (count: number) =>
-    `translate(12px, 12px) scale(${FIT}) translate(-17px, ${count <= 2 ? -13.3 : -6.8}px)`;
 
   /** A piece's outline, drawn clockwise; a knob bulges out, a hole bites in. */
   function piecePath({ x, y, edges }: (typeof PIECES)[number]): string {
@@ -74,9 +69,8 @@
 <svg class="place {place}" class:active viewBox="0 0 24 24" aria-hidden="true">
   {#if place === "addons"}
     <!-- A puzzle piece: the body is the square, its knobs reach out of it.
-         Chosen, the others come and lock onto it, and all of them settle into
-         the icon's square together. -->
-    <g class="pieces" style:--fit={fitted(shown)}>
+         Chosen, it stays as it is and the others come and lock onto it. -->
+    <g class="pieces">
       {#each PIECE_PATHS.slice(0, shown) as d, i (i)}
         <g class="piece" class:own={i === 0} style:--from-x="{PIECES[i].from[0]}px" style:--from-y="{PIECES[i].from[1]}px" style:--i={i}>
           <path class="lit" class:empty={i >= pieces} {d} />
@@ -122,12 +116,7 @@
     transform-box: view-box;
   }
 
-  /* Addons. Leaving: the pieces part and fade at once, and the icon's own
-     piece grows back into its place. */
-  .pieces {
-    transition: transform var(--motion-element) var(--ease-out);
-  }
-
+  /* Addons. Leaving: the pieces that came part and fade at once. */
   .piece:not(.own) {
     opacity: 0;
     transform: translate(var(--from-x), var(--from-y));
@@ -144,28 +133,9 @@
     transition: opacity var(--motion-micro) var(--ease-out);
   }
 
-  /* Arriving: the icon's piece stays, the others glide in dark one after
-     another and lock onto it while all of them shrink into the square, then
-     the ones for installed addons light up. */
-  .active .pieces {
-    transform: var(--fit);
-    transition: transform 800ms var(--ease-glide) 120ms;
-  }
-
-  /* Their lines keep their width while they shrink. */
-  .pieces .lit {
-    transition:
-      opacity var(--motion-micro) var(--ease-out),
-      stroke-width var(--motion-element) var(--ease-out);
-  }
-
-  .active .pieces .lit {
-    stroke-width: calc(var(--stroke, 1) / 0.74);
-    transition:
-      opacity var(--motion-micro) var(--ease-out),
-      stroke-width 800ms var(--ease-glide) 120ms;
-  }
-
+  /* Arriving: the icon's piece stays where it is, the others glide in dark
+     one after another and lock onto it, then the ones for installed addons
+     light up. */
   .active .piece:not(.own) {
     opacity: 1;
     transform: none;
@@ -176,17 +146,13 @@
 
   .active .lit:not(.empty) {
     opacity: 1;
-    transition:
-      opacity 500ms var(--ease-out) 1150ms,
-      stroke-width 800ms var(--ease-glide) 120ms;
+    transition: opacity 500ms var(--ease-out) 1150ms;
   }
 
   /* With no addons at all, the icon's own piece waits dark with the rest. */
   .active .own .lit.empty {
     opacity: 0.3;
-    transition:
-      opacity 500ms var(--ease-out) 1150ms,
-      stroke-width 800ms var(--ease-glide) 120ms;
+    transition: opacity 500ms var(--ease-out) 1150ms;
   }
 
   /* Settings: the knobs glide, their tracks stretching and shrinking with them. */
