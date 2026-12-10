@@ -15,14 +15,15 @@
 
   const mask = `glyph-${++glyphs}`;
 
-  const KEYS: Record<Button, string> = {
-    confirm: "Enter",
-    back: "Esc",
-    options: "Tab",
-    move: "← →",
-    stick: "← ↑ ↓ →",
-    turn: "Q E R F",
-    zoom: "+ −",
+  /** The keys for each, every one a key cap of its own. */
+  const KEYS: Record<Button, string[]> = {
+    confirm: ["Enter"],
+    back: ["Esc"],
+    options: ["Tab"],
+    move: ["←", "→"],
+    stick: ["←", "↑", "↓", "→"],
+    turn: ["Q", "E", "R", "F"],
+    zoom: ["+", "−"],
   };
 </script>
 
@@ -32,28 +33,31 @@
   keyboard its keys. Sized by the surrounding font.
 -->
 {#if input.device === "keyboard"}
-  <span class="key">{KEYS[button]}</span>
+  <span class="keys">
+    {#each KEYS[button] as key (key)}<span class="key">{key}</span>{/each}
+  </span>
 {:else if button === "move"}
+  <!-- The pad without arrows: the arms in use (left and right) lit, the rest dim. -->
   <svg class="glyph" viewBox="0 0 24 24" aria-label="Left or right">
-    <!-- The pad in white with arrows cut into its left and right arms. -->
+    {#if input.device === "playstation"}
+      <path class="unused" d="M9.5 2h5v4.5L12 9 9.5 6.5zM9.5 22h5v-4.5L12 15l-2.5 2.5z" />
+      <path d="M2 9.5v5h4.5L9 12 6.5 9.5zM22 9.5v5h-4.5L15 12l2.5-2.5z" />
+    {:else}
+      <path class="unused" d="M8.5 2h7v20h-7z" />
+      <path d="M2 8.5h6.5v7H2zM15.5 8.5H22v7h-6.5z" />
+    {/if}
+  </svg>
+{:else if button === "zoom"}
+  <!-- Both triggers as seen from the front: the outer top swept round, like the
+       real ones under the fingers, named on them. -->
+  <svg class="glyph wide" viewBox="0 0 46 24" aria-label="Triggers">
     <mask id={mask}>
       <path
         fill="#fff"
-        d={input.device === "playstation"
-          ? "M9.5 2h5v4.5L12 9 9.5 6.5zM9.5 22h5v-4.5L12 15l-2.5 2.5zM2 9.5v5h4.5L9 12 6.5 9.5zM22 9.5v5h-4.5L15 12l2.5-2.5z"
-          : "M8.5 2h7v6.5H22v7h-6.5V22h-7v-6.5H2v-7h6.5z"}
+        d="M2.5 23H19.5Q21 23 21 21.5V3.5Q21 1.5 19 1.5H11C5 1.5.5 6 .5 12V21Q.5 23 2.5 23zM43.5 23H26.5Q25 23 25 21.5V3.5Q25 1.5 27 1.5H35C41 1.5 45.5 6 45.5 12V21Q45.5 23 43.5 23z"
       />
-      <path fill="#000" d="M3.6 12l2.6-2v4zM20.4 12l-2.6-2v4z" />
-    </mask>
-    <rect width="24" height="24" mask="url(#{mask})" />
-  </svg>
-{:else if button === "zoom"}
-  <!-- Both triggers, each sloping outward like the real ones, named on them. -->
-  <svg class="glyph wide" viewBox="0 0 46 24" aria-label="Triggers">
-    <mask id={mask}>
-      <path fill="#fff" d="M0 23V8l6-7h15v22zM25 23V1h15l6 7v15z" />
-      <text class="letter small" x="11.5" y="15.8">{input.device === "playstation" ? "L2" : "LT"}</text>
-      <text class="letter small" x="34.5" y="15.8">{input.device === "playstation" ? "R2" : "RT"}</text>
+      <text class="letter small" x="12" y="15.6">{input.device === "playstation" ? "L2" : "LT"}</text>
+      <text class="letter small" x="34" y="15.6">{input.device === "playstation" ? "R2" : "RT"}</text>
     </mask>
     <rect width="46" height="24" mask="url(#{mask})" />
   </svg>
@@ -91,6 +95,10 @@
     fill: var(--text);
   }
 
+  .unused {
+    opacity: 0.3;
+  }
+
   .wide {
     width: calc(1.45em * 46 / 24);
   }
@@ -105,6 +113,11 @@
 
   .small {
     font-size: 8.6px;
+  }
+
+  .keys {
+    display: inline-flex;
+    gap: 0.25em;
   }
 
   .key {

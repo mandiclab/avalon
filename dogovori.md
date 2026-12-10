@@ -138,7 +138,11 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   bez prijave i bez interneta.
 - Uputstva za dugmad koriste prave dugmiće kontrolera koji se poslednji koristio:
   Xbox Series (A, B), DualSense (krstić, kružić) ili tastatura (Enter, Esc, strelice).
-  Minimalistički: ceo beo krug (ili D-pad) sa izrezanim simbolom, tastatura bela pločica.
+  Minimalistički: ceo beo krug sa izrezanim simbolom, tastatura bela pločica: **svaki taster
+  svoja pločica** (strelice, Q E R F, + −), ne jedan spojen pravougaonik. D-pad je bez
+  strelica: krakovi koji se koriste (levo i desno) svetle, ostatak i sredina su tamni.
+  Okidači (LT/RT, L2/R2) su viđeni spreda, spoljni gornji ugao im je zaobljen kao na
+  pravom kontroleru (Vuk, 2026-12-10).
   Slova A i B su iz Montserrata, krupna u krugu. Dok se ništa ne pritisne, prikazuje se Xbox.
 - Povratak iz drugog ekrana vraća izbor na pločicu sa koje se otišlo.
 - **Sistemski meni:** glavno dugme kontrolera (Xbox, PS...) ili Home na tastaturi otvara
