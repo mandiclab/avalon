@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
   import Hints, { type Hint } from "../lib/components/Hints.svelte";
+  import PlaceIcon from "../lib/components/PlaceIcon.svelte";
   import Switch from "../lib/components/Switch.svelte";
   import { cue } from "../lib/audio";
   import { onAction, type Action } from "../lib/input";
@@ -211,7 +212,7 @@
 {/snippet}
 
 <header>
-  <h1>Addons</h1>
+  <h1><span class="symbol"><PlaceIcon place="addons" /></span>Addons</h1>
   <Hints {hints} />
 </header>
 
@@ -276,15 +277,25 @@
     right: 0;
     z-index: 2;
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     padding: 6vh var(--edge) 0;
   }
 
+  /* The place's own icon beside its name, as on its tile in the home row. */
   h1 {
+    display: flex;
+    align-items: center;
+    gap: 1.4vh;
     margin: 0;
     font-size: 3.4vh;
     font-weight: 600;
+  }
+
+  .symbol {
+    --stroke: 1.5;
+    width: 3.6vh;
+    height: 3.6vh;
   }
 
   .manager {

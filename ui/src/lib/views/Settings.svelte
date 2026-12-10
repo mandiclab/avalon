@@ -1,6 +1,7 @@
 <script lang="ts">
   import { cue } from "../audio";
   import Hints from "../components/Hints.svelte";
+  import PlaceIcon from "../components/PlaceIcon.svelte";
   import Switch from "../components/Switch.svelte";
   import { onAction, type Action } from "../input";
   import { setSetting, settings, type Settings } from "../settings.svelte";
@@ -91,7 +92,7 @@
 </script>
 
 <header>
-  <h1>Settings</h1>
+  <h1><span class="symbol"><PlaceIcon place="settings" /></span>Settings</h1>
   <Hints
     hints={[
       "volume" in focusedRow
@@ -135,15 +136,25 @@
     right: 0;
     z-index: 2;
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     padding: 6vh var(--edge) 0;
   }
 
+  /* The place's own icon beside its name, as on its tile in the home row. */
   h1 {
+    display: flex;
+    align-items: center;
+    gap: 1.4vh;
     margin: 0;
     font-size: 3.4vh;
     font-weight: 600;
+  }
+
+  .symbol {
+    --stroke: 1.5;
+    width: 3.6vh;
+    height: 3.6vh;
   }
 
   .settings {

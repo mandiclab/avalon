@@ -6,6 +6,7 @@
   import Backdrop from "../components/Backdrop.svelte";
   import Cover from "../components/Cover.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
+  import PlaceIcon from "../components/PlaceIcon.svelte";
   import Tile from "../components/Tile.svelte";
   import { markSteered, onAction, takeSteering, type Action } from "../input";
   import { prefetchBackdrop, prepareBackdrop } from "../images";
@@ -352,30 +353,17 @@
       <div class="track" class:rearranging={draft !== null} style:--position={shown} bind:this={track}>
         {#if __ADDONS__}
           <Tile focused={slots[position] === ADDONS} dimmed={editing} label="Addons">
-            <!-- A puzzle piece: the body is the square, its knobs reach out of it. -->
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 6.8h3.9a2.6 2.6 0 1 1 5.2 0H17v3.9a2.6 2.6 0 1 1 0 5.2v3.9H4z" />
-            </svg>
+            <span class="icon"><PlaceIcon place="addons" /></span>
           </Tile>
         {/if}
         <Tile focused={slots[position] === SETTINGS} dimmed={editing} label="Settings">
-          <!-- Two sliders, their square knobs set at different places. -->
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 7.5h10M17 7.5h4M13 5.5h4v4h-4zM3 16.5h4M11 16.5h10M7 14.5h4v4H7z" />
-          </svg>
+          <span class="icon"><PlaceIcon place="settings" /></span>
         </Tile>
         <Tile focused={slots[position] === LIBRARY} dimmed={editing} label="Library">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3.5" y="3.5" width="7" height="7" />
-            <rect x="13.5" y="3.5" width="7" height="7" />
-            <rect x="3.5" y="13.5" width="7" height="7" />
-            <rect x="13.5" y="13.5" width="7" height="7" />
-          </svg>
+          <span class="icon"><PlaceIcon place="library" /></span>
         </Tile>
         <Tile focused={slots[position] === HOME} dimmed={editing} label="Home">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12" />
-          </svg>
+          <span class="icon"><PlaceIcon place="home" /></span>
         </Tile>
         {#each shelf as game, i (game.id)}
           <!-- Moving a game slides its neighbour into the freed place. -->
@@ -389,9 +377,7 @@
           </div>
         {/each}
         <Tile focused={slots[position] === ADD} dimmed={editing} label="Add games">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 4v16M4 12h16" />
-          </svg>
+          <span class="icon"><PlaceIcon place="add" /></span>
         </Tile>
       </div>
     </div>
@@ -520,9 +506,5 @@
     width: 34%;
     height: 100%;
     margin: auto;
-    fill: none;
-    stroke: var(--text);
-    stroke-width: 1;
-    stroke-linejoin: miter;
   }
 </style>
