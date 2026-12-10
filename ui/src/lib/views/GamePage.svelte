@@ -51,23 +51,29 @@
 
   let { game, origin, stay, closing, pulsing, onPlay, onBack, onClosed }: Props = $props();
 
-  // Where the cover rests on the page, measured once as the page opens.
-  const spot = untrack(() => {
-    const from = origin();
-    return stay && from ? from : homeSpot();
-  });
+  // Where the cover rests on the page: the chosen tile's place on the home row
+  // once it has settled. Not the tile's rect now: chosen right after a step,
+  // the tile is still sliding and growing into that place.
+  const spot = homeSpot();
 
   let cover = $state<HTMLElement>();
+
+  /** Two places on screen that look the same (within a pixel). */
+  function near(a: DOMRect, b: DOMRect): boolean {
+    return Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1 && Math.abs(a.width - b.width) < 1;
+  }
 
   /** The transform that puts the cover, at rest in `spot`, onto `rect`. */
   function onto(rect: DOMRect): string {
     return `translate(${rect.left - spot.left}px, ${rect.top - spot.top}px) scale(${rect.width / spot.width})`;
   }
 
-  // Opening: the cover flies from where it was chosen into its place.
+  // Opening: the cover flies from where it was chosen into its place. From the
+  // home row it is already there, unless the tile was still on its way: then
+  // it finishes that way.
   $effect(() => {
-    const from = origin();
-    if (!cover || !from || stay) return;
+    const from = untrack(origin);
+    if (!cover || !from || (stay && near(from, spot))) return;
     cover.animate([{ transform: onto(from) }, { transform: "none" }], {
       duration: duration.scene,
       easing: easing.scene,
