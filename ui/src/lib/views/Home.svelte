@@ -20,6 +20,7 @@
     /** What has focus: a game id, a tile id (addons, settings, library, home, add), or null for
         the home tile, where avalon opens. Bindable so the parent can restore it when coming back. */
     focus?: string | null;
+    /** A game chosen (A): its page opens. */
     onLaunch: (game: Game) => void;
     onLibrary: () => void;
     /** The + tile at the end of the row: the Library, to put games on the row. */
@@ -31,6 +32,8 @@
     onAddons?: () => void;
     /** How many addons are installed: the Addons tile shows a puzzle piece for each. */
     addonCount?: number;
+    /** The chosen game's page is open: the row steps down out of sight, its cover stays on the page. */
+    paged?: boolean;
     /** The user rearranged the games; called with the new order. */
     onReorder: (games: Game[]) => void;
   }
@@ -53,6 +56,7 @@
     onOptions,
     onAddons,
     addonCount = 0,
+    paged = false,
     onReorder,
   }: Props = $props();
 
@@ -340,6 +344,7 @@
     class:lowered
     class:exploring
     class:gone={roaming}
+    class:paged
     bind:this={section}
     style:--lower="{ROW_LOWER_VH}vh"
     style:--edit-raise="{ROW_EDIT_RAISE_VH}vh"
@@ -425,6 +430,11 @@
 
   .bottom.gone {
     transform: translateY(calc(var(--lower) + var(--gone)));
+    opacity: 0;
+  }
+
+  .bottom.paged {
+    transform: translateY(calc(var(--lower) + 3vh));
     opacity: 0;
   }
 

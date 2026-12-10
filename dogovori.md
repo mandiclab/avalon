@@ -72,6 +72,15 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Red na početnom ekranu: (addoni), Settings (dva klizača sa kvadratnim dugmićima), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**.
 - Naslovi ekrana Settings i Addons imaju levo od imena istu ikonicu kao njihova pločica
   na početnom redu (Vuk, 2026-12-10).
+- **Strana igre** (Vuk, 2026-12-10): **A** na igri (na redu ili u Library) više ne pokreće igru
+  nego otvara njenu stranu. Na strani: pozadina igre preko celog ekrana, omot dole levo tačno
+  gde stoji izabrana igra na redu (beli okvir), a desno od njega logo igre (ili ime), sati
+  (peščani sat), achievementi (pehar) i kad je poslednji put igrana ("Played yesterday"), ili
+  "Not installed", i veliko belo **Play** dugme sa tankim trouglom (neinstalirana: **Install**
+  sa strelicom u fioku). **A** pokreće (ili instalira), **B** nazad. Sa reda: omot ostaje na
+  mestu, red se spusti i nestane, gore izađu logo, podaci i dugme. Iz Library: omot odleti iz
+  mreže na svoje mesto na strani, Library nestane, pozadina igre dođe. **B** vraća isti put
+  unazad. Dok je strana otvorena, njena igra je izabrana (svira njena muzika).
 - **Žive pločice** (Vuk, 2026-12-10): kad se pločica izabere, njena ikonica jednom, tiho pokaže
   čemu služi, i vrati se kad kursor ode. Addons: tamni delovi slagalice doklize sa strane i
   spoje se, pa za svaki instaliran addon jedan pobeli (najmanje dva dela, višak ostaje taman,

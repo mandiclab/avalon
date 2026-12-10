@@ -29,10 +29,12 @@ export const stage = $state<{
   game: Game | null;
   /** What the cursor is on in the home row right now (a game id or a tile id); null elsewhere. */
   focus: string | null;
+  /** The game whose page is open, if one is: its cover is on the page, not in the view. */
+  page: string | null;
   /** The game starting, if one is: only the scene shows (and its game glows stronger). */
   starting: string | null;
   /** Something covers the whole scene (a menu, a screen behind glass, the black at the end): it may rest. */
   covered: boolean;
   /** The scene lights up as avalon wakes and goes out as it goes away. */
   power: Power;
-}>({ shelf: null, exploring: false, game: null, focus: null, starting: null, covered: false, power: "booting" });
+}>({ shelf: null, exploring: false, game: null, focus: null, page: null, starting: null, covered: false, power: "booting" });

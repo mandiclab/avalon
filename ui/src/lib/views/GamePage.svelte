@@ -1,0 +1,383 @@
+<script lang="ts" module>
+  /**
+   * Where a chosen game's cover stands on the home row, in px: the page puts
+   * its cover there, so coming from the row it never moves. Mirrors the row's
+   * layout (Home.svelte): a 30vh tile grown by 9%, its foot 2vh above the
+   * bottom, lined up on the screen's edge.
+   */
+  export function homeSpot(): DOMRect {
+    const vh = window.innerHeight / 100;
+    const height = 32.7 * vh;
+    const width = (height * 2) / 3;
+    const left = window.innerWidth * 0.05 - 0.9 * vh;
+    return new DOMRect(left, window.innerHeight - 2 * vh - height, width, height);
+  }
+</script>
+
+<script lang="ts">
+  import { untrack } from "svelte";
+  import { fade } from "svelte/transition";
+  import { cue } from "../audio";
+  import { imageSources } from "../api";
+  import Backdrop from "../components/Backdrop.svelte";
+  import FallbackImage from "../components/FallbackImage.svelte";
+  import Hints from "../components/Hints.svelte";
+  import { onAction, type Action } from "../input";
+  import { duration, easing } from "../motion";
+  import { stage } from "../stage.svelte";
+  import type { Game } from "../types";
+
+  // A game's own page: its art across the screen, its cover where it was
+  // chosen, and beside the cover its logo, what you have done in it and a
+  // large Play button (Install for a game that is not installed). The cover
+  // flies in from where the game was chosen (from the home row it simply
+  // stays) and flies back there when B closes the page.
+  interface Props {
+    game: Game;
+    /** Where the game was chosen: its cover's place on screen now, if it is on screen. */
+    origin: () => DOMRect | null;
+    /** The cover stays where it was chosen (the home row) instead of flying to the page's place. */
+    stay: boolean;
+    /** The page is going: the cover flies back and the rest fades. */
+    closing: boolean;
+    /** Steam is opening the install dialog: the cover pulses. */
+    pulsing: boolean;
+    onPlay: (game: Game) => void;
+    onBack: () => void;
+    /** The page has gone: the cover is back where it came from. */
+    onClosed: () => void;
+  }
+
+  let { game, origin, stay, closing, pulsing, onPlay, onBack, onClosed }: Props = $props();
+
+  // Where the cover rests on the page, measured once as the page opens.
+  const spot = untrack(() => {
+    const from = origin();
+    return stay && from ? from : homeSpot();
+  });
+
+  let cover = $state<HTMLElement>();
+
+  /** The transform that puts the cover, at rest in `spot`, onto `rect`. */
+  function onto(rect: DOMRect): string {
+    return `translate(${rect.left - spot.left}px, ${rect.top - spot.top}px) scale(${rect.width / spot.width})`;
+  }
+
+  // Opening: the cover flies from where it was chosen into its place.
+  $effect(() => {
+    const from = origin();
+    if (!cover || !from || stay) return;
+    cover.animate([{ transform: onto(from) }, { transform: "none" }], {
+      duration: duration.scene,
+      easing: easing.scene,
+    });
+  });
+
+  // Closing: back to where it came from (looked up again: the view may have
+  // moved), or, if that is gone, it fades where it is.
+  $effect(() => {
+    if (!closing || !cover) return;
+    const to = origin();
+    const flight = cover.animate(
+      to ? [{ transform: "none" }, { transform: onto(to) }] : [{ opacity: 1 }, { opacity: 0 }],
+      { duration: duration.scene, easing: easing.scene, fill: "forwards" },
+    );
+    flight.finished.then(onClosed, onClosed);
+  });
+
+  // While the page is open its game is the chosen one: its music plays, the scene knows it.
+  $effect(() => {
+    const before = stage.game;
+    stage.game = game;
+    stage.page = game.id;
+    return () => {
+      stage.game = before;
+      stage.page = null;
+    };
+  });
+
+  $effect(() => onAction(handle));
+
+  function handle(action: Action) {
+    if (closing) return cue(null);
+    switch (action) {
+      case "confirm":
+        onPlay(game);
+        break;
+      case "back":
+        onBack();
+        break;
+      default:
+        cue("bump");
+    }
+  }
+
+  const hours = $derived.by(() => {
+    const minutes = game.playtime ?? 0;
+    return minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60).toLocaleString("en-US")} h`;
+  });
+
+  /** When the game was last played, the way people say it. */
+  const lastPlayed = $derived.by(() => {
+    if (!game.lastPlayed) return "Never played";
+    const then = new Date(game.lastPlayed * 1000);
+    const today = new Date();
+    const days = Math.round((startOfDay(today) - startOfDay(then)) / 86_400_000);
+    if (days <= 0) return "Played today";
+    if (days === 1) return "Played yesterday";
+    if (days < 7) return `Played ${days} days ago`;
+    if (days < 30) return `Played ${Math.floor(days / 7)} week${days < 14 ? "" : "s"} ago`;
+    const sameYear = then.getFullYear() === today.getFullYear();
+    return `Played ${then.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) })}`;
+  });
+
+  function startOfDay(date: Date): number {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  }
+
+  // The page's words and button rise softly into place once the cover is settling.
+  function rise(_node: Element) {
+    return {
+      delay: duration.element / 2,
+      duration: duration.scene,
+      easing: (t: number) => 1 - (1 - t) ** 3,
+      css: (t: number, u: number) => `opacity: ${t}; transform: translateY(${u * 2}vh)`,
+    };
+  }
+</script>
+
+<div class="page" class:closing>
+  <div class="backdrop" in:fade|global={{ duration: duration.scene }}>
+    <!-- From the home row the game's art is already there, behind the page. -->
+    {#if !stay}
+      <Backdrop {game} />
+    {/if}
+    <!-- Darkness behind the words, so they read on any art. -->
+    <div class="shade"></div>
+  </div>
+
+  <div
+    class="cover"
+    class:pulsing
+    bind:this={cover}
+    style:left="{spot.left}px"
+    style:top="{spot.top}px"
+    style:width="{spot.width}px"
+    style:height="{spot.height}px"
+  >
+    <FallbackImage sources={imageSources(game.artwork.cover)} alt={game.title}>
+      {#snippet fallback()}
+        <span class="cover-title">{game.title}</span>
+      {/snippet}
+    </FallbackImage>
+  </div>
+
+  <section class="about" style:left="{spot.right}px" style:bottom="{window.innerHeight - spot.bottom}px" in:rise|global>
+    <div class="logo">
+      <FallbackImage sources={imageSources(game.artwork.logo)} alt={game.title}>
+        {#snippet fallback()}
+          <h1>{game.title}</h1>
+        {/snippet}
+      </FallbackImage>
+    </div>
+
+    <p class="facts">
+      <span class="fact">
+        <!-- The top bar's hourglass. -->
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 2h14v1.8H5zM5 20.2h14V22H5zM6.6 4.8h10.8c0 4-2.4 6.2-4.2 7.2 1.8 1 4.2 3.2 4.2 7.2H6.6c0-4 2.4-6.2 4.2-7.2-1.8-1-4.2-3.2-4.2-7.2z" />
+        </svg>
+        {hours}
+      </span>
+      {#if game.achievements}
+        <span class="fact">
+          <!-- A cup on its stand. -->
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 3h12v5a6 6 0 0 1-5 5.9V18h3.5v3h-9v-3H11v-4.1A6 6 0 0 1 6 8z" />
+          </svg>
+          {game.achievements.unlocked} / {game.achievements.total}
+        </span>
+      {/if}
+      <span class="fact quiet">{game.installed ? lastPlayed : "Not installed"}</span>
+    </p>
+
+    <!-- Play: white, a thin triangle in a square beside the word. Not installed: Install. -->
+    <div class="play" role="button" aria-label={game.installed ? "Play" : "Install"}>
+      <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+        {#if game.installed}
+          <path d="M8.5 5.5l10 6.5-10 6.5z" />
+        {:else}
+          <path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v4.5h15v-4.5" />
+        {/if}
+      </svg>
+      <span>{game.installed ? "Play" : "Install"}</span>
+    </div>
+  </section>
+
+  <div class="hints" in:rise|global>
+    <Hints
+      hints={[
+        { button: "confirm", label: game.installed ? "Play" : "Install" },
+        { button: "back", label: "Back" },
+      ]}
+    />
+  </div>
+</div>
+
+<style>
+  .page {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+  }
+
+  .backdrop,
+  .shade {
+    position: absolute;
+    inset: 0;
+  }
+
+  .shade {
+    background:
+      linear-gradient(to top, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.25) 45%, transparent 70%),
+      linear-gradient(to right, rgb(0 0 0 / 0.45), transparent 60%);
+  }
+
+  /* The cover, lit like a chosen tile: a white outline flush with its art. */
+  .cover {
+    position: absolute;
+    overflow: hidden;
+    background: rgb(255 255 255 / 0.06);
+    outline: 0.35vh solid var(--accent);
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+
+  .cover-title {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 1.5vh;
+    text-align: center;
+    font-size: 2.2vh;
+    font-weight: 600;
+  }
+
+  .pulsing {
+    animation: pulse 0.9s ease-in-out infinite alternate;
+  }
+
+  @keyframes pulse {
+    to {
+      opacity: 0.45;
+    }
+  }
+
+  /* Beside the cover, standing on its foot: the logo, the facts, Play. */
+  .about {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2.6vh;
+    margin-left: 4.5vh;
+    text-shadow: 0 0.2vh 1vh rgb(0 0 0 / 0.6);
+    transition: opacity var(--motion-element) var(--ease-out);
+  }
+
+  .logo {
+    width: 52vh;
+    height: 16vh;
+    margin-bottom: 1vh;
+  }
+
+  .logo :global(img) {
+    object-fit: contain;
+    object-position: left bottom;
+    filter: drop-shadow(0 0.4vh 1.6vh rgb(0 0 0 / 0.5));
+  }
+
+  h1 {
+    display: flex;
+    align-items: flex-end;
+    height: 100%;
+    margin: 0;
+    font-size: 5vh;
+    font-weight: 700;
+    line-height: 1.05;
+  }
+
+  .facts {
+    display: flex;
+    align-items: center;
+    gap: 3.2vh;
+    margin: 0;
+    font-size: 2.1vh;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fact {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.9vh;
+  }
+
+  .fact svg {
+    width: 2.2vh;
+    height: 2.2vh;
+    fill: var(--text);
+  }
+
+  .quiet {
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+
+  /* Play: a white bar, chosen (ringed) because it is all there is to choose. */
+  .play {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1.8vh;
+    height: 7.6vh;
+    padding: 0 5vh 0 2.4vh;
+    color: #000;
+    background: var(--accent);
+    outline: 0.35vh solid var(--accent);
+    outline-offset: 0.6vh;
+    font-size: 2.8vh;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-shadow: none;
+  }
+
+  .glyph {
+    width: 3.4vh;
+    height: 3.4vh;
+    fill: none;
+    stroke: #000;
+    stroke-width: 1.5;
+    stroke-linejoin: miter;
+  }
+
+  .hints {
+    position: absolute;
+    right: var(--edge);
+    bottom: 5vh;
+    text-shadow: 0 0.2vh 1vh rgb(0 0 0 / 0.6);
+    transition: opacity var(--motion-element) var(--ease-out);
+  }
+
+  /* Going: everything but the cover fades as it flies back. */
+  .closing .about,
+  .closing .hints {
+    opacity: 0;
+  }
+
+  .closing .backdrop {
+    opacity: 0;
+    transition: opacity var(--motion-scene) var(--ease-scene);
+  }
+</style>

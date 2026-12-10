@@ -3,6 +3,7 @@
   import { imageSources } from "../api";
   import { downloads } from "../downloads.svelte";
   import { duration } from "../motion";
+  import { stage } from "../stage.svelte";
   import type { Game } from "../types";
   import FallbackImage from "./FallbackImage.svelte";
   import Tile from "./Tile.svelte";
@@ -23,7 +24,7 @@
 </script>
 
 <!-- Every game in its full colours, installed or not (its own page says which). -->
-<Tile {focused} {marked} {held} {pulsing}>
+<Tile {focused} {marked} {held} {pulsing} gameId={game.id} away={focused && stage.page === game.id}>
   <FallbackImage sources={imageSources(game.artwork.cover)} alt={game.title}>
     {#snippet fallback()}
       <span class="title">{game.title}</span>

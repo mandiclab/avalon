@@ -19,6 +19,7 @@
   import GameGrid, { type GridSection } from "./lib/views/GameGrid.svelte";
   import ShelfEditor from "./lib/views/ShelfEditor.svelte";
   import Home from "./lib/views/Home.svelte";
+  import GamePage from "./lib/views/GamePage.svelte";
   import Settings from "./lib/views/Settings.svelte";
   import { DESIGNED_VOLUME, settings } from "./lib/settings.svelte";
   import { stage, type Power } from "./lib/stage.svelte";
@@ -304,6 +305,23 @@
     run(async () => (library = await api.reorderLibrary(games.map((game) => game.id))));
   }
 
+  // A game's page opens over the view it was chosen in (the home row, the
+  // Library), which steps back while it is open; B brings it back.
+  let page = $state<{ game: Game; stay: boolean; closing: boolean } | null>(null);
+
+  function openPage(game: Game, stay: boolean) {
+    if (page || starting) return cue("bump");
+    cue("enter");
+    page = { game, stay, closing: false };
+  }
+
+  /** Where the page's game is in the view beneath it: its chosen cover. */
+  function pageOrigin(): DOMRect | null {
+    if (!page) return null;
+    const tile = document.querySelector(`.views .tile.focused[data-game="${CSS.escape(page.game.id)}"]`);
+    return tile?.getBoundingClientRect() ?? null;
+  }
+
   // Steam takes a few seconds to open its install dialog; the cover pulses meanwhile.
   const INSTALL_FEEDBACK_MS = 6000;
 
@@ -493,7 +511,8 @@
         games={library}
         {launchingId}
         bind:focus={homeFocus}
-        onLaunch={launch}
+        onLaunch={(game) => openPage(game, true)}
+        paged={page !== null && !page.closing}
         onLibrary={() => openLibrary(false)}
         onAddGames={() => openLibrary(true)}
         onSettings={() => go("settings")}
@@ -510,7 +529,7 @@
       />
     </div>
   {:else if view === "library"}
-    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+    <div class="view" class:paged={page && !page.closing} in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <GameGrid
         bind:this={gridView}
         sections={librarySections}
@@ -521,12 +540,12 @@
         hints={(game) => [
           {
             button: "confirm",
-            label: adding ? (game && libraryIds.has(game.id) ? "Remove" : "Add") : game && !game.installed ? "Install" : "Play",
+            label: adding ? (game && libraryIds.has(game.id) ? "Remove" : "Add") : "Open",
           },
           { button: "options", label: "Options" },
           { button: "back", label: "Back" },
         ]}
-        onConfirm={adding ? toggleHome : launch}
+        onConfirm={adding ? toggleHome : (game) => openPage(game, false)}
         onOptions={openGameMenu}
         onMoved={moveOnShelf}
         onBack={() => go("home")}
@@ -596,6 +615,24 @@
 
 </div>
 
+{#if page}
+  <div class="views" class:away={(power !== "on" && power !== "waking") || starting}>
+    <GamePage
+      game={page.game}
+      origin={pageOrigin}
+      stay={page.stay}
+      closing={page.closing}
+      pulsing={launchingId === page.game.id}
+      onPlay={launch}
+      onBack={() => {
+        cue("leave");
+        if (page) page.closing = true;
+      }}
+      onClosed={() => (page = null)}
+    />
+  </div>
+{/if}
+
 {#if menuOpen}
   <Menu
     options={systemOptions}
@@ -657,6 +694,15 @@
   .view {
     position: fixed;
     inset: 0;
+  }
+
+  /* A screen with a game's page open over it steps back. */
+  .view {
+    transition: opacity var(--motion-scene) var(--ease-scene);
+  }
+
+  .view.paged {
+    opacity: 0;
   }
 
   /* Frosted glass: the scene behind blurs and steps back a little. */

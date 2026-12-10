@@ -12,6 +12,10 @@
     held?: boolean;
     pulsing?: boolean;
     label?: string;
+    /** The game it shows, if it shows one: its page finds it by this. */
+    gameId?: string;
+    /** On screen elsewhere (on its game's page): not drawn here. */
+    away?: boolean;
     children: Snippet;
   }
 
@@ -22,6 +26,8 @@
     held = false,
     pulsing = false,
     label,
+    gameId,
+    away = false,
     children,
   }: Props = $props();
 
@@ -45,7 +51,18 @@
   comes from the parent's --cover-height. Focus lifts it (no overshoot) and
   sweeps a highlight across it. Timing comes from the motion tokens (lib/motion.ts).
 -->
-<div class="tile" class:focused class:marked class:dimmed class:held class:pulsing aria-label={label} data-nav>
+<div
+  class="tile"
+  class:focused
+  class:marked
+  class:dimmed
+  class:held
+  class:pulsing
+  class:away
+  aria-label={label}
+  data-game={gameId}
+  data-nav
+>
   <div class="art" class:press-a={presses % 2 === 1} class:press-b={presses > 0 && presses % 2 === 0}>
     {@render children()}
     <!-- Marked (on the home row): a white square in the corner with the Home
@@ -203,6 +220,10 @@
     30% {
       transform: scale(0.95);
     }
+  }
+
+  .away {
+    visibility: hidden;
   }
 
   .pulsing {
