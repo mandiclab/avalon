@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { loadSounds, play } from "../audio";
+  import { play, soundDrawn } from "../audio";
   import { onAction } from "../input";
   import { duration } from "../motion";
   import Greeting from "./Greeting.svelte";
@@ -25,7 +25,7 @@
   let { ready, name, onLeave, onDone }: Props = $props();
 
   const MIN_MS = 1500;
-  /** Drawing the sounds takes a moment; the name does not wait longer than this for them. */
+  /** Drawing the startup sound takes a moment; the name does not wait longer than this for it. */
   const SOUND_WAIT_MS = 400;
   /** "Welcome back" comes in this long after the name starts to go... */
   const GREET_AT_MS = 350;
@@ -47,7 +47,8 @@
     // A frame later, so the black and the name start from their first state.
     requestAnimationFrame(() => (lifted = true));
     const timers = [setTimeout(() => (minimumPassed = true), MIN_MS)];
-    const sounds = loadSounds().then(() => true);
+    // Only the startup sound is waited for; the others are drawn after it.
+    const sounds = soundDrawn("startup").then(() => true);
     const wait = new Promise<false>((resolve) => timers.push(setTimeout(() => resolve(false), SOUND_WAIT_MS)));
     Promise.race([sounds, wait]).then((loaded) => {
       if (loaded) play("startup");

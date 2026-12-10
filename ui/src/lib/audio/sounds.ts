@@ -194,6 +194,8 @@ export type Sound = keyof typeof RECIPES;
 
 const buffers = new Map<Sound, AudioBuffer>();
 let loading: Promise<void> | null = null;
+/** Who waits for a sound that is not drawn yet. */
+const waiting = new Map<Sound, (() => void)[]>();
 
 /** Draws every sound (the startup sound first). Safe to call more than once. */
 export function loadSounds(): Promise<void> {
@@ -203,9 +205,18 @@ export function loadSounds(): Promise<void> {
     for (const name of names) {
       const [seconds, draw] = RECIPES[name];
       buffers.set(name, await render(seconds, draw));
+      waiting.get(name)?.forEach((resolve) => resolve());
+      waiting.delete(name);
     }
   })();
   return loading;
+}
+
+/** Resolves once `sound` is drawn (starting to draw them all if needed), without waiting for the rest. */
+export function soundDrawn(sound: Sound): Promise<void> {
+  void loadSounds();
+  if (buffers.has(sound)) return Promise.resolve();
+  return new Promise((resolve) => waiting.set(sound, [...(waiting.get(sound) ?? []), resolve]));
 }
 
 // Held keys repeat faster than this: one tick per step would turn into a buzz.
