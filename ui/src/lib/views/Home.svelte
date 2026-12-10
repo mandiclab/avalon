@@ -29,6 +29,8 @@
     onOptions: (game: Game) => void;
     /** Opens the addon manager (editions with addons only). */
     onAddons?: () => void;
+    /** How many addons are installed: the Addons tile shows a puzzle piece for each. */
+    addonCount?: number;
     /** The user rearranged the games; called with the new order. */
     onReorder: (games: Game[]) => void;
   }
@@ -50,6 +52,7 @@
     onSettings,
     onOptions,
     onAddons,
+    addonCount = 0,
     onReorder,
   }: Props = $props();
 
@@ -115,6 +118,9 @@
     lastPosition = position;
     if (focus !== null && focus !== slots[position]) focus = slots[position];
   });
+  // A chosen tile shows what its place is for (its icon comes alive), unless games are being moved.
+  const showing = (tile: string) => slots[position] === tile && !editing;
+
   // The tile the row is lined up on: the focused one, or while carrying the view.
   const shown = $derived(editing ? view : position);
   const focusedGame = $derived(shelf[position - FIRST_GAME] ?? null);
@@ -353,17 +359,17 @@
       <div class="track" class:rearranging={draft !== null} style:--position={shown} bind:this={track}>
         {#if __ADDONS__}
           <Tile focused={slots[position] === ADDONS} dimmed={editing} label="Addons">
-            <span class="icon"><PlaceIcon place="addons" /></span>
+            <span class="icon"><PlaceIcon place="addons" active={showing(ADDONS)} pieces={addonCount} /></span>
           </Tile>
         {/if}
         <Tile focused={slots[position] === SETTINGS} dimmed={editing} label="Settings">
-          <span class="icon"><PlaceIcon place="settings" /></span>
+          <span class="icon"><PlaceIcon place="settings" active={showing(SETTINGS)} /></span>
         </Tile>
         <Tile focused={slots[position] === LIBRARY} dimmed={editing} label="Library">
-          <span class="icon"><PlaceIcon place="library" /></span>
+          <span class="icon"><PlaceIcon place="library" active={showing(LIBRARY)} /></span>
         </Tile>
         <Tile focused={slots[position] === HOME} dimmed={editing} label="Home">
-          <span class="icon"><PlaceIcon place="home" /></span>
+          <span class="icon"><PlaceIcon place="home" active={showing(HOME)} /></span>
         </Tile>
         {#each shelf as game, i (game.id)}
           <!-- Moving a game slides its neighbour into the freed place. -->
@@ -377,7 +383,7 @@
           </div>
         {/each}
         <Tile focused={slots[position] === ADD} dimmed={editing} label="Add games">
-          <span class="icon"><PlaceIcon place="add" /></span>
+          <span class="icon"><PlaceIcon place="add" active={showing(ADD)} /></span>
         </Tile>
       </div>
     </div>

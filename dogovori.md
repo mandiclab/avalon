@@ -72,6 +72,13 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Red na početnom ekranu: (addoni), Settings (dva klizača sa kvadratnim dugmićima), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**.
 - Naslovi ekrana Settings i Addons imaju levo od imena istu ikonicu kao njihova pločica
   na početnom redu (Vuk, 2026-12-10).
+- **Žive pločice** (Vuk, 2026-12-10): kad se pločica izabere, njena ikonica jednom, tiho pokaže
+  čemu služi, i vrati se kad kursor ode. Addons: tamni delovi slagalice doklize sa strane i
+  spoje se, pa za svaki instaliran addon jedan pobeli (najmanje dva dela, višak ostaje taman,
+  najviše četiri). Settings: kvadratići na klizačima odu na nova mesta. Library: gornja dva
+  kvadrata zamene mesta (levi podignut preko desnog), pa donja dva. Home: kućica se iscrta
+  jednom linijom. +: plus se okrene za četvrt kruga i iz njega izađe mali omot koji nestane.
+  Naslovi ekrana se ne animiraju. Library kasnije može da zavisi od broja igara i sati.
 - **Settings:** podešavanja jedno ispod drugog u dugim pravougaonicima kao addoni (ime, opis,
   pill prekidač desno), a levo je tanka ikonica svakog podešavanja (Vibration: kontroler pravih
   proporcija, sa dve drške, D-padom i dva dugmeta, i po jedan luk sa svake strane kao da

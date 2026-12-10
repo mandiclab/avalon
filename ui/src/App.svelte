@@ -146,7 +146,11 @@
       else powerOff("exit");
     });
     let stopAddons = () => {};
-    if (__ADDONS__) import("./addons/host.svelte").then((host) => (stopAddons = host.startAddons()));
+    if (__ADDONS__)
+      import("./addons/host.svelte").then((host) => {
+        addonHost = host;
+        stopAddons = host.startAddons();
+      });
     // A finished download makes the game installed.
     const stopDownloads = watchDownloads(refresh);
     // The game has come up in front: avalon is behind it, home again, for
@@ -231,6 +235,8 @@
 
   // The addon manager opens from its tile and from Settings, and goes back there.
   let addonsFrom: View = "home";
+  /** The running addons (editions with addons only), once loaded. */
+  let addonHost = $state<typeof import("./addons/host.svelte") | null>(null);
   function openAddons(from: View) {
     addonsFrom = from;
     go("addons");
@@ -492,7 +498,7 @@
         onAddGames={() => openLibrary(true)}
         onSettings={() => go("settings")}
         onOptions={openGameMenu}
-        {...__ADDONS__ ? { onAddons: () => openAddons("home") } : {}}
+        {...__ADDONS__ ? { onAddons: () => openAddons("home"), addonCount: addonHost?.installed.count ?? 0 } : {}}
         onReorder={reorder}
       />
       <TopBar
