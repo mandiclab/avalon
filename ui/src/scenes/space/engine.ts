@@ -15,7 +15,7 @@ import { settings } from "../../lib/settings.svelte";
 import type { Power } from "../../lib/stage.svelte";
 import { Labels, type Disc, type Label } from "./labels";
 import { knownPalette, findPalettes, NEUTRAL, SWATCHES, type Palette } from "./palette";
-import { BODY_FLOATS, createRenderer, ORBIT_FLOATS, type Renderer } from "./renderer";
+import { BEACON_REACH, BODY_FLOATS, createRenderer, ORBIT_FLOATS, type Renderer } from "./renderer";
 import type { Body, Orbit, System } from "./system";
 
 /** The plane is seen from this high (radians): a shallow look, as across a table... */
@@ -67,6 +67,9 @@ const FADE_S = 0.9;
 const START_GLOW = 9;
 /** ...coming up to it over this long (s). */
 const START_GLOW_S = 0.9;
+/** Its beacon breathes slowly, once in this long (s), never fainter than this share of its full light. */
+const BEACON_BREATH_S = 2.6;
+const BEACON_LOW = 0.6;
 /** While nothing is steered or settling, a frame at most this often (ms): about 60 a second. */
 const CALM_FRAME_MS = 12;
 /** Longest step of time in one frame (s), so a pause never makes things jump. */
@@ -346,6 +349,13 @@ export class Space {
     this.draw(Math.min(elapsed / 1000, MAX_STEP_S));
   };
 
+  /** The beacon of a game starting (0 to 1): it comes up with the stronger glow and breathes slowly. */
+  private beaconOf(live: Live): number {
+    if (live.boost <= 0) return 0;
+    const breath = 0.5 - 0.5 * Math.cos((this.time / BEACON_BREATH_S) * Math.PI * 2);
+    return smoothstep(0, 1, live.boost) * (BEACON_LOW + (1 - BEACON_LOW) * breath);
+  }
+
   private draw(dt: number) {
     this.time += dt;
     const following = this.followShelf(dt);
@@ -390,8 +400,8 @@ export class Space {
       const x = ox + across * k;
       const y = oy - deep * sin * k;
       const r = Math.max(live.radius * k, MIN_RADIUS);
-      // Room for its glow, which reaches up to 4.5 radii out (further while starting).
-      const room = r * (1 + 3.5 * glowOf(live));
+      // Room for its glow, which reaches up to 4.5 radii out (further while starting, and its beacon too).
+      const room = Math.max(r * (1 + 3.5 * glowOf(live)), live.boost > 0 ? r + BEACON_REACH * this.height : 0);
       if (x + room < 0 || x - room > this.width || y + room < 0 || y - room > this.height) continue;
       screen.set([x, y, r, (deep * cos) / depthRange], i * 4);
       order.push(i);
@@ -409,6 +419,7 @@ export class Space {
       data.set([screen[i * 4], screen[i * 4 + 1], r, screen[i * 4 + 3]], at);
       data.set(live.palette, at + 4);
       data.set([this.alphas[i], glowOf(live), r / k / depthRange, (live.body.seed % 1000) / 1000], at + 4 + SWATCHES * 4);
+      data.set([this.beaconOf(live), 0, 0, 0], at + 8 + SWATCHES * 4);
     }
 
     // The orbits, each round where its body is now.

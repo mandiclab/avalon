@@ -6,10 +6,12 @@
 import { SWATCHES } from "./palette";
 import { generator } from "./random";
 
-/** Floats per body: centre x, y, radius, depth | its palette | opacity, glow, depth per radius, seed. */
-export const BODY_FLOATS = 8 + SWATCHES * 4;
+/** Floats per body: centre x, y, radius, depth | its palette | opacity, glow, depth per radius, seed | beacon, unused. */
+export const BODY_FLOATS = 12 + SWATCHES * 4;
 /** Floats per orbit: centre x, z, distance | opacity, the angle of its first body, bodies on it. */
 export const ORBIT_FLOATS = 6;
+/** A game starting shines a beacon this far past its surface (a share of the screen height), whatever its size. */
+export const BEACON_REACH = 0.2;
 
 export interface Projection {
   /** The point of the plane the camera looks at (world x, z). */
@@ -86,6 +88,7 @@ layout(location = 3) in vec4 a_c1;
 layout(location = 4) in vec4 a_c2;
 layout(location = 5) in vec4 a_c3;
 layout(location = 6) in vec4 a_misc; // opacity, glow, depth per radius, seed
+layout(location = 7) in vec4 a_light; // beacon (0 to 1, already breathing), unused
 uniform vec2 u_view;
 uniform float u_dpr;
 vec4 place(vec2 corner, float radius) {
@@ -197,14 +200,22 @@ ${BODY_ATTRIBUTES}
 // The glow of the most played game reaches this many radii from its centre; less played ones less
 // far, and a game starting further (its glow goes past 1).
 const float REACH = 4.5;
+// A game starting also shines a beacon: a wide light measured on the screen, not in
+// radii, so even the smallest body is plain to see.
+const float BEACON_REACH = ${BEACON_REACH.toFixed(3)};
 out vec2 v_uv;
 flat out float v_reach;
+flat out vec2 v_size; // the body's radius and the drawn square's half side (css px)
+flat out vec2 v_beacon;
 flat out vec4 v_light;
 void main() {
   float glow = a_misc.y;
   v_reach = 1.0 + (REACH - 1.0) * glow;
-  // Nothing to draw for a game that was not played.
-  gl_Position = glow * a_misc.x < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : place(a_corner, a_geo.z * v_reach);
+  float beacon = a_light.x * a_misc.x;
+  v_beacon = vec2(beacon, BEACON_REACH * u_view.y);
+  v_size = vec2(a_geo.z, max(a_geo.z * v_reach, beacon > 0.001 ? a_geo.z + v_beacon.y : 0.0));
+  // Nothing to draw for a game that was not played (and is not starting).
+  gl_Position = glow * a_misc.x < 0.004 && beacon <= 0.001 ? vec4(2.0, 2.0, 2.0, 1.0) : place(a_corner, v_size.y);
   v_uv = a_corner;
   // The glow takes the body's colours together, a little whiter.
   vec3 color = a_c0.rgb * a_c0.a + a_c1.rgb * a_c1.a + a_c2.rgb * a_c2.a + a_c3.rgb * a_c3.a;
@@ -215,14 +226,21 @@ const HALOS_FS = `#version 300 es
 precision highp float;
 in vec2 v_uv;
 flat in float v_reach;
+flat in vec2 v_size;
+flat in vec2 v_beacon;
 flat in vec4 v_light;
 out vec4 o;
 void main() {
   // Distance from the surface in radii: bright close in, a wide faint haze, gone by the edge.
   // A glow past 1 (a game starting) only makes the haze stronger and wider.
-  float s = max(length(v_uv) * v_reach, 1.0) - 1.0;
+  float radius = v_size.x;
+  float px = length(v_uv) * v_size.y;
+  float s = max(px / radius, 1.0) - 1.0;
   float light = 0.4 * exp(-2.8 * s) * min(v_light.a, 1.0) + 0.07 * exp(-0.8 * s) * v_light.a;
   light *= 1.0 - smoothstep(0.45, 1.0, s / max(v_reach - 1.0, 1e-3));
+  // The beacon, by distance from the surface on screen: a bright close glow and a wide soft one.
+  float b = max(px - radius, 0.0) / v_beacon.y;
+  light += v_beacon.x * (0.8 * exp(-11.0 * b) + 0.2 * exp(-3.5 * b)) * (1.0 - smoothstep(0.5, 1.0, b));
   // A whisper of noise, so the faint haze never shows bands.
   float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   light = max(light + (noise - 0.5) / 255.0, 0.0);
