@@ -2,7 +2,7 @@
   /** What a hint asks for: the confirm button, the back button, left/right, the
       options button, the left stick (moving freely), the right stick (turning)
       or the triggers (zooming). */
-  export type Button = "confirm" | "back" | "move" | "options" | "stick" | "turn" | "zoom";
+  export type Button = "confirm" | "back" | "move" | "options" | "stick" | "turn" | "zoom" | "pause" | "bumpers" | "media";
 
   // Each glyph's cut-out needs its own mask id on the page.
   let glyphs = 0;
@@ -24,6 +24,9 @@
     stick: ["←", "↑", "↓", "→"],
     turn: ["Q", "E", "R", "F"],
     zoom: ["+", "−"],
+    pause: ["Space"],
+    bumpers: ["PgUp", "PgDn"],
+    media: ["M"],
   };
 </script>
 
@@ -61,11 +64,30 @@
     </mask>
     <rect width="46" height="24" mask="url(#{mask})" />
   </svg>
+{:else if button === "bumpers"}
+  <!-- Both bumpers from the front: long and low, the outer ends rounded. -->
+  <svg class="glyph wide" viewBox="0 0 46 24" aria-label="Bumpers">
+    <mask id={mask}>
+      <path fill="#fff" d="M8 5.5H21v13H4.5Q1 18.5 1 15v-2.5C1 8.5 3.5 5.5 8 5.5zM38 5.5H25v13h16.5q3.5 0 3.5-3.5v-2.5c0-4-2.5-7-7-7z" />
+      <text class="letter small" x="12" y="15.1">{input.device === "playstation" ? "L1" : "LB"}</text>
+      <text class="letter small" x="34" y="15.1">{input.device === "playstation" ? "R1" : "RB"}</text>
+    </mask>
+    <rect width="46" height="24" mask="url(#{mask})" />
+  </svg>
 {:else}
   <svg class="glyph" viewBox="0 0 24 24" aria-label={button}>
     <mask id={mask}>
       <circle cx="12" cy="12" r="11" fill="#fff" />
-      {#if button === "options"}
+      {#if button === "media"}
+        {#if input.device === "playstation"}
+          <!-- Create: three short rays from a point, as printed beside the pad. -->
+          <path d="M12 9.2V6.5M9.6 10.6 7.3 9.2M14.4 10.6l2.3-1.4" stroke="#000" stroke-width="1.6" stroke-linecap="round" />
+          <circle cx="12" cy="14" r="2.6" fill="#000" />
+        {:else}
+          <!-- View: two windows, one over the other. -->
+          <path d="M9.5 7.5h7v6h-7zM7.5 10.5h7v6h-7z" fill="none" stroke="#000" stroke-width="1.5" />
+        {/if}
+      {:else if button === "options"}
         <!-- The menu / options button: three lines, on Xbox and PlayStation alike. -->
         <path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h9" stroke="#000" stroke-width="1.8" />
       {:else if button === "stick" || button === "turn"}
@@ -75,13 +97,15 @@
       {:else if input.device === "playstation"}
         {#if button === "confirm"}
           <path d="M7.8 7.8l8.4 8.4M16.2 7.8l-8.4 8.4" stroke="#000" stroke-width="2" stroke-linecap="round" />
+        {:else if button === "pause"}
+          <path d="M8 8h8v8H8z" fill="none" stroke="#000" stroke-width="2" />
         {:else}
           <circle cx="12" cy="12" r="4.8" fill="none" stroke="#000" stroke-width="2" />
         {/if}
       {:else}
         <!-- Montserrat, like the rest of Avalon. The baseline sits half a cap
              height below the centre, so the capital is centred exactly. -->
-        <text class="letter" x="12" y="17.25">{button === "confirm" ? "A" : "B"}</text>
+        <text class="letter" x="12" y="17.25">{button === "confirm" ? "A" : button === "pause" ? "X" : "B"}</text>
       {/if}
     </mask>
     <circle cx="12" cy="12" r="11" mask="url(#{mask})" />

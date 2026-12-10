@@ -4,7 +4,7 @@ import { startGamepad } from "./gamepad";
 import { startKeyboard } from "./keyboard";
 
 export type { Action, Direction } from "./actions";
-export { onAction, onMenu, watchActions } from "./actions";
+export { onAction, onMedia, onMenu, watchActions } from "./actions";
 export { input, type Device } from "./device.svelte";
 export { markSteered, steer, takeSteering, type Steer } from "./steer";
 

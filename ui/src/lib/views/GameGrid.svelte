@@ -142,6 +142,9 @@
         grabbed = true;
         break;
       case "drop":
+      case "pause":
+      case "previous":
+      case "next":
         break;
       default: {
         const all = items();

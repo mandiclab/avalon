@@ -81,6 +81,17 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   mestu, red se spusti i nestane, gore izađu logo, podaci i dugme. Iz Library: omot odleti iz
   mreže na svoje mesto na strani, Library nestane, pozadina igre dođe. **B** vraća isti put
   unazad. Dok je strana otvorena, njena igra je izabrana (svira njena muzika).
+- **Muzički plejer** (Vuk, 2026-12-10): avalon ima svoj plejer, a addon (Needle) samo
+  ubacuje muziku u njega (media API, ADDONS.md). Dok nešto svira, gore levo (na Home i na
+  strani igre) stoji mali kvadrat sa slikom pesme (omot iz pesme, inače omot igre) i ispod
+  njega tanka linija sa kružićem koji putuje od početka do kraja pesme. Nova pesma ga na
+  4 s otvori sa naslovom i izvođačem (bez naslova u tagu: ime fajla), pa se vrati u kvadrat.
+  Pauzirano: slika zatamnjena sa dve crtice; zakačena muzika: mala bela značka sa iglom.
+  **View** (M na tastaturi) otvara panel sleva bilo gde: gore šta svira, velika slika, linija
+  sa kružićem i vremena; ispod igre sa muzikom, **A** otvara njihove pesme, **A** na pesmi je
+  pušta i **kači** (svira dalje šta god da je izabrano, dok se ne pauzira i ne izabere druga
+  igra sa muzikom). **X** (Space) pauza, **LB/RB** (PgUp/PgDn) prethodna/sledeća, **B** nazad.
+  Dok svira muzika iz plejera, avalonova ambijentalna muzika ćuti.
 - **Žive pločice** (Vuk, 2026-12-10): kad se pločica izabere, njena ikonica jednom, tiho pokaže
   čemu služi, i vrati se kad kursor ode. Addons: tamni delovi slagalice doklize sa strane i
   spoje se, pa za svaki instaliran addon jedan pobeli (najmanje dva dela, višak ostaje taman,

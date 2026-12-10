@@ -7,7 +7,8 @@
   import { api } from "./lib/api";
   import { cue, powerUp, setAmbient, setVolumes } from "./lib/audio";
   import { watchDownloads } from "./lib/downloads.svelte";
-  import { onMenu, startInput } from "./lib/input";
+  import { onMedia, onMenu, startInput } from "./lib/input";
+  import { media } from "./lib/media.svelte";
   import type { Game, Profile, Shelf } from "./lib/types";
   import { duration, viewSwap } from "./lib/motion";
   import Ambient from "./lib/components/Ambient.svelte";
@@ -15,6 +16,8 @@
   import PowerOff from "./lib/components/PowerOff.svelte";
   import Starting from "./lib/components/Starting.svelte";
   import Menu, { type MenuOption } from "./lib/components/Menu.svelte";
+  import MiniPlayer from "./lib/components/MiniPlayer.svelte";
+  import MusicPanel from "./lib/components/MusicPanel.svelte";
   import TopBar from "./lib/components/TopBar.svelte";
   import GameGrid, { type GridSection } from "./lib/views/GameGrid.svelte";
   import ShelfEditor from "./lib/views/ShelfEditor.svelte";
@@ -50,6 +53,9 @@
   // ...and then it is being played, avalon behind it, until it closes.
   let playing = $state(false);
   let menuOpen = $state(false);
+  // The music player's panel (View, M).
+  let musicOpen = $state(false);
+  const gamesById = $derived(new Map(allGames.map((game) => [game.id, game])));
   // The game whose options are open (the options button on a game), if any.
   let gameMenu = $state<Game | null>(null);
   // The game in the open options menu sits where it can be moved (a shelf).
@@ -117,7 +123,15 @@
     stage.starting = starting?.id ?? null;
   });
   $effect(() =>
-    setAmbient(settings.ambient > 0 && power === "on" && stage.game === null && launchingId === null && !starting && !playing),
+    setAmbient(
+      settings.ambient > 0 &&
+        power === "on" &&
+        stage.game === null &&
+        launchingId === null &&
+        !starting &&
+        !playing &&
+        !media.now?.playing,
+    ),
   );
 
   onMount(() => {
@@ -138,6 +152,13 @@
       if (power !== "on" || gameMenu || starting) return;
       cue(menuOpen ? "menuClose" : "menuOpen");
       menuOpen = !menuOpen;
+    });
+    // View opens the music player wherever you are, once there is music.
+    const stopMedia = onMedia(() => {
+      if (power !== "on" || starting || menuOpen || gameMenu) return;
+      if (!media.source && !musicOpen) return cue("bump");
+      cue(musicOpen ? "menuClose" : "menuOpen");
+      musicOpen = !musicOpen;
     });
     // Closing the window (X, Alt+F4) goes through the same goodbye as the menu;
     // a second close while it plays closes at once.
@@ -173,6 +194,7 @@
       stopAddons();
       stopDownloads();
       stopMenu();
+      stopMedia();
       window.removeEventListener("focus", refresh);
       stopInput();
     };
@@ -631,6 +653,16 @@
       onClosed={() => (page = null)}
     />
   </div>
+{/if}
+
+<!-- What is playing, top left, where the screen has room for it. -->
+<MiniPlayer
+  games={gamesById}
+  shown={(view === "home" || page !== null) && !stage.exploring && power === "on" && !starting && !musicOpen}
+/>
+
+{#if musicOpen}
+  <MusicPanel games={gamesById} onClose={() => (musicOpen = false)} />
 {/if}
 
 {#if menuOpen}

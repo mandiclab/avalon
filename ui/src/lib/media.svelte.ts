@@ -1,0 +1,129 @@
+// avalon's music player. avalon only shows it and passes on what is pressed;
+// the music comes from a source (an addon), which plays it, says what it has
+// for each game and what is playing, and does what the player asks.
+
+/** What a song file says about itself (anything it does not say is left out). */
+export interface Tags {
+  title?: string;
+  artist?: string;
+  album?: string;
+  track?: number;
+  /** In seconds. */
+  duration?: number;
+  /** It carries its own cover picture. */
+  picture: boolean;
+}
+
+/** One game's music: its songs, in playing order (paths within the source). */
+export interface Album {
+  game: string;
+  files: string[];
+}
+
+/** What is playing now, as the source last said. */
+export interface NowPlaying {
+  file: string;
+  /** The game the song belongs to, if any. */
+  game: string | null;
+  /** Seconds into the song, at `at`. */
+  position: number;
+  /** The song's length in seconds; null if unknown. */
+  duration: number | null;
+  playing: boolean;
+  /** Picked in the player: it plays on, whatever game is chosen. */
+  pinned: boolean;
+  /** When the source said it (performance.now()). */
+  at: number;
+}
+
+export type Command =
+  | { action: "play"; game: string; file: string }
+  | { action: "pause" }
+  | { action: "resume" }
+  | { action: "next" }
+  | { action: "previous" };
+
+/** Where the music comes from. */
+export interface Source {
+  id: string;
+  /** Shown in the player ("from Needle"). */
+  name: string;
+  send(command: Command): void;
+  tags(file: string): Promise<Tags>;
+  /** URL of the picture inside a song (only for songs whose tags say it has one). */
+  picture(file: string): string;
+}
+
+export const media = $state<{ source: Source | null; albums: Album[]; now: NowPlaying | null }>({
+  source: null,
+  albums: [],
+  now: null,
+});
+
+/** A source tells what music it has (one source at a time: the last one to speak). */
+export function offer(source: Source, albums: Album[]): void {
+  take(source);
+  media.albums = albums;
+}
+
+/** A source tells what is playing (null: nothing). */
+export function report(source: Source, now: Omit<NowPlaying, "at"> | null): void {
+  if (now === null && media.source?.id !== source.id) return;
+  take(source);
+  media.now = now && { ...now, at: performance.now() };
+}
+
+/** A source has gone (its addon stopped): its music with it. */
+export function withdraw(id: string): void {
+  if (media.source?.id !== id) return;
+  media.source = null;
+  media.albums = [];
+  media.now = null;
+  tagCache.clear();
+}
+
+function take(source: Source) {
+  if (media.source?.id === source.id) return;
+  media.source = source;
+  media.albums = [];
+  tagCache.clear();
+}
+
+/** Asks the source to do something. */
+export function command(command: Command): void {
+  media.source?.send(command);
+}
+
+/** Seconds into the song now (it moves on while playing). */
+export function positionNow(now: NowPlaying): number {
+  const moved = now.playing ? (performance.now() - now.at) / 1000 : 0;
+  return now.duration === null ? now.position + moved : Math.min(now.position + moved, now.duration);
+}
+
+const tagCache = new Map<string, Promise<Tags>>();
+
+/** A song's tags, read once. */
+export function tagsOf(file: string): Promise<Tags> {
+  const source = media.source;
+  if (!source) return Promise.resolve({ picture: false });
+  let tags = tagCache.get(file);
+  if (!tags) {
+    tags = source.tags(file).catch(() => ({ picture: false }));
+    tagCache.set(file, tags);
+  }
+  return tags;
+}
+
+/** A song's name: its title, or its file name without the folders and the extension. */
+export function songName(file: string, tags: Tags | undefined): string {
+  return tags?.title ?? (file.split("/").pop() ?? file).replace(/\.[^.]+$/, "");
+}
+
+/** "3:07", "1:02:45". */
+export function clock(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(whole / 3600);
+  const m = Math.floor((whole % 3600) / 60);
+  const s = String(whole % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}

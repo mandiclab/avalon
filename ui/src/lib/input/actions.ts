@@ -6,11 +6,15 @@ import { withSound, type Sound } from "../audio";
 export type Direction = "up" | "down" | "left" | "right";
 /** "options": the controller's menu / options button (three lines), for what is in focus.
     "grab" / "drop": the right trigger (Shift on a keyboard) pulled and let go,
-    to carry what is in focus while it is held. */
-export type Action = Direction | "confirm" | "back" | "options" | "grab" | "drop";
-/** What devices send: the actions, plus "menu" (the controller's main button,
-    Xbox, PS, ...), which goes to the system menu and never to a view. */
-export type Input = Action | "menu";
+    to carry what is in focus while it is held.
+    "pause": X (Space), "previous" / "next": the bumpers (Page Up / Page Down),
+    for the music player. */
+export type Action = Direction | "confirm" | "back" | "options" | "grab" | "drop" | "pause" | "previous" | "next";
+/** What devices send: the actions, plus two that never reach a view: "menu"
+    (the controller's main button, Xbox, PS, ...) for the system menu, and
+    "media" (View, M) for the music player. */
+export type Input = Action | Global;
+type Global = "menu" | "media";
 
 export function isDirection(action: Input): action is Direction {
   return action === "up" || action === "down" || action === "left" || action === "right";
@@ -32,27 +36,34 @@ export function onAction(handler: Handler): () => void {
   };
 }
 
-// The main button is not for the views: it always reaches the system menu,
-// which opens or closes itself.
-let menuHandler: (() => void) | null = null;
+// The main button and View are not for the views: they always reach the
+// system menu and the music player, which open or close themselves.
+const globals: Partial<Record<Global, () => void>> = {};
 let lastMenu = 0;
 // One press can arrive twice (the browser and the Xbox button watcher).
 const MENU_DEBOUNCE_MS = 250;
 
-/** Sets who answers the main button; returns the unsubscribe function. */
-export function onMenu(handler: () => void): () => void {
-  menuHandler = handler;
+function onGlobal(input: Global, handler: () => void): () => void {
+  globals[input] = handler;
   return () => {
-    if (menuHandler === handler) menuHandler = null;
+    if (globals[input] === handler) delete globals[input];
   };
 }
+
+/** Sets who answers the main button; returns the unsubscribe function. */
+export const onMenu = (handler: () => void) => onGlobal("menu", handler);
+
+/** Sets who answers View (M); returns the unsubscribe function. */
+export const onMedia = (handler: () => void) => onGlobal("media", handler);
 
 export function emit(action: Input): void {
   if (action === "menu") {
     const now = performance.now();
     if (now - lastMenu < MENU_DEBOUNCE_MS) return;
     lastMenu = now;
-    menuHandler?.();
+  }
+  if (action === "menu" || action === "media") {
+    globals[action]?.();
     return;
   }
   // Every action sounds; the view may pick a different sound (or none) with `cue`.
@@ -83,4 +94,8 @@ const DEFAULT_SOUND: Record<Action, Sound | null> = {
   // Silent unless something is picked up or put down: the view cues it.
   grab: null,
   drop: null,
+  // The music player cues its own.
+  pause: null,
+  previous: null,
+  next: null,
 };

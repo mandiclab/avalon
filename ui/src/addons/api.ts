@@ -2,6 +2,7 @@
 // an addon's files are served. Only bundled in editions with addons.
 
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import type { Tags } from "../lib/media.svelte";
 
 /** Something the user can set for an addon, from its `addon.json`. */
 export interface AddonSetting {
@@ -49,6 +50,7 @@ export const addons = {
   files: (id: string, dir: string) => invoke<string[]>("addons_files", { id, dir }),
   folders: (id: string, dir: string) => invoke<string[]>("addons_folders", { id, dir }),
   makeFolder: (id: string, dir: string) => invoke<void>("addons_make_folder", { id, dir }),
+  tags: (id: string, file: string) => invoke<Tags>("addons_tags", { id, file }),
 };
 
 // `http://addon.localhost/` on Windows, `addon://localhost/` elsewhere.

@@ -13,6 +13,11 @@ const KEY_ACTIONS: Record<string, Input> = {
   Backspace: "back",
   Tab: "options",
   Home: "menu",
+  m: "media",
+  M: "media",
+  " ": "pause",
+  PageUp: "previous",
+  PageDown: "next",
 };
 
 export function startKeyboard(): () => void {

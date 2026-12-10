@@ -3,6 +3,7 @@
 // messages, which `addon-api.js` wraps as `window.avalon` inside the frame.
 
 import { api } from "../lib/api";
+import * as media from "../lib/media.svelte";
 import { stage } from "../lib/stage.svelte";
 import { addonUrl, addons, type Addon } from "./api";
 
@@ -11,6 +12,8 @@ interface Running {
   frame: HTMLIFrameElement;
   /** Events it listens to. */
   events: Set<string>;
+  /** As a source of music for the player. */
+  source: media.Source;
 }
 
 const running = new Map<string, Running>();
@@ -26,6 +29,8 @@ const current: Record<string, (addon: Running) => unknown> = {
   active: () => active,
   settings: ({ addon }) => addon.values,
 };
+/** Events that only happen, with nothing to tell right away. */
+const momentary = new Set(["media"]);
 
 /** Starts the switched-on addons; returns a function that stops them all. */
 export function startAddons(): () => void {
@@ -82,12 +87,24 @@ function start(addon: Addon) {
   frame.allow = "autoplay";
   frame.src = addonUrl(addon.id);
   container.append(frame);
-  running.set(addon.id, { addon, frame, events: new Set() });
+  const events = new Set<string>();
+  const source: media.Source = {
+    id: addon.id,
+    name: addon.name,
+    send: (command) => {
+      if (events.has("media")) post(live, { type: "event", name: "media", data: command });
+    },
+    tags: (file) => addons.tags(addon.id, file),
+    picture: (file) => `${addonUrl(addon.id, file)}?picture`,
+  };
+  const live: Running = { addon, frame, events, source };
+  running.set(addon.id, live);
 }
 
 function stop(id: string) {
   running.get(id)?.frame.remove();
   running.delete(id);
+  media.withdraw(id);
 }
 
 function setActive(value: boolean) {
@@ -130,6 +147,10 @@ async function call(addon: Running, method: string, args: unknown[]): Promise<un
   switch (method) {
     case "subscribe": {
       const name = String(args[0]);
+      if (momentary.has(name)) {
+        addon.events.add(name);
+        return null;
+      }
       if (!(name in current)) throw new Error(`unknown event "${name}"`);
       addon.events.add(name);
       // The current value right away, so the addon never has to ask.
@@ -147,7 +168,44 @@ async function call(addon: Running, method: string, args: unknown[]): Promise<un
       const games = await api.allGames();
       return games.map(({ id, title, installed }) => ({ id, title, installed }));
     }
+    case "mediaAlbums":
+      media.offer(addon.source, albumsFrom(args[0]));
+      return null;
+    case "mediaPlaying":
+      media.report(addon.source, nowFrom(args[0]));
+      return null;
     default:
       throw new Error(`unknown method "${method}"`);
   }
+}
+
+// What an addon says about its music comes from a sandbox: only what is
+// expected is kept, of the right kind.
+
+const text = (value: unknown): string | null => (typeof value === "string" && value !== "" ? value : null);
+const seconds = (value: unknown): number | null =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+
+function albumsFrom(value: unknown): media.Album[] {
+  if (!Array.isArray(value)) throw new Error("albums must be a list");
+  return value.flatMap((album) => {
+    const game = text(album?.game);
+    const files = Array.isArray(album?.files) ? album.files.map(text).filter((file: string | null) => file !== null) : [];
+    return game && files.length > 0 ? [{ game, files }] : [];
+  });
+}
+
+function nowFrom(value: unknown): Omit<media.NowPlaying, "at"> | null {
+  if (value === null || value === undefined) return null;
+  const now = value as Record<string, unknown>;
+  const file = text(now.file);
+  if (!file) throw new Error("what is playing needs its file");
+  return {
+    file,
+    game: text(now.game),
+    position: seconds(now.position) ?? 0,
+    duration: seconds(now.duration),
+    playing: now.playing !== false,
+    pinned: now.pinned === true,
+  };
 }

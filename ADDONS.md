@@ -77,6 +77,32 @@ const games = await avalon.games(); // [{ id, title, installed }]
 
 `avalon.on` returns a function that stops listening.
 
+### Music in avalon's player
+
+avalon has a music player of its own (View on a controller, M on a
+keyboard): what is playing, top left on Home and on a game's page, and a
+panel with every game's songs. An addon that plays music can fill it. The
+addon still plays the music; avalon shows it, reading each song's title,
+artist, album, length and cover picture from its tags (a song without a title
+is shown by its file name), and passes on what the user asks.
+
+```js
+// The music there is, by game (paths in the addon, in playing order).
+await avalon.media.albums([{ game: "271590", files: ["music/gta5/theme.mp3"] }]);
+
+// What is playing, each time it changes (a new song, a pause, a skip), with
+// the times in seconds; null when nothing is. "pinned": it was picked in the
+// player and plays on whatever game is chosen.
+await avalon.media.playing({ file, game, position, duration, playing: true, pinned: false });
+
+// What the user asks: { action: "play", game, file } (a song picked in the
+// panel), "pause", "resume", "next" or "previous". Only when it happens.
+avalon.on("media", (asked) => { ... });
+```
+
+While a song plays avalon's own ambient music stays quiet. One addon fills the
+player at a time: the last one to speak.
+
 The page is never on screen, so `requestAnimationFrame` does not run in it:
 use timers (`setInterval`) for anything that changes over time, such as fading
 a sound.

@@ -44,6 +44,10 @@
      *   program is. Sent right away, and on change.
      * - "settings": the values of the settings in this addon's addon.json
      *   ({ shuffle: true }). Sent right away, and whenever the user changes one.
+     * - "media": what the user asks of the music in avalon's player, for an
+     *   addon that gives it music (see `media`): { action: "play", game, file },
+     *   { action: "pause" }, { action: "resume" }, { action: "next" } or
+     *   { action: "previous" }. Sent only when it happens.
      */
     on(name, listener) {
       if (!listeners.has(name)) listeners.set(name, new Set());
@@ -59,5 +63,20 @@
     makeFolder: (folder) => call("makeFolder", folder),
     /** Every game in the library, hidden ones left out: [{ id, title, installed }]. */
     games: () => call("games"),
+    /**
+     * Giving music to avalon's player. The addon plays it; avalon shows it
+     * (reading each song's title, artist, album and picture from its tags)
+     * and passes on what the user asks (the "media" event).
+     */
+    media: Object.freeze({
+      /** The music there is, by game: [{ game: id, files: [paths in this addon] }]. */
+      albums: (albums) => call("mediaAlbums", albums),
+      /**
+       * What is playing now, each time it changes (a new song, a pause, a skip):
+       * { file, game, position, duration, playing, pinned }, seconds for the
+       * times; or null when nothing is.
+       */
+      playing: (now) => call("mediaPlaying", now),
+    }),
   });
 })();

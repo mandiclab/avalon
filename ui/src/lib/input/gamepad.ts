@@ -8,6 +8,10 @@ import { padSteer, steered, steering } from "./steer";
 const BUTTON_ACTIONS: ReadonlyArray<[number, Input]> = [
   [0, "confirm"], // A
   [1, "back"], // B
+  [2, "pause"], // X
+  [4, "previous"], // LB
+  [5, "next"], // RB
+  [8, "media"], // View (Xbox) / Create (PlayStation)
   [9, "options"], // Menu (Xbox) / Options (PlayStation): three lines
   [12, "up"], // D-pad
   [13, "down"],
