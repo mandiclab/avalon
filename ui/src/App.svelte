@@ -488,7 +488,12 @@
         {...__ADDONS__ ? { onAddons: () => go("addons") } : {}}
         onReorder={reorder}
       />
-      <TopBar {profile} perfect={ownedLoaded ? perfectGames(allGames) : null} ready={power === "on"} />
+      <TopBar
+        {profile}
+        perfect={ownedLoaded ? perfectGames(allGames) : null}
+        ready={power === "on"}
+        hidden={stage.exploring}
+      />
     </div>
   {:else if view === "library"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>

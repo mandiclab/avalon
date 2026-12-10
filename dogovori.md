@@ -284,6 +284,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     a još jedan D-pad gore skloni red skroz, isto kao prvi pokret scene (držan D-pad se ne ponavlja).
     Čim se bilo šta pomeri, zumira ili okrene, red na dnu skroz nestane (spusti se i
     izbledi), scena dobije ceo ekran, D-pad više ne radi ništa i nazad vodi samo B.
+    Čim se uđe u istraživanje, gornja traka (sat, ime, avatar, dijamant) nežno nestane, a kad
+    red skroz ode, dole desno ostane samo uputstvo **B Back** (Vuk, 2026-12-10).
     Tastatura: strelice, Q/E okretanje, R/F naginjanje, +/-; strelica dole vraća dok red viri. Imena i
     sati se vide tek kad se približi. Pri izlasku se okret vrati kraćim putem.
   - Paljenje avalona: svemir je tu od prvog trenutka, preko celog ekrana: dok se crno diže

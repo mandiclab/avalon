@@ -1,5 +1,7 @@
 <script lang="ts">
   import { flip } from "svelte/animate";
+  import { cubicOut } from "svelte/easing";
+  import { fade } from "svelte/transition";
   import { cue } from "../audio";
   import Backdrop from "../components/Backdrop.svelte";
   import Cover from "../components/Cover.svelte";
@@ -7,7 +9,7 @@
   import Tile from "../components/Tile.svelte";
   import { markSteered, onAction, takeSteering, type Action } from "../input";
   import { prefetchBackdrop, prepareBackdrop } from "../images";
-  import { glide, textRise } from "../motion";
+  import { duration, glide, textRise } from "../motion";
   import { stage } from "../stage.svelte";
   import type { Game } from "../types";
 
@@ -394,6 +396,13 @@
       </div>
     </div>
   </section>
+
+  <!-- Roaming the scene everything else has gone: only the way back stays, bottom right. -->
+  {#if roaming}
+    <div class="way-back" transition:fade={{ duration: duration.scene, easing: cubicOut }}>
+      <Hints hints={[{ button: "back", label: "Back" }]} />
+    </div>
+  {/if}
 </main>
 
 <style>
@@ -430,6 +439,13 @@
   .bottom.editing {
     /* From the bottom of the screen to its vertical centre. */
     transform: translateY(calc(-1 * var(--edit-raise)));
+  }
+
+  .way-back {
+    position: absolute;
+    right: var(--edge);
+    bottom: 5vh;
+    text-shadow: 0 0.2vh 1vh rgb(0 0 0 / 0.6);
   }
 
   .veil {

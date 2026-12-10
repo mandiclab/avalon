@@ -13,9 +13,11 @@
     perfect: number | null;
     /** The home screen can be seen (avalon has woken up). */
     ready: boolean;
+    /** Stepped away (exploring the scene, which then has the whole screen). */
+    hidden: boolean;
   }
 
-  let { profile, perfect, ready }: Props = $props();
+  let { profile, perfect, ready, hidden }: Props = $props();
   const id = $props.id();
   const facets = `facets-${id}`;
 
@@ -52,7 +54,7 @@
   });
 </script>
 
-<div class="top-bar">
+<div class="top-bar" class:hidden>
   <span class="time">
     {time.clock}{#if time.period}<span class="period">{time.period}</span>{/if}
   </span>
@@ -104,6 +106,14 @@
     font-weight: 600;
     text-shadow: 0 0.2vh 1vh rgb(0 0 0 / 0.6);
     pointer-events: none;
+    transition:
+      opacity var(--motion-scene) var(--ease-scene),
+      transform var(--motion-scene) var(--ease-scene);
+  }
+
+  .top-bar.hidden {
+    opacity: 0;
+    transform: translateY(-1vh);
   }
 
   .time {
