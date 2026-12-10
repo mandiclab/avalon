@@ -184,17 +184,17 @@
 
     <p class="facts">
       <span class="fact">
-        <!-- The top bar's hourglass. -->
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 2h14v1.8H5zM5 20.2h14V22H5zM6.6 4.8h10.8c0 4-2.4 6.2-4.2 7.2 1.8 1 4.2 3.2 4.2 7.2H6.6c0-4 2.4-6.2 4.2-7.2-1.8-1-4.2-3.2-4.2-7.2z" />
+        <!-- A clock, drawn in lines like the icons in Settings. -->
+        <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2.5" />
         </svg>
         {hours}
       </span>
       {#if game.achievements}
         <span class="fact">
-          <!-- A cup on its stand. -->
+          <!-- Three small diamonds, like the one for a game with every achievement. -->
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 3h12v5a6 6 0 0 1-5 5.9V18h3.5v3h-9v-3H11v-4.1A6 6 0 0 1 6 8z" />
+            <path d="M12 2.5l3.2 4-3.2 4-3.2-4zM6.5 12l3.2 4-3.2 4-3.2-4zM17.5 12l3.2 4-3.2 4-3.2-4z" />
           </svg>
           {game.achievements.unlocked} / {game.achievements.total}
         </span>
@@ -202,11 +202,11 @@
       <span class="fact quiet">{game.installed ? lastPlayed : "Not installed"}</span>
     </p>
 
-    <!-- Play: white, a thin triangle in a square beside the word. Not installed: Install. -->
+    <!-- Play: white, a solid triangle beside the word. Not installed: Install. -->
     <div class="play" role="button" aria-label={game.installed ? "Play" : "Install"}>
       <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
         {#if game.installed}
-          <path d="M8.5 5.5l10 6.5-10 6.5z" />
+          <path class="solid" d="M8 5l11 7-11 7z" />
         {:else}
           <path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v4.5h15v-4.5" />
         {/if}
@@ -244,12 +244,15 @@
       linear-gradient(to right, rgb(0 0 0 / 0.45), transparent 60%);
   }
 
-  /* The cover, lit like a chosen tile: a white outline flush with its art. */
+  /* The cover arrives lit like the chosen tile it was, and its outline fades:
+     on the page only Play is chosen. Going back, it lights up again. */
   .cover {
     position: absolute;
     overflow: hidden;
     background: rgb(255 255 255 / 0.06);
-    outline: 0.35vh solid var(--accent);
+    outline: 0.35vh solid transparent;
+    animation: unlit var(--motion-element) var(--ease-out);
+    transition: outline-color var(--motion-element) var(--ease-out);
     transform-origin: 0 0;
     will-change: transform;
   }
@@ -331,6 +334,12 @@
     fill: var(--text);
   }
 
+  .fact svg.line {
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 2;
+  }
+
   .quiet {
     color: var(--text-dim);
     font-weight: 500;
@@ -359,8 +368,24 @@
     height: 3.4vh;
     fill: none;
     stroke: #000;
-    stroke-width: 1.5;
+    stroke-width: 2.2;
     stroke-linejoin: miter;
+  }
+
+  .glyph .solid {
+    fill: #000;
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+  }
+
+  .closing .cover {
+    outline-color: var(--accent);
+  }
+
+  @keyframes unlit {
+    from {
+      outline-color: var(--accent);
+    }
   }
 
   .hints {
