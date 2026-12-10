@@ -12,6 +12,7 @@
   import { clock, command, heard, media, positionNow, setVolume, songName, tagsOf, type Tags } from "../media.svelte";
   import { duration } from "../motion";
   import { settings } from "../settings.svelte";
+  import { EXIT, POWER } from "../shapes";
   import type { Game } from "../types";
   import ButtonGlyph from "./ButtonGlyph.svelte";
   import Hints from "./Hints.svelte";
@@ -21,7 +22,8 @@
 
   // The View button's menu, from the left: on top the player as a small
   // widget (the sleeve and the record, the song, its line, its buttons), and
-  // under it strips straight to avalon's main places. A on the player opens it
+  // under it strips straight to avalon's main places, and under those the way
+  // out: Exit avalon and Shut down computer. A on the player opens it
   // out into a whole player: the record bigger, the time line (left and right
   // seek), the volume under the buttons (up and down), and previous, play /
   // pause and next with the buttons that do them.
@@ -29,10 +31,12 @@
   interface Props {
     games: Map<string, Game>;
     onTravel: (to: Destination) => void;
+    /** Out of avalon, or the computer off: the same goodbye as the main menu's. */
+    onPower: (next: "exit" | "shutdown") => void;
     onClose: () => void;
   }
 
-  let { games, onTravel, onClose }: Props = $props();
+  let { games, onTravel, onPower, onClose }: Props = $props();
 
   /** One step of seeking (s), and of the volume. */
   const SEEK_S = 10;
@@ -43,9 +47,13 @@
     { to: "settings", place: "settings", name: "Settings" },
     ...(__ADDONS__ ? [{ to: "addons" as const, place: "addons" as const, name: "Addons" }] : []),
   ];
+  const POWER_OFF: { next: "exit" | "shutdown"; icon: string; name: string }[] = [
+    { next: "exit", icon: EXIT, name: "Exit avalon" },
+    { next: "shutdown", icon: POWER, name: "Shut down computer" },
+  ];
 
   let open = $state(false);
-  /** 0 the player (chosen as the menu opens), then the strips. */
+  /** 0 the player (chosen as the menu opens), then the places, then the way out. */
   let focus = $state(0);
 
   const now = $derived(media.now);
@@ -129,12 +137,13 @@
       case "up":
       case "down": {
         const next = focus + (action === "up" ? -1 : 1);
-        if (next < 0 || next > PLACES.length) return cue("bump");
+        if (next < 0 || next > PLACES.length + POWER_OFF.length) return cue("bump");
         cue("move");
         focus = next;
         return;
       }
       case "confirm":
+        if (focus > PLACES.length) return onPower(POWER_OFF[focus - 1 - PLACES.length].next);
         if (focus > 0) return onTravel(PLACES[focus - 1].to);
         if (!now) return cue("bump");
         cue("enter");
@@ -234,6 +243,12 @@
         {name}
       </li>
     {/each}
+    {#each POWER_OFF as { next, icon, name }, i (next)}
+      <li class:focused={focus === PLACES.length + 1 + i} class:first={i === 0}>
+        <svg class="icon line" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
+        {name}
+      </li>
+    {/each}
   </ul>
 
   <footer>
@@ -246,7 +261,7 @@
             { button: "back", label: "Back" },
           ]
         : [
-            { button: "confirm", label: focus === 0 ? "Open" : "Go" },
+            { button: "confirm", label: focus === 0 ? "Open" : focus > PLACES.length ? "Select" : "Go" },
             { button: "back", label: "Close" },
           ]}
     />
@@ -507,6 +522,8 @@
 
   /* Strips to the main places; they make way while the player is open. */
   .places {
+    /* Under the opened player they may run past the bottom: hidden there, they make no room. */
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 0.8vh;
@@ -550,6 +567,19 @@
 
   li.focused .icon {
     --text: #000;
+  }
+
+  /* The way out stands apart from the places. */
+  li.first {
+    margin-top: 2.4vh;
+  }
+
+  .line {
+    fill: none;
+    stroke: var(--text);
+    stroke-width: var(--stroke);
+    stroke-linejoin: miter;
+    transition: stroke var(--motion-micro) var(--ease-out);
   }
 
   footer {

@@ -18,6 +18,7 @@
   import Menu, { type MenuOption } from "./lib/components/Menu.svelte";
   import MiniPlayer from "./lib/components/MiniPlayer.svelte";
   import ViewMenu, { type Destination } from "./lib/components/ViewMenu.svelte";
+  import { EXIT, POWER } from "./lib/shapes";
   import TopBar from "./lib/components/TopBar.svelte";
   import GameGrid, { type GridSection } from "./lib/views/GameGrid.svelte";
   import ShelfEditor from "./lib/views/ShelfEditor.svelte";
@@ -393,8 +394,8 @@
 
   // Line icons on a 24 grid.
   const ICONS = {
-    exit: "M10 4H4v16h6M14.5 8l4 4-4 4M18.5 12H9",
-    power: "M12 3v8.5M6.5 6.5a8 8 0 1 0 11 0",
+    exit: EXIT,
+    power: POWER,
     merge: "M6 3v6l6 6v6M18 3v6l-6 6",
     unmerge: "M12 3v6l-6 6v6M12 9l6 6v6",
     move: "M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4",
@@ -494,6 +495,7 @@
     if (goingAway) return;
     cue(null);
     menuOpen = false;
+    viewMenu = false;
     gameMenu = null;
     power = next;
   }
@@ -700,7 +702,7 @@
 />
 
 {#if viewMenu}
-  <ViewMenu games={gamesById} onTravel={travel} onClose={() => (viewMenu = false)} />
+  <ViewMenu games={gamesById} onTravel={travel} onPower={powerOff} onClose={() => (viewMenu = false)} />
 {/if}
 
 {#if menuOpen}

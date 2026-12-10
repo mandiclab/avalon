@@ -107,7 +107,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   **Y** (C na tastaturi) bilo gde: muzika nastavlja gde god da odeš; Y opet pauzira, pa
   opet nastavlja. Zakačena muzika se pušta tek kad je pauzirana i izabere se druga igra.
   **View** (M) otvara meni sleva: gore plejer kao widget (omot i ploča, pesma, linija,
-  mala dugmad), ispod trake za brz odlazak (Home, Library, Settings, Addons). A na plejeru
+  mala dugmad), ispod trake za brz odlazak (Home, Library, Settings, Addons), a ispod njih, malo odvojeno,
+  Exit avalon i Shut down computer, isto kao u glavnom meniju (Vuk, 2026-12-10). A na plejeru
   ga uveća u pravi plejer: veća ploča, linija sa vremenima (levo/desno premotava po 10 s),
   prethodna / play-pauza / sledeća sa dugmetom ispod svake (LB, X, RB), sve tri na istoj
   srednjoj liniji; dugme se blago pritisne kad se upotrebi. Ispod njih je jačina plejera
