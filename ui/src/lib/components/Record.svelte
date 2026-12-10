@@ -1,6 +1,6 @@
 <script lang="ts" module>
-  // The drawing, on a grid where the sleeve is 100 square: the record a 7"
-  // single (its big hole) coming out of the sleeve on the right, the tonearm's
+  // The drawing, on a grid where the sleeve is 100 square: the record a
+  // single coming out of the sleeve on the right, the tonearm's
   // pivot above right of it.
   /** The arm swung away, its needle on the first groove, on the last (degrees). */
   const REST = -22;
@@ -28,6 +28,10 @@
   const ENTER = { down: ENTER_MS + OUT_MS + BREATH_MS, lands: ENTER_MS + OUT_MS + BREATH_MS + SET_MS };
   /** Catching up with a song moved by hand (seek, pause). */
   const CATCH_MS = 300;
+  /** The record turns once in this long at full speed; it takes this long to come up to it and to stop (ms). */
+  const TURN_MS = 9000;
+  const SPIN_UP_MS = 1400;
+  const SPIN_DOWN_MS = 2000;
   /** The arm's moves: lifting and setting down soft at both ends. */
   const SOFT = "cubic-bezier(0.45, 0, 0.3, 1)";
 
@@ -49,9 +53,11 @@
   // What is playing, drawn like everything else in avalon: white lines. On
   // the left the song's sleeve, square: the picture inside the song, else its
   // game's art blurred under the game's logo. Out of it on the right a see-
-  // through white 7" single, grooved all over like a real one, its label
-  // turning slowly while the song plays, and over it the tonearm, its needle
-  // travelling from the first groove to the last as the song plays.
+  // through white single, grooved all over like a real one, the song's
+  // picture (else its game's cover) on its label. It turns slowly while the
+  // song plays, coming up to speed and slowing to a stop like a real platter;
+  // over it the tonearm, its needle travelling from the first groove to the
+  // last as the song plays, on the song's own time.
   // Sized by --size, the sleeve's side; the whole is twice as wide.
   let { now, game, tags }: { now: NowPlaying; game: Game | undefined; tags: Tags | undefined } = $props();
 
@@ -129,6 +135,39 @@
     };
   }
 
+  // The record comes up to speed when the song plays and slows to a stop when
+  // it pauses (a new one starts still). Only the look: the needle and the
+  // music keep the song's own time.
+  function spin(node: HTMLElement, playing: boolean) {
+    const turning = node.animate([{ transform: "rotate(0turn)" }, { transform: "rotate(1turn)" }], {
+      duration: TURN_MS,
+      iterations: Infinity,
+    });
+    turning.playbackRate = 0;
+    let frame = 0;
+    const toward = (on: boolean) => {
+      cancelAnimationFrame(frame);
+      const from = turning.playbackRate;
+      const goal = on ? 1 : 0;
+      const span = (on ? SPIN_UP_MS : SPIN_DOWN_MS) * Math.abs(goal - from);
+      const start = performance.now();
+      const step = (time: number) => {
+        const t = span > 0 ? Math.min((time - start) / span, 1) : 1;
+        turning.playbackRate = from + (goal - from) * cubicInOut(t);
+        if (t < 1) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+    };
+    toward(playing);
+    return {
+      update: toward,
+      destroy() {
+        cancelAnimationFrame(frame);
+        turning.cancel();
+      },
+    };
+  }
+
   // The new picture comes in over the old one, which stays whole beneath it.
   function artIn(_node: Element) {
     return { delay: ART_AT, duration: ART_MS, easing: cubicInOut, css: (t: number) => `opacity: ${t}; z-index: 1` };
@@ -139,18 +178,20 @@
   }
 </script>
 
-<div class="deck" class:playing={now.playing}>
+<div class="deck">
   {#key now.file}
     <div class="record" in:out|global out:back|global>
       <div class="vinyl"></div>
       <div class="grooves"></div>
       <div class="sheen"></div>
-      <!-- The label round the big hole, with its print, turning. -->
-      <svg class="label" viewBox="-47 -47 94 94" aria-hidden="true">
-        <path fill-rule="evenodd" d="M0-17a17 17 0 1 0 0.01 0zM0-9a9 9 0 1 1-0.01 0z" />
-        <path class="print" d="M-11.1-6.4A12.8 12.8 0 0 1-6.4-11.1M-13.8 3.7A14.3 14.3 0 0 1-12.4-7.1" />
-        <path class="print" d="M10.4 6A12 12 0 0 1 6 10.4" />
-      </svg>
+      <!-- The label: the song's picture, else its game's cover, round the spindle hole. -->
+      <div class="label" use:spin={now.playing}>
+        {#if picture}
+          <FallbackImage sources={[picture]} />
+        {:else if game}
+          <FallbackImage sources={imageSources(game.artwork.cover)} />
+        {/if}
+      </div>
     </div>
   {/key}
 
@@ -235,29 +276,18 @@
       rgb(255 255 255 / 0.1) 208deg,
       transparent 236deg
     );
-    mask: radial-gradient(circle closest-side, transparent 36%, #000 37%, #000 96%, transparent 97%);
+    mask: radial-gradient(circle closest-side, transparent 39%, #000 40%, #000 96%, transparent 97%);
   }
 
+  /* 18 across its radius, the spindle hole 2.5, a fine white rim round it. */
   .label {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    fill: var(--text);
-    animation: turn 9s linear infinite;
-    animation-play-state: paused;
-  }
-
-  .playing .label {
-    animation-play-state: running;
-  }
-
-  .print {
-    fill: none;
-    stroke: #000;
-    stroke-width: 1.1;
-    stroke-linecap: round;
-    opacity: 0.45;
+    inset: calc(var(--unit) * 29);
+    overflow: hidden;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.12);
+    border: calc(var(--unit) * 0.9) solid var(--text);
+    mask: radial-gradient(circle closest-side, transparent 13%, #000 14.5%);
   }
 
   /* The sleeve is in front: the record slides in and out behind it. */
@@ -310,18 +340,12 @@
   }
 
   .pivot {
-    fill: #000;
+    fill: none;
     stroke: var(--text);
     stroke-width: 2;
   }
 
   .spindle {
     fill: var(--text);
-  }
-
-  @keyframes turn {
-    to {
-      transform: rotate(1turn);
-    }
   }
 </style>
