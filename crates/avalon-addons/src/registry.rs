@@ -66,11 +66,35 @@ impl Addons {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
             Err(e) => return Err(Error::io(&file, e)),
         };
-        Ok(Self {
+        let mut addons = Self {
             dir: data_dir.join("addons"),
             file,
             entries,
-        })
+        };
+        addons.follow_renamed()?;
+        Ok(addons)
+    }
+
+    /// A linked addon whose maker changed its id since it was linked keeps its
+    /// place, switch and settings under the new id.
+    fn follow_renamed(&mut self) -> Result<()> {
+        let mut renamed = false;
+        for entry in &mut self.entries {
+            let Some(folder) = &entry.linked else {
+                continue;
+            };
+            let Ok(manifest) = Manifest::read(folder) else {
+                continue;
+            };
+            if manifest.id != entry.id {
+                entry.id = manifest.id;
+                renamed = true;
+            }
+        }
+        if renamed {
+            self.save()?;
+        }
+        Ok(())
     }
 
     /// Every installed addon whose folder is still readable, in install order.
@@ -125,15 +149,18 @@ impl Addons {
     }
 
     /// Runs the addon straight from `from`, where it is being made, so every
-    /// change shows on the next start. Switched on; linking it again keeps
-    /// its settings.
+    /// change shows on the next start. Switched on; linking it again (even
+    /// under a new id) keeps its settings.
     pub fn link(&mut self, from: &Path) -> Result<Addon> {
         let manifest = Manifest::read(from)?;
+        let same = |entry: &Entry| entry.id == manifest.id || entry.linked.as_deref() == Some(from);
         let settings = self
-            .entry(&manifest.id)
+            .entries
+            .iter()
+            .find(|entry| same(entry))
             .map(|entry| entry.settings.clone())
             .unwrap_or_default();
-        self.entries.retain(|entry| entry.id != manifest.id);
+        self.entries.retain(|entry| !same(entry));
         self.add(Entry {
             id: manifest.id,
             enabled: true,
@@ -393,7 +420,17 @@ mod tests {
         let addon = addons.link(&source).unwrap();
         assert!(addon.linked);
         assert_eq!(addon.path, source);
-        addons.uninstall("linked").unwrap();
+        // Its maker gives it a new id: it follows, once and for all.
+        fs::write(
+            source.join("addon.json"),
+            r#"{ "id": "renamed", "name": "Test", "version": "1.0.0", "author": "Me" }"#,
+        )
+        .unwrap();
+        let mut addons = Addons::load(&root.join("data")).unwrap();
+        assert_eq!(addons.list()[0].manifest.id, "renamed");
+        addons.link(&source).unwrap();
+        assert_eq!(addons.list().len(), 1);
+        addons.uninstall("renamed").unwrap();
         assert!(source.join("addon.json").exists());
 
         fs::remove_dir_all(root).unwrap();
