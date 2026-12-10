@@ -60,9 +60,11 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - U Library gore stoji ime izabrane igre i njen status: "Installed" ili "Not installed".
 - **A** na neinstaliranoj igri na početnom ekranu otvara Steamov prozor za instalaciju.
 - **Pokretanje igre (kao na konzoli):** **A** na instaliranoj igri (sa reda ili iz Library):
-  ekran brzo nestane i ostane samo svemir, dole piše **"starting game"**, a planeta te igre
-  za 0,9 s zasija mnogo jače od svih ostalih (široka meka svetlost u njenoj boji), da se
-  jasno vidi koja igra kreće.
+  ekran brzo nestane i ostane samo svemir, dole piše **"starting game"** i posle njega tri
+  tačke koje se pune jedna po jedna pa ukrug, a planeta te igre za 0,9 s zasija mnogo jače
+  od svih ostalih (široka meka svetlost u njenoj boji). Uz to sija i "svetionik": svetlost
+  merena na ekranu (do petine visine ekrana), pa se i najmanja planeta jasno vidi; polako
+  diše dok igra kreće.
   avalon stoji ispred svega (i Steamovih prozora tipa "Launching...") dok Steam ne javi da
   igra radi (`RunningAppID` u registru), onda se skloni iza igre. Kad se igra ugasi, avalon
   se sam vrati napred, na početni ekran. **B** dok piše "starting game" prestaje da čeka
