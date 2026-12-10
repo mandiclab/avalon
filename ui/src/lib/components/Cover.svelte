@@ -22,8 +22,8 @@
   const progress = $derived(downloads[game.id]);
 </script>
 
-<!-- Games that are not installed sit darker. -->
-<Tile {focused} {marked} {held} {pulsing} dimmed={!game.installed}>
+<!-- Every game in its full colours, installed or not (its own page says which). -->
+<Tile {focused} {marked} {held} {pulsing}>
   <FallbackImage sources={imageSources(game.artwork.cover)} alt={game.title}>
     {#snippet fallback()}
       <span class="title">{game.title}</span>

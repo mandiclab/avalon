@@ -51,8 +51,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   diska (Steam keš i `appinfo.vdf`), bez prijave i bez API ključa.
   Napomena: na računaru sa više Steam naloga vide se igre sa svih naloga.
 - Sve igre su u boji i iste veličine. Uvećana je samo igra pod kursorom (beli okvir i
-  odsjaj). Neinstalirane igre su zatamnjene (ne crno-bele), i to važi i na početnom
-  ekranu. Na omotima nema drugih oznaka, osim dok se igra skida (instalacija ili update):
+  odsjaj). Neinstalirane igre više nisu zatamnjene, sve su u punim bojama (da li je igra
+  instalirana kaže njena strana i natpis u Library) (Vuk, 2026-12-10). Na omotima nema drugih oznaka, osim dok se igra skida (instalacija ili update):
   tanka bela crta pri dnu omota pokazuje koliko je skinuto. Kad se skine, crta nestane, a
   igra postane instalirana.
 - Skrolovanje u Library je jedno neprekidno klizanje koje prati kursor, i kad se brzo ide
@@ -239,7 +239,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Nigde nema zaobljenih ivica.
 - Okvir izabrane igre je beo i ide tačno uz ivicu omota, bez razmaka.
 - Font: Montserrat, ugrađen u aplikaciju.
-- Neizabrane igre nisu zatamnjene. Zatamnjene su samo neinstalirane.
+- Neizabrane igre nisu zatamnjene, a ni neinstalirane.
 - Tekst u aplikaciji je za sada na engleskom.
 - Ime se svuda piše malim slovima: **avalon** (prozor, aplikacija, dokumenti).
 - **avalon tema** (opcija "Magla"): tamno teget-plava pozadina sa tri velika meka
