@@ -71,7 +71,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   (igra se možda ipak upali). Ako igra ne krene za 90 s, avalon pusti ekran i javi grešku.
 - Red na početnom ekranu: (addoni), Settings (dva klizača sa kvadratnim dugmićima), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**.
 - **Settings:** podešavanja jedno ispod drugog u dugim pravougaonicima kao addoni (ime, opis,
-  pill prekidač desno), a levo je tanka ikonica svakog podešavanja (Vibration: kontroler koji
+  pill prekidač desno), a levo je tanka ikonica svakog podešavanja (Vibration: kontroler pravih
+  proporcija, sa dve drške, D-padom i dva dugmeta, i po jedan luk sa svake strane kao da
   vibrira). Gore/dole bira, **A** pali i gasi, **B** nazad. **Sounds** i **Ambient music** nemaju
   prekidač nego jačinu: tanka traka i procenat, levo/desno menja po 10% (0% je ugašeno,
   početno 70%, što je jačina za koju su zvuci napravljeni). Čuvaju se na računaru. Settings ide i u Steam verziju.
