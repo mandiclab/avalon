@@ -222,6 +222,13 @@ impl Addons {
         self.names(id, relative, |path| path.is_dir())
     }
 
+    /// Makes a folder inside an addon (with any missing above it), refusing
+    /// anything that would reach outside its folder. Already there: nothing to do.
+    pub fn make_folder(&self, id: &str, relative: &str) -> Result<()> {
+        let dir = self.file(id, relative)?;
+        fs::create_dir_all(&dir).map_err(|e| Error::io(&dir, e))
+    }
+
     /// Names of what is in an addon's sub-folder and passes `keep`, sorted;
     /// none if the folder does not exist.
     fn names(&self, id: &str, relative: &str, keep: fn(&Path) -> bool) -> Result<Vec<String>> {
@@ -368,6 +375,11 @@ mod tests {
         assert_eq!(reloaded.list()[0].values["shuffle"], Value::Bool(true));
         assert_eq!(addons.folders("tuned", "songs").unwrap(), ["Game"]);
         assert_eq!(addons.files("tuned", "songs").unwrap(), ["a.mp3", "b.flac"]);
+        addons.make_folder("tuned", "songs/Other Game/theme").unwrap();
+        addons.make_folder("tuned", "songs/Other Game/theme").unwrap();
+        assert_eq!(addons.folders("tuned", "songs").unwrap(), ["Game", "Other Game"]);
+        assert!(addons.make_folder("tuned", "../outside").is_err());
+        assert!(!root.join("outside").exists());
 
         fs::remove_dir_all(root).unwrap();
     }

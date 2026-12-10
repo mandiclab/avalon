@@ -113,6 +113,16 @@ pub fn addons_folders(
     Ok(lock(&state).folders(&id, &dir)?)
 }
 
+/// Makes a folder inside an addon (asked by the addon).
+#[tauri::command(async)]
+pub fn addons_make_folder(
+    state: State<'_, AddonState>,
+    id: String,
+    dir: String,
+) -> CommandResult<()> {
+    Ok(lock(&state).make_folder(&id, &dir)?)
+}
+
 /// Sets one of an addon's settings (from its options menu).
 #[tauri::command(async)]
 pub fn addons_set_setting(

@@ -48,6 +48,7 @@ export const addons = {
   openFolder: (id: string) => invoke<void>("addons_open_folder", { id }),
   files: (id: string, dir: string) => invoke<string[]>("addons_files", { id, dir }),
   folders: (id: string, dir: string) => invoke<string[]>("addons_folders", { id, dir }),
+  makeFolder: (id: string, dir: string) => invoke<void>("addons_make_folder", { id, dir }),
 };
 
 // `http://addon.localhost/` on Windows, `addon://localhost/` elsewhere.

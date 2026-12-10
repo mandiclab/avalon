@@ -45,7 +45,7 @@ my-addon/
 ## The sandbox
 
 `main.js` runs in its own hidden, sandboxed page: it cannot reach avalon, the
-disk or the network. It can load files from its own folder by relative path
+disk or the network. It can make folders in its own folder, load files from it by relative path
 (`new Audio("songs/theme.flac")`, `<img src="art/logo.png">`) and read their
 bytes (`await fetch("songs/theme.flac")`), never another addon's, and talks to
 avalon through `window.avalon`:
@@ -67,6 +67,12 @@ avalon.on("settings", (values) => { ... });
 // top folder).
 const songs = await avalon.files("songs");
 const albums = await avalon.folders("albums");
+
+// Makes a folder in the addon (and any missing above it); nothing if it is there.
+await avalon.makeFolder("albums/New album");
+
+// Every game in the library, hidden ones left out.
+const games = await avalon.games(); // [{ id, title, installed }]
 ```
 
 `avalon.on` returns a function that stops listening.

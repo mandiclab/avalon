@@ -55,5 +55,9 @@
     files: (folder = "") => call("files", folder),
     /** Names of the folders in a folder of this addon ("" for its top folder). */
     folders: (folder = "") => call("folders", folder),
+    /** Makes a folder in this addon (and any missing above it); nothing if it is there. */
+    makeFolder: (folder) => call("makeFolder", folder),
+    /** Every game in the library, hidden ones left out: [{ id, title, installed }]. */
+    games: () => call("games"),
   });
 })();

@@ -2,6 +2,7 @@
 // frame (no access to avalon or the disk) and talks to avalon only through
 // messages, which `addon-api.js` wraps as `window.avalon` inside the frame.
 
+import { api } from "../lib/api";
 import { stage } from "../lib/stage.svelte";
 import { addonUrl, addons, type Addon } from "./api";
 
@@ -135,6 +136,13 @@ async function call(addon: Running, method: string, args: unknown[]): Promise<un
       return addons.files(addon.addon.id, String(args[0] ?? ""));
     case "folders":
       return addons.folders(addon.addon.id, String(args[0] ?? ""));
+    case "makeFolder":
+      return addons.makeFolder(addon.addon.id, String(args[0] ?? ""));
+    case "games": {
+      // Every game in the library (the hidden ones left out): only what an addon needs to know.
+      const games = await api.allGames();
+      return games.map(({ id, title, installed }) => ({ id, title, installed }));
+    }
     default:
       throw new Error(`unknown method "${method}"`);
   }

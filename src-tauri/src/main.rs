@@ -62,6 +62,7 @@ fn main() {
         addons::addons_open_folder,
         addons::addons_files,
         addons::addons_folders,
+        addons::addons_make_folder,
         addons::addons_set_setting,
     ]);
     #[cfg(not(feature = "addons"))]
