@@ -440,7 +440,8 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
   uglom i kruže zajedno da se nikad ne sudare); igre sa desetinama sati su njihovi meseci, a
   igre sa 3 h i više mali meseci tih meseci (dublje ne ide). Razdaljine nisu realne, sve staje na ekran.
 - **Lutajuće planete** (Vuk, 2026-12-10): igre igrane manje od 3 h nemaju orbitu nego lutaju:
-  svaka ide pravo svojim pravcem i svojim tempom (preko ekrana za oko 2,5 min), nežno
-  zaobilazi sunce, sisteme planeta (sa njihovim mesecima) i druge lutalice, nikad ih ne dodirne.
+  svaka ide pravo svojim pravcem i svojim tempom (preko ekrana za oko 2,5 min), ali nikad ne
+  ulazi u sunčev sistem: lutaju oko njega i sa strane, nežno ga zaobilaze, kao i jedna drugu
+  (Vuk, 2026-12-10).
   Kad izađe sa jedne strane ekrana, izbledi i uđe sa druge.
   Svaka planeta se vrti oko svoje ose, a kad se scena okrene vidi se i druga strana.

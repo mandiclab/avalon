@@ -88,7 +88,7 @@ const SLEEP_S = duration.sleep / 1000;
 const WANDER_CROSS_S = 150;
 /** ...turns toward where it is headed with this time constant (s), so every bend is soft... */
 const WANDER_TURN_S = 1.6;
-/** ...keeps this far from the sun, the planets' systems and other wanderers (a share of the screen's width)... */
+/** ...keeps this far from the system and from other wanderers (a share of the screen's width)... */
 const WANDER_CLEAR = 0.008;
 /** ...and starts bending round them this far before. */
 const WANDER_SIGHT = 0.05;
@@ -615,9 +615,9 @@ export class Space {
   }
 
   /**
-   * Moves a wanderer on: straight on its own heading, bending softly round the
-   * sun, the planets' systems and the other wanderers so it never touches
-   * them. Past the edge of the screen it fades out and comes back in at the
+   * Moves a wanderer on: straight on its own heading, outside the system,
+   * bending softly round it and round the other wanderers so it never comes
+   * into the system or touches another. Past the edge of the screen it fades out and comes back in at the
    * other edge. Returns where it is now.
    */
   private wander(live: Live, dt: number): [number, number] {
@@ -631,9 +631,21 @@ export class Space {
     const sight = width * WANDER_SIGHT;
     const keepOff = (other: Live) => (other.body.tier === -1 ? other.radius : other.body.reach) + body.radius;
     if (!live.placed) {
-      // Its own place in the sky, clear of everything else.
+      // Its own place in the sky, clear of the system: the first of its own
+      // places that is, else pushed out to the edge of the system.
+      const clearOfAll = (x: number, z: number) =>
+        this.lives.every(
+          (other) =>
+            other.body.tier === -1 ||
+            other.body.reach <= 0 ||
+            Math.hypot(x - other.x, z - other.z) >= keepOff(other) + gap,
+        );
       live.x = sky.left + body.x * width;
       live.z = sky.near + body.z * depth;
+      for (let attempt = 0; attempt < 24 && !clearOfAll(live.x, live.z); attempt++) {
+        live.x = sky.left + random(body.seed, 10 + attempt * 2) * width;
+        live.z = sky.near + random(body.seed, 11 + attempt * 2) * depth;
+      }
       for (const other of this.lives) {
         if (other.body.tier === -1 || other.body.reach <= 0) continue;
         const clear = keepOff(other) + gap;
@@ -701,8 +713,24 @@ export class Space {
     }
 
     const follow = 1 - Math.exp(-dt / WANDER_TURN_S);
-    const vx = live.vx + (wantX - live.vx) * follow;
-    const vz = live.vz + (wantZ - live.vz) * follow;
+    let vx = live.vx + (wantX - live.vx) * follow;
+    let vz = live.vz + (wantZ - live.vz) * follow;
+    // Inside the room it keeps, the way in slows to nothing at the edge, so
+    // it never gets there, however late it turned.
+    for (const other of this.lives) {
+      if (other === live || (other.body.tier !== -1 && other.body.reach <= 0)) continue;
+      const reach = keepOff(other);
+      const dx = x - other.x;
+      const dz = z - other.z;
+      const distance = Math.hypot(dx, dz);
+      if (distance >= reach + gap || distance < 1e-6) continue;
+      const [nx, nz] = [dx / distance, dz / distance];
+      const into = -((vx - other.vx) * nx + (vz - other.vz) * nz);
+      if (into <= 0) continue;
+      const allowed = into * Math.min(Math.max((distance - reach) / gap, 0), 1);
+      vx += nx * (into - allowed);
+      vz += nz * (into - allowed);
+    }
     x += vx * dt;
     z += vz * dt;
 

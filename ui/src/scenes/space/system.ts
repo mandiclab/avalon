@@ -3,7 +3,7 @@
 // hundreds of hours are its planets, each on an orbit of its own; games played
 // for tens of hours are their moons, and those played a few hours the moons'
 // own small moons. Games played less than that keep no orbit: they wander
-// across the sky (the engine moves them). Distances are not to scale: orbits
+// the sky round it, never coming into it (the engine moves them). Distances are not to scale: orbits
 // sit close, so all of it fits. Pure and stable: the same games always give
 // the same system.
 //
@@ -58,8 +58,8 @@ export interface Body {
   radius: number;
   /** How strongly it glows, 0 to 1: the most played game the most. */
   glow: number;
-  /** The room round it that wanderers keep out of: the sun's own body, a
-      planet's whole system (its moons' orbits too); 0 for the rest. */
+  /** The room round it that wanderers keep out of: for the sun the whole
+      system, every orbit in it; 0 for the rest. */
   reach: number;
   /** In the cluster: its place. A wanderer: where it starts, as a share (0 to 1)
       of the sky across and deep. */
@@ -170,8 +170,8 @@ export function buildSystem(owned: Game[]): System {
       line: labelLine(node.game),
       radius: node.radius,
       glow: Math.sqrt(node.hours / most),
-      // Wanderers go round the sun's body and the planets' whole systems.
-      reach: parent === -1 ? node.radius : parent === 0 ? node.extent : 0,
+      // Wanderers keep out of the whole system, going round it.
+      reach: parent === -1 ? node.extent : 0,
       x: node.x,
       z: node.z,
       phase,
