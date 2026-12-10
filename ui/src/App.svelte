@@ -54,7 +54,7 @@
   let playing = $state(false);
   let menuOpen = $state(false);
   // The View button's menu (M), and whether it opened straight into the player.
-  let viewMenu = $state<{ expanded: boolean } | null>(null);
+  let viewMenu = $state(false);
   const gamesById = $derived(new Map(allGames.map((game) => [game.id, game])));
   // The game whose options are open (the options button on a game), if any.
   let gameMenu = $state<Game | null>(null);
@@ -157,7 +157,7 @@
     const stopMedia = onMedia(() => {
       if (power !== "on" || starting || menuOpen || gameMenu) return;
       cue(viewMenu ? "menuClose" : "menuOpen");
-      viewMenu = viewMenu ? null : { expanded: false };
+      viewMenu = !viewMenu;
     });
     // Y keeps the music playing wherever you go; pressed again it pauses, and
     // again it carries on.
@@ -512,7 +512,7 @@
 
   /** From the View menu straight to one of the main places. */
   function travel(to: Destination) {
-    viewMenu = null;
+    viewMenu = false;
     page = null;
     if (to === "library") openLibrary(false);
     else if (to === "addons") openAddons("home");
@@ -520,11 +520,11 @@
     else cue("leave");
   }
 
-  /** D-pad up from a game on the row: the player, if there is music. */
+  /** D-pad up from a game on the row: the View menu, the player chosen in it (A opens it out), if there is music. */
   function openPlayer() {
     if (!media.now) return cue("bump");
     cue("menuOpen");
-    viewMenu = { expanded: true };
+    viewMenu = true;
   }
 
   // Under the Library's heading: how many games there are, how many installed.
@@ -700,7 +700,7 @@
 />
 
 {#if viewMenu}
-  <ViewMenu games={gamesById} expanded={viewMenu.expanded} onTravel={travel} onClose={() => (viewMenu = null)} />
+  <ViewMenu games={gamesById} onTravel={travel} onClose={() => (viewMenu = false)} />
 {/if}
 
 {#if menuOpen}

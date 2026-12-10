@@ -105,7 +105,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   prethodna / play-pauza / sledeća sa dugmetom ispod svake (LB, X, RB), sve tri na istoj
   srednjoj liniji; dugme se blago pritisne kad se upotrebi. U malom widgetu se dugmad ispod
   ne vide (Vuk, 2026-12-10). X, bumperi i Y rade bilo gde u meniju. **D-pad gore** sa igre
-  na redu otvara plejer odmah. Dok svira muzika iz plejera, ambijentalna muzika ćuti.
+  na redu otvara View meni sa izabranim plejerom (A ga raširi na licu mesta) (Vuk, 2026-12-10). Dok svira muzika iz plejera, ambijentalna muzika ćuti.
 - **Žive pločice** (Vuk, 2026-12-10): kad se pločica izabere, njena ikonica jednom, tiho pokaže
   čemu služi, i vrati se kad kursor ode. Addons: tamni delovi slagalice doklize sa strane i
   spoje se, pa za svaki instaliran addon jedan pobeli (najmanje dva dela, višak ostaje taman,

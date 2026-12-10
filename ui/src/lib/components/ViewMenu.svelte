@@ -25,13 +25,11 @@
   // X, the bumpers and Y work on the music wherever the cursor is.
   interface Props {
     games: Map<string, Game>;
-    /** Opened straight into the player (D-pad up from a game). */
-    expanded?: boolean;
     onTravel: (to: Destination) => void;
     onClose: () => void;
   }
 
-  let { games, expanded = false, onTravel, onClose }: Props = $props();
+  let { games, onTravel, onClose }: Props = $props();
 
   /** One step of seeking (s). */
   const SEEK_S = 10;
@@ -42,9 +40,8 @@
     ...(__ADDONS__ ? [{ to: "addons" as const, place: "addons" as const, name: "Addons" }] : []),
   ];
 
-  // svelte-ignore state_referenced_locally
-  let open = $state(expanded);
-  /** 0 the player, then the strips. */
+  let open = $state(false);
+  /** 0 the player (chosen as the menu opens), then the strips. */
   let focus = $state(0);
 
   const now = $derived(media.now);
