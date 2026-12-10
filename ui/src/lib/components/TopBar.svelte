@@ -72,28 +72,23 @@
       </FallbackImage>
     </div>
   {/if}
-  {#if hours}
-    <span class="figure" aria-label="{hours} hours played">
-      <!-- An hourglass in white, like the diamond a solid shape. -->
-      <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          d="M5 2h14v1.8H5zM5 20.2h14V22H5zM6.6 4.8h10.8c0 4-2.4 6.2-4.2 7.2 1.8 1 4.2 3.2 4.2 7.2H6.6c0-4 2.4-6.2 4.2-7.2-1.8-1-4.2-3.2-4.2-7.2z"
-        />
-      </svg>
-      {hours.toLocaleString("en-US")} h
-    </span>
-  {/if}
-  {#if perfect}
-    <span class="diamonds" aria-label="{perfect} perfect games">
-      <span class="gem">
-        <!-- A cut diamond in white, its facets cut out. -->
-        <svg class="diamond" viewBox="0 0 24 24" aria-hidden="true">
-          <mask id={facets}>
-            <path fill="#fff" d="M7 3.5h10l5 5.5-10 12.5L2 9z" />
-            <path fill="none" stroke="#000" stroke-width="1.1" d="M2 9h20M7 3.5 9.5 9 12 3.5 14.5 9 17 3.5M9.5 9 12 21.5 14.5 9" />
-          </mask>
-          <rect width="24" height="24" mask="url(#{facets})" />
-        </svg>
+  {#if hours || perfect}
+    <!-- The hours over all games, and under them the diamonds. -->
+    <span class="totals">
+      {#if hours}
+        <span class="hours" aria-label="{hours} hours played">{hours.toLocaleString("en-US")} h</span>
+      {/if}
+      {#if perfect}
+        <span class="diamonds" aria-label="{perfect} perfect games">
+          <span class="gem">
+            <!-- A diamond in plain white: the table and the point, one line between. -->
+            <svg class="diamond" viewBox="0 0 24 24" aria-hidden="true">
+              <mask id={facets}>
+                <path fill="#fff" d="M7 4h10l5 5.5L12 21 2 9.5z" />
+                <path fill="none" stroke="#000" stroke-width="1.2" d="M2 9.5h20" />
+              </mask>
+              <rect width="24" height="24" mask="url(#{facets})" />
+            </svg>
         {#key glints}
           {#if glints > 0}
             <!-- The glint: a four-pointed star that flares at the corner once. -->
@@ -102,8 +97,10 @@
             </svg>
           {/if}
         {/key}
-      </span>
-      {perfect}
+          </span>
+          {perfect}
+        </span>
+      {/if}
     </span>
   {/if}
 </div>
@@ -165,25 +162,23 @@
     font-weight: 700;
   }
 
-  .figure {
-    display: inline-flex;
+  .totals {
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 0.5vh;
+    gap: 0.3vh;
     font-variant-numeric: tabular-nums;
   }
 
-  .symbol {
-    width: 2.4vh;
-    height: 2.4vh;
-    fill: var(--text);
-    filter: drop-shadow(0 0.2vh 0.6vh rgb(0 0 0 / 0.5));
+  .hours {
+    font-size: 2vh;
   }
 
   .diamonds {
     display: inline-flex;
     align-items: center;
-    gap: 0.7vh;
-    font-variant-numeric: tabular-nums;
+    gap: 0.5vh;
+    font-size: 1.8vh;
   }
 
   .gem {
@@ -192,8 +187,8 @@
   }
 
   .diamond {
-    width: 2.8vh;
-    height: 2.8vh;
+    width: 2vh;
+    height: 2vh;
     fill: var(--text);
     filter: drop-shadow(0 0.2vh 0.6vh rgb(0 0 0 / 0.5));
   }
