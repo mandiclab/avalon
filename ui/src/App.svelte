@@ -17,7 +17,7 @@
   import Starting from "./lib/components/Starting.svelte";
   import Menu, { type MenuOption } from "./lib/components/Menu.svelte";
   import MiniPlayer from "./lib/components/MiniPlayer.svelte";
-  import ViewMenu from "./lib/components/ViewMenu.svelte";
+  import ViewMenu, { type Destination } from "./lib/components/ViewMenu.svelte";
   import TopBar from "./lib/components/TopBar.svelte";
   import GameGrid, { type GridSection } from "./lib/views/GameGrid.svelte";
   import ShelfEditor from "./lib/views/ShelfEditor.svelte";
@@ -510,6 +510,16 @@
     }
   }
 
+  /** From the View menu straight to one of the main places. */
+  function travel(to: Destination) {
+    viewMenu = null;
+    page = null;
+    if (to === "library") openLibrary(false);
+    else if (to === "addons") openAddons("home");
+    else if (view !== to) go(to);
+    else cue("leave");
+  }
+
   /** D-pad up from a game on the row: the player, if there is music. */
   function openPlayer() {
     if (!media.now) return cue("bump");
@@ -690,7 +700,7 @@
 />
 
 {#if viewMenu}
-  <ViewMenu games={gamesById} expanded={viewMenu.expanded} onClose={() => (viewMenu = null)} />
+  <ViewMenu games={gamesById} expanded={viewMenu.expanded} onTravel={travel} onClose={() => (viewMenu = null)} />
 {/if}
 
 {#if menuOpen}

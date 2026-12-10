@@ -4,8 +4,8 @@
   import type { Game } from "../types";
   import Record from "./Record.svelte";
 
-  // Top left, while music plays: a small turntable, the record turning and
-  // the needle travelling in as the song plays. A new song opens it out for a
+  // Top left, while music plays: the song's sleeve and a small turntable, the
+  // record turning and the needle travelling in as the song plays. A new song opens it out for a
   // few seconds with its title and artist; then it is just the record again.
   interface Props {
     games: Map<string, Game>;
@@ -43,11 +43,7 @@
 {#if now}
   <div class="mini" class:shown class:open class:paused={!now.playing}>
     <div class="cover">
-      <Record {now} {game} />
-      {#if now.pinned}
-        <!-- Continued (Y): it plays on whatever is chosen. -->
-        <svg class="pin" viewBox="0 0 24 24" aria-label="Continues"><path d="M9 3h6l-1 6 3 3v2h-4v7l-1 1-1-1v-7H7v-2l3-3z" /></svg>
-      {/if}
+      <Record {now} {game} {tags} />
     </div>
     <div class="about">
       <span class="title">{now.title ?? songName(now.file, tags)}</span>
@@ -80,18 +76,6 @@
   .cover {
     position: relative;
     --size: 6.4vh;
-  }
-
-  .pin {
-    position: absolute;
-    top: -0.6vh;
-    left: -0.6vh;
-    width: 1.9vh;
-    height: 1.9vh;
-    padding: 0.25vh;
-    border-radius: 50%;
-    background: var(--accent);
-    fill: #000;
   }
 
   .about {
