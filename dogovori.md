@@ -294,6 +294,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     bez uletanja kamere. Kad stigne početni ekran (poslednjih
     0,6 s), donja traka gurne svemir gore na njegovo mesto. Izlazak je obrnuto: traka ode,
     svemir se spusti na ceo ekran i nežno nestane (1,25 s), pa "Exiting avalon" (Vuk, 2026-12-09).
+    Isto i kad je pri izlasku izabrana igra: svemir se tada budi iza njene slike, pa i on
+    dobije ceo ekran umesto da ostane zamrznut gore.
   - Dijamant i broj Perfect igara stoje desno od avatara i blesnu jednom kad broj poraste.
 - **Svetla igara (scena `lights`, sada isključena):** u temi za svaku igru iz reda na početnom ekranu
   lebdi mala svetla tačka u boji te igre: boja loga igre (Vice City roze, Red Dead
