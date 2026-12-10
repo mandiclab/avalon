@@ -2,6 +2,7 @@
   import { imageSources } from "../api";
   import { settings } from "../settings.svelte";
   import type { Profile } from "../types";
+  import { DIAMOND } from "../shapes";
   import FallbackImage from "./FallbackImage.svelte";
 
   // Top right of the home screen: the time, then who is playing (Steam name
@@ -21,8 +22,6 @@
   }
 
   let { profile, perfect, hours, ready, hidden }: Props = $props();
-  const id = $props.id();
-  const facets = `facets-${id}`;
 
   let now = $state(new Date());
 
@@ -81,13 +80,9 @@
       {#if perfect}
         <span class="diamonds" aria-label="{perfect} perfect games">
           <span class="gem">
-            <!-- A diamond in plain white: the table and the point, one line between. -->
+            <!-- A diamond, solid white. -->
             <svg class="diamond" viewBox="0 0 24 24" aria-hidden="true">
-              <mask id={facets}>
-                <path fill="#fff" d="M7 4h10l5 5.5L12 21 2 9.5z" />
-                <path fill="none" stroke="#000" stroke-width="1.2" d="M2 9.5h20" />
-              </mask>
-              <rect width="24" height="24" mask="url(#{facets})" />
+              <path fill="#fff" d={DIAMOND} />
             </svg>
         {#key glints}
           {#if glints > 0}

@@ -26,6 +26,7 @@
   import { duration, easing } from "../motion";
   import { stage } from "../stage.svelte";
   import type { Game } from "../types";
+  import { DIAMOND } from "../shapes";
 
   // A game's own page: its art across the screen, its cover where it was
   // chosen, and beside the cover its logo, what you have done in it and a
@@ -192,9 +193,15 @@
       </span>
       {#if game.achievements}
         <span class="fact">
-          <!-- Three small diamonds, like the one for a game with every achievement. -->
+          <!-- Three small diamonds; with every achievement, the one diamond of a perfect game. -->
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 2.5l3.2 4-3.2 4-3.2-4zM6.5 12l3.2 4-3.2 4-3.2-4zM17.5 12l3.2 4-3.2 4-3.2-4z" />
+            {#if game.achievements.unlocked >= game.achievements.total}
+              <path d={DIAMOND} />
+            {:else}
+              {#each [[6.5, 0.5], [0.5, 11], [12.5, 11]] as [x, y] (x + y)}
+                <path transform="translate({x} {y}) scale(0.46)" d={DIAMOND} />
+              {/each}
+            {/if}
           </svg>
           {game.achievements.unlocked} / {game.achievements.total}
         </span>
