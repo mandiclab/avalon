@@ -95,8 +95,9 @@
   {:else if place === "home"}
     <path class="house" pathLength="1" d="M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12" />
   {:else}
-    <path class="upright" d="M12 4v16" />
-    <path class="crossing" d="M4 12h16" />
+    <!-- Four arms out of the middle, so it can be drawn from there. -->
+    {#each ["M12 12V4", "M12 12v8"] as d (d)}<path class="upright" pathLength="1" {d} />{/each}
+    {#each ["M12 12H4", "M12 12h8"] as d (d)}<path class="crossing" pathLength="1" {d} />{/each}
   {/if}
 </svg>
 
@@ -252,30 +253,19 @@
     }
   }
 
-  /* Add games: the plus drawn again from its middle, like the house is drawn:
-     the upright line grows out both ways, then the crossing one. */
-  .upright,
-  .crossing {
-    transform-origin: 12px 12px;
+  /* Add games: the plus drawn again from its middle, in lines like the house:
+     the upright arms out both ways, then the crossing ones. Drawn, not
+     scaled, so the lines stay as sharp as they are at rest. */
+  .active .upright,
+  .active .crossing {
+    stroke-dasharray: 1;
   }
 
   .active .upright {
-    animation: grow-y 750ms var(--ease-in-out) 120ms both;
+    animation: draw 650ms var(--ease-in-out) 120ms both;
   }
 
   .active .crossing {
-    animation: grow-x 750ms var(--ease-in-out) 330ms both;
-  }
-
-  @keyframes grow-y {
-    from {
-      transform: scaleY(0);
-    }
-  }
-
-  @keyframes grow-x {
-    from {
-      transform: scaleX(0);
-    }
+    animation: draw 650ms var(--ease-in-out) 320ms both;
   }
 </style>
