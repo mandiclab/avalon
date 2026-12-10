@@ -94,7 +94,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   posle drugog: ručica se skloni, ploča ode nazad u omot, nova izađe iz novog omota, pa
   ručica sama sedne na početak. Žustro i stopljeno, oko 1 s ukupno: ploča kreće nazad čim je igla
   slobodna, a ručica kreće dole dok nova ploča još izlazi i sretnu se tačno kad ploča stane
-  (Vuk, 2026-12-10). Na umetnosti igre gornji deo ekrana je blago zatamnjen, da se gramofon
+  (Vuk, 2026-12-10). Ručica se kreće expo (brzo krene, dugo i meko se smiri), ne linearno; nova
+  ploča izlazi iz omota već se vrteći dok muzika svira; linije ručice se kod ose samo dodiruju
+  sa prstenom, ništa se ne preklapa (Vuk, 2026-12-10). Na umetnosti igre gornji deo ekrana je blago zatamnjen, da se gramofon
   gore levo i profil gore desno vide i na svetlim slikama (Vuk, 2026-12-10). To ima svoje vreme, ne zavisi od muzike. Novi
   omot se pretopi preko starog, bez crnog između (Vuk, 2026-12-10). Kod preskoka
   (LB/RB) i muzika prati gramofon: stara pesma se stiša dok se ručica diže, a nova krene

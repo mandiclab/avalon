@@ -22,8 +22,8 @@
   const TURN_MS = 9000;
   const SPIN_UP_MS = 1400;
   const SPIN_DOWN_MS = 2000;
-  /** The arm's moves: lifting and setting down soft at both ends. */
-  const SOFT = "cubic-bezier(0.45, 0, 0.3, 1)";
+  /** The arm's moves, lifting and setting down: quick away, then a long soft settle (expo out). */
+  const EXPO = "cubic-bezier(0.16, 1, 0.3, 1)";
 
   /** The arm's turn now, read off the element whatever is animating it. */
   function angleOf(element: Element): number {
@@ -67,7 +67,6 @@
   // (or, settled, is just there). Counted, not timed: a busy moment can hold
   // the first record's entrance back past any time limit.
   let firstIn = true;
-  let firstSpin = true;
 
   let arm: SVGGElement;
   let armFor: string | null = settled ? untrack(() => now.file) : null;
@@ -94,12 +93,12 @@
     placed = false;
     if (since < lands) {
       // Still changing: up, waiting, down, all on the change's own time.
-      steps.push([0, from, since < down ? SOFT : "linear"]);
+      steps.push([0, from, since < down ? EXPO : "linear"]);
       if (since < LIFT_MS && from !== REST) steps.push([LIFT_MS - since, REST, "linear"]);
-      if (since < down) steps.push([down - since, REST, SOFT]);
+      if (since < down) steps.push([down - since, REST, EXPO]);
       steps.push([lands - since, angle(lands - since), "linear"]);
     } else {
-      steps.push([0, from, "ease-in-out"], [CATCH_MS, angle(CATCH_MS), "linear"]);
+      steps.push([0, from, EXPO], [CATCH_MS, angle(CATCH_MS), "linear"]);
     }
     const [landed, turn] = steps[steps.length - 1];
     const left = duration && playing ? Math.max((duration - positionNow(now)) * 1000, 0) : 0;
@@ -144,16 +143,15 @@
   }
 
   // The record comes up to speed when the song plays and slows to a stop when
-  // it pauses (a new one starts still). Only the look: the needle and the
-  // music keep the song's own time.
+  // it pauses. One that comes out while the music is on comes out already
+  // turning, like a changer's platter that never stops. Only the look: the
+  // needle and the music keep the song's own time.
   function spin(node: HTMLElement, playing: boolean) {
     const turning = node.animate([{ transform: "rotate(0turn)" }, { transform: "rotate(1turn)" }], {
       duration: TURN_MS,
       iterations: Infinity,
     });
-    // Settled, it is already turning (or still); otherwise a new record starts still.
-    turning.playbackRate = settled && firstSpin && playing ? 1 : 0;
-    firstSpin = false;
+    turning.playbackRate = playing ? 1 : 0;
     let frame = 0;
     const toward = (on: boolean) => {
       cancelAnimationFrame(frame);
@@ -221,7 +219,8 @@
   <svg class="arm-layer" viewBox="0 0 200 100" aria-hidden="true">
     <g bind:this={arm} class="arm" style:transform="rotate({REST}deg)">
       <!-- The counterweight behind the pivot, the arm, the headshell at its end. -->
-      <path d="M189.9 3.4l2.3-5.5M186.1 12.6L158 80" />
+      <!-- Both lines end at the pivot's ring, so nothing crosses it. -->
+      <path d="M190.7 1.5L191.7-0.9M185.3 14.5L158 80" />
       <path class="weight" d="M199.4-5.6l-8.8-3.7-2.8 6.6 8.8 3.7z" />
       <path class="head" d="M160.8 80.2l-5.5-2.3-3.7 8.8 5.5 2.3z" />
     </g>
