@@ -34,6 +34,8 @@
     sections?: GridSection[];
     /** Heading while nothing is focused. */
     title: string;
+    /** A line about all of them, under the buttons (how many there are). */
+    summary?: string;
     /** Line under the focused game's title. */
     status: (game: Game) => string;
     /** What the buttons do for the focused game. */
@@ -54,6 +56,7 @@
     games = [],
     sections: given,
     title,
+    summary = "",
     status,
     hints,
     marked = () => false,
@@ -215,7 +218,10 @@
     <h1>{focused?.title ?? title}</h1>
     <p class="status">{focused ? status(focused) : ""}</p>
   </div>
-  <Hints hints={shownHints} />
+  <div class="side">
+    <Hints hints={shownHints} />
+    {#if summary}<p class="status">{summary}</p>{/if}
+  </div>
 </header>
 
 <main class="grid-view" bind:this={list}>
@@ -274,6 +280,12 @@
     margin: 0;
     font-size: 3.4vh;
     font-weight: 600;
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
   }
 
   .status,

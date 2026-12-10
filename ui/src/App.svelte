@@ -517,6 +517,12 @@
     viewMenu = { expanded: true };
   }
 
+  // Under the Library's heading: how many games there are, how many installed.
+  const librarySummary = $derived.by(() => {
+    const installed = allGames.filter((game) => game.installed).length;
+    return `${allGames.length} ${allGames.length === 1 ? "game" : "games"} · ${installed} installed`;
+  });
+
   const ERROR_VISIBLE_MS = 6000;
 
   function showError(cause: unknown) {
@@ -578,6 +584,7 @@
         sections={librarySections}
         bind:focusKey={libraryFocus}
         title={adding ? "Add games" : "Library"}
+        summary={librarySummary}
         status={(game) => (game.installed ? "Installed" : "Not installed")}
         marked={(game) => libraryIds.has(game.id)}
         hints={(game) => [
