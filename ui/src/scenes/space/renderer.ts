@@ -6,7 +6,7 @@
 import { SWATCHES } from "./palette";
 import { generator } from "./random";
 
-/** Floats per body: centre x, y, radius, depth | its palette | opacity, glow, depth per radius, seed | beacon, unused. */
+/** Floats per body: centre x, y, radius, depth | its palette | opacity, glow, depth per radius, seed | beacon, spin, unused. */
 export const BODY_FLOATS = 12 + SWATCHES * 4;
 /** Floats per orbit: centre x, z, distance | opacity, the angle of its first body, bodies on it. */
 export const ORBIT_FLOATS = 6;
@@ -88,7 +88,7 @@ layout(location = 3) in vec4 a_c1;
 layout(location = 4) in vec4 a_c2;
 layout(location = 5) in vec4 a_c3;
 layout(location = 6) in vec4 a_misc; // opacity, glow, depth per radius, seed
-layout(location = 7) in vec4 a_light; // beacon (0 to 1, already breathing), unused
+layout(location = 7) in vec4 a_light; // beacon (0 to 1, already breathing), spin (radians a second), unused
 uniform vec2 u_view;
 uniform float u_dpr;
 vec4 place(vec2 corner, float radius) {
@@ -106,6 +106,7 @@ flat out vec4 v_c2;
 flat out vec4 v_c3;
 flat out vec4 v_misc;
 flat out float v_depth;
+flat out float v_spin;
 void main() {
   // Room around the disc for its soft edge.
   vec2 corner = a_corner * (1.0 + 1.5 / max(a_geo.z, 0.25));
@@ -118,6 +119,7 @@ void main() {
   v_c3 = a_c3;
   v_misc = a_misc;
   v_depth = a_geo.w;
+  v_spin = a_light.y;
 }`;
 
 const BODIES_FS = `#version 300 es
@@ -130,6 +132,7 @@ flat in vec4 v_c2;
 flat in vec4 v_c3;
 flat in vec4 v_misc;
 flat in float v_depth;
+flat in float v_spin;
 out vec4 o;
 // How many times the bands of colour go round the marble...
 const float BANDS = 1.3;
@@ -137,10 +140,8 @@ const float BANDS = 1.3;
 const float SWIRL = 0.95;
 // ...and how wide the soft seams between them are (a share of one band).
 const float SEAM = 0.012;
-// Each turns on its own axis, upright to the plane, at its own pace between
-// these (radians a second).
-const float SPIN_SLOW = 0.12;
-const float SPIN_FAST = 0.3;
+// Each turns on its own axis, upright to the plane, at its own pace (v_spin,
+// radians a second: the bigger, the slower).
 
 uniform float u_time;
 uniform vec2 u_tilt; // sin and cos of how far the camera looks down
@@ -180,7 +181,7 @@ void main() {
   vec3 up = vec3(0.0, u_tilt.y, u_tilt.x);
   vec3 away = vec3(0.0, u_tilt.x, -u_tilt.y);
   vec3 local = vec3(n.x, dot(n, up), dot(n, away));
-  float spin = u_time * mix(SPIN_SLOW, SPIN_FAST, fract(seed * 13.0)) + seed * 6.2832 + u_turn;
+  float spin = u_time * v_spin + seed * 6.2832 + u_turn;
   float cs = cos(spin);
   float sn = sin(spin);
   vec3 m = vec3(local.x * cs - local.z * sn, local.y, local.x * sn + local.z * cs);

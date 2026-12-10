@@ -93,6 +93,19 @@ const WANDER_CLEAR = 0.008;
 /** ...and starts bending round them this far before. */
 const WANDER_SIGHT = 0.05;
 
+/**
+ * How fast each body turns on its own axis (radians a second): like real
+ * planets, the big ones slowly, the small ones quicker, from the largest to
+ * the smallest; each a little faster or slower than its size says, and now
+ * and then one turns the other way round (as Venus does).
+ */
+const SPIN_LARGEST = 0.06;
+const SPIN_SMALLEST = 0.5;
+/** Each body's own pace: between these times what its size says. */
+const SPIN_SPREAD = [0.6, 1.4];
+/** This share turns backwards. */
+const SPIN_BACKWARDS = 0.15;
+
 export interface Layout {
   exploring: boolean;
   /** Top of the home row (CSS px), or null when there is none. */
@@ -452,7 +465,7 @@ export class Space {
       data.set([screen[i * 4], screen[i * 4 + 1], r, screen[i * 4 + 3]], at);
       data.set(live.palette, at + 4);
       data.set([this.alphas[i], glowOf(live), r / k / depthRange, (live.body.seed % 1000) / 1000], at + 4 + SWATCHES * 4);
-      data.set([this.beaconOf(live), 0, 0, 0], at + 8 + SWATCHES * 4);
+      data.set([this.beaconOf(live), spinOf(live.body), 0, 0], at + 8 + SWATCHES * 4);
     }
 
     // The orbits, each round where its body is now.
@@ -771,6 +784,14 @@ function clamp(value: number, limit: number): number {
 }
 
 /** How strongly a body glows: by its hours, more while its game starts. */
+/** A body's turn on its own axis (radians a second, negative: the other way round). */
+function spinOf(body: Body): number {
+  const size = Math.min(Math.max(body.radius, 0), 1);
+  const pace = SPIN_SMALLEST + (SPIN_LARGEST - SPIN_SMALLEST) * Math.sqrt(size);
+  const own = SPIN_SPREAD[0] + (SPIN_SPREAD[1] - SPIN_SPREAD[0]) * random(body.seed, 40);
+  return pace * own * (random(body.seed, 41) < SPIN_BACKWARDS ? -1 : 1);
+}
+
 function glowOf(live: Live): number {
   return live.body.glow + START_GLOW * smoothstep(0, 1, live.boost);
 }

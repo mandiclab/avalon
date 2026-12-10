@@ -459,3 +459,6 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
   (Vuk, 2026-12-10).
   Kad izađe sa jedne strane ekrana, izbledi i uđe sa druge.
   Svaka planeta se vrti oko svoje ose, a kad se scena okrene vidi se i druga strana.
+  Brzina po pravilu kao kod pravih planeta: velike sporo, male brže (od jednog kruga za
+  ~100 s do ~13 s), svaka malo brža ili sporija od onoga što joj veličina kaže, a poneka
+  (oko 15%) se vrti na drugu stranu, kao Venera (Vuk, 2026-12-10).
