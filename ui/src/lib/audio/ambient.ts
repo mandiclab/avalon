@@ -1,7 +1,7 @@
 // The theme's ambient: a slow, quiet bed of sound made in code, part of the
 // avalon theme. Soft chords drift from one to the next under a breathing
 // filter, with an occasional far-away bell. It plays while the theme is in
-// view and fades out when a game's art covers it (room for the Game Music addon).
+// view and fades out when a game's art covers it (room for an addon's music).
 // Agreed in dogovori.md ("Zvuk").
 
 import { audioEngine } from "./engine";

@@ -207,18 +207,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   beo sa crnim simbolom (prelaz je mek). Levo/desno bira kvadratić (izabran je malo veći),
   ispod reda piše ime izabranog; **A** ga menja, meni ostaje otvoren. Bez simbola avalon
   nacrta dva klizača (Vuk, 2026-12-10). avalon čuva vrednost (`addons.json`) i odmah je javlja addonu.
-- **Game Music** je poseban addon, van avalona (`Desktop\avalon-game-music`). U njegovom
-  `music` folderu svaka igra ima folder sa svojim imenom, a u njemu `theme` (theme pesme),
-  `other` (ostala muzika) i `user tracks` (pesme koje korisnik sam doda). Izbor igre pušta
-  prvo theme pesme, pa ostale (po imenu), pa user tracks, pa ukrug. U opcijama addona su
-  dva prekidača: **Shuffle** (na početku ugašen): sve pesme, i theme, izmešane iznova
-  svaki put kad se igra izabere i svaki krug; **User tracks** (na početku
-  upaljen): ugašen ih preskače (pesma koja svira završi). Muzika kreće sa pozadinom izabrane
-  igre, pojača se za 1,5 s, prelaz na drugu igru 1 s, 40% jačine. Pesme idu jedna za
-  drugom bez pauze; tišina na početku i kraju fajla se preskače (fajlovi duži od 15 min
-  se ne mere, sviraju kakvi jesu). Addon sme da čita bajtove samo svojih fajlova (`fetch`).
-  Utiša se kad se igra pokrene ili avalon nije u prvom planu, a posle nastavlja gde je
-  stala. U avalonu nema ni traga od muzike iz igara (ambijent teme je izuzetak, vidi "Zvuk").
+- avalon ne zna ništa o pojedinačnim addonima: nijedan addon (ni njegovo ime, folderi ni
+  pravila) se ne pominje u avalonovom kodu ni u ovom fajlu. Svaki addon je svoj projekat
+  sa svojim dogovorima (Vuk, 2026-12-10).
 
 ## Zvuk
 
@@ -229,14 +220,14 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Zvuk imaju: pomeranje kursora, A, B, otvaranje i zatvaranje menija, prekidač,
   dodavanje i uklanjanje igre, pokretanje igre, udarac u kraj reda, paljenje i gašenje.
 - **Ambijent:** spora, tiha podloga napravljena kodom, deo avalon teme. Svira dok se vidi
-  tema, utiša se kad se izabere igra (tada je prostor za Game Music addon).
+  tema, utiša se kad se izabere igra (tada je prostor za muziku addona).
 - Sve se utiša dok igra radi ili kad avalon nije u prvom planu.
 - **Vibracije:** uz svaki zvuk kontroler koji je poslednji korišćen diskretno zavibrira,
   kratko i lagano, različito za svaku radnju (najjače pri pokretanju igre). Prekidač
   zavibrira kad kuglica stigne. Nema vibracija dok se koristi tastatura ili avalon nije
   u prvom planu.
 - Zvukovi i ambijent idu i u Steam verziju. Licencirana muzika iz igara ne ide nikad u
-  avalon (samo u Game Music addonu).
+  avalon.
 
 ## Izgled
 

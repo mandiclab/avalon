@@ -12,7 +12,7 @@ pub const MANIFEST_FILE: &str = "addon.json";
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Manifest {
-    /// Stable, unique name: lowercase letters, digits and dashes (`game-music`).
+    /// Stable, unique name: lowercase letters, digits and dashes (`my-addon`).
     pub id: String,
     /// Shown in the addon manager.
     pub name: String,
