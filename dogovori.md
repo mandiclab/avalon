@@ -70,6 +70,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   se sam vrati napred, na početni ekran. **B** dok piše "starting game" prestaje da čeka
   (igra se možda ipak upali). Ako igra ne krene za 90 s, avalon pusti ekran i javi grešku.
 - Red na početnom ekranu: (addoni), Settings (dva klizača sa kvadratnim dugmićima), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**.
+- Naslovi ekrana Settings i Addons imaju levo od imena istu ikonicu kao njihova pločica
+  na početnom redu (Vuk, 2026-12-10).
 - **Settings:** podešavanja jedno ispod drugog u dugim pravougaonicima kao addoni (ime, opis,
   pill prekidač desno), a levo je tanka ikonica svakog podešavanja (Vibration: kontroler pravih
   proporcija, sa dve drške, D-padom i dva dugmeta, i po jedan luk sa svake strane kao da
