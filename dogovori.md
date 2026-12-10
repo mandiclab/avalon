@@ -20,9 +20,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Svaka animacija mora da radi glatko na 60 Hz** (animiraju se samo pomeranje,
   veličina i providnost) **i da bude nežna, lepa, prefinjena i premium.** Bez
   naglih pokreta i bez odskoka. Ovo važi za sve što se ikad doda.
-- **Svaka gotova promena se odmah commituje i pushuje na GitHub**, jedan commit za
-  jednu stvar, da se ništa ne izgubi i da svaki korak može da se vrati. Nikad se ne
-  skuplja necommitovan rad između verzija.
+- **Svaka gotova promena se odmah commituje**, jedan commit za jednu stvar, da se ništa
+  ne izgubi i da svaki korak može da se vrati. Nikad se ne skuplja necommitovan rad
+  između verzija. **Push na GitHub samo kad Vuk kaže.**
 
 ## Tehnika
 
