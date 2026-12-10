@@ -72,13 +72,15 @@
     </div>
   {/each}
   <div class="shade" class:off={!shaded}></div>
+  <div class="top" class:off={layers.length === 0}></div>
 </div>
 
 <style>
   .backdrop,
   .layer,
   .pan,
-  .shade {
+  .shade,
+  .top {
     position: absolute;
     inset: 0;
   }
@@ -116,6 +118,16 @@
   }
 
   .shade.off {
+    opacity: 0;
+  }
+
+  /* Darkens the top too, so the player and the profile stay clear on bright art. */
+  .top {
+    transition: opacity var(--motion-scene) var(--ease-scene);
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.72) 0%, rgb(0 0 0 / 0.45) 15%, rgb(0 0 0 / 0.15) 27%, rgb(0 0 0 / 0) 38%);
+  }
+
+  .top.off {
     opacity: 0;
   }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import { BACK_MS, BREATH_MS, CHANGE, LIFT_MS, OUT_MS, SET_MS } from "../changer";
+  import { BACK_AT, BACK_MS, CHANGE, LIFT_MS, meeting, OUT_AT, OUT_MS } from "../changer";
 
   // The drawing, on a grid where the sleeve is 100 square: the record a
   // single coming out of the sleeve on the right, the tonearm's
@@ -10,12 +10,12 @@
   const LAST = 17;
 
   /** The sleeve's picture changes while the record is inside. */
-  const ART_AT = LIFT_MS + BACK_MS * 0.4;
+  const ART_AT = BACK_AT + BACK_MS * 0.4;
   const ART_MS = 420;
   /** The first song (the player appearing): the record comes out at once, the arm already up. */
   const ENTER_MS = 200;
   /** When the arm starts down and when it lands after appearing (after a change: CHANGE). */
-  const ENTER = { down: ENTER_MS + OUT_MS + BREATH_MS, lands: ENTER_MS + OUT_MS + BREATH_MS + SET_MS };
+  const ENTER = meeting(ENTER_MS);
   /** Catching up with a song moved by hand (seek, pause). */
   const CATCH_MS = 300;
   /** The record turns once in this long at full speed; it takes this long to come up to it and to stop (ms). */
@@ -124,7 +124,7 @@
   // comes out after it.
   function back(_node: Element) {
     return {
-      delay: LIFT_MS,
+      delay: BACK_AT,
       duration: BACK_MS,
       easing: cubicInOut,
       css: (t: number, u: number) => `opacity: ${Math.min(t * 1.6, 1)}; transform: translateX(${u * -72}%)`,
@@ -136,7 +136,7 @@
     firstIn = false;
     if (settled && first) return { duration: 0 };
     return {
-      delay: first ? ENTER_MS : LIFT_MS + BACK_MS,
+      delay: first ? ENTER_MS : OUT_AT,
       duration: OUT_MS,
       easing: cubicOut,
       css: (t: number, u: number) => `opacity: ${Math.min(t * 1.6, 1)}; transform: translateX(${u * -72}%)`,

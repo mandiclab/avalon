@@ -92,7 +92,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   kontrategom i glavom, bez ičeg crnog (sve je belo ili providno) (Vuk, 2026-12-10); igla ide od prvog do
   poslednjeg žleba kako pesma prolazi. Nova pesma kao na automatskom gramofonu, jedno
   posle drugog: ručica se skloni, ploča ode nazad u omot, nova izađe iz novog omota, pa
-  tek onda ručica sama sedne na početak, žustro, za oko 2 s ukupno (Vuk, 2026-12-10). To ima svoje vreme, ne zavisi od muzike. Novi
+  ručica sama sedne na početak. Žustro i stopljeno, oko 1 s ukupno: ploča kreće nazad čim je igla
+  slobodna, a ručica kreće dole dok nova ploča još izlazi i sretnu se tačno kad ploča stane
+  (Vuk, 2026-12-10). Na umetnosti igre gornji deo ekrana je blago zatamnjen, da se gramofon
+  gore levo i profil gore desno vide i na svetlim slikama (Vuk, 2026-12-10). To ima svoje vreme, ne zavisi od muzike. Novi
   omot se pretopi preko starog, bez crnog između (Vuk, 2026-12-10). Kod preskoka
   (LB/RB) i muzika prati gramofon: stara pesma se stiša dok se ručica diže, a nova krene
   i blago se pojača tačno kad igla sedne; do tada plejer pokazuje da svira, ploča se već
