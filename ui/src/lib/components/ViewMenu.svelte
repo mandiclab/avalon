@@ -8,7 +8,7 @@
   import { fade } from "svelte/transition";
   import { cue } from "../audio";
   import { onAction, type Action } from "../input";
-  import { clock, command, media, positionNow, setVolume, songName, tagsOf, type Tags } from "../media.svelte";
+  import { clock, command, heard, media, positionNow, setVolume, songName, tagsOf, type Tags } from "../media.svelte";
   import { duration } from "../motion";
   import { settings } from "../settings.svelte";
   import type { Game } from "../types";
@@ -97,9 +97,9 @@
         press(action);
         command({ action });
       } else {
-        cue(now.playing ? "toggleOff" : "toggleOn");
+        cue(heard(now) ? "toggleOff" : "toggleOn");
         press("pause");
-        command({ action: now.playing ? "pause" : "resume" });
+        command({ action: heard(now) ? "pause" : "resume" });
       }
       return;
     }
@@ -196,8 +196,8 @@
         </div>
         <div class="control main">
           <span class="symbol">
-            <svg bind:this={controls.pause} viewBox="0 0 24 24" aria-label={now.playing ? "Pause" : "Play"}>
-              {#if now.playing}
+            <svg bind:this={controls.pause} viewBox="0 0 24 24" aria-label={heard(now) ? "Pause" : "Play"}>
+              {#if heard(now)}
                 <path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" />
               {:else}
                 <path d="M7 4l13 8-13 8z" />
@@ -235,7 +235,7 @@
         ? [
             { button: "move", label: "Seek" },
             { button: "volume", label: "Volume" },
-            { button: "continue", label: now?.pinned && now.playing ? "Pause" : "Continue" },
+            { button: "continue", label: now?.pinned && heard(now) ? "Pause" : "Continue" },
             { button: "back", label: "Back" },
           ]
         : [

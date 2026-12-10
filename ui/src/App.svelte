@@ -8,7 +8,7 @@
   import { cue, powerUp, setAmbient, setVolumes } from "./lib/audio";
   import { watchDownloads } from "./lib/downloads.svelte";
   import { onContinue, onMedia, onMenu, startInput } from "./lib/input";
-  import { command, media } from "./lib/media.svelte";
+  import { command, heard, media } from "./lib/media.svelte";
   import type { Game, Profile, Shelf } from "./lib/types";
   import { duration, viewSwap } from "./lib/motion";
   import Ambient from "./lib/components/Ambient.svelte";
@@ -130,7 +130,7 @@
         launchingId === null &&
         !starting &&
         !playing &&
-        !media.now?.playing,
+        !heard(media.now),
     ),
   );
 
@@ -168,8 +168,8 @@
         cue("toggleOn");
         command({ action: "continue" });
       } else {
-        cue(now.playing ? "toggleOff" : "toggleOn");
-        command({ action: now.playing ? "pause" : "resume" });
+        cue(heard(now) ? "toggleOff" : "toggleOn");
+        command({ action: heard(now) ? "pause" : "resume" });
       }
     });
     // Closing the window (X, Alt+F4) goes through the same goodbye as the menu;

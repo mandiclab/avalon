@@ -99,6 +99,11 @@ await avalon.media.playing({ file, title, game, position, duration, playing: tru
 // What the user asks: "continue" (Y: keep it playing wherever they go),
 // "pause", "resume", "next", "previous", { action: "seek", position } (seconds
 // into the song) or { action: "play", game, file }. Only when it happens.
+// "next" and "previous" come as { action, lands }: the player changes records
+// for the new song, and its needle sets down `lands` ms after you tell it the
+// new song. Start the new song then (and let the old one fade out meanwhile),
+// so what is heard follows what is seen; until it starts the player shows it
+// as playing.
 // { action: "volume", level } (0 to 1) is the player's volume: sent when the
 // addon starts filling the player and each time it changes; play at it.
 avalon.on("media", (asked) => { ... });

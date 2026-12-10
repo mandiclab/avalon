@@ -1,4 +1,6 @@
 <script lang="ts" module>
+  import { BACK_MS, BREATH_MS, CHANGE, LIFT_MS, OUT_MS, SET_MS } from "../changer";
+
   // The drawing, on a grid where the sleeve is 100 square: the record a
   // single coming out of the sleeve on the right, the tonearm's
   // pivot above right of it.
@@ -7,24 +9,12 @@
   const FIRST = 0;
   const LAST = 17;
 
-  /**
-   * A new song, like an automatic changer, one thing after another: the arm
-   * lifts away, the record goes back into its sleeve, the next comes out of
-   * the next sleeve, and only then, after a breath, the arm sets down (ms).
-   * It keeps its own time, whatever the music does meanwhile.
-   */
-  const LIFT_MS = 450;
-  const BACK_MS = 600;
-  const OUT_MS = 750;
-  const BREATH_MS = 150;
-  const SET_MS = 950;
   /** The sleeve's picture changes while the record is inside. */
   const ART_AT = LIFT_MS + BACK_MS * 0.4;
   const ART_MS = 550;
   /** The first song (the player appearing): the record comes out at once, the arm already up. */
   const ENTER_MS = 250;
-  /** When the arm starts down and when it lands, after a change and after appearing. */
-  const CHANGE = { down: LIFT_MS + BACK_MS + OUT_MS + BREATH_MS, lands: LIFT_MS + BACK_MS + OUT_MS + BREATH_MS + SET_MS };
+  /** When the arm starts down and when it lands after appearing (after a change: CHANGE). */
   const ENTER = { down: ENTER_MS + OUT_MS + BREATH_MS, lands: ENTER_MS + OUT_MS + BREATH_MS + SET_MS };
   /** Catching up with a song moved by hand (seek, pause). */
   const CATCH_MS = 300;
@@ -45,7 +35,7 @@
 <script lang="ts">
   import { cubicInOut, cubicOut } from "svelte/easing";
   import { imageSources } from "../api";
-  import { media, positionNow, type NowPlaying, type Tags } from "../media.svelte";
+  import { heard, media, positionNow, type NowPlaying, type Tags } from "../media.svelte";
   import type { Game } from "../types";
   import FallbackImage from "./FallbackImage.svelte";
   import TrimmedImage from "./TrimmedImage.svelte";
@@ -185,7 +175,7 @@
       <div class="grooves"></div>
       <div class="sheen"></div>
       <!-- The label: the song's picture, else its game's cover, round the spindle hole. -->
-      <div class="label" use:spin={now.playing}>
+      <div class="label" use:spin={heard(now)}>
         {#if picture}
           <FallbackImage sources={[picture]} />
         {:else if game}

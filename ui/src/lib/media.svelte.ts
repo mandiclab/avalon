@@ -1,3 +1,4 @@
+import { CHANGE } from "./changer";
 import { setSetting, settings } from "./settings.svelte";
 
 // avalon's music player. avalon only shows it and passes on what is pressed;
@@ -46,8 +47,8 @@ export type Command =
   | { action: "continue" }
   | { action: "seek"; position: number }
   | { action: "resume" }
-  | { action: "next" }
-  | { action: "previous" }
+  | { action: "next"; lands?: number }
+  | { action: "previous"; lands?: number }
   | { action: "volume"; level: number };
 
 /** Where the music comes from. */
@@ -61,11 +62,23 @@ export interface Source {
   picture(file: string): string;
 }
 
-export const media = $state<{ source: Source | null; albums: Album[]; now: NowPlaying | null }>({
+export const media = $state<{
+  source: Source | null;
+  albums: Album[];
+  now: NowPlaying | null;
+  /** A skip was asked: the next song is on its way and starts as the needle lands. */
+  cued: boolean;
+}>({
   source: null,
   albums: [],
   now: null,
+  cued: false,
 });
+
+/** Playing, or about to: a skip's next song waiting for the needle counts as playing. */
+export function heard(now: NowPlaying | null): boolean {
+  return !!now && (now.playing || media.cued);
+}
 
 /** A source tells what music it has (one source at a time: the last one to speak). */
 export function offer(source: Source, albums: Album[]): void {
@@ -78,6 +91,8 @@ export function report(source: Source, now: Omit<NowPlaying, "at"> | null): void
   if (now === null && media.source?.id !== source.id) return;
   take(source);
   media.now = now && { ...now, at: performance.now() };
+  if (!now?.playing) return;
+  media.cued = false;
 }
 
 /** A source has gone (its addon stopped): its music with it. */
@@ -86,6 +101,7 @@ export function withdraw(id: string): void {
   media.source = null;
   media.albums = [];
   media.now = null;
+  media.cued = false;
   tagCache.clear();
 }
 
@@ -98,9 +114,23 @@ function take(source: Source) {
   source.send({ action: "volume", level: settings.music });
 }
 
-/** Asks the source to do something. */
+let cueing = 0;
+
+/**
+ * Asks the source to do something. A skip tells it when the player's needle
+ * will land on the next song (ms after the source tells it), so the song can
+ * start right then; until it does, the player shows it as playing.
+ */
 export function command(command: Command): void {
-  media.source?.send(command);
+  if (!media.source) return;
+  if (command.action === "next" || command.action === "previous") {
+    command = { ...command, lands: CHANGE.lands };
+    media.cued = true;
+    const mine = ++cueing;
+    // Should the song never start, the player stops waiting for it.
+    setTimeout(() => mine === cueing && (media.cued = false), CHANGE.lands + 2000);
+  } else if (command.action !== "volume" && command.action !== "seek") media.cued = false;
+  media.source.send(command);
 }
 
 /** Sets the player's volume (0 to 1) and tells the source. */
