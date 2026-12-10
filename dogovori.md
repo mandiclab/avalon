@@ -40,7 +40,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Na početku nema igara na početnom redu. Igra se stavlja na red iz **Library**: opcije
   igre > **Add to home** (ide na kraj reda); ako je već na redu, tu je **Remove from home**.
   Pločica **+** na kraju reda (desno od igara) otvara Library u **Add modu** (naslov "Add
-  games"): **A** stavlja igru na red ili je skida (Add / Remove), umesto Play/Install.
+  games"): **A** stavlja igru na red ili je skida (Add / Remove), umesto da otvori njenu stranu.
   Olovka (Edit library) je izbačena (Vuk, 2026-12-09).
 - U Library igre koje su na početnom redu imaju beli kvadrat u gornjem desnom uglu iz kog je
   **izrezana kućica sa Home pločice** (ista tanka linija, providna, kroz nju se vidi omot),
@@ -124,7 +124,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   dinamičkih). Svaki shelf ima naslov i omote jedan do drugog; posle svih shelfova idu **Other
   games** (sve igre koje nisu ni na jednom prikazanom shelfu), A do Z u jednom nizu, bez slova.
   Igra u više shelfova se vidi u svakom. Unutar shelfa igre su A do Z dok ih ne pomeriš.
-  **A** pokreće ili instalira, **B** nazad.
+  **A** otvara stranu igre, **B** nazad.
 - **Move u shelfu:** opcije igre na shelfu > **Move**: strelice nose igru unutar shelfa, **A**
   spusti (čuva se u avalonu, Steam se ne menja), **B** otkaže.
 - **Uređivanje shelfova** je u Library, preko opcija igre > **Edit shelves** (naslovi shelfova se
