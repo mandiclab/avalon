@@ -4,6 +4,8 @@
   --text: #f4f4f5;
   --text-dim: rgb(244 244 245 / 0.55);
   --accent: #ffffff;
+  /* What cannot be undone (uninstalling): a deep, calm red. */
+  --danger: #d4343f;
   --edge: 5vw;
   --gap: 1.6vh;
   font-family: "Montserrat Variable", sans-serif;

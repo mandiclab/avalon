@@ -28,6 +28,8 @@
     icon: string;
     /** A setting that is on or off: a small switch at the bar's end. */
     on?: boolean;
+    /** Cannot be undone (uninstalling): a red bar, and asked once more first. */
+    danger?: boolean;
     run: () => void;
   }
 
@@ -69,8 +71,9 @@
     })),
     { label: "Open folder", icon: ICONS.folder, run: () => run(() => addons.openFolder(addon.id)) },
     {
-      label: confirming ? "Confirm uninstall" : "Uninstall",
+      label: confirming ? "Are you sure?" : "Uninstall",
       icon: ICONS.trash,
+      danger: true,
       run: () => uninstall(addon),
     },
   ];
@@ -83,7 +86,12 @@
   }
 
   const hints: Hint[] = $derived(
-    menu !== null
+    confirming
+      ? [
+          { button: "confirm", label: "Uninstall" },
+          { button: "back", label: "Cancel" },
+        ]
+      : menu !== null
       ? [
           { button: "confirm", label: options[menu]?.on !== undefined ? "Toggle" : "Select" },
           { button: "back", label: "Close" },
@@ -141,7 +149,9 @@
         options[at].run();
         break;
       case "back":
-        closeMenu();
+        // Asked whether to uninstall, B only says no; otherwise it closes the menu.
+        if (confirming) confirming = false;
+        else closeMenu();
         break;
     }
   }
@@ -200,7 +210,7 @@
 {#snippet optionsMenu()}
   <ul class="menu" transition:fade={{ duration: duration.element }}>
     {#each options as option, o (option.label)}
-      <li class:chosen={menu === o}>
+      <li class:chosen={menu === o} class:danger={option.danger}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={option.icon} /></svg>
         {menu === o && notice ? notice : option.label}
         {#if option.on !== undefined}
@@ -506,6 +516,16 @@
 
   .menu li.chosen {
     transform: scale(1.06);
+  }
+
+  /* What cannot be undone is red, its words and icon white. */
+  .menu li.danger {
+    background: var(--danger);
+    color: #fff;
+  }
+
+  .menu li.danger svg {
+    stroke: #fff;
   }
 
   /* A setting's switch, small and black at the bar's end. */

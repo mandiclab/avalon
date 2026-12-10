@@ -183,7 +183,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   u dugim pravougaonicima: baner iza, ikonica, ime, autor i verzija, opis. Izabran
   pravougaonik se blago uveća na sve strane, kao izabrana igra. Desno je pill prekidač kao na
   telefonu (upaljen: beo, crna kuglica desno) i dugme sa tri crte za opcije: "Open folder"
-  (ikonica foldera) i "Uninstall" (ikonica kante, traži potvrdu). Ugašen addon je
+  (ikonica foldera) i "Uninstall" (ikonica kante, crven bar sa
+  belim slovima; A pita **"Are you sure?"**, drugo A briše, B samo odustane) (Vuk, 2026-12-10). Ugašen addon je
   zatamnjen. Prvi red je "Install addon": "From the internet" (za sada "Coming soon") i "From this computer".
   Gore/dole bira red, levo/desno prekidač ili opcije, **A** izvršava, **B** nazad. Na
   prekidaču uputstvo kaže samo "Toggle".
