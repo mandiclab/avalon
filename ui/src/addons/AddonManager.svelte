@@ -76,15 +76,15 @@
   const options = $derived(focused ? addonOptions(focused) : installOptions);
 
   // A setting without a symbol of its own gets avalon's: two sliders.
-  const OWN_SYMBOL = `url("data:image/svg+xml,${encodeURIComponent(
+  const OWN_SYMBOL = `data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#000' stroke-width='1.6'><path d='${ICONS.setting}'/></svg>`,
-  )}")`;
-  // The addon's settings, each a square drawn in one colour from its symbol's shape.
+  )}`;
+  // The addon's settings, each a square with its symbol drawn in one colour from its shape.
   const toggles = $derived(
     (focused?.settings ?? []).map((setting) => ({
       setting,
       on: focused?.values[setting.id] === true,
-      symbol: setting.icon ? `url("${addonUrl(focused!.id, setting.icon)}")` : OWN_SYMBOL,
+      symbol: setting.icon ? addonUrl(focused!.id, setting.icon) : OWN_SYMBOL,
     })),
   );
   // The menu's lines: the squares first when there are any, then the bars.
@@ -235,12 +235,11 @@
               class="square"
               class:on={toggle.on}
               class:chosen={onSquares && column === t}
-              style:--symbol={toggle.symbol}
               aria-label="{toggle.setting.name}: {toggle.on ? 'on' : 'off'}"
             >
               <span class="fill"></span>
-              <span class="symbol light"></span>
-              <span class="symbol dark"></span>
+              <img class="glyph light" src={toggle.symbol} alt="" />
+              <img class="glyph dark" src={toggle.symbol} alt="" />
             </li>
           {/each}
         </ul>
@@ -570,7 +569,7 @@
   }
 
   .fill,
-  .symbol {
+  .glyph {
     position: absolute;
     transition: opacity var(--motion-element) var(--ease-out);
   }
@@ -581,17 +580,20 @@
     opacity: 0;
   }
 
-  .symbol {
+  /* Any symbol in one colour from its shape: white, or black on the white fill. */
+  .glyph {
     inset: 20%;
-    mask: var(--symbol) center / contain no-repeat;
+    width: 60%;
+    height: 60%;
+    object-fit: contain;
   }
 
   .light {
-    background: var(--accent);
+    filter: brightness(0) invert(1);
   }
 
   .dark {
-    background: #000;
+    filter: brightness(0);
     opacity: 0;
   }
 
