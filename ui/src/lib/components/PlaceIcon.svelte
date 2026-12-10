@@ -7,18 +7,20 @@
   /** With no addons, this many come to show how it works, and go again. */
   const DEMO_PIECES = 2;
 
-  // The icon's own piece and the three that lock onto it, all alike: knobs
-  // up and right, holes down and left, so each fits the next and more could
-  // always lock on. The icon's piece is the bottom left of a square of four.
+  // The icon's own piece and the three that lock onto it, each its own shape
+  // like real pieces: the icon's has knobs up and right and holes down and
+  // left; where two meet, one has the knob and the other the hole, and the
+  // outer edges have knobs and holes too, so more could always lock on. The
+  // icon's piece is the bottom left of a square of four.
   // Edges in order top, right, bottom, left: 1 a knob out, -1 a hole. In the
   // order they come: the icon's piece, then right of it, then the two above.
   const CELL = 13;
   const KNOB = 2.6;
   const PIECES = [
     { x: 4, y: 6.8, edges: [1, 1, -1, -1], from: [0, 0] },
-    { x: 17, y: 6.8, edges: [1, 1, -1, -1], from: [7, 3] },
-    { x: 4, y: -6.2, edges: [1, 1, -1, -1], from: [-6, -6] },
-    { x: 17, y: -6.2, edges: [1, 1, -1, -1], from: [7, -6] },
+    { x: 17, y: 6.8, edges: [-1, -1, 1, -1], from: [7, 3] },
+    { x: 4, y: -6.2, edges: [-1, -1, -1, 1], from: [-6, -6] },
+    { x: 17, y: -6.2, edges: [1, -1, 1, 1], from: [7, -6] },
   ];
 
   /** A piece's outline, drawn clockwise; a knob bulges out, a hole bites in. */
