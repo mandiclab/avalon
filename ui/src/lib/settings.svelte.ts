@@ -9,6 +9,8 @@ export interface Settings {
   sounds: number;
   /** Volume of the theme's quiet ambient music, 0 to 1 in tenths; 0 is off. */
   ambient: number;
+  /** Volume of the music player (the music addons play), 0 to 1 in tenths. */
+  music: number;
   /** Light controller vibration with the interface sounds. */
   vibration: boolean;
   /** The clock shows 24 hours (21:40); off: 12 hours with AM/PM (9:40 PM). */
@@ -22,7 +24,7 @@ export interface Settings {
 /** The volume that plays the sounds at the level they were made for. */
 export const DESIGNED_VOLUME = 0.7;
 
-const DEFAULTS: Settings = { sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, vibration: true, clock24: true, invertRotation: false, theme: "avalon" };
+const DEFAULTS: Settings = { sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, music: 1, vibration: true, clock24: true, invertRotation: false, theme: "avalon" };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());

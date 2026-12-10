@@ -1,3 +1,5 @@
+import { setSetting, settings } from "./settings.svelte";
+
 // avalon's music player. avalon only shows it and passes on what is pressed;
 // the music comes from a source (an addon), which plays it, says what it has
 // for each game and what is playing, and does what the player asks.
@@ -45,7 +47,8 @@ export type Command =
   | { action: "seek"; position: number }
   | { action: "resume" }
   | { action: "next" }
-  | { action: "previous" };
+  | { action: "previous" }
+  | { action: "volume"; level: number };
 
 /** Where the music comes from. */
 export interface Source {
@@ -91,11 +94,19 @@ function take(source: Source) {
   media.source = source;
   media.albums = [];
   tagCache.clear();
+  // The player's volume, which the source plays at.
+  source.send({ action: "volume", level: settings.music });
 }
 
 /** Asks the source to do something. */
 export function command(command: Command): void {
   media.source?.send(command);
+}
+
+/** Sets the player's volume (0 to 1) and tells the source. */
+export function setVolume(level: number): void {
+  setSetting("music", level);
+  command({ action: "volume", level });
 }
 
 /** Seconds into the song now (it moves on while playing). */

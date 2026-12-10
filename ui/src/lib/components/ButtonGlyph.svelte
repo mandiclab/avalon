@@ -2,7 +2,7 @@
   /** What a hint asks for: the confirm button, the back button, left/right, the
       options button, the left stick (moving freely), the right stick (turning)
       or the triggers (zooming). */
-  export type Button = "confirm" | "back" | "move" | "options" | "stick" | "turn" | "zoom" | "pause" | "bumpers" | "media" | "previous" | "next" | "continue";
+  export type Button = "confirm" | "back" | "move" | "options" | "stick" | "turn" | "zoom" | "pause" | "bumpers" | "media" | "previous" | "next" | "continue" | "volume";
 
   // Each glyph's cut-out needs its own mask id on the page.
   let glyphs = 0;
@@ -30,6 +30,7 @@
     previous: ["PgUp"],
     next: ["PgDn"],
     continue: ["C"],
+    volume: ["↑", "↓"],
   };
 </script>
 
@@ -51,6 +52,17 @@
     {:else}
       <path class="unused" d="M8.5 2h7v20h-7z" />
       <path d="M2 8.5h6.5v7H2zM15.5 8.5H22v7h-6.5z" />
+    {/if}
+  </svg>
+{:else if button === "volume"}
+  <!-- The pad again, up and down lit. -->
+  <svg class="glyph" viewBox="0 0 24 24" aria-label="Up or down">
+    {#if input.device === "playstation"}
+      <path class="unused" d="M2 9.5v5h4.5L9 12 6.5 9.5zM22 9.5v5h-4.5L15 12l2.5-2.5z" />
+      <path d="M9.5 2h5v4.5L12 9 9.5 6.5zM9.5 22h5v-4.5L12 15l-2.5 2.5z" />
+    {:else}
+      <path class="unused" d="M2 8.5h20v7H2z" />
+      <path d="M8.5 2h7v6.5h-7zM8.5 15.5h7V22h-7z" />
     {/if}
   </svg>
 {:else if button === "zoom"}

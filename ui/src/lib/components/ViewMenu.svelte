@@ -8,8 +8,9 @@
   import { fade } from "svelte/transition";
   import { cue } from "../audio";
   import { onAction, type Action } from "../input";
-  import { clock, command, media, positionNow, songName, tagsOf, type Tags } from "../media.svelte";
+  import { clock, command, media, positionNow, setVolume, songName, tagsOf, type Tags } from "../media.svelte";
   import { duration } from "../motion";
+  import { settings } from "../settings.svelte";
   import type { Game } from "../types";
   import ButtonGlyph from "./ButtonGlyph.svelte";
   import Hints from "./Hints.svelte";
@@ -21,7 +22,8 @@
   // widget (the sleeve and the record, the song, its line, its buttons), and
   // under it strips straight to avalon's main places. A on the player opens it
   // out into a whole player: the record bigger, the time line (left and right
-  // seek), and previous, play / pause and next with the buttons that do them.
+  // seek), the volume under the buttons (up and down), and previous, play /
+  // pause and next with the buttons that do them.
   // X, the bumpers and Y work on the music wherever the cursor is.
   interface Props {
     games: Map<string, Game>;
@@ -31,8 +33,9 @@
 
   let { games, onTravel, onClose }: Props = $props();
 
-  /** One step of seeking (s). */
+  /** One step of seeking (s), and of the volume. */
   const SEEK_S = 10;
+  const VOLUME_STEP = 0.1;
   const PLACES: { to: Destination; place: Destination; name: string }[] = [
     { to: "home", place: "home", name: "Home" },
     { to: "library", place: "library", name: "Library" },
@@ -107,6 +110,11 @@
       } else if ((action === "left" || action === "right") && now?.duration) {
         const position = positionNow(now) + (action === "left" ? -SEEK_S : SEEK_S);
         command({ action: "seek", position: Math.min(Math.max(position, 0), now.duration) });
+      } else if (action === "up" || action === "down") {
+        const level = Math.round((settings.music + (action === "up" ? VOLUME_STEP : -VOLUME_STEP)) * 10) / 10;
+        if (level < 0 || level > 1) return cue("bump");
+        cue("move");
+        setVolume(level);
       } else cue("bump");
       return;
     }
@@ -151,6 +159,19 @@
   <section class="player" class:open class:focused={focus === 0 && !open} class:quiet={!now}>
     {#if now}
       <div class="deck"><Record {now} {game} {tags} /></div>
+      <!-- The volume, under the buttons in the whole player: a line filled as loud as it is. -->
+      <div class="volume" aria-label="Volume {Math.round(settings.music * 100)}%">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="speaker" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+          {#if settings.music > 0}
+            <path d="M15.5 9a4 4 0 0 1 0 6" />
+            {#if settings.music > 0.5}<path d="M18 6.5a7.5 7.5 0 0 1 0 11" />{/if}
+          {:else}
+            <path d="M15.5 9.5l5 5M20.5 9.5l-5 5" />
+          {/if}
+        </svg>
+        <div class="level"><div class="fill" style:transform="scaleX({settings.music})"></div></div>
+      </div>
       {#key open}
         <div class="song" in:fade={crossfade} out:fade={{ duration: duration.micro }}>
           <span class="title">{title}</span>
@@ -213,6 +234,7 @@
       hints={open
         ? [
             { button: "move", label: "Seek" },
+            { button: "volume", label: "Volume" },
             { button: "continue", label: now?.pinned && now.playing ? "Pause" : "Continue" },
             { button: "back", label: "Back" },
           ]
@@ -262,7 +284,7 @@
   }
 
   .player.open {
-    height: 50vh;
+    height: 54vh;
   }
 
   .player.quiet {
@@ -285,6 +307,54 @@
 
   .open .deck {
     transform: translate(calc(50cqw - 16vh), 2.5vh) scale(1);
+  }
+
+  /* Only in the whole player, under its buttons. */
+  .volume {
+    position: absolute;
+    top: 48.4vh;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 1.2vh;
+    translate: -50% 0;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--motion-micro) var(--ease-out),
+      visibility 0s linear var(--motion-micro);
+  }
+
+  .open .volume {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity var(--motion-element) var(--ease-out) 120ms,
+      visibility 0s;
+  }
+
+  .level {
+    width: 16vh;
+    height: 0.4vh;
+    background: rgb(255 255 255 / 0.2);
+  }
+
+  .fill {
+    width: 100%;
+    height: 100%;
+    background: var(--text);
+    transform-origin: 0 50%;
+    transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  .volume svg {
+    width: 2.6vh;
+    height: 2.6vh;
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   .song {

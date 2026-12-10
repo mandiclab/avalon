@@ -105,7 +105,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   mala dugmad), ispod trake za brz odlazak (Home, Library, Settings, Addons). A na plejeru
   ga uveća u pravi plejer: veća ploča, linija sa vremenima (levo/desno premotava po 10 s),
   prethodna / play-pauza / sledeća sa dugmetom ispod svake (LB, X, RB), sve tri na istoj
-  srednjoj liniji; dugme se blago pritisne kad se upotrebi. U malom widgetu se dugmad ispod
+  srednjoj liniji; dugme se blago pritisne kad se upotrebi. Ispod njih je jačina plejera
+  (zvučnik i linija): gore/dole menja po 10%, čuva se, a addon svira tom jačinom (Vuk, 2026-12-10). U malom widgetu se dugmad ispod
   ne vide (Vuk, 2026-12-10). X, bumperi i Y rade bilo gde u meniju. **D-pad gore** sa igre
   na redu otvara View meni sa izabranim plejerom (A ga raširi na licu mesta) (Vuk, 2026-12-10). Dok svira muzika iz plejera, ambijentalna muzika ćuti.
 - **Žive pločice** (Vuk, 2026-12-10): kad se pločica izabere, njena ikonica jednom, tiho pokaže

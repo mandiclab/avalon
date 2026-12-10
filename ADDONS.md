@@ -99,6 +99,8 @@ await avalon.media.playing({ file, title, game, position, duration, playing: tru
 // What the user asks: "continue" (Y: keep it playing wherever they go),
 // "pause", "resume", "next", "previous", { action: "seek", position } (seconds
 // into the song) or { action: "play", game, file }. Only when it happens.
+// { action: "volume", level } (0 to 1) is the player's volume: sent when the
+// addon starts filling the player and each time it changes; play at it.
 avalon.on("media", (asked) => { ... });
 ```
 
