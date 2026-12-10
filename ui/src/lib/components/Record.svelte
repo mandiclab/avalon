@@ -2,17 +2,34 @@
   // The drawing, on a grid where the sleeve is 100 square: the record a 7"
   // single (its big hole) coming out of the sleeve on the right, the tonearm's
   // pivot above right of it.
-  const CENTER = { x: 128, y: 50 };
   /** The arm swung away, its needle on the first groove, on the last (degrees). */
   const REST = -22;
   const FIRST = 0;
-  const LAST = 16;
-  /** A new song: the arm lifts away, the records change, the arm sets down. */
-  const LIFT_MS = 350;
-  const SWAP_MS = 900;
-  const SET_MS = 1500;
+  const LAST = 17;
+
+  /**
+   * A new song, like an automatic changer, one thing after another: the arm
+   * lifts away, the record goes back into its sleeve, the next comes out of
+   * the next sleeve, and only then, after a breath, the arm sets down (ms).
+   * It keeps its own time, whatever the music does meanwhile.
+   */
+  const LIFT_MS = 450;
+  const BACK_MS = 600;
+  const OUT_MS = 750;
+  const BREATH_MS = 150;
+  const SET_MS = 950;
+  /** The sleeve's picture changes while the record is inside. */
+  const ART_AT = LIFT_MS + BACK_MS * 0.4;
+  const ART_MS = 550;
+  /** The first song (the player appearing): the record comes out at once, the arm already up. */
+  const ENTER_MS = 250;
+  /** When the arm starts down and when it lands, after a change and after appearing. */
+  const CHANGE = { down: LIFT_MS + BACK_MS + OUT_MS + BREATH_MS, lands: LIFT_MS + BACK_MS + OUT_MS + BREATH_MS + SET_MS };
+  const ENTER = { down: ENTER_MS + OUT_MS + BREATH_MS, lands: ENTER_MS + OUT_MS + BREATH_MS + SET_MS };
   /** Catching up with a song moved by hand (seek, pause). */
   const CATCH_MS = 300;
+  /** The arm's moves: lifting and setting down soft at both ends. */
+  const SOFT = "cubic-bezier(0.45, 0, 0.3, 1)";
 
   /** The arm's turn now, read off the element whatever is animating it. */
   function angleOf(element: Element): number {
@@ -22,47 +39,63 @@
 </script>
 
 <script lang="ts">
-  import { cubicOut } from "svelte/easing";
+  import { cubicInOut, cubicOut } from "svelte/easing";
   import { imageSources } from "../api";
   import { media, positionNow, type NowPlaying, type Tags } from "../media.svelte";
   import type { Game } from "../types";
   import FallbackImage from "./FallbackImage.svelte";
+  import TrimmedImage from "./TrimmedImage.svelte";
 
-  // What is playing, drawn like everything else in avalon: thin white lines.
-  // On the left the song's sleeve, square: the picture inside the song, else
-  // its game's art blurred under the game's logo. Out of it on the right a
-  // white 7" single, turning slowly while the song plays, and over it the
-  // tonearm, its needle travelling from the first groove to the last as the
-  // song plays. A new song changes all of it like an automatic turntable: the
-  // arm lifts away, the record goes back into its sleeve, the next one comes
-  // out of the next sleeve, and the arm sets itself down at the start.
+  // What is playing, drawn like everything else in avalon: white lines. On
+  // the left the song's sleeve, square: the picture inside the song, else its
+  // game's art blurred under the game's logo. Out of it on the right a see-
+  // through white 7" single, grooved all over like a real one, its label
+  // turning slowly while the song plays, and over it the tonearm, its needle
+  // travelling from the first groove to the last as the song plays.
   // Sized by --size, the sleeve's side; the whole is twice as wide.
   let { now, game, tags }: { now: NowPlaying; game: Game | undefined; tags: Tags | undefined } = $props();
 
   const picture = $derived(tags?.picture && media.source ? media.source.picture(now.file) : null);
 
+  /** When it appeared: what comes in with it comes in as the player appears. */
+  const born = performance.now();
+  const appearing = () => performance.now() - born < 100;
+
   let arm: SVGGElement;
   let armFor: string | null = null;
+  /** The change the arm is going through: when it began, and its times. */
+  let change = { at: 0, times: ENTER };
 
   $effect(() => {
     const { file, duration, playing } = now;
-    const changed = armFor !== file;
+    if (armFor !== file) change = { at: performance.now(), times: armFor === null ? ENTER : CHANGE };
     armFor = file;
+    const since = performance.now() - change.at;
+    const { down, lands } = change.times;
     // Where the needle is in the song `ms` from now.
     const angle = (ms: number) => {
       if (!duration) return FIRST;
       const part = Math.min((positionNow(now) + (playing ? ms / 1000 : 0)) / duration, 1);
       return FIRST + (LAST - FIRST) * part;
     };
+    // Each step: when (ms from now), the turn, and how it moves on to the next.
+    const steps: [number, number, string][] = [];
+    const from = angleOf(arm);
+    if (since < lands) {
+      // Still changing: up, waiting, down, all on the change's own time.
+      steps.push([0, from, since < down ? SOFT : "linear"]);
+      if (since < LIFT_MS && from !== REST) steps.push([LIFT_MS - since, REST, "linear"]);
+      if (since < down) steps.push([down - since, REST, SOFT]);
+      steps.push([lands - since, angle(lands - since), "linear"]);
+    } else {
+      steps.push([0, from, "ease-in-out"], [CATCH_MS, angle(CATCH_MS), "linear"]);
+    }
+    const [landed, turn] = steps[steps.length - 1];
     const left = duration && playing ? Math.max((duration - positionNow(now)) * 1000, 0) : 0;
-    const land = changed ? SET_MS : CATCH_MS;
-    const steps: [number, number, string][] = [[0, angleOf(arm), changed ? "ease-out" : "ease-in-out"]];
-    if (changed) steps.push([LIFT_MS, REST, "linear"], [SWAP_MS, REST, "cubic-bezier(0.33, 1, 0.68, 1)"]);
-    steps.push([land, angle(land), "linear"]);
-    if (left > land) steps.push([left, LAST, "linear"]);
-    const total = steps[steps.length - 1][0];
+    if (left > landed && turn < LAST) steps.push([left, LAST, "linear"]);
+    const total = Math.max(steps[steps.length - 1][0], 1);
     const animation = arm.animate(
-      steps.map(([at, turn, easing]) => ({ offset: at / total, transform: `rotate(${turn}deg)`, easing })),
+      steps.map(([at, rotation, easing]) => ({ offset: at / total, transform: `rotate(${rotation}deg)`, easing })),
       { duration: total, fill: "forwards" },
     );
     return () => {
@@ -76,61 +109,73 @@
     };
   });
 
-  // The record comes out of its sleeve and goes back into it; the sleeve's
-  // picture changes with it.
-  function slide(_node: Element, { delay = 0 }: { delay?: number } = {}) {
+  // The record goes back into its sleeve once the arm is up; the next one
+  // comes out after it.
+  function back(_node: Element) {
     return {
-      delay,
-      duration: SWAP_MS - LIFT_MS,
-      easing: cubicOut,
-      css: (t: number, u: number) => `opacity: ${t}; transform: translateX(${u * -34}%)`,
+      delay: LIFT_MS,
+      duration: BACK_MS,
+      easing: cubicInOut,
+      css: (t: number, u: number) => `opacity: ${Math.min(t * 1.6, 1)}; transform: translateX(${u * -72}%)`,
     };
   }
 
-  function change(_node: Element, { delay = 0 }: { delay?: number } = {}) {
-    return { delay, duration: SWAP_MS - LIFT_MS, easing: cubicOut, css: (t: number) => `opacity: ${t}` };
+  function out(_node: Element) {
+    return {
+      delay: appearing() ? ENTER_MS : LIFT_MS + BACK_MS,
+      duration: OUT_MS,
+      easing: cubicOut,
+      css: (t: number, u: number) => `opacity: ${Math.min(t * 1.6, 1)}; transform: translateX(${u * -72}%)`,
+    };
+  }
+
+  // The new picture comes in over the old one, which stays whole beneath it.
+  function artIn(_node: Element) {
+    return { delay: ART_AT, duration: ART_MS, easing: cubicInOut, css: (t: number) => `opacity: ${t}; z-index: 1` };
+  }
+
+  function artOut(_node: Element) {
+    return { duration: ART_AT + ART_MS, css: () => "z-index: 0" };
   }
 </script>
 
 <div class="deck" class:playing={now.playing}>
-  <svg class="layer" viewBox="0 0 200 100" aria-hidden="true">
-    {#key now.file}
-      <g class="record" in:slide={{ delay: LIFT_MS }} out:slide>
-        <g class="disc">
-          <!-- The vinyl, a breath of white; two grooves; the label round the big hole. -->
-          <circle class="vinyl" cx={CENTER.x} cy={CENTER.y} r="47" />
-          <circle class="groove" cx={CENTER.x} cy={CENTER.y} r="38" />
-          <circle class="groove" cx={CENTER.x} cy={CENTER.y} r="29" />
-          <path class="label" fill-rule="evenodd" d="M128 33a17 17 0 1 0 0.01 0zM128 41a9 9 0 1 1-0.01 0z" />
-          <!-- Light on one side, so the turning can be seen. -->
-          <path class="shine" d="M153 17a41.5 41.5 0 0 1 16 21" />
-        </g>
-      </g>
-    {/key}
-  </svg>
+  {#key now.file}
+    <div class="record" in:out|global out:back|global>
+      <div class="vinyl"></div>
+      <div class="grooves"></div>
+      <div class="sheen"></div>
+      <!-- The label round the big hole, with its print, turning. -->
+      <svg class="label" viewBox="-47 -47 94 94" aria-hidden="true">
+        <path fill-rule="evenodd" d="M0-17a17 17 0 1 0 0.01 0zM0-9a9 9 0 1 1-0.01 0z" />
+        <path class="print" d="M-11.1-6.4A12.8 12.8 0 0 1-6.4-11.1M-13.8 3.7A14.3 14.3 0 0 1-12.4-7.1" />
+        <path class="print" d="M10.4 6A12 12 0 0 1 6 10.4" />
+      </svg>
+    </div>
+  {/key}
 
   <div class="sleeve">
     {#key now.file}
-      <div class="art" in:change={{ delay: LIFT_MS }} out:change>
+      <div class="art" in:artIn out:artOut>
         {#if picture}
           <FallbackImage sources={[picture]} />
         {:else if game}
           <div class="blurred"><FallbackImage sources={imageSources(game.artwork.hero)} /></div>
-          <div class="logo"><FallbackImage sources={imageSources(game.artwork.logo)} /></div>
+          <div class="logo"><TrimmedImage sources={imageSources(game.artwork.logo)} alt={game.title} /></div>
         {/if}
       </div>
     {/key}
   </div>
 
-  <svg class="layer" viewBox="0 0 200 100" aria-hidden="true">
+  <svg class="arm-layer" viewBox="0 0 200 100" aria-hidden="true">
     <g bind:this={arm} class="arm" style:transform="rotate({REST}deg)">
       <!-- The counterweight behind the pivot, the arm, the headshell at its end. -->
       <path d="M189.9 3.4l2.3-5.5M186.1 12.6L158 80" />
-      <path class="weight" d="M198.2-6.1l-7.3-3.1-2.3 5.5 7.3 3.1z" />
-      <path d="M160.3 81l-4.6-2-3.1 7.4 4.6 2z" />
+      <path class="weight" d="M199.4-5.6l-8.8-3.7-2.8 6.6 8.8 3.7z" />
+      <path class="head" d="M160.8 80.2l-5.5-2.3-3.7 8.8 5.5 2.3z" />
     </g>
-    <circle class="pivot" cx="188" cy="8" r="5" />
-    <circle class="spindle" cx="188" cy="8" r="1.6" />
+    <circle class="pivot" cx="188" cy="8" r="6" />
+    <circle class="spindle" cx="188" cy="8" r="2" />
   </svg>
 </div>
 
@@ -139,50 +184,80 @@
     position: relative;
     width: calc(var(--size) * 2);
     height: var(--size);
+    /* One unit of the drawing: the sleeve is 100 across. */
+    --unit: calc(var(--size) / 100);
   }
 
-  .layer {
+  /* The record: centred at (128, 50), 47 across its radius. */
+  .record {
+    position: absolute;
+    left: calc(var(--unit) * 81);
+    top: calc(var(--unit) * 3);
+    width: calc(var(--unit) * 94);
+    height: calc(var(--unit) * 94);
+  }
+
+  .vinyl,
+  .grooves,
+  .sheen {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+  }
+
+  .vinyl {
+    background: rgb(255 255 255 / 0.07);
+    border: calc(var(--unit) * 1.6) solid var(--text);
+  }
+
+  /* Grooves all over, from the run-out by the label to the rim, each a soft
+     fine line. */
+  .grooves {
+    --groove: calc(var(--unit) * 1.9);
+    background: repeating-radial-gradient(
+      circle,
+      transparent 0,
+      transparent calc(var(--groove) * 0.45),
+      rgb(255 255 255 / 0.3) calc(var(--groove) * 0.7),
+      transparent var(--groove)
+    );
+    mask: radial-gradient(circle closest-side, transparent 40%, #000 41%, #000 93%, transparent 94%);
+  }
+
+  /* Light lying across it, still while the record turns, as on a real one. */
+  .sheen {
+    background: conic-gradient(
+      from 290deg,
+      transparent 0deg,
+      rgb(255 255 255 / 0.16) 28deg,
+      transparent 56deg,
+      transparent 180deg,
+      rgb(255 255 255 / 0.1) 208deg,
+      transparent 236deg
+    );
+    mask: radial-gradient(circle closest-side, transparent 36%, #000 37%, #000 96%, transparent 97%);
+  }
+
+  .label {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    overflow: visible;
-  }
-
-  .disc {
-    transform-box: view-box;
-    transform-origin: 128px 50px;
+    fill: var(--text);
     animation: turn 9s linear infinite;
     animation-play-state: paused;
   }
 
-  .playing .disc {
+  .playing .label {
     animation-play-state: running;
   }
 
-  .vinyl {
-    fill: rgb(255 255 255 / 0.1);
-    stroke: var(--text);
-    stroke-width: 1.6;
-  }
-
-  .groove {
+  .print {
     fill: none;
-    stroke: var(--text);
-    stroke-width: 0.8;
-    opacity: 0.35;
-  }
-
-  .label {
-    fill: var(--text);
-  }
-
-  .shine {
-    fill: none;
-    stroke: var(--text);
-    stroke-width: 1.6;
+    stroke: #000;
+    stroke-width: 1.1;
     stroke-linecap: round;
-    opacity: 0.8;
+    opacity: 0.45;
   }
 
   /* The sleeve is in front: the record slides in and out behind it. */
@@ -192,7 +267,7 @@
     width: var(--size);
     overflow: hidden;
     background: #000;
-    box-shadow: 0.6vh 0 1.6vh rgb(0 0 0 / 0.45);
+    box-shadow: calc(var(--unit) * 6) 0 calc(var(--unit) * 16) rgb(0 0 0 / 0.45);
   }
 
   .art,
@@ -208,11 +283,15 @@
   }
 
   .logo {
-    inset: 16%;
+    inset: 11%;
   }
 
-  .logo :global(img) {
-    object-fit: contain;
+  .arm-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
   }
 
   .arm {
@@ -220,19 +299,20 @@
     transform-origin: 188px 8px;
     fill: none;
     stroke: var(--text);
-    stroke-width: 1.8;
+    stroke-width: 2.4;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
 
-  .weight {
+  .weight,
+  .head {
     fill: var(--text);
   }
 
   .pivot {
     fill: #000;
     stroke: var(--text);
-    stroke-width: 1.6;
+    stroke-width: 2;
   }
 
   .spindle {

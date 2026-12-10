@@ -1,12 +1,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import { cubicOut } from "svelte/easing";
   import { media, songName, tagsOf, type Tags } from "../media.svelte";
+  import { duration } from "../motion";
   import type { Game } from "../types";
+  import ButtonGlyph from "./ButtonGlyph.svelte";
   import Record from "./Record.svelte";
 
-  // Top left, while music plays: the song's sleeve and a small turntable, the
-  // record turning and the needle travelling in as the song plays. A new song opens it out for a
-  // few seconds with its title and artist; then it is just the record again.
+  // Top left, while music plays: the song's sleeve and a turntable, the
+  // record turning and the needle travelling in as the song plays. A new song
+  // opens it out for a few seconds with its title and artist; then it is just
+  // the record again. Left of the sleeve, Y tells for a moment what it does
+  // (Continue, then Pause / Play) when a song starts and when it is pressed.
   interface Props {
     games: Map<string, Game>;
     /** The screen has room for it (Home, a game's page). */
@@ -16,6 +21,7 @@
   let { games, shown }: Props = $props();
 
   const OPEN_MS = 4000;
+  const HINT_MS = 4000;
 
   const now = $derived(media.now);
   let tags = $state<Tags | undefined>();
@@ -38,16 +44,44 @@
   });
 
   const game = $derived(now?.game ? games.get(now.game) : undefined);
+
+  // What Y does now: keeps the music playing on, then pauses and plays it.
+  const yDoes = $derived(!now?.pinned ? "Continue" : now.playing ? "Pause" : "Play");
+  let hinting = $state(false);
+  // Shown for a moment when a song starts and whenever what Y does changes.
+  $effect(() => {
+    void file;
+    void yDoes;
+    if (!file || !untrack(() => shown)) return;
+    hinting = true;
+    const hide = setTimeout(() => (hinting = false), HINT_MS);
+    return () => clearTimeout(hide);
+  });
+
+  // The player comes in softly, settling down from just above; it goes the same way.
+  function appear(_node: Element, { going = false } = {}) {
+    return {
+      duration: going ? duration.element : duration.scene,
+      easing: cubicOut,
+      css: (t: number, u: number) => `opacity: ${t}; transform: translateY(${u * -1.6}vh)`,
+    };
+  }
 </script>
 
 {#if now}
-  <div class="mini" class:shown class:open class:paused={!now.playing}>
-    <div class="cover">
-      <Record {now} {game} {tags} />
-    </div>
-    <div class="about">
-      <span class="title">{now.title ?? songName(now.file, tags)}</span>
-      <span class="artist">{(now.title ? null : tags?.artist) ?? game?.title ?? ""}</span>
+  <div class="mini" in:appear out:appear={{ going: true }}>
+    <div class="frame" class:shown class:open class:paused={!now.playing}>
+      <div class="hint" class:hinting aria-hidden={!hinting}>
+        <ButtonGlyph button="continue" />
+        {#key yDoes}<span class="does">{yDoes}</span>{/key}
+      </div>
+      <div class="cover">
+        <Record {now} {game} {tags} />
+      </div>
+      <div class="about">
+        <span class="title">{now.title ?? songName(now.file, tags)}</span>
+        <span class="artist">{(now.title ? null : tags?.artist) ?? game?.title ?? ""}</span>
+      </div>
     </div>
   </div>
 {/if}
@@ -57,10 +91,14 @@
     position: fixed;
     top: 4.5vh;
     left: var(--edge);
+    pointer-events: none;
+  }
+
+  .frame {
+    position: relative;
     display: flex;
     align-items: flex-start;
-    gap: 1.6vh;
-    pointer-events: none;
+    gap: 2.4vh;
     opacity: 0;
     transform: translateY(-1vh);
     transition:
@@ -68,22 +106,51 @@
       transform var(--motion-scene) var(--ease-scene);
   }
 
-  .mini.shown {
+  .frame.shown {
     opacity: 1;
     transform: none;
   }
 
+  /* In the middle of the room left of the sleeve, level with its middle. */
+  .hint {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--edge) / -2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6vh;
+    font-size: 2.4vh;
+    text-shadow: 0 0.2vh 1vh rgb(0 0 0 / 0.6);
+    opacity: 0;
+    transform: translate(-50%, -50%) translateX(0.8vh);
+    transition:
+      opacity var(--motion-scene) var(--ease-out),
+      transform var(--motion-scene) var(--ease-out);
+  }
+
+  .hint.hinting {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+
+  .does {
+    font-size: 1.35vh;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
   .cover {
     position: relative;
-    --size: 6.4vh;
+    --size: 12vh;
   }
 
   .about {
     display: flex;
     flex-direction: column;
-    gap: 0.3vh;
-    max-width: 44vh;
-    padding-top: 0.5vh;
+    gap: 0.4vh;
+    max-width: 50vh;
+    padding-top: 1vh;
     text-shadow: 0 0.2vh 1vh rgb(0 0 0 / 0.6);
     opacity: 0;
     transform: translateX(-1vh);
@@ -105,12 +172,12 @@
   }
 
   .title {
-    font-size: 2.2vh;
+    font-size: 2.6vh;
     font-weight: 600;
   }
 
   .artist {
-    font-size: 1.7vh;
+    font-size: 2vh;
     font-weight: 500;
     opacity: 0.75;
   }

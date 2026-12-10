@@ -84,13 +84,19 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Muzički plejer** (Vuk, 2026-12-10): avalon ima svoj plejer, a addon (Needle) samo
   ubacuje muziku u njega (media API, ADDONS.md). Sve je ilustracija u stilu avalona (bele
   linije): levo kvadratni omot pesme (slika iz metapodataka pesme; bez nje, i za theme
-  song, zamućena velika slika igre sa logom igre preko), a iz njega desno izlazi bela
-  providna singl ploča (velika rupa) koja se polako vrti dok pesma svira. Ručica je tanka
-  bela linija sa kontrategom i glavom; igla ide od prvog do poslednjeg žleba kako pesma
-  prolazi. Nova pesma kao na automatskom gramofonu: ručica se skloni, ploča ode nazad u
-  omot, nova izađe iz novog omota, ručica sama sedne na početak. Gore levo (Home, strana
-  igre) stoji mali gramofon, bez pina; nova pesma ga na 4 s otvori sa naslovom; theme
-  pesma piše samo "Theme song" i ime igre.
+  song, zamućena velika slika igre sa logom igre preko; logo je isečen do svog crteža, bez
+  praznog ruba, pa je svaki što veći), a iz njega desno izlazi bela providna singl ploča
+  (velika rupa), cela u finim žlebovima kao prava, sa mirnim odsjajem; dok pesma svira
+  vrti se etiketa. Ručica je bela linija sa kontrategom i glavom; igla ide od prvog do
+  poslednjeg žleba kako pesma prolazi. Nova pesma kao na automatskom gramofonu, jedno
+  posle drugog: ručica se skloni, ploča ode nazad u omot, nova izađe iz novog omota, pa
+  tek onda ručica sama sedne na početak. To ima svoje vreme, ne zavisi od muzike. Novi
+  omot se pretopi preko starog, bez crnog između (Vuk, 2026-12-10). Gore levo (Home, strana
+  igre) stoji gramofon (omot 12vh), bez pina: kad muzika krene, nežno se pojavi (izbledi
+  i spusti se), ploča izađe iz omota i ručica sedne; kad prestane, nestane isto tako.
+  Nova pesma ga na 4 s otvori sa naslovom; theme pesma piše samo "Theme song" i ime igre.
+  Levo od omota se na 4 s pojavi **Y** sa natpisom šta radi (Continue, pa Pause / Play),
+  kad krene pesma i kad se pritisne Y, pa se skloni.
   **Y** (C na tastaturi) bilo gde: muzika nastavlja gde god da odeš; Y opet pauzira, pa
   opet nastavlja. Zakačena muzika se pušta tek kad je pauzirana i izabere se druga igra.
   **View** (M) otvara meni sleva: gore plejer kao widget (omot i ploča, pesma, linija,
