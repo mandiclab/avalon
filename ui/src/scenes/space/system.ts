@@ -1,7 +1,8 @@
-// The system, worked out from the games. Games fall into classes by the hours
-// played: hundreds, tens, a few, under one. The game played most is alone in
-// the middle; the rest of its class circles it, every game of the next class
-// circles one of those, and so on down. Pure and stable: the
+// The system, worked out from the games, like a solar system drawn to fit the
+// screen. The game played most is the sun in the middle. Games played for
+// hundreds of hours are its planets, each on an orbit of its own; games played
+// for tens of hours are their moons, and the rest are the moons' own small
+// moons. Distances are not to scale: orbits sit close, so all of it fits. Pure and stable: the
 // same games always give the same system.
 //
 // World units: the most played game's radius is 1. Everything lies in a flat
@@ -10,8 +11,10 @@
 import type { Game } from "../../lib/types";
 import { hash, random } from "./random";
 
-/** The classes, by the fewest hours that belong to each: hundreds, tens, a few, the rest. */
-const CLASSES = [100, 10, 1, 0];
+/** The classes under the sun, by the fewest hours that belong to each: planets, moons, their moons. */
+const CLASSES = [100, 10, 0];
+/** No body is drawn smaller than this, by class (the sun's radius is 1), so all can be seen. */
+const LEAST_RADIUS = [1, 0.5, 0.3, 0.18];
 
 /** Games played less than this are as big as if played this long. */
 const MIN_HOURS = 0.25;
@@ -19,12 +22,16 @@ const MIN_HOURS = 0.25;
 const CLEARANCE = 0.45;
 /** Room between neighbouring orbits (times the larger of the two systems on them). */
 const LANE_GAP = 0.3;
-/** A body has at most this many orbits; more games share them, evenly spaced. */
-const MAX_ORBITS = 6;
+/** A planet's moons, and a moon's small moons, share one orbit, evenly spaced. */
+const MAX_ORBITS = 1;
+/** Round the sun, each planet's orbit is this much (times its system's radius) beyond the one inside it... */
+const SUN_STEP = 0.75;
+/** ...and the planets, a golden angle apart, keep this far from each other (world units). */
+const PLANET_GAP = 0.35;
+/** The planets go round the sun together, once in this many seconds, so they never meet. */
+const SUN_PERIOD_S = 420;
 /** Games sharing an orbit keep this far apart along it (times their systems' radius). */
 const SHARED_SPACING = 3;
-/** ...and round the game in the middle, its class on one ring, closer (they all go round together). */
-const RING_SPACING = 2.1;
 /** Room between the systems of the cluster (world units). */
 const CLUSTER_GAP = 0.5;
 /** A first orbit at twice its body's radius goes round in this many seconds; wider ones slower (Kepler). */
@@ -83,7 +90,7 @@ interface Node {
   extent: number;
   children: Node[];
   /** Its children in orbits, the inner orbit first. */
-  lanes: { distance: number; speed: number; members: Node[] }[];
+  lanes: { distance: number; speed: number; members: Node[]; phase?: number }[];
   x: number;
   z: number;
 }
@@ -106,11 +113,14 @@ export function buildSystem(owned: Game[]): System {
     node.extent = node.radius;
   }
 
-  // The classes that have games, from the top down, under the one game
-  // played most, alone in the middle: everything circles it.
+  // The sun, then the classes that have games, from the top down.
   const classOf = (node: Node) => (node === nodes[0] ? -1 : CLASSES.findIndex((least) => node.hours >= least));
   const used = [...new Set(nodes.map(classOf))].sort((a, b) => a - b);
-  for (const node of nodes) node.tier = used.indexOf(classOf(node));
+  for (const node of nodes) {
+    node.tier = used.indexOf(classOf(node));
+    node.radius = Math.max(node.radius, LEAST_RADIUS[node.tier]);
+    node.extent = node.radius;
+  }
   const tiers = used.map((_, tier) => nodes.filter((node) => node.tier === tier));
 
   // From the bottom up: each class is shared out among the class above it,
@@ -158,7 +168,7 @@ export function buildSystem(owned: Game[]): System {
     const next: typeof queue = [];
     for (const { node, index } of queue) {
       for (const lane of node.lanes) {
-        const start = random(hash(lane.members[0].game.id), 1) * Math.PI * 2;
+        const start = lane.phase ?? random(hash(lane.members[0].game.id), 1) * Math.PI * 2;
         const orbit = orbits.length;
         orbits.push({ parent: index, distance: lane.distance, speed: lane.speed, first: bodies.length, count: lane.members.length });
         lane.members.forEach((member, slot) => {
@@ -193,16 +203,15 @@ function share(children: Node[], parents: Node[]) {
 
 /**
  * Lays out the orbits round `parent`: the games played most recently nearest
- * it, each on its own orbit. Past MAX_ORBITS, games share orbits evenly. The
- * game in the middle keeps its class on one ring, their own systems round them.
+ * it, each on its own orbit; past MAX_ORBITS round a planet or moon, moons
+ * share orbits evenly.
  */
 function layOut(parent: Node) {
   const children = [...parent.children].sort(
     (a, b) => (b.game.lastPlayed ?? 0) - (a.game.lastPlayed ?? 0) || byHours(a, b),
   );
-  const middle = parent.tier === 0;
-  const perLane = Math.ceil(children.length / (middle ? 1 : MAX_ORBITS));
-  const spacing = middle ? RING_SPACING : SHARED_SPACING;
+  if (parent.tier === 0) return layOutSun(parent, children);
+  const perLane = Math.ceil(children.length / MAX_ORBITS);
   let edge = parent.radius * (1 + CLEARANCE);
   let before = 0;
   for (let i = 0; i < children.length; i += perLane) {
@@ -210,7 +219,7 @@ function layOut(parent: Node) {
     const extent = Math.max(...members.map((member) => member.extent));
     const distance = Math.max(
       edge + Math.max(before, extent) * LANE_GAP + extent,
-      (members.length * extent * spacing) / Math.PI,
+      (members.length * extent * SHARED_SPACING) / Math.PI,
     );
     const period = PERIOD_S * (distance / (2 * parent.radius)) ** 1.5;
     parent.lanes.push({ distance, speed: (Math.PI * 2) / period, members });
@@ -218,6 +227,33 @@ function layOut(parent: Node) {
     before = extent;
   }
   parent.extent = parent.lanes.length > 0 ? edge : parent.radius;
+}
+
+/**
+ * Lays out the planets round the sun, each on an orbit of its own: the orbits
+ * close together, the planets a golden angle apart round them so their systems
+ * stay clear of each other. They all go round at one pace, so they stay clear.
+ */
+function layOutSun(sun: Node, planets: Node[]) {
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  const placed: { x: number; z: number; extent: number }[] = [];
+  let distance = sun.radius * (1 + CLEARANCE);
+  let before = 0;
+  planets.forEach((planet, i) => {
+    const phase = i * golden;
+    const extent = planet.extent;
+    distance = Math.max(distance + Math.max(before, extent) * SUN_STEP, sun.radius * (1 + CLEARANCE) + extent);
+    const at = () => ({ x: Math.cos(phase) * distance, z: Math.sin(phase) * distance });
+    const clear = () => {
+      const { x, z } = at();
+      return placed.every((other) => Math.hypot(other.x - x, other.z - z) >= other.extent + extent + PLANET_GAP);
+    };
+    while (!clear()) distance += extent * 0.1;
+    placed.push({ ...at(), extent });
+    sun.lanes.push({ distance, speed: (Math.PI * 2) / SUN_PERIOD_S, members: [planet], phase });
+    before = extent;
+  });
+  sun.extent = Math.max(sun.radius, ...placed.map(({ x, z, extent }) => Math.hypot(x, z) + extent));
 }
 
 /**

@@ -428,3 +428,8 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 - Animacije moraju biti glatke i na 60 Hz: animiraju se samo pomeranje, veličina i
   providnost (rade na grafičkoj), a nova pozadina se prvo potpuno učita pa tek
   onda kreće prelaz.
+- **Svemir kao sunčev sistem** (Vuk, 2026-12-10): najigranija igra je sunce u centru; igre sa
+  stotinama sati su planete, svaka na svojoj orbiti (orbite zbijene, planete raspoređene zlatnim
+  uglom i kruže zajedno da se nikad ne sudare); igre sa desetinama sati su njihovi meseci, a
+  ostale mali meseci tih meseci (dublje ne ide). Razdaljine nisu realne, sve staje na ekran.
+  Svaka planeta se vrti oko svoje ose, a kad se scena okrene vidi se i druga strana.
