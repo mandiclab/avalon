@@ -431,5 +431,9 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 - **Svemir kao sunčev sistem** (Vuk, 2026-12-10): najigranija igra je sunce u centru; igre sa
   stotinama sati su planete, svaka na svojoj orbiti (orbite zbijene, planete raspoređene zlatnim
   uglom i kruže zajedno da se nikad ne sudare); igre sa desetinama sati su njihovi meseci, a
-  ostale mali meseci tih meseci (dublje ne ide). Razdaljine nisu realne, sve staje na ekran.
+  igre sa 3 h i više mali meseci tih meseci (dublje ne ide). Razdaljine nisu realne, sve staje na ekran.
+- **Lutajuće planete** (Vuk, 2026-12-10): igre igrane manje od 3 h nemaju orbitu nego lutaju:
+  svaka ide pravo svojim pravcem i svojim tempom (preko ekrana za oko 2,5 min), nežno
+  zaobilazi sunce, sisteme planeta (sa njihovim mesecima) i druge lutalice, nikad ih ne dodirne.
+  Kad izađe sa jedne strane ekrana, izbledi i uđe sa druge.
   Svaka planeta se vrti oko svoje ose, a kad se scena okrene vidi se i druga strana.

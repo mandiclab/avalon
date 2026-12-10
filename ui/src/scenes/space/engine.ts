@@ -16,6 +16,7 @@ import type { Power } from "../../lib/stage.svelte";
 import { Labels, type Disc, type Label } from "./labels";
 import { knownPalette, findPalettes, NEUTRAL, SWATCHES, type Palette } from "./palette";
 import { BEACON_REACH, BODY_FLOATS, createRenderer, ORBIT_FLOATS, type Renderer } from "./renderer";
+import { random } from "./random";
 import type { Body, Orbit, System } from "./system";
 
 /** The plane is seen from this high (radians): a shallow look, as across a table... */
@@ -82,6 +83,16 @@ const BOOT_LIT = 0.45;
 /** ...and fading in as avalon wakes, and out as it goes away, takes this long (s). */
 const WAKE_S = duration.lightUp / 1000;
 const SLEEP_S = duration.sleep / 1000;
+
+/** A wanderer crosses the sky in about this long (s), each at its own pace (0.75x to 1.25x)... */
+const WANDER_CROSS_S = 150;
+/** ...turns toward where it is headed with this time constant (s), so every bend is soft... */
+const WANDER_TURN_S = 1.6;
+/** ...keeps this far from the sun, the planets' systems and other wanderers (a share of the screen's width)... */
+const WANDER_CLEAR = 0.008;
+/** ...and starts bending round them this far before. */
+const WANDER_SIGHT = 0.05;
+
 export interface Layout {
   exploring: boolean;
   /** Top of the home row (CSS px), or null when there is none. */
@@ -107,6 +118,13 @@ interface Live {
   /** Where it was when the games changed, while it glides to its new place. */
   from: { x: number; z: number; radius: number } | null;
   glide: number;
+  /** How it moves now (world units a second). */
+  vx: number;
+  vz: number;
+  /** A wanderer has its place in the sky (it gets one the first time it moves). */
+  placed: boolean;
+  /** A wanderer fades out past the edge of the screen and comes back in at the other (0 to 1). */
+  edge: number;
   x: number;
   z: number;
   radius: number;
@@ -134,6 +152,8 @@ export class Space {
   private orbits: Orbit[] = [];
   private halfWidth = 2;
   private halfDepth = 2;
+  /** The sky the wanderers cross: the screen as the home view sees it, in world units. */
+  private readonly sky = { left: -2, right: 2, near: -2, far: 2 };
   private layout: Layout = { exploring: false, shelfTop: null, shelfMotion: "scene" };
   /** The row on its way to where it rests: the room above it follows along. */
   private shelfMove: { from: number; elapsed: number } | null = null;
@@ -199,6 +219,7 @@ export class Space {
       const palette = old?.palette ?? knownPalette(body.game) ?? NEUTRAL;
       const glides = old !== undefined && moved(old.body, was, body, system);
       const orbit = system.orbits[body.orbit];
+      const wanders = body.tier === -1;
       return {
         body,
         angle: old && !glides ? old.angle : body.phase + (orbit?.speed ?? 0) * this.time,
@@ -206,12 +227,17 @@ export class Space {
         target: old?.target ?? palette,
         alpha: old?.alpha ?? (first ? 1 : 0),
         boost: old?.boost ?? 0,
-        // Only what changed glides; the rest goes on as it was.
-        from: glides ? { x: old.x, z: old.z, radius: old.radius } : (old?.from ?? null),
+        // Only what changed glides; the rest goes on as it was. A game that
+        // starts to wander sets off from where it was.
+        from: !wanders && glides ? { x: old.x, z: old.z, radius: old.radius } : wanders ? null : (old?.from ?? null),
         glide: glides ? 0 : (old?.glide ?? 0),
+        vx: old?.vx ?? 0,
+        vz: old?.vz ?? 0,
+        placed: old !== undefined,
+        edge: old?.edge ?? 1,
         x: old?.x ?? body.x,
         z: old?.z ?? body.z,
-        radius: old?.radius ?? body.radius,
+        radius: wanders ? body.radius : (old?.radius ?? body.radius),
       };
     });
     this.orbits = system.orbits;
@@ -328,6 +354,13 @@ export class Space {
     this.aim.oy = top + room / 2;
     if (!this.layout.exploring) {
       Object.assign(this.aim, { cx: 0, cz: 0, zoom: this.fit, turn: 0, tilt: ELEVATION });
+      // The whole screen as this view sees it, which the wanderers cross.
+      Object.assign(this.sky, {
+        left: -this.aim.ox / k,
+        right: (this.width - this.aim.ox) / k,
+        near: -(this.height - this.aim.oy) / (SIN * k),
+        far: this.aim.oy / (SIN * k),
+      });
       // Turned back the short way, however many times round it went.
       this.camera.turn = Math.atan2(Math.sin(this.camera.turn), Math.cos(this.camera.turn));
     }
@@ -389,7 +422,7 @@ export class Space {
     const discs: Disc[] = [];
     for (let i = 0; i < count; i++) {
       const live = this.lives[i];
-      const alpha = live.alpha * light;
+      const alpha = live.alpha * light * smoothstep(0, 1, live.edge);
       this.alphas[i] = alpha;
       if (alpha <= 0.002) continue;
       // Turned round the point looked at.
@@ -530,7 +563,8 @@ export class Space {
       const { body } = live;
       let x = body.x;
       let z = body.z;
-      if (body.parent >= 0) {
+      if (body.tier === -1) [x, z] = this.wander(live, dt);
+      else if (body.parent >= 0) {
         const orbit = this.orbits[body.orbit];
         const parent = this.lives[body.parent];
         live.angle += orbit.speed * dt;
@@ -546,6 +580,11 @@ export class Space {
         radius = live.from.radius + (radius - live.from.radius) * t;
         if (live.glide >= 1) live.from = null;
         changing = true;
+      }
+      // (A wanderer keeps its own.)
+      if (dt > 0 && body.tier !== -1) {
+        live.vx = (x - live.x) / dt;
+        live.vz = (z - live.z) / dt;
       }
       live.x = x;
       live.z = z;
@@ -573,6 +612,117 @@ export class Space {
       }
     }
     return changing;
+  }
+
+  /**
+   * Moves a wanderer on: straight on its own heading, bending softly round the
+   * sun, the planets' systems and the other wanderers so it never touches
+   * them. Past the edge of the screen it fades out and comes back in at the
+   * other edge. Returns where it is now.
+   */
+  private wander(live: Live, dt: number): [number, number] {
+    const { body } = live;
+    const sky = this.sky;
+    const width = sky.right - sky.left;
+    const depth = sky.far - sky.near;
+    // Out of sight past the edge by as much as its glow reaches.
+    const margin = body.radius * 5;
+    const gap = width * WANDER_CLEAR;
+    const sight = width * WANDER_SIGHT;
+    const keepOff = (other: Live) => (other.body.tier === -1 ? other.radius : other.body.reach) + body.radius;
+    if (!live.placed) {
+      // Its own place in the sky, clear of everything else.
+      live.x = sky.left + body.x * width;
+      live.z = sky.near + body.z * depth;
+      for (const other of this.lives) {
+        if (other.body.tier === -1 || other.body.reach <= 0) continue;
+        const clear = keepOff(other) + gap;
+        const distance = Math.hypot(live.x - other.x, live.z - other.z) || 1e-6;
+        if (distance >= clear) continue;
+        live.x = other.x + ((live.x - other.x) / distance) * clear;
+        live.z = other.z + ((live.z - other.z) / distance) * clear;
+      }
+      live.placed = true;
+    }
+
+    // Where it is headed, at its own pace: the same way on screen across as deep.
+    const speed = (width / WANDER_CROSS_S) * (0.75 + 0.5 * random(body.seed, 5));
+    const heading = Math.hypot(Math.cos(body.phase), Math.sin(body.phase) / SIN);
+    let wantX = (Math.cos(body.phase) / heading) * speed;
+    let wantZ = (Math.sin(body.phase) / SIN / heading) * speed;
+
+    // Round what is in the way, as seen moving along with it: the part of
+    // the way that goes into it fades out as it comes near, so it slides
+    // along its edge, and closer than it keeps it is eased back out.
+    let { x, z } = live;
+    for (const other of this.lives) {
+      if (other === live || (other.body.tier !== -1 && other.body.reach <= 0)) continue;
+      const reach = keepOff(other);
+      const clear = reach + gap;
+      let dx = x - other.x;
+      let dz = z - other.z;
+      let distance = Math.hypot(dx, dz);
+      if (distance >= clear + sight) continue;
+      if (distance < 1e-6) [dx, dz, distance] = [1, 0, 1];
+      const [nx, nz] = [dx / distance, dz / distance];
+      // Never inside it.
+      if (distance < reach) {
+        x = other.x + nx * reach;
+        z = other.z + nz * reach;
+      }
+      let rx = wantX - other.vx;
+      let rz = wantZ - other.vz;
+      const into = -(rx * nx + rz * nz);
+      if (into > 0) {
+        const near = smoothstep(clear + sight, clear, distance);
+        rx += nx * into * near;
+        rz += nz * into * near;
+        // Headed straight at it: round the side it is already going.
+        const left = Math.hypot(rx, rz);
+        if (left < 0.2 * into) {
+          const side = Math.sign(live.vz * nx - live.vx * nz) || (random(body.seed, 6) < 0.5 ? 1 : -1);
+          rx += -nz * side * into * 0.5;
+          rz += nx * side * into * 0.5;
+        }
+      }
+      if (distance < clear) {
+        const out = ((clear - distance) / gap) * speed;
+        rx += nx * out;
+        rz += nz * out;
+      }
+      wantX = rx + other.vx;
+      wantZ = rz + other.vz;
+    }
+    // Never much faster than its own pace.
+    const fast = Math.hypot(wantX, wantZ) / (speed * 1.6);
+    if (fast > 1) {
+      wantX /= fast;
+      wantZ /= fast;
+    }
+
+    const follow = 1 - Math.exp(-dt / WANDER_TURN_S);
+    const vx = live.vx + (wantX - live.vx) * follow;
+    const vz = live.vz + (wantZ - live.vz) * follow;
+    x += vx * dt;
+    z += vz * dt;
+
+    // Out past one edge, in at the other.
+    const [left, right] = [sky.left - margin, sky.right + margin];
+    const [near, far] = [sky.near - margin / SIN, sky.far + margin / SIN];
+    if (x > right) x -= right - left;
+    else if (x < left) x += right - left;
+    if (z > far) z -= far - near;
+    else if (z < near) z += far - near;
+    live.edge = Math.min(
+      (x - left) / margin,
+      (right - x) / margin,
+      ((z - near) * SIN) / margin,
+      ((far - z) * SIN) / margin,
+      1,
+    );
+    live.vx = vx;
+    live.vz = vz;
+    return [x, z];
   }
 }
 

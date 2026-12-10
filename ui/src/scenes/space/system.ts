@@ -1,9 +1,11 @@
 // The system, worked out from the games, like a solar system drawn to fit the
 // screen. The game played most is the sun in the middle. Games played for
 // hundreds of hours are its planets, each on an orbit of its own; games played
-// for tens of hours are their moons, and the rest are the moons' own small
-// moons. Distances are not to scale: orbits sit close, so all of it fits. Pure and stable: the
-// same games always give the same system.
+// for tens of hours are their moons, and those played a few hours the moons'
+// own small moons. Games played less than that keep no orbit: they wander
+// across the sky (the engine moves them). Distances are not to scale: orbits
+// sit close, so all of it fits. Pure and stable: the same games always give
+// the same system.
 //
 // World units: the most played game's radius is 1. Everything lies in a flat
 // plane (x, z).
@@ -12,7 +14,11 @@ import type { Game } from "../../lib/types";
 import { hash, random } from "./random";
 
 /** The classes under the sun, by the fewest hours that belong to each: planets, moons, their moons. */
-const CLASSES = [100, 10, 0];
+const CLASSES = [100, 10, 3];
+/** Games played less than this (hours) wander, without an orbit. */
+const WANDER_UNDER = 3;
+/** No wanderer is drawn smaller than this: as the smallest moons. */
+const LEAST_WANDERER = 0.18;
 /** No body is drawn smaller than this, by class (the sun's radius is 1), so all can be seen. */
 const LEAST_RADIUS = [1, 0.5, 0.3, 0.18];
 
@@ -39,7 +45,7 @@ const PERIOD_S = 34;
 
 export interface Body {
   game: Game;
-  /** 0 the top class (the cluster), 1 the class circling it, and so on. */
+  /** 0 the top class (the cluster), 1 the class circling it, and so on; -1 a wanderer. */
   tier: number;
   /** The body it circles (an index in `bodies`), -1 in the cluster. */
   parent: number;
@@ -52,10 +58,14 @@ export interface Body {
   radius: number;
   /** How strongly it glows, 0 to 1: the most played game the most. */
   glow: number;
-  /** In the cluster: its place. */
+  /** The room round it that wanderers keep out of: the sun's own body, a
+      planet's whole system (its moons' orbits too); 0 for the rest. */
+  reach: number;
+  /** In the cluster: its place. A wanderer: where it starts, as a share (0 to 1)
+      of the sky across and deep. */
   x: number;
   z: number;
-  /** On an orbit: where on it at time 0, in radians. */
+  /** On an orbit: where on it at time 0, in radians. A wanderer: its heading. */
   phase: number;
   seed: number;
 }
@@ -72,7 +82,7 @@ export interface Orbit {
 }
 
 export interface System {
-  /** The most played game first; every body comes after the one it circles. */
+  /** The most played game first; every body comes after the one it circles; the wanderers last. */
   bodies: Body[];
   orbits: Orbit[];
   /** Half the cluster's width (x) and depth (z) round the origin, its orbits included. */
@@ -107,8 +117,12 @@ export function buildSystem(owned: Game[]): System {
     .sort(byHours);
   if (nodes.length === 0) return { bodies: [], orbits: [], halfWidth: 2, halfDepth: 2 };
 
+  // The most played game is the sun, however little it was played.
+  const wanderers = nodes.slice(1).filter((node) => node.hours < WANDER_UNDER);
+  nodes.splice(1, nodes.length, ...nodes.slice(1).filter((node) => node.hours >= WANDER_UNDER));
+
   const most = Math.max(nodes[0].hours, MIN_HOURS);
-  for (const node of nodes) {
+  for (const node of [...nodes, ...wanderers]) {
     node.radius = Math.cbrt(Math.max(node.hours, MIN_HOURS) / most);
     node.extent = node.radius;
   }
@@ -156,6 +170,8 @@ export function buildSystem(owned: Game[]): System {
       line: labelLine(node.game),
       radius: node.radius,
       glow: Math.sqrt(node.hours / most),
+      // Wanderers go round the sun's body and the planets' whole systems.
+      reach: parent === -1 ? node.radius : parent === 0 ? node.extent : 0,
       x: node.x,
       z: node.z,
       phase,
@@ -178,6 +194,16 @@ export function buildSystem(owned: Game[]): System {
       }
     }
     queue = next;
+  }
+
+  // The wanderers, each from its own place on its own heading.
+  for (const node of wanderers) {
+    const seed = hash(node.game.id);
+    node.tier = -1;
+    node.radius = Math.max(node.radius, LEAST_WANDERER);
+    node.x = random(seed, 2);
+    node.z = random(seed, 3);
+    add(node, -1, -1, random(seed, 4) * Math.PI * 2);
   }
 
   return { bodies, orbits, halfWidth: (right - left) / 2, halfDepth: (far - near) / 2 };
