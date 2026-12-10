@@ -151,17 +151,28 @@
       duration: TURN_MS,
       iterations: Infinity,
     });
-    turning.playbackRate = playing ? 1 : 0;
+    // At a standstill it is paused, never left at a rate of 0: the browser can
+    // drop such a turn back to its start for a frame (the label jumps upright
+    // and back). Coming up to speed it starts from a crawl, never from 0.
+    const CRAWL = 0.001;
+    const still = () => {
+      turning.pause();
+      turning.playbackRate = CRAWL;
+    };
+    if (!playing) still();
     let frame = 0;
     const toward = (on: boolean) => {
       cancelAnimationFrame(frame);
-      const from = turning.playbackRate;
+      const from = turning.playState === "paused" ? 0 : turning.playbackRate;
       const goal = on ? 1 : 0;
       const span = (on ? SPIN_UP_MS : SPIN_DOWN_MS) * Math.abs(goal - from);
+      if (on && turning.playState === "paused") turning.play();
       const start = performance.now();
       const step = (time: number) => {
-        const t = span > 0 ? Math.min((time - start) / span, 1) : 1;
-        turning.playbackRate = from + (goal - from) * cubicInOut(t);
+        const t = span > 0 ? Math.min(Math.max((time - start) / span, 0), 1) : 1;
+        const rate = from + (goal - from) * cubicInOut(t);
+        if (t === 1 && goal === 0) return still();
+        turning.playbackRate = Math.max(rate, CRAWL);
         if (t < 1) frame = requestAnimationFrame(step);
       };
       frame = requestAnimationFrame(step);
