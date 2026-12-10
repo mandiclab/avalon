@@ -7,7 +7,9 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 export interface AddonSetting {
   id: string;
   name: string;
-  /** On or off, drawn as a switch (the only kind so far). */
+  /** Its symbol, a picture in the addon's folder; avalon's own when null. */
+  icon: string | null;
+  /** On or off, drawn as a square with its symbol (the only kind so far). */
   type: "toggle";
   default?: boolean;
 }

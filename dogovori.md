@@ -201,9 +201,12 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   kod addona je odvojen (`crates/avalon-addons`, `src-tauri/src/addons`, `ui/src/addons`)
   i lako se uklanja.
 - **Podešavanja addona:** addon u `addon.json` navede svoja podešavanja (za sada samo
-  prekidač). avalon ih nacrta u meniju sa tri crte, iznad Open folder i Uninstall: bar sa
-  ikonicom klizača, imenom i malim crnim pill prekidačem; **A** ga menja, meni ostaje
-  otvoren. avalon čuva vrednost (`addons.json`) i odmah je javlja addonu.
+  prekidač), svako sa svojim simbolom (`icon`, slika iz foldera addona). avalon ih nacrta
+  na vrhu menija sa tri crte, iznad Open folder i Uninstall, kao red kvadratića sa
+  simbolima, bez pill prekidača: ugašen je tanka bela linija i beo simbol, upaljen je ceo
+  beo sa crnim simbolom (prelaz je mek). Levo/desno bira kvadratić (izabran je malo veći),
+  ispod reda piše ime izabranog; **A** ga menja, meni ostaje otvoren. Bez simbola avalon
+  nacrta dva klizača (Vuk, 2026-12-10). avalon čuva vrednost (`addons.json`) i odmah je javlja addonu.
 - **Game Music** je poseban addon, van avalona (`Desktop\avalon-game-music`). U njegovom
   `music` folderu svaka igra ima folder sa svojim imenom, a u njemu `theme` (theme pesme),
   `other` (ostala muzika) i `user tracks` (pesme koje korisnik sam doda). Izbor igre pušta

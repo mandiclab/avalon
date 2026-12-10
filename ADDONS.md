@@ -25,7 +25,7 @@ my-addon/
   "icon": "icon.png",
   "banner": "banner.png",
   "main": "main.js",
-  "settings": [{ "id": "shuffle", "name": "Shuffle", "type": "toggle", "default": false }]
+  "settings": [{ "id": "shuffle", "name": "Shuffle", "icon": "icons/shuffle.svg", "type": "toggle", "default": false }]
 }
 ```
 
@@ -33,10 +33,14 @@ my-addon/
 - `icon`, `banner`: optional, paths inside the folder.
 - `main`: optional, `main.js` by default.
 - `settings`: optional, what the user can set. Each one has an `id` (lowercase
-  letters, digits and dashes), the `name` shown and a `type`. For now there is
-  one type, `toggle`: on or off (`default`, off unless given). avalon draws the
-  settings in the addon's options menu (the three lines), keeps their values
-  and tells the addon (`avalon.on("settings")`).
+  letters, digits and dashes), the `name` shown, an `icon` (optional) and a
+  `type`. For now there is one type, `toggle`: on or off (`default`, off unless
+  given). avalon draws the settings at the top of the addon's options menu (the
+  three lines) as a row of squares, each with its icon, filled white while on;
+  the chosen one's name shows under them. The icon is a picture in the addon's
+  folder drawn in one colour from its shape (a line SVG on a 24 grid suits
+  best); without one avalon draws two sliders. avalon keeps the values and
+  tells the addon (`avalon.on("settings")`).
 
 ## The sandbox
 

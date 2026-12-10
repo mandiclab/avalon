@@ -12,8 +12,9 @@
   // The addon manager: every installed addon as a long row, one under the
   // other, with its picture, name, maker and what it does. On the right a pill
   // switches it on or off, and the three lines open its options: the addon's
-  // own settings (from its addon.json), then open folder and uninstall. The
-  // first row installs a new addon, from the internet or from this computer.
+  // own settings (from its addon.json) as a row of squares with their symbols,
+  // filled white while on, then open folder and uninstall. The first row
+  // installs a new addon, from the internet or from this computer.
   interface Props {
     /** Runs a task, showing its error if it fails. */
     run: (task: () => Promise<unknown>) => Promise<void>;
@@ -26,8 +27,6 @@
     label: string;
     /** Line icon on a 24 grid. */
     icon: string;
-    /** A setting that is on or off: a small switch at the bar's end. */
-    on?: boolean;
     /** Cannot be undone (uninstalling): a red bar, and asked once more first. */
     danger?: boolean;
     run: () => void;
@@ -49,6 +48,8 @@
   let part = $state<"toggle" | "options">("toggle");
   // The open menu (install choices or an addon's options): which one is chosen.
   let menu = $state<number | null>(null);
+  // In the settings' squares (the menu's first line when the addon has any): which one.
+  let column = $state(0);
   let confirming = $state(false);
   let notice = $state<string | null>(null);
 
@@ -63,12 +64,6 @@
   ];
 
   const addonOptions = (addon: Addon): Option[] => [
-    ...addon.settings.map((setting) => ({
-      label: setting.name,
-      icon: ICONS.setting,
-      on: addon.values[setting.id] === true,
-      run: () => flip(addon, setting),
-    })),
     { label: "Open folder", icon: ICONS.folder, run: () => run(() => addons.openFolder(addon.id)) },
     {
       label: confirming ? "Are you sure?" : "Uninstall",
@@ -79,6 +74,22 @@
   ];
 
   const options = $derived(focused ? addonOptions(focused) : installOptions);
+
+  // A setting without a symbol of its own gets avalon's: two sliders.
+  const OWN_SYMBOL = `url("data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#000' stroke-width='1.6'><path d='${ICONS.setting}'/></svg>`,
+  )}")`;
+  // The addon's settings, each a square drawn in one colour from its symbol's shape.
+  const toggles = $derived(
+    (focused?.settings ?? []).map((setting) => ({
+      setting,
+      on: focused?.values[setting.id] === true,
+      symbol: setting.icon ? `url("${addonUrl(focused!.id, setting.icon)}")` : OWN_SYMBOL,
+    })),
+  );
+  // The menu's lines: the squares first when there are any, then the bars.
+  const squaresLine = $derived(toggles.length > 0 ? 1 : 0);
+  const onSquares = $derived(squaresLine === 1 && menu === 0);
 
   async function refresh() {
     await reload();
@@ -93,7 +104,7 @@
         ]
       : menu !== null
       ? [
-          { button: "confirm", label: options[menu]?.on !== undefined ? "Toggle" : "Select" },
+          { button: "confirm", label: onSquares ? "Toggle" : "Select" },
           { button: "back", label: "Close" },
         ]
       : [
@@ -135,18 +146,23 @@
   function choose(action: Action, at: number) {
     switch (action) {
       case "left":
-      case "right":
-        cue("bump");
+      case "right": {
+        if (!onSquares) return cue("bump");
+        const next = Math.min(Math.max(column + (action === "left" ? -1 : 1), 0), toggles.length - 1);
+        if (next === column) cue("bump");
+        column = next;
         break;
+      }
       case "up":
       case "down":
-        menu = Math.min(Math.max(at + (action === "up" ? -1 : 1), 0), options.length - 1);
+        menu = Math.min(Math.max(at + (action === "up" ? -1 : 1), 0), squaresLine + options.length - 1);
         if (menu === at) cue("bump");
         confirming = false;
         notice = null;
         break;
       case "confirm":
-        options[at].run();
+        if (onSquares) flip(focused!, toggles[column].setting);
+        else options[at - squaresLine].run();
         break;
       case "back":
         // Asked whether to uninstall, B only says no; otherwise it closes the menu.
@@ -158,6 +174,7 @@
 
   function closeMenu() {
     menu = null;
+    column = 0;
     confirming = false;
     notice = null;
   }
@@ -208,17 +225,37 @@
 </script>
 
 {#snippet optionsMenu()}
-  <ul class="menu" transition:fade={{ duration: duration.element }}>
-    {#each options as option, o (option.label)}
-      <li class:chosen={menu === o} class:danger={option.danger}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={option.icon} /></svg>
-        {menu === o && notice ? notice : option.label}
-        {#if option.on !== undefined}
-          <span class="setting"><Switch on={option.on} label={option.label} /></span>
-        {/if}
-      </li>
-    {/each}
-  </ul>
+  <div class="menu" transition:fade={{ duration: duration.element }}>
+    {#if toggles.length > 0}
+      <!-- The settings: squares with their symbols, white while on; the chosen one is named under them. -->
+      <div class="squares" class:active={onSquares}>
+        <ul>
+          {#each toggles as toggle, t (toggle.setting.id)}
+            <li
+              class="square"
+              class:on={toggle.on}
+              class:chosen={onSquares && column === t}
+              style:--symbol={toggle.symbol}
+              aria-label="{toggle.setting.name}: {toggle.on ? 'on' : 'off'}"
+            >
+              <span class="fill"></span>
+              <span class="symbol light"></span>
+              <span class="symbol dark"></span>
+            </li>
+          {/each}
+        </ul>
+        <p class="caption">{toggles[column]?.setting.name}</p>
+      </div>
+    {/if}
+    <ul class="bars">
+      {#each options as option, o (option.label)}
+        <li class:chosen={menu === o + squaresLine} class:danger={option.danger}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={option.icon} /></svg>
+          {menu === o + squaresLine && notice ? notice : option.label}
+        </li>
+      {/each}
+    </ul>
+  </div>
 {/snippet}
 
 <header>
@@ -484,8 +521,8 @@
     stroke-width: 1.8;
   }
 
-  /* Menus open under the row's right end: white bars like the system menu,
-     with their icon, the chosen one a little larger. */
+  /* Menus open under the row's right end: the settings' squares, then white
+     bars like the system menu, with their icon, the chosen one a little larger. */
   .menu {
     position: absolute;
     top: calc(100% + 3.4vh);
@@ -493,13 +530,95 @@
     z-index: 3;
     display: flex;
     flex-direction: column;
+    align-items: flex-end;
+    gap: 1.6vh;
+  }
+
+  .squares ul,
+  .bars {
+    display: flex;
     gap: 1vh;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .menu li {
+  .squares ul {
+    gap: 1.2vh;
+  }
+
+  .bars {
+    flex-direction: column;
+  }
+
+  /* Off: a thin white outline round the symbol. On: filled white, the symbol
+     black; the two cross-fade. The chosen one stands a little larger. */
+  .square {
+    position: relative;
+    width: 6.4vh;
+    height: 6.4vh;
+    outline: 0.25vh solid rgb(255 255 255 / 0.6);
+    outline-offset: -0.25vh;
+    transition:
+      transform var(--motion-element) var(--ease-out),
+      outline-color var(--motion-micro) var(--ease-out);
+  }
+
+  .square.chosen {
+    transform: scale(1.1);
+    outline-color: var(--accent);
+  }
+
+  .fill,
+  .symbol {
+    position: absolute;
+    transition: opacity var(--motion-element) var(--ease-out);
+  }
+
+  .fill {
+    inset: 0;
+    background: var(--accent);
+    opacity: 0;
+  }
+
+  .symbol {
+    inset: 20%;
+    mask: var(--symbol) center / contain no-repeat;
+  }
+
+  .light {
+    background: var(--accent);
+  }
+
+  .dark {
+    background: #000;
+    opacity: 0;
+  }
+
+  .on .fill,
+  .on .dark {
+    opacity: 1;
+  }
+
+  .on .light {
+    opacity: 0;
+  }
+
+  /* The chosen square's name, under the squares; faint while a bar is chosen. */
+  .caption {
+    margin: 1vh 0 0;
+    font-size: 1.7vh;
+    font-weight: 600;
+    text-align: right;
+    opacity: 0.45;
+    transition: opacity var(--motion-micro) var(--ease-out);
+  }
+
+  .squares.active .caption {
+    opacity: 1;
+  }
+
+  .bars li {
     display: flex;
     align-items: center;
     gap: 1.4vh;
@@ -514,30 +633,21 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  .menu li.chosen {
+  .bars li.chosen {
     transform: scale(1.06);
   }
 
   /* What cannot be undone is red, its words and icon white. */
-  .menu li.danger {
+  .bars li.danger {
     background: var(--danger);
     color: #fff;
   }
 
-  .menu li.danger svg {
+  .bars li.danger svg {
     stroke: #fff;
   }
 
-  /* A setting's switch, small and black at the bar's end. */
-  .setting {
-    display: flex;
-    margin-left: auto;
-    --switch-unit: 0.6vh;
-    --switch-ink: #000;
-    --switch-paper: var(--accent);
-  }
-
-  .menu svg {
+  .bars svg {
     flex: none;
     width: 2.6vh;
     height: 2.6vh;

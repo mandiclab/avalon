@@ -43,8 +43,13 @@ pub struct Manifest {
 pub struct Setting {
     /// Stable name the addon reads the value by (`shuffle`).
     pub id: String,
-    /// Shown in the menu (`Shuffle`).
+    /// Named under it in the menu (`Shuffle`).
     pub name: String,
+    /// Its symbol, a picture in the addon's folder (`icons/shuffle.svg`): drawn
+    /// in one colour from its shape, so a white or black SVG suits best. avalon
+    /// draws one of its own when there is none.
+    #[serde(default)]
+    pub icon: Option<String>,
     #[serde(flatten)]
     pub kind: SettingKind,
 }
@@ -53,7 +58,7 @@ pub struct Setting {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum SettingKind {
-    /// On or off, drawn as a switch.
+    /// On or off, drawn as a square with its symbol: filled white while on.
     Toggle {
         #[serde(default)]
         default: bool,
