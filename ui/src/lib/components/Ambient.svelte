@@ -1,24 +1,55 @@
 <script lang="ts">
+  import { fade } from "svelte/transition";
   import { Scene } from "../../scenes";
+  import { daylight } from "../daylight.svelte";
+  import { duration } from "../motion";
+  import { settings } from "../settings.svelte";
+  import { themeById } from "../themes";
   import type { Game } from "../types";
 
   let { games, owned }: { games: Game[]; owned: Game[] } = $props();
+
+  const theme = $derived(themeById(settings.theme));
+  const LIGHTS = ["one", "two", "three"] as const;
+  /** How much the deepest night darkens the theme. */
+  const NIGHT_DEPTH = 0.45;
+
+  // A new theme comes in over the old one, which stays whole beneath it until
+  // it is covered, so the screen never dims on the way.
+  const hold = (_node: Element) => ({ duration: duration.scene });
 </script>
 
 <!--
-  Avalon's own theme: what is on screen when no game art is. A deep navy field
-  with a few large soft lights drifting very slowly, in the spirit of the PS2
-  menu (behind the space scene they are its nebulae). It sits behind every
-  view, so it stays continuous when switching views. On top of it lives the
-  scene that shows the games' progress (ui/src/scenes).
+  Avalon's own theme: what is on screen when no game art is. A deep field in
+  the theme's colour (themes.ts) with a few large soft lights drifting very
+  slowly, in the spirit of the PS2 menu (behind the space scene they are its
+  nebulae). It sits behind every view, so it stays continuous when switching
+  views. The night darkens it from above, following the clock. On top of it
+  lives the scene that shows the games' progress (ui/src/scenes).
 
   Every light is a pre-drawn radial gradient moved only with transform and
-  opacity, so the drift is composited on the GPU and never repaints.
+  opacity, so the drift is composited on the GPU and never repaints. A new
+  theme only swaps what is inside the lights, so they drift on undisturbed.
 -->
 <div class="ambient" aria-hidden="true">
-  <div class="light one"></div>
-  <div class="light two"></div>
-  <div class="light three"></div>
+  {#key theme}
+    <div
+      class="field"
+      style:--near={theme.field[0]}
+      style:--middle={theme.field[1]}
+      style:--far={theme.field[2]}
+      in:fade={{ duration: duration.scene }}
+      out:hold
+    ></div>
+  {/key}
+  {#each LIGHTS as light, i (light)}
+    <div class="light {light}">
+      {#key theme}
+        <div class="glow" style:--light={theme.lights[i]} transition:fade={{ duration: duration.scene }}></div>
+      {/key}
+    </div>
+  {/each}
+  <div class="night" style:opacity={(1 - daylight.value) * NIGHT_DEPTH}></div>
   {#if Scene}
     <Scene {games} {owned} />
   {/if}
@@ -29,7 +60,29 @@
     position: fixed;
     inset: 0;
     overflow: hidden;
-    background: radial-gradient(120% 90% at 30% 20%, #081330 0%, #030817 55%, #010208 100%);
+    background: var(--bg);
+  }
+
+  .field,
+  .glow,
+  .night {
+    position: absolute;
+    inset: 0;
+  }
+
+  .field {
+    background: radial-gradient(120% 90% at 30% 20%, var(--near) 0%, var(--middle) 55%, var(--far) 100%);
+  }
+
+  /* Each light: the theme's colour fading out to its edge. */
+  .glow {
+    background: radial-gradient(closest-side, rgb(var(--light)), transparent 100%);
+  }
+
+  /* The night: it deepens and lifts over the hours, never seen to move. */
+  .night {
+    background: #000;
+    transition: opacity 60s linear;
   }
 
   .light {
@@ -42,22 +95,19 @@
     animation: var(--motion-ambient) var(--ease-in-out) infinite alternate;
   }
 
-  /* Soft blue, the main glow. */
+  /* The main glow. */
   .one {
-    background: radial-gradient(closest-side, rgb(58 110 232 / 0.5), rgb(58 110 232 / 0) 100%);
     animation-name: drift-one;
   }
 
-  /* Cool cyan, smaller and fainter. */
+  /* Smaller and fainter. */
   .two {
-    background: radial-gradient(closest-side, rgb(40 170 220 / 0.28), rgb(40 170 220 / 0) 100%);
     animation-name: drift-two;
     animation-duration: calc(var(--motion-ambient) * 1.3);
   }
 
-  /* A touch of violet low on the screen. */
+  /* Low on the screen. */
   .three {
-    background: radial-gradient(closest-side, rgb(110 72 210 / 0.32), rgb(110 72 210 / 0) 100%);
     animation-name: drift-three;
     animation-duration: calc(var(--motion-ambient) * 1.6);
   }

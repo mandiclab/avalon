@@ -1,6 +1,8 @@
 // The user's settings (the Settings screen). Saved on this computer and read
 // at startup; everything that depends on one reads it from here.
 
+import { isThemeId, type ThemeId } from "./themes";
+
 export interface Settings {
   /** Volume of the interface sounds (moving, choosing, menus, startup and
       shutdown), 0 to 1 in tenths; 0 is silent. */
@@ -13,12 +15,14 @@ export interface Settings {
   clock24: boolean;
   /** Exploring the scene, the right stick turns and tilts it the other way round. */
   invertRotation: boolean;
+  /** The colours of avalon's theme (themes.ts). */
+  theme: ThemeId;
 }
 
 /** The volume that plays the sounds at the level they were made for. */
 export const DESIGNED_VOLUME = 0.7;
 
-const DEFAULTS: Settings = { sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, vibration: true, clock24: true, invertRotation: false };
+const DEFAULTS: Settings = { sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, vibration: true, clock24: true, invertRotation: false, theme: "avalon" };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());
@@ -41,6 +45,8 @@ function load(): Settings {
     for (const key of ["sounds", "ambient"] as const) {
       if (typeof loaded[key] === "boolean") loaded[key] = loaded[key] ? DESIGNED_VOLUME : 0;
     }
+    // A theme that is no longer there falls back to avalon's own.
+    if (!isThemeId(loaded.theme)) loaded.theme = DEFAULTS.theme;
     // A setting that was removed is forgotten for good.
     if (Object.keys(saved).some((key) => !(key in DEFAULTS))) localStorage.setItem(KEY, JSON.stringify(loaded));
     return loaded;

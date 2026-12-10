@@ -248,6 +248,14 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   nestaju u providno ispod naslova, bez pune trake.
 - Kad se sa igre pređe na pločicu bez igre, pozadina igre klizi i nestaje u temu,
   istim prelazom kao zamena pozadine.
+- **Boje teme** (Vuk, 2026-12-10): ista slika (polje i tri meka svetla), samo u drugim bojama,
+  da se sve slažu: **Avalon** (teget, početna), **Noir** (skoro crna sa srebrnim svetlom),
+  **Crimson** (crvena), **Ember** (narandžasta), **Gold** (žuta), **Jade** (zelena), **Violet**
+  (ljubičasta). Bira se u Settings > Display > Theme; nova tema dođe preko stare za 650 ms, a
+  svetla nastave da plutaju gde su bila.
+- **Tema prati dan:** najsvetlija u 13 h, najtamnija u 1 h noću, meki talas između. Noć je
+  crni sloj preko polja i svetala (do 45%), menja se svakog minuta tako sporo da se ne vidi.
+  Scena (planete) nije zatamnjena.
 
 ## Duša
 
