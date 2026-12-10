@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+  import { untrack } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { cue } from "../audio";
@@ -48,6 +49,12 @@
   let focus = $state(0);
 
   const now = $derived(media.now);
+  // Music already on as the menu opens: its gramophone is there as it is, the
+  // record turning and the needle on its groove. Music that starts later comes in.
+  let settled = $state(untrack(() => media.now !== null));
+  $effect(() => {
+    if (!now) settled = false;
+  });
   const game = $derived(now?.game ? games.get(now.game) : undefined);
   let tags = $state<Tags | undefined>();
   const file = $derived(now?.file ?? null);
@@ -158,7 +165,7 @@
 <div class="panel" role="dialog" aria-label="View" transition:slide>
   <section class="player" class:open class:focused={focus === 0 && !open} class:quiet={!now}>
     {#if now}
-      <div class="deck"><Record {now} {game} {tags} /></div>
+      <div class="deck"><Record {now} {game} {tags} {settled} /></div>
       <!-- The volume, under the buttons in the whole player: a line filled as loud as it is. -->
       <div class="volume" aria-label="Volume {Math.round(settings.music * 100)}%">
         <svg viewBox="0 0 24 24" aria-hidden="true">

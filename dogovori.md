@@ -96,7 +96,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   omot se pretopi preko starog, bez crnog između (Vuk, 2026-12-10). Kod preskoka
   (LB/RB) i muzika prati gramofon: stara pesma se stiša dok se ručica diže, a nova krene
   i blago se pojača tačno kad igla sedne; do tada plejer pokazuje da svira, ploča se već
-  vrti (Vuk, 2026-12-10). Gore levo (Home, strana
+  vrti (Vuk, 2026-12-10). Kad se levi meni otvori dok muzika već svira, gramofon je
+  odmah tu kakav jeste: ploča se vrti, igla stoji na svom žlebu; ne izlazi ploča ponovo i
+  ručica ne ide ponovo na nju (Vuk, 2026-12-10). Gore levo (Home, strana
   igre) stoji gramofon (omot 12vh), bez pina: kad muzika krene, nežno se pojavi (izbledi
   i spusti se), ploča izađe iz omota i ručica sedne; kad prestane, nestane isto tako.
   Nova pesma ga na 4 s otvori sa naslovom; theme pesma piše samo "Theme song" i ime igre.

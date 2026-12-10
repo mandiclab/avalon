@@ -33,6 +33,7 @@
 </script>
 
 <script lang="ts">
+  import { untrack } from "svelte";
   import { cubicInOut, cubicOut } from "svelte/easing";
   import { imageSources } from "../api";
   import { heard, media, positionNow, type NowPlaying, type Tags } from "../media.svelte";
@@ -49,7 +50,16 @@
   // over it the tonearm, its needle travelling from the first groove to the
   // last as the song plays, on the song's own time.
   // Sized by --size, the sleeve's side; the whole is twice as wide.
-  let { now, game, tags }: { now: NowPlaying; game: Game | undefined; tags: Tags | undefined } = $props();
+  interface Props {
+    now: NowPlaying;
+    game: Game | undefined;
+    tags: Tags | undefined;
+    /** The music was already on when it appeared: it is there as it is (the record turning, the needle on its groove), not brought out. */
+    settled?: boolean;
+  }
+
+  let { now, game, tags, settled: settledProp = false }: Props = $props();
+  const settled = untrack(() => settledProp);
 
   const picture = $derived(tags?.picture && media.source ? media.source.picture(now.file) : null);
 
@@ -58,9 +68,11 @@
   const appearing = () => performance.now() - born < 100;
 
   let arm: SVGGElement;
-  let armFor: string | null = null;
+  let armFor: string | null = settled ? untrack(() => now.file) : null;
   /** The change the arm is going through: when it began, and its times. */
-  let change = { at: 0, times: ENTER };
+  let change = { at: settled ? -Infinity : 0, times: ENTER };
+  /** Settled, the arm starts on its groove instead of swinging there. */
+  let placed = settled;
 
   $effect(() => {
     const { file, duration, playing } = now;
@@ -76,7 +88,8 @@
     };
     // Each step: when (ms from now), the turn, and how it moves on to the next.
     const steps: [number, number, string][] = [];
-    const from = angleOf(arm);
+    const from = placed ? angle(0) : angleOf(arm);
+    placed = false;
     if (since < lands) {
       // Still changing: up, waiting, down, all on the change's own time.
       steps.push([0, from, since < down ? SOFT : "linear"]);
@@ -117,6 +130,7 @@
   }
 
   function out(_node: Element) {
+    if (settled && appearing()) return { duration: 0 };
     return {
       delay: appearing() ? ENTER_MS : LIFT_MS + BACK_MS,
       duration: OUT_MS,
@@ -133,7 +147,8 @@
       duration: TURN_MS,
       iterations: Infinity,
     });
-    turning.playbackRate = 0;
+    // Settled, it is already turning (or still); otherwise a new record starts still.
+    turning.playbackRate = settled && appearing() && playing ? 1 : 0;
     let frame = 0;
     const toward = (on: boolean) => {
       cancelAnimationFrame(frame);
