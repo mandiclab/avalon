@@ -87,7 +87,8 @@
 
   // While the page is open its game is the chosen one: its music plays, the scene knows it.
   $effect(() => {
-    const before = stage.game;
+    // Only the page's game is followed: what was chosen before is just remembered.
+    const before = untrack(() => stage.game);
     stage.game = game;
     stage.page = game.id;
     return () => {
