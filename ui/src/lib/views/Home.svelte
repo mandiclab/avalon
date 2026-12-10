@@ -32,6 +32,8 @@
     onAddons?: () => void;
     /** How many addons are installed: the Addons tile shows a puzzle piece for each. */
     addonCount?: number;
+    /** Of those, how many are switched on. */
+    addonsOn?: number;
     /** The chosen game's page is open: the row steps down out of sight, its cover stays on the page. */
     paged?: boolean;
     /** The user rearranged the games; called with the new order. */
@@ -56,6 +58,7 @@
     onOptions,
     onAddons,
     addonCount = 0,
+    addonsOn = 0,
     paged = false,
     onReorder,
   }: Props = $props();
@@ -365,7 +368,7 @@
       <div class="track" class:rearranging={draft !== null} style:--position={shown} bind:this={track}>
         {#if __ADDONS__}
           <Tile focused={slots[position] === ADDONS} dimmed={editing} label="Addons">
-            <span class="icon"><PlaceIcon place="addons" active={showing(ADDONS)} pieces={addonCount} /></span>
+            <span class="icon"><PlaceIcon place="addons" active={showing(ADDONS)} pieces={addonCount} on={addonsOn} /></span>
           </Tile>
         {/if}
         <Tile focused={slots[position] === SETTINGS} dimmed={editing} label="Settings">

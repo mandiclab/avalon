@@ -9,16 +9,18 @@
 
   // The icon's own piece and the three that lock onto it, all the same size:
   // the icon's piece is the bottom left of a square of four. Every inner edge
-  // carries a knob on one side and the matching hole on the other. Edges in
-  // order top, right, bottom, left: 1 a knob out, -1 a hole, 0 flat. In the
-  // order they come: the icon's piece, then right of it, then the two above.
+  // carries a knob on one side and the matching hole on the other, and the
+  // outer edges have knobs and holes too, so more could lock on all round
+  // (there may be many addons). Edges in order top, right, bottom, left: 1 a
+  // knob out, -1 a hole. In the order they come: the icon's piece, then right
+  // of it, then the two above.
   const CELL = 13;
   const KNOB = 2.6;
   const PIECES = [
-    { x: 4, y: 6.8, edges: [1, 1, 0, 0], from: [0, 0] },
-    { x: 17, y: 6.8, edges: [-1, 0, 0, -1], from: [7, 3] },
-    { x: 4, y: -6.2, edges: [0, 1, -1, 0], from: [-6, -6] },
-    { x: 17, y: -6.2, edges: [0, 0, 1, -1], from: [7, -6] },
+    { x: 4, y: 6.8, edges: [1, 1, -1, 1], from: [0, 0] },
+    { x: 17, y: 6.8, edges: [-1, 1, 1, -1], from: [7, 3] },
+    { x: 4, y: -6.2, edges: [1, 1, -1, -1], from: [-6, -6] },
+    { x: 17, y: -6.2, edges: [-1, -1, 1, -1], from: [7, -6] },
   ];
 
   /** A piece's outline, drawn clockwise; a knob bulges out, a hole bites in. */
@@ -54,7 +56,8 @@
   // On its tile, while chosen (`active`), it shows what the place is for, once
   // and quietly, and comes back to itself when the cursor leaves:
   //   addons:   dark pieces glide in from around and lock together, then one
-  //             lights up for each installed addon (`pieces`); at least two
+  //             fills for each installed addon (`pieces`): bright for one
+  //             switched on (`on`), grey for one switched off; at least two
   //             come, so with fewer addons the rest stay dark, waiting
   //   settings: the sliders' knobs glide to new places
   //   library:  two squares swap places, one lifted over the other, like a game
@@ -62,7 +65,7 @@
   //   home:     the house is drawn in one line
   //   add:      the plus is drawn again, from its middle out: the upright
   //             line, then the crossing one
-  let { place, active = false, pieces = 0 }: { place: Place; active?: boolean; pieces?: number } = $props();
+  let { place, active = false, pieces = 0, on = 0 }: { place: Place; active?: boolean; pieces?: number; on?: number } = $props();
 
   const shown = $derived(Math.min(Math.max(pieces, LEAST_PIECES), MOST_PIECES));
 </script>
@@ -74,6 +77,8 @@
     <g class="pieces">
       {#each PIECE_PATHS.slice(0, shown) as d, i (i)}
         <g class="piece" class:own={i === 0} style:--from-x="{PIECES[i].from[0]}px" style:--from-y="{PIECES[i].from[1]}px" style:--i={i}>
+          <!-- Joined, each piece lights up for an addon: bright if it is switched on, grey if not. -->
+          <path class="fill" class:on={i < on} class:off={i >= on && i < pieces} {d} />
           <path class="lit" class:empty={i >= pieces} {d} />
         </g>
       {/each}
@@ -148,6 +153,24 @@
 
   .active .lit:not(.empty) {
     opacity: 1;
+    transition: opacity 500ms var(--ease-out) 1150ms;
+  }
+
+  /* Once joined, a piece for an addon fills: bright when the addon is on, grey when off. */
+  .fill {
+    fill: var(--text);
+    stroke: none;
+    opacity: 0;
+    transition: opacity var(--motion-micro) var(--ease-out);
+  }
+
+  .active .fill.on {
+    opacity: 0.85;
+    transition: opacity 500ms var(--ease-out) 1150ms;
+  }
+
+  .active .fill.off {
+    opacity: 0.22;
     transition: opacity 500ms var(--ease-out) 1150ms;
   }
 

@@ -18,8 +18,8 @@ interface Running {
 
 const running = new Map<string, Running>();
 
-/** What is installed, switched on or not: the home row's Addons tile counts it. */
-export const installed = $state({ count: 0 });
+/** What is installed (count) and how much of it is switched on (on): the home row's Addons tile shows it. */
+export const installed = $state({ count: 0, on: 0 });
 let container: HTMLElement | null = null;
 let active = document.hasFocus();
 
@@ -66,6 +66,7 @@ export function startAddons(): () => void {
 export async function refreshAddons(): Promise<void> {
   const list = await addons.list();
   installed.count = list.length;
+  installed.on = list.filter((addon) => addon.enabled).length;
   const wanted = new Map(list.filter((addon) => addon.enabled).map((addon) => [addon.id, addon]));
   for (const id of [...running.keys()]) if (!wanted.has(id)) stop(id);
   for (const addon of wanted.values()) {

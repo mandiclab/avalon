@@ -570,7 +570,7 @@
         onAddGames={() => openLibrary(true)}
         onSettings={() => go("settings")}
         onOptions={openGameMenu}
-        {...__ADDONS__ ? { onAddons: () => openAddons("home"), addonCount: addonHost?.installed.count ?? 0 } : {}}
+        {...__ADDONS__ ? { onAddons: () => openAddons("home"), addonCount: addonHost?.installed.count ?? 0, addonsOn: addonHost?.installed.on ?? 0 } : {}}
         onReorder={reorder}
       />
       <TopBar
