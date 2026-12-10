@@ -229,6 +229,13 @@
     run(async () => (shelves = await api.reorderShelves(order.map((shelf) => shelf.id))));
   }
 
+  // The addon manager opens from its tile and from Settings, and goes back there.
+  let addonsFrom: View = "home";
+  function openAddons(from: View) {
+    addonsFrom = from;
+    go("addons");
+  }
+
   function openHidden() {
     cue("enter");
     view = "hidden";
@@ -485,7 +492,7 @@
         onAddGames={() => openLibrary(true)}
         onSettings={() => go("settings")}
         onOptions={openGameMenu}
-        {...__ADDONS__ ? { onAddons: () => go("addons") } : {}}
+        {...__ADDONS__ ? { onAddons: () => openAddons("home") } : {}}
         onReorder={reorder}
       />
       <TopBar
@@ -533,7 +540,11 @@
     </div>
   {:else if view === "settings"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
-      <Settings onHiddenGames={openHidden} onBack={() => go("home")} />
+      <Settings
+        onHiddenGames={openHidden}
+        {...__ADDONS__ ? { onAddons: () => openAddons("settings") } : {}}
+        onBack={() => go("home")}
+      />
     </div>
   {:else if view === "hidden"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
@@ -572,7 +583,7 @@
   {:else if __ADDONS__ && view === "addons" && AddonManager}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       {#await AddonManager then Manager}
-        <Manager {run} onBack={() => go("home")} />
+        <Manager {run} onBack={() => go(addonsFrom)} />
       {/await}
     </div>
   {/if}

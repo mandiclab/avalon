@@ -78,6 +78,14 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   vibrira). Gore/dole bira, **A** pali i gasi, **B** nazad. **Sounds** i **Ambient music** nemaju
   prekidač nego jačinu: tanka traka i procenat, levo/desno menja po 10% (0% je ugašeno,
   početno 70%, što je jačina za koju su zvuci napravljeni). Čuvaju se na računaru. Settings ide i u Steam verziju.
+- **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
+  (slušalice: Sounds, Ambient music), **Display** (ekran: Theme, 24-hour clock), **Controls**
+  (D-pad: Vibration, Invert rotation), **System** (čip: Hidden games, Addons). Izabrana kategorija
+  stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
+  levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz
+  kolone nazad na Home. Podešavanja nove kategorije se blago podignu na mesto. **Theme**: sedam
+  kvadratića u boji teme, levo/desno bira i odmah menja temu. Settings pamti gde je ostao
+  (povratak iz Hidden games i Addons je na istom redu).
 - Na pločici Home red stoji na svom mestu, pa se ispod njega vidi malo drugog sadržaja.
   Kad se kreće kroz igre i ostale pločice, red se spusti malo (4vh), jer su tada igre
   glavne. Gore sa Home red se spusti duboko (24vh) i samo viri.

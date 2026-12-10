@@ -1,132 +1,321 @@
+<script lang="ts" module>
+  // Where Settings was left, so coming back to it (from Hidden games or
+  // Addons) lands on the same row.
+  const remembered = { category: 0, row: 0, inRows: false };
+</script>
+
 <script lang="ts">
-  import { cue } from "../audio";
+  import { cubicOut } from "svelte/easing";
+  import type { TransitionConfig } from "svelte/transition";
+  import { cue, play } from "../audio";
   import Hints from "../components/Hints.svelte";
   import PlaceIcon from "../components/PlaceIcon.svelte";
   import Switch from "../components/Switch.svelte";
   import { onAction, type Action } from "../input";
+  import { duration } from "../motion";
   import { setSetting, settings, type Settings } from "../settings.svelte";
-  import { play } from "../audio";
+  import { THEMES } from "../themes";
 
-  // Settings: one long row per setting, one under the other, like the addon
-  // manager: its icon, name and what it does, and on the right a pill switch
-  // (A flips it) or a volume bar (left/right). Up/down choose, B goes back.
+  // Settings: the categories in a column on the left, the chosen one's
+  // settings on the right, one long row each, like the addon manager: its
+  // icon, name and what it does, and on the right a pill switch (A flips it),
+  // a volume bar or the theme's colours (left/right). Up/down choose; right
+  // or A goes into a category, left or B comes back out; B leaves.
   interface Props {
     /** Opens the hidden games, where they can be shown again. */
     onHiddenGames: () => void;
+    /** Opens the addon manager. */
+    onAddons?: () => void;
     onBack: () => void;
   }
 
-  let { onHiddenGames, onBack }: Props = $props();
+  let { onHiddenGames, onAddons, onBack }: Props = $props();
 
   type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
-  // A row flips a setting with its switch, sets a volume, or opens a screen of its own.
-  type Row = { name: string; description: string } & (
+  // A row flips a setting with its switch, sets a volume, picks the theme or opens a screen of its own.
+  type Row = { name: string; description: string; icon: string } & (
     | { key: KeysOf<boolean> }
     | { volume: KeysOf<number> }
+    | { theme: true }
     | { open: () => void }
   );
+  type Category = { name: string; icon: string; rows: Row[] };
 
-  const rows: Row[] = [
-    { volume: "sounds", name: "Sounds", description: "Soft sounds when moving, choosing and opening menus" },
-    { volume: "ambient", name: "Ambient music", description: "The theme's quiet music, while no game is chosen" },
-    { key: "vibration", name: "Vibration", description: "Light controller vibration as you move and choose" },
-    { key: "clock24", name: "24-hour clock", description: "Off: 12-hour clock with AM and PM" },
-    { key: "invertRotation", name: "Invert rotation", description: "Exploring the theme, the right stick turns and tilts the other way" },
-    { open: () => onHiddenGames(), name: "Hidden games", description: "Games you hid. Show them again from here" },
+  // Line icons on a 24 grid.
+  const categories: Category[] = [
+    {
+      name: "Audio",
+      // Headphones.
+      icon: "M4 16v-4a8 8 0 0 1 16 0v4M4 15h3.5v6H4zM16.5 15H20v6h-3.5z",
+      rows: [
+        {
+          volume: "sounds",
+          name: "Sounds",
+          description: "Soft sounds when moving, choosing and opening menus",
+          icon: "M4 9h4l5-4v14l-5-4H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11",
+        },
+        {
+          volume: "ambient",
+          name: "Ambient music",
+          description: "The theme's quiet music, while no game is chosen",
+          icon: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+        },
+      ],
+    },
+    {
+      name: "Display",
+      // A screen on its stand.
+      icon: "M3 4.5h18v12H3zM8 20.5h8M12 16.5v4",
+      rows: [
+        {
+          theme: true,
+          name: "Theme",
+          description: "avalon's colours, lighter by day and darker at night",
+          // A sphere half in light, half in shade.
+          icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 7.5h7.6M12 12h9M12 16.5h7.6",
+        },
+        {
+          key: "clock24",
+          name: "24-hour clock",
+          description: "Off: 12-hour clock with AM and PM",
+          icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2",
+        },
+      ],
+    },
+    {
+      name: "Controls",
+      // A D-pad.
+      icon: "M9 3h6v6h6v6h-6v6H9v-6H3V9h6z",
+      rows: [
+        {
+          key: "vibration",
+          name: "Vibration",
+          description: "Light controller vibration as you move and choose",
+          // A controller as it is (two grips, a pad and two buttons), shaking: an arc each side.
+          icon: "M9 8h6c1.8 0 3 1.2 3.3 3l.8 4.6c.2 1.3-.7 2.4-2 2.4-.8 0-1.5-.5-1.8-1.2l-.7-.8H9.4l-.7.8c-.3.7-1 1.2-1.8 1.2-1.3 0-2.2-1.1-2-2.4l.8-4.6C6 9.2 7.2 8 9 8zM8.6 10.9v2.6M7.3 12.2h2.6M15.3 11.3h1v1h-1zM16.8 12.8h1v1h-1zM3.1 10.8q-.8 1.6 0 3.2M20.9 10.8q.8 1.6 0 3.2M1.6 9.6q-1.4 2.8 0 5.6M22.4 9.6q1.4 2.8 0 5.6",
+        },
+        {
+          key: "invertRotation",
+          name: "Invert rotation",
+          description: "Exploring the theme, the right stick turns and tilts the other way",
+          icon: "M20 12a8 8 0 1 1-2.6-5.9M20 3.5v4h-4",
+        },
+      ],
+    },
+    {
+      name: "System",
+      // A chip with its pins.
+      icon: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
+      rows: [
+        {
+          open: () => onHiddenGames(),
+          name: "Hidden games",
+          description: "Games you hid. Show them again from here",
+          icon: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4",
+        },
+        ...(__ADDONS__
+          ? [
+              {
+                open: () => onAddons?.(),
+                name: "Addons",
+                description: "Install, switch on and off and set up addons",
+                icon: "M4 6.8h3.9a2.6 2.6 0 1 1 5.2 0H17v3.9a2.6 2.6 0 1 1 0 5.2v3.9H4z",
+              },
+            ]
+          : []),
+      ],
+    },
   ];
-
-  // Each row's line icon on a 24 grid, by its name.
-  const ICONS: Record<string, string> = {
-    Sounds: "M4 9h4l5-4v14l-5-4H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11",
-    "Ambient music": "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
-    // A controller as it is (two grips, a pad and two buttons), shaking: an arc each side.
-    Vibration:
-      "M9 8h6c1.8 0 3 1.2 3.3 3l.8 4.6c.2 1.3-.7 2.4-2 2.4-.8 0-1.5-.5-1.8-1.2l-.7-.8H9.4l-.7.8c-.3.7-1 1.2-1.8 1.2-1.3 0-2.2-1.1-2-2.4l.8-4.6C6 9.2 7.2 8 9 8zM8.6 10.9v2.6M7.3 12.2h2.6M15.3 11.3h1v1h-1zM16.8 12.8h1v1h-1zM3.1 10.8q-.8 1.6 0 3.2M20.9 10.8q.8 1.6 0 3.2M1.6 9.6q-1.4 2.8 0 5.6M22.4 9.6q1.4 2.8 0 5.6",
-    "24-hour clock": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2",
-    "Invert rotation": "M20 12a8 8 0 1 1-2.6-5.9M20 3.5v4h-4",
-    "Hidden games": "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4",
-  };
 
   const VOLUME_STEP = 0.1;
 
-  let index = $state(0);
+  let category = $state(remembered.category);
+  let index = $state(remembered.row);
+  /** The cursor is on the rows; otherwise on the categories. */
+  let inRows = $state(remembered.inRows);
+  $effect(() => {
+    Object.assign(remembered, { category, row: index, inRows });
+  });
+
+  const rows = $derived(categories[category].rows);
   const focusedRow = $derived(rows[index]);
+  const themeIndex = $derived(THEMES.findIndex((theme) => theme.id === settings.theme));
 
   $effect(() => onAction(handle));
 
   function handle(action: Action) {
+    if (inRows) handleRows(action);
+    else handleCategories(action);
+  }
+
+  function handleCategories(action: Action) {
     switch (action) {
       case "up":
       case "down": {
-        const next = Math.min(Math.max(index + (action === "up" ? -1 : 1), 0), rows.length - 1);
+        const next = clamp(category + (action === "up" ? -1 : 1), categories.length - 1);
+        if (next === category) return cue("bump");
+        category = next;
+        index = 0;
+        break;
+      }
+      case "right":
+      case "confirm":
+        inRows = true;
+        cue("move");
+        break;
+      case "left":
+        cue("bump");
+        break;
+      case "back":
+        onBack();
+        break;
+    }
+  }
+
+  function handleRows(action: Action) {
+    const row = focusedRow;
+    switch (action) {
+      case "up":
+      case "down": {
+        const next = clamp(index + (action === "up" ? -1 : 1), rows.length - 1);
         if (next === index) cue("bump");
         index = next;
         break;
       }
       case "left":
       case "right": {
-        const row = rows[index];
-        if (!("volume" in row)) return cue("bump");
-        const step = action === "left" ? -VOLUME_STEP : VOLUME_STEP;
-        const next = Math.round(Math.min(Math.max(settings[row.volume] + step, 0), 1) * 10) / 10;
-        if (next === settings[row.volume]) return cue("bump");
-        setSetting(row.volume, next);
-        // A sound at the new level answers the step (the ambient is heard as it changes).
-        cue(null);
-        // After the new volume has reached the audio engine.
-        if (row.volume === "sounds") setTimeout(() => play("move"));
+        const step = action === "left" ? -1 : 1;
+        if ("volume" in row) return stepVolume(row.volume, step);
+        if ("theme" in row) return stepTheme(step);
+        if (action === "left") return leaveRows();
+        cue("bump");
         break;
       }
       case "confirm": {
-        const row = rows[index];
         if ("open" in row) return row.open();
-        if ("volume" in row) return cue("bump");
+        if (!("key" in row)) return cue("bump");
         setSetting(row.key, !settings[row.key]);
         cue(settings[row.key] ? "toggleOn" : "toggleOff");
         break;
       }
       case "back":
-        onBack();
+        leaveRows();
         break;
     }
+  }
+
+  function leaveRows() {
+    inRows = false;
+    cue("move");
+  }
+
+  function stepVolume(key: KeysOf<number>, step: number) {
+    const next = Math.round(clamp(settings[key] + step * VOLUME_STEP, 1) * 10) / 10;
+    if (next === settings[key]) return cue("bump");
+    setSetting(key, next);
+    // A sound at the new level answers the step (the ambient is heard as it changes).
+    cue(null);
+    // After the new volume has reached the audio engine.
+    if (key === "sounds") setTimeout(() => play("move"));
+  }
+
+  function stepTheme(step: number) {
+    const next = clamp(themeIndex + step, THEMES.length - 1);
+    if (next === themeIndex) return cue("bump");
+    setSetting("theme", THEMES[next].id);
+  }
+
+  function clamp(value: number, max: number): number {
+    return Math.min(Math.max(value, 0), max);
+  }
+
+  // A category's settings arrive rising a little into place; the ones before
+  // them only fade, quickly, so the two never crowd each other.
+  function arrive(_node: Element, { leaving }: { leaving: boolean }): TransitionConfig {
+    return leaving
+      ? { duration: duration.micro, css: (t) => `opacity: ${t}` }
+      : {
+          duration: duration.element,
+          easing: cubicOut,
+          css: (t, u) => `opacity: ${t}; transform: translateY(${u * 2}vh)`,
+        };
   }
 </script>
 
 <header>
   <h1><span class="symbol"><PlaceIcon place="settings" /></span>Settings</h1>
   <Hints
-    hints={[
-      "volume" in focusedRow
-        ? { button: "move", label: "Volume" }
-        : { button: "confirm", label: "open" in focusedRow ? "Open" : "Toggle" },
-      { button: "back", label: "Back" },
-    ]}
+    hints={!inRows
+      ? [
+          { button: "confirm", label: "Open" },
+          { button: "back", label: "Back" },
+        ]
+      : [
+          "volume" in focusedRow
+            ? { button: "move", label: "Volume" }
+            : "theme" in focusedRow
+              ? { button: "move", label: "Theme" }
+              : { button: "confirm", label: "open" in focusedRow ? "Open" : "Toggle" },
+          { button: "back", label: "Back" },
+        ]}
   />
 </header>
 
 <main class="settings">
-  <ul class="rows" style:--index={index}>
-    {#each rows as row, i (row.name)}
-      <li class="row" class:focused={index === i}>
+  <ul class="categories">
+    {#each categories as item, i (item.name)}
+      <li class="category" class:chosen={category === i} class:focused={!inRows && category === i}>
         <div class="plate"></div>
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[row.name] ?? ""} /></svg>
-        <div class="text">
-          <span class="name">{row.name}</span>
-          <span class="description">{row.description}</span>
-        </div>
-        {#if "key" in row}
-          <Switch on={settings[row.key]} label={row.name} />
-        {:else if "volume" in row}
-          <div class="volume" role="meter" aria-label={row.name} aria-valuenow={settings[row.volume] * 100}>
-            <span class="value">{settings[row.volume] === 0 ? "Off" : `${Math.round(settings[row.volume] * 100)}%`}</span>
-            <div class="track"><div class="fill" style:transform="scaleX({settings[row.volume]})"></div></div>
-          </div>
-        {:else}
-          <svg class="open" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
-        {/if}
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={item.icon} /></svg>
+        <span class="category-name">{item.name}</span>
       </li>
     {/each}
   </ul>
+
+  <div class="pane" class:resting={!inRows}>
+    {#key category}
+      <ul class="rows" style:--index={index} in:arrive={{ leaving: false }} out:arrive={{ leaving: true }}>
+        {#each rows as row, i (row.name)}
+          <li class="row" class:focused={inRows && index === i}>
+            <div class="plate"></div>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={row.icon} /></svg>
+            <div class="text">
+              <span class="name">{row.name}</span>
+              <span class="description">{row.description}</span>
+            </div>
+            {#if "key" in row}
+              <Switch on={settings[row.key]} label={row.name} />
+            {:else if "volume" in row}
+              <div class="control" role="meter" aria-label={row.name} aria-valuenow={settings[row.volume] * 100}>
+                <span class="value">{settings[row.volume] === 0 ? "Off" : `${Math.round(settings[row.volume] * 100)}%`}</span>
+                <div class="track"><div class="fill" style:transform="scaleX({settings[row.volume]})"></div></div>
+              </div>
+            {:else if "theme" in row}
+              <!-- The themes as small squares of their own light, the chosen one raised and ringed. -->
+              <div class="control" role="radiogroup" aria-label={row.name}>
+                <span class="value">{THEMES[themeIndex].name}</span>
+                <div class="swatches">
+                  {#each THEMES as theme, t (theme.id)}
+                    <span
+                      class="swatch"
+                      class:picked={t === themeIndex}
+                      role="radio"
+                      aria-checked={t === themeIndex}
+                      aria-label={theme.name}
+                      style:--light="rgb({theme.lights[0].replace(/\/.*/, '')})"
+                      style:--field={theme.field[0]}
+                    ></span>
+                  {/each}
+                </div>
+              </div>
+            {:else}
+              <svg class="open" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/key}
+  </div>
 </main>
 
 <style>
@@ -161,19 +350,95 @@
   .settings {
     position: fixed;
     inset: 0;
+    display: flex;
+    gap: 4vh;
     padding: 17vh var(--edge) 0;
     overflow: hidden;
     mask-image: linear-gradient(transparent 14vh, #000 18vh);
   }
 
-  /* The list slides so the focused row stays in view past the fifth row. */
-  .rows {
-    display: flex;
-    flex-direction: column;
-    gap: 2.2vh;
+  ul {
     margin: 0;
     padding: 1vh 0;
     list-style: none;
+  }
+
+  /* The categories: a column of names with their icons; the chosen one sits on
+     a plate, the rest wait dimmed. */
+  .categories {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2vh;
+    flex: none;
+    width: 30vh;
+  }
+
+  .category {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 2vh;
+    height: 7.4vh;
+    padding: 0 2.6vh;
+    color: var(--text-dim);
+    will-change: transform;
+    transition:
+      transform var(--motion-element) var(--ease-out),
+      color var(--motion-micro) var(--ease-out);
+  }
+
+  .category .icon {
+    width: 3vh;
+    height: 3vh;
+    stroke: currentColor;
+  }
+
+  .category-name {
+    position: relative;
+    font-size: 2.2vh;
+    font-weight: 600;
+  }
+
+  .category .plate {
+    opacity: 0;
+    transition:
+      opacity var(--motion-micro) var(--ease-out),
+      outline-color var(--motion-micro) var(--ease-out);
+  }
+
+  .category.chosen {
+    color: var(--text);
+  }
+
+  .category.chosen .plate {
+    opacity: 1;
+  }
+
+  .category.focused {
+    z-index: 1;
+    transform: scale(1.025);
+  }
+
+  /* The chosen category's settings; quieter while the cursor is on the categories. */
+  .pane {
+    display: grid;
+    align-content: start;
+    flex: 1;
+    min-width: 0;
+    transition: opacity var(--motion-element) var(--ease-out);
+  }
+
+  .pane.resting {
+    opacity: 0.6;
+  }
+
+  /* The settings of the category before and after a change share one place. */
+  .rows {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2.2vh;
+    /* The list slides so the focused row stays in view past the fifth row. */
     transform: translateY(calc(max(var(--index) - 4, 0) * -12.2vh));
     transition: transform var(--motion-element) var(--ease-out);
   }
@@ -195,7 +460,7 @@
     transform: scale(1.025);
   }
 
-  /* The row's surface and outline. */
+  /* A row's (or the chosen category's) surface and outline. */
   .plate {
     position: absolute;
     inset: 0;
@@ -208,7 +473,7 @@
     outline-color: var(--accent);
   }
 
-  /* The setting's line icon, as thin as the tiles' icons. */
+  /* A line icon, as thin as the tiles' icons. */
   .icon {
     position: relative;
     flex: none;
@@ -234,6 +499,12 @@
     font-weight: 700;
   }
 
+  .description {
+    font-size: 1.6vh;
+    font-weight: 500;
+    color: rgb(244 244 245 / 0.75);
+  }
+
   /* A row that opens a screen of its own: a thin arrow instead of a switch. */
   .open {
     position: relative;
@@ -245,8 +516,8 @@
     stroke-linejoin: miter;
   }
 
-  /* Volume: a thin track that fills from the left, its level written beside it. */
-  .volume {
+  /* What left/right sets, with its value written beside it. */
+  .control {
     position: relative;
     display: flex;
     align-items: center;
@@ -261,6 +532,7 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Volume: a thin track that fills from the left. */
   .track {
     width: 22vh;
     height: 0.6vh;
@@ -274,9 +546,25 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  .description {
-    font-size: 1.6vh;
-    font-weight: 500;
-    color: rgb(244 244 245 / 0.75);
+  /* Theme: each one a small square of its main light glowing in its field. */
+  .swatches {
+    display: flex;
+    gap: 1vh;
+  }
+
+  .swatch {
+    width: 2.6vh;
+    height: 2.6vh;
+    background: radial-gradient(circle at 35% 30%, var(--light), var(--field) 85%);
+    outline: 0.25vh solid transparent;
+    outline-offset: 0.3vh;
+    transition:
+      transform var(--motion-element) var(--ease-out),
+      outline-color var(--motion-micro) var(--ease-out);
+  }
+
+  .swatch.picked {
+    transform: scale(1.15);
+    outline-color: var(--accent);
   }
 </style>
