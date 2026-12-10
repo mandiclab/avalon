@@ -522,13 +522,6 @@
     else cue("leave");
   }
 
-  /** D-pad up from a game on the row: the View menu, the player chosen in it (A opens it out), if there is music. */
-  function openPlayer() {
-    if (!media.now) return cue("bump");
-    cue("menuOpen");
-    viewMenu = true;
-  }
-
   // Under the Library's heading: how many games there are, how many installed.
   const librarySummary = $derived.by(() => {
     const installed = allGames.filter((game) => game.installed).length;
@@ -572,7 +565,6 @@
         {launchingId}
         bind:focus={homeFocus}
         onLaunch={(game) => openPage(game, true)}
-        onPlayer={openPlayer}
         paged={page !== null && !page.closing}
         onLibrary={() => openLibrary(false)}
         onAddGames={() => openLibrary(true)}

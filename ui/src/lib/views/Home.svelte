@@ -22,8 +22,6 @@
     focus?: string | null;
     /** A game chosen (A): its page opens. */
     onLaunch: (game: Game) => void;
-    /** D-pad up from a game: to the music player. */
-    onPlayer?: () => void;
     onLibrary: () => void;
     /** The + tile at the end of the row: the Library, to put games on the row. */
     onAddGames: () => void;
@@ -52,7 +50,6 @@
     launchingId,
     focus = $bindable(null),
     onLaunch,
-    onPlayer,
     onLibrary,
     onAddGames,
     onSettings,
@@ -263,9 +260,8 @@
     switch (action) {
       case "up":
         // From the Home tile and the tiles left of it into the scene; from a
-        // game up to the music playing, top left.
+        // game nowhere (the player is in the View menu).
         if (position < FIRST_GAME) exploring = true;
-        else if (onPlayer) onPlayer();
         else cue("bump");
         break;
       case "down":
