@@ -137,6 +137,14 @@ const float BANDS = 1.3;
 const float SWIRL = 0.95;
 // ...and how wide the soft seams between them are (a share of one band).
 const float SEAM = 0.012;
+// Each turns on its own axis, upright to the plane, at its own pace between
+// these (radians a second).
+const float SPIN_SLOW = 0.12;
+const float SPIN_FAST = 0.3;
+
+uniform float u_time;
+uniform vec2 u_tilt; // sin and cos of how far the camera looks down
+uniform float u_turn; // how far the plane is turned
 
 // Smooth noise in space (value noise), for the swirl.
 float hash(vec3 p) {
@@ -165,12 +173,23 @@ void main() {
   float nz = sqrt(max(1.0 - dot(uv, uv), 0.0));
   vec3 n = vec3(uv, nz);
 
+  // The point of the surface on the marble itself: seen from the camera's
+  // height, turned with the plane and with the marble's own spin, so turning
+  // the scene shows its other side.
+  float seed = v_misc.w;
+  vec3 up = vec3(0.0, u_tilt.y, u_tilt.x);
+  vec3 away = vec3(0.0, u_tilt.x, -u_tilt.y);
+  vec3 local = vec3(n.x, dot(n, up), dot(n, away));
+  float spin = u_time * mix(SPIN_SLOW, SPIN_FAST, fract(seed * 13.0)) + seed * 6.2832 + u_turn;
+  float cs = cos(spin);
+  float sn = sin(spin);
+  vec3 m = vec3(local.x * cs - local.z * sn, local.y, local.x * sn + local.z * cs);
+
   // A marble: its colours run round it in bands, each as wide as its share,
   // swirled out of line into irregular streaks and ribbons, meeting in narrow
   // soft seams. The game's seed picks its own swirl and its own way round.
-  float seed = v_misc.w;
-  vec3 p = n * 1.5 + seed * vec3(173.0, 291.0, 97.0);
-  vec3 bent = n + SWIRL * swirl(p) + SWIRL * 0.35 * swirl(p * 2.4 + 4.1);
+  vec3 p = m * 1.5 + seed * vec3(173.0, 291.0, 97.0);
+  vec3 bent = m + SWIRL * swirl(p) + SWIRL * 0.35 * swirl(p * 2.4 + 4.1);
   vec3 axis = normalize(vec3(cos(seed * 40.0), sin(seed * 40.0), 0.6 * cos(seed * 23.0)));
   float t = fract(dot(bent, axis) * BANDS + seed * 7.0);
   // Where each colour starts along a band: after the shares of those before it.
@@ -488,6 +507,9 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
         gl.useProgram(bodies.program);
         gl.uniform2f(bodies.at("u_view"), width, height);
         gl.uniform1f(bodies.at("u_dpr"), dpr);
+        gl.uniform1f(bodies.at("u_time"), frame.time);
+        gl.uniform2f(bodies.at("u_tilt"), frame.projection.sin, frame.projection.cos);
+        gl.uniform1f(bodies.at("u_turn"), frame.projection.turn);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, frame.bodyCount);
       }
       gl.enable(gl.DEPTH_TEST);

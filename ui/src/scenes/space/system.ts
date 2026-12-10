@@ -1,7 +1,7 @@
 // The system, worked out from the games. Games fall into classes by the hours
-// played: hundreds, tens, a few, under one. The top class is a cluster in the
-// middle, every game of the next class circles one of them, every game of the
-// class after that circles one of those, and so on down. Pure and stable: the
+// played: hundreds, tens, a few, under one. The game played most is alone in
+// the middle; the rest of its class circles it, every game of the next class
+// circles one of those, and so on down. Pure and stable: the
 // same games always give the same system.
 //
 // World units: the most played game's radius is 1. Everything lies in a flat
@@ -23,6 +23,8 @@ const LANE_GAP = 0.3;
 const MAX_ORBITS = 6;
 /** Games sharing an orbit keep this far apart along it (times their systems' radius). */
 const SHARED_SPACING = 3;
+/** ...and round the game in the middle, its class on one ring, closer (they all go round together). */
+const RING_SPACING = 2.1;
 /** Room between the systems of the cluster (world units). */
 const CLUSTER_GAP = 0.5;
 /** A first orbit at twice its body's radius goes round in this many seconds; wider ones slower (Kepler). */
@@ -104,8 +106,9 @@ export function buildSystem(owned: Game[]): System {
     node.extent = node.radius;
   }
 
-  // The classes that have games, from the top down.
-  const classOf = (node: Node) => CLASSES.findIndex((least) => node.hours >= least);
+  // The classes that have games, from the top down, under the one game
+  // played most, alone in the middle: everything circles it.
+  const classOf = (node: Node) => (node === nodes[0] ? -1 : CLASSES.findIndex((least) => node.hours >= least));
   const used = [...new Set(nodes.map(classOf))].sort((a, b) => a - b);
   for (const node of nodes) node.tier = used.indexOf(classOf(node));
   const tiers = used.map((_, tier) => nodes.filter((node) => node.tier === tier));
@@ -190,13 +193,16 @@ function share(children: Node[], parents: Node[]) {
 
 /**
  * Lays out the orbits round `parent`: the games played most recently nearest
- * it, each on its own orbit. Past MAX_ORBITS, games share orbits evenly.
+ * it, each on its own orbit. Past MAX_ORBITS, games share orbits evenly. The
+ * game in the middle keeps its class on one ring, their own systems round them.
  */
 function layOut(parent: Node) {
   const children = [...parent.children].sort(
     (a, b) => (b.game.lastPlayed ?? 0) - (a.game.lastPlayed ?? 0) || byHours(a, b),
   );
-  const perLane = Math.ceil(children.length / MAX_ORBITS);
+  const middle = parent.tier === 0;
+  const perLane = Math.ceil(children.length / (middle ? 1 : MAX_ORBITS));
+  const spacing = middle ? RING_SPACING : SHARED_SPACING;
   let edge = parent.radius * (1 + CLEARANCE);
   let before = 0;
   for (let i = 0; i < children.length; i += perLane) {
@@ -204,7 +210,7 @@ function layOut(parent: Node) {
     const extent = Math.max(...members.map((member) => member.extent));
     const distance = Math.max(
       edge + Math.max(before, extent) * LANE_GAP + extent,
-      (members.length * extent * SHARED_SPACING) / Math.PI,
+      (members.length * extent * spacing) / Math.PI,
     );
     const period = PERIOD_S * (distance / (2 * parent.radius)) ** 1.5;
     parent.lanes.push({ distance, speed: (Math.PI * 2) / period, members });
