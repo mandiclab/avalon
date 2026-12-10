@@ -80,7 +80,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   sa strelicom u fioku). **A** pokreće (ili instalira), **B** nazad. Sa reda: omot ostaje na
   mestu, red se spusti i nestane, gore izađu logo, podaci i dugme. Iz Library: omot odleti iz
   mreže na svoje mesto na strani, Library nestane, pozadina igre dođe. **B** vraća isti put
-  unazad. Dok je strana otvorena, njena igra je izabrana (svira njena muzika).
+  unazad; sa reda omot ostaje na mestu dok se red ne vrati ispod njega (Vuk, 2026-12-10). Dok je strana otvorena, njena igra je izabrana (svira njena muzika).
 - **Muzički plejer** (Vuk, 2026-12-10): avalon ima svoj plejer, a addon (Needle) samo
   ubacuje muziku u njega (media API, ADDONS.md). Sve je ilustracija u stilu avalona (bele
   linije): levo kvadratni omot pesme (slika iz metapodataka pesme; bez nje, i za theme

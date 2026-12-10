@@ -75,10 +75,12 @@
   });
 
   // Closing: back to where it came from (looked up again: the view may have
-  // moved), or, if that is gone, it fades where it is.
+  // moved), or, if that is gone, it fades where it is. From the home row it
+  // stays where it is: the row is still on its way back up under it (asked
+  // now, its tile would be down where the row hid), and arrives right there.
   $effect(() => {
     if (!closing || !cover) return;
-    const to = origin();
+    const to = stay ? spot : origin();
     const flight = cover.animate(
       to ? [{ transform: "none" }, { transform: onto(to) }] : [{ opacity: 1 }, { opacity: 0 }],
       { duration: duration.scene, easing: easing.scene, fill: "forwards" },
