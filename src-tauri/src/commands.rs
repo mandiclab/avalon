@@ -3,7 +3,7 @@
 
 use std::sync::{MutexGuard, PoisonError};
 
-use avalon_core::{Game, GameId, Library};
+use avalon_core::{ArrangedShelf, Download, Game, GameId, Library, Profile};
 use serde::Serialize;
 use tauri::State;
 
@@ -26,12 +26,78 @@ impl From<avalon_core::Error> for CommandError {
     }
 }
 
-type CommandResult<T> = Result<T, CommandError>;
+pub type CommandResult<T> = Result<T, CommandError>;
 
-/// Every owned game from every source, installed or not, sorted by title.
+/// Every owned game from every source, installed or not, sorted by title;
+/// hidden games are left out.
 #[tauri::command(async)]
 pub fn all_games(state: State<'_, AppState>) -> CommandResult<Vec<Game>> {
-    Ok(state.catalog.games()?)
+    let games = state.catalog.games()?;
+    Ok(lock(&state).visible(games))
+}
+
+/// The games the user hid, sorted by title.
+#[tauri::command(async)]
+pub fn hidden_games(state: State<'_, AppState>) -> CommandResult<Vec<Game>> {
+    let games = state.catalog.games()?;
+    Ok(lock(&state).hidden_games(games))
+}
+
+/// Hides a game everywhere; returns the home row, which may have lost it.
+#[tauri::command(async)]
+pub fn hide_game(state: State<'_, AppState>, id: GameId) -> CommandResult<Vec<Game>> {
+    lock(&state).hide(id)?;
+    resolved_library(&state)
+}
+
+/// Shows a hidden game again; returns the hidden games left.
+#[tauri::command(async)]
+pub fn unhide_game(state: State<'_, AppState>, id: GameId) -> CommandResult<Vec<Game>> {
+    lock(&state).unhide(&id)?;
+    hidden_games(state)
+}
+
+/// The sources' shelves as the user arranged them (hidden shelves included,
+/// marked), holding the ids of owned games that are not hidden.
+#[tauri::command(async)]
+pub fn shelves(state: State<'_, AppState>) -> CommandResult<Vec<ArrangedShelf>> {
+    let games = state.catalog.games()?;
+    Ok(lock(&state).arrange_shelves(state.catalog.shelves(), &games))
+}
+
+#[tauri::command(async)]
+pub fn reorder_shelves(
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+) -> CommandResult<Vec<ArrangedShelf>> {
+    lock(&state).reorder_shelves(ids)?;
+    shelves(state)
+}
+
+#[tauri::command(async)]
+pub fn set_shelf_hidden(
+    state: State<'_, AppState>,
+    id: String,
+    hidden: bool,
+) -> CommandResult<Vec<ArrangedShelf>> {
+    lock(&state).set_shelf_hidden(&id, hidden)?;
+    shelves(state)
+}
+
+#[tauri::command(async)]
+pub fn reorder_shelf(
+    state: State<'_, AppState>,
+    id: String,
+    games: Vec<GameId>,
+) -> CommandResult<Vec<ArrangedShelf>> {
+    lock(&state).reorder_shelf(&id, games)?;
+    shelves(state)
+}
+
+/// Who is signed in (name and picture), if any source knows.
+#[tauri::command(async)]
+pub fn profile(state: State<'_, AppState>) -> Option<Profile> {
+    state.catalog.profile()
 }
 
 /// The user's library: the games they added, in their order.
@@ -59,9 +125,33 @@ pub fn reorder_library(state: State<'_, AppState>, ids: Vec<GameId>) -> CommandR
     resolved_library(&state)
 }
 
+/// Merges `other`'s stats (hours, achievements) into `main`; see `Library::merge`.
+#[tauri::command(async)]
+pub fn merge_stats(
+    state: State<'_, AppState>,
+    main: GameId,
+    other: GameId,
+) -> CommandResult<Vec<Game>> {
+    lock(&state).merge(&main, &other)?;
+    resolved_library(&state)
+}
+
+/// Gives `main` back its own stats only.
+#[tauri::command(async)]
+pub fn unmerge_stats(state: State<'_, AppState>, main: GameId) -> CommandResult<Vec<Game>> {
+    lock(&state).unmerge(&main)?;
+    resolved_library(&state)
+}
+
 #[tauri::command(async)]
 pub fn launch_game(state: State<'_, AppState>, id: GameId) -> CommandResult<()> {
     Ok(state.catalog.launch(&id)?)
+}
+
+/// Games being downloaded right now; the UI asks every few seconds.
+#[tauri::command(async)]
+pub fn downloads(state: State<'_, AppState>) -> Vec<Download> {
+    state.catalog.downloads()
 }
 
 fn resolved_library(state: &AppState) -> CommandResult<Vec<Game>> {

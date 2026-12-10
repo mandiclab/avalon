@@ -7,13 +7,17 @@
 //! - owned games: the client keeps a `appcache/librarycache/<appid>` folder for
 //!   every app in the library, named and typed by `appcache/appinfo.vdf`
 //! - artwork from that same cache
+//! - the signed-in account (name, picture) and its collections, as shelves
 //!
 //! Games run through the Steam client (`steam://rungameid/`), so the overlay,
 //! cloud saves, achievements and Steam Input keep working; games that are not
 //! installed open Steam's install dialog (`steam://install/`).
 
+mod account;
+mod achievements;
 mod appinfo;
 mod artwork;
+mod collections;
 mod locate;
 mod manifest;
 mod playtime;
@@ -25,7 +29,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use avalon_core::{Error, Game, GameId, GameSource, Result};
+use avalon_core::{Download, Error, Game, GameId, GameSource, Profile, Result, Shelf};
 
 const SOURCE_NAME: &str = "steam";
 
@@ -46,6 +50,12 @@ impl SteamSource {
 
     pub fn root(&self) -> &Path {
         &self.root
+    }
+
+    /// The signed-in account's custom artwork folder, if there is an account.
+    fn grid_dir(&self) -> Option<PathBuf> {
+        account::Account::current(&self.root)
+            .map(|account| account.userdata(&self.root).join("config").join("grid"))
     }
 
     fn is_installed(&self, app_id: u32) -> Result<bool> {
@@ -75,13 +85,20 @@ impl GameSource for SteamSource {
 
     fn games(&self) -> Result<Vec<Game>> {
         let cache = artwork::cache_dir(&self.root);
+        let grid = self.grid_dir();
         let playtime = playtime::read(&self.root);
+        let achievements = achievements::read(&self.root);
         let game = |app_id: u32, title: String, last_played, installed| Game {
             id: GameId::new(SOURCE_NAME, &app_id.to_string()),
             title,
-            artwork: artwork::find(&cache, app_id),
+            artwork: match &grid {
+                Some(grid) => artwork::with_custom(artwork::find(&cache, app_id), grid, app_id),
+                None => artwork::find(&cache, app_id),
+            },
             last_played,
             playtime: playtime.get(&app_id).copied(),
+            achievements: achievements.get(&app_id).copied(),
+            merged: Vec::new(),
             installed,
         };
 
@@ -129,8 +146,42 @@ impl GameSource for SteamSource {
         })
     }
 
+    fn running(&self) -> Option<GameId> {
+        locate::running_app().map(|app_id| GameId::new(SOURCE_NAME, &app_id.to_string()))
+    }
+
+    fn downloads(&self) -> Vec<Download> {
+        let Ok(folders) = manifest::library_folders(&self.root) else {
+            return Vec::new();
+        };
+        folders
+            .iter()
+            .flat_map(|folder| manifest::downloads(folder))
+            .map(|(app_id, progress)| Download {
+                id: GameId::new(SOURCE_NAME, &app_id.to_string()),
+                progress,
+            })
+            .collect()
+    }
+
     fn artwork_dirs(&self) -> Vec<PathBuf> {
-        vec![artwork::cache_dir(&self.root)]
+        vec![
+            artwork::cache_dir(&self.root),
+            account::avatar_dir(&self.root),
+        ]
+        .into_iter()
+        .chain(self.grid_dir())
+        .collect()
+    }
+
+    fn shelves(&self) -> Vec<Shelf> {
+        account::Account::current(&self.root)
+            .map(|account| collections::read(&account.userdata(&self.root)))
+            .unwrap_or_default()
+    }
+
+    fn profile(&self) -> Option<Profile> {
+        account::Account::current(&self.root).map(|account| account.profile(&self.root))
     }
 }
 
@@ -196,6 +247,52 @@ mod tests {
                 ("steam:10", "Counter-Strike", Some(100)),
                 ("steam:70", "Half-Life", None)
             ]
+        );
+
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn reads_download_progress() {
+        let root = std::env::temp_dir().join(format!("avalon-steam-dl-{}", std::process::id()));
+        let main = root.join("steamapps");
+        fs::create_dir_all(&main).unwrap();
+        fs::write(
+            main.join("libraryfolders.vdf"),
+            "\"libraryfolders\"
+{
+}
+",
+        )
+        .unwrap();
+        let bytes =
+            |app_id: u32, flags: u32, [to_download, downloaded, to_stage, staged]: [u64; 4]| {
+                format!(
+                    "\"AppState\"\n{{\n\t\"appid\"\t\t\"{app_id}\"\n\t\"name\"\t\t\"Game\"\n\
+                 \t\"StateFlags\"\t\t\"{flags}\"\n\t\"BytesToDownload\"\t\t\"{to_download}\"\n\
+                 \t\"BytesDownloaded\"\t\t\"{downloaded}\"\n\t\"BytesToStage\"\t\t\"{to_stage}\"\n\
+                 \t\"BytesStaged\"\t\t\"{staged}\"\n}}\n"
+                )
+            };
+        fs::write(
+            main.join("appmanifest_10.acf"),
+            bytes(10, 1026, [300, 150, 100, 50]),
+        )
+        .unwrap();
+        fs::write(
+            main.join("appmanifest_20.acf"),
+            bytes(20, 4, [300, 300, 100, 100]),
+        )
+        .unwrap();
+        fs::write(main.join("appmanifest_30.acf"), manifest(30, "Old", 4, 0)).unwrap();
+
+        let downloads = SteamSource::at(&root).downloads();
+        assert_eq!(
+            downloads,
+            [Download {
+                id: GameId::new(SOURCE_NAME, "10"),
+                progress: 0.5
+            }]
         );
 
         fs::remove_dir_all(root).unwrap();

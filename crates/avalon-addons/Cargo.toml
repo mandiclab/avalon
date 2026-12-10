@@ -1,0 +1,11 @@
+[package]
+name = "avalon-addons"
+description = "Avalon addons: the format, and installing, switching and removing them"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

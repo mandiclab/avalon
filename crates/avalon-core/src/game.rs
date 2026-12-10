@@ -63,6 +63,13 @@ pub struct Artwork {
     pub logo: Vec<Image>,
 }
 
+/// How far a player is through a game's achievements.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Achievements {
+    pub unlocked: u32,
+    pub total: u32,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Game {
@@ -73,9 +80,43 @@ pub struct Game {
     pub last_played: Option<u64>,
     /// Minutes played in total, if known.
     pub playtime: Option<u64>,
+    /// Achievements unlocked out of all, for games that have them, if known.
+    pub achievements: Option<Achievements>,
+    /// Other games whose stats were merged into this one (the same game bought
+    /// again, e.g. a remaster): its hours include theirs and its achievements
+    /// are the furthest along of them all.
+    #[serde(default)]
+    pub merged: Vec<GameId>,
     /// Ready to play. Owned games that are not installed are still listed, so
     /// they can be installed from the launcher.
     pub installed: bool,
+}
+
+/// A game that is being downloaded (installed or updated) right now.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Download {
+    pub id: GameId,
+    /// How much is done, from 0 to 1.
+    pub progress: f32,
+}
+
+/// A shelf the user keeps in a source (a Steam collection): a named group of games.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Shelf {
+    /// Unique across sources, in the form `<source>:<key>`.
+    pub id: String,
+    pub name: String,
+    /// The games on it, in the source's order; may include games the user no
+    /// longer owns or that are not games (tools), which the library drops.
+    pub games: Vec<GameId>,
+}
+
+/// The player signed in to a source.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Profile {
+    pub name: String,
+    /// Square profile picture.
+    pub avatar: Option<Image>,
 }
 
 #[cfg(test)]

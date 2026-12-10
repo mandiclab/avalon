@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { fade } from "svelte/transition";
   import { imageSources } from "../api";
+  import { downloads } from "../downloads.svelte";
+  import { duration } from "../motion";
   import type { Game } from "../types";
   import FallbackImage from "./FallbackImage.svelte";
   import Tile from "./Tile.svelte";
@@ -7,7 +10,7 @@
   interface Props {
     game: Game;
     focused?: boolean;
-    /** Permanent outline (in Add games: in the library). */
+    /** On the home row (in the Library): a house in the corner. */
     marked?: boolean;
     /** Picked up to be moved (home edit mode). */
     held?: boolean;
@@ -15,6 +18,8 @@
   }
 
   let { game, focused = false, marked = false, held = false, pulsing = false }: Props = $props();
+
+  const progress = $derived(downloads[game.id]);
 </script>
 
 <!-- Games that are not installed sit darker. -->
@@ -24,9 +29,32 @@
       <span class="title">{game.title}</span>
     {/snippet}
   </FallbackImage>
+  <!-- While Steam downloads the game: a thin white line along the bottom. -->
+  {#if progress !== undefined}
+    <div class="download" transition:fade={{ duration: duration.element }}>
+      <div class="done" style:transform="scaleX({progress})"></div>
+    </div>
+  {/if}
 </Tile>
 
 <style>
+  .download {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 0.35vh;
+    z-index: 3;
+  }
+
+  .done {
+    height: 100%;
+    background: var(--accent);
+    transform-origin: left;
+    will-change: transform;
+    transition: transform var(--motion-scene) var(--ease-scene);
+  }
+
   .title {
     position: absolute;
     inset: 0;

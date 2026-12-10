@@ -8,6 +8,8 @@ repository.workspace = true
 [dependencies]
 avalon-core.workspace = true
 keyvalues-parser = "0.2"
+serde.workspace = true
+serde_json.workspace = true
 open = "5"
 
 [target.'cfg(windows)'.dependencies]

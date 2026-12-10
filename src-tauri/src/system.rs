@@ -19,7 +19,10 @@ pub fn shut_down() -> Result<(), CommandError> {
     let (program, args): (&str, &[&str]) = if cfg!(windows) {
         ("shutdown", &["/s", "/t", "0"])
     } else if cfg!(target_os = "macos") {
-        ("osascript", &["-e", "tell application \"System Events\" to shut down"])
+        (
+            "osascript",
+            &["-e", "tell application \"System Events\" to shut down"],
+        )
     } else {
         ("systemctl", &["poweroff"])
     };

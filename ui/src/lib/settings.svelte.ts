@@ -1,0 +1,50 @@
+// The user's settings (the Settings screen). Saved on this computer and read
+// at startup; everything that depends on one reads it from here.
+
+export interface Settings {
+  /** Volume of the interface sounds (moving, choosing, menus, startup and
+      shutdown), 0 to 1 in tenths; 0 is silent. */
+  sounds: number;
+  /** Volume of the theme's quiet ambient music, 0 to 1 in tenths; 0 is off. */
+  ambient: number;
+  /** Light controller vibration with the interface sounds. */
+  vibration: boolean;
+  /** The clock shows 24 hours (21:40); off: 12 hours with AM/PM (9:40 PM). */
+  clock24: boolean;
+  /** Exploring the scene, the right stick turns and tilts it the other way round. */
+  invertRotation: boolean;
+}
+
+/** The volume that plays the sounds at the level they were made for. */
+export const DESIGNED_VOLUME = 0.7;
+
+const DEFAULTS: Settings = { sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, vibration: true, clock24: true, invertRotation: false };
+const KEY = "avalon.settings";
+
+export const settings = $state<Settings>(load());
+
+/** Changes one setting and saves them all. */
+export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]): void {
+  settings[key] = value;
+  localStorage.setItem(KEY, JSON.stringify(settings));
+}
+
+/** The saved settings over the defaults; only settings that still exist are kept. */
+function load(): Settings {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    const loaded = { ...DEFAULTS };
+    for (const key of Object.keys(DEFAULTS) as (keyof Settings)[]) {
+      if (key in saved) Object.assign(loaded, { [key]: saved[key] });
+    }
+    // Sounds and ambient were on/off switches before they had a volume.
+    for (const key of ["sounds", "ambient"] as const) {
+      if (typeof loaded[key] === "boolean") loaded[key] = loaded[key] ? DESIGNED_VOLUME : 0;
+    }
+    // A setting that was removed is forgotten for good.
+    if (Object.keys(saved).some((key) => !(key in DEFAULTS))) localStorage.setItem(KEY, JSON.stringify(loaded));
+    return loaded;
+  } catch {
+    return { ...DEFAULTS };
+  }
+}

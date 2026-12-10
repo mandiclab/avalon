@@ -1,0 +1,507 @@
+// Draws the scene with WebGL2, in four draws a frame: the stars, the glow
+// round the bodies, every body as a glowing sphere and the orbits as fine
+// lines. Colour and light are worked out per pixel, so a body is sharp at any
+// zoom and nothing is ever pre-drawn; the CPU only fills two small arrays.
+
+import { SWATCHES } from "./palette";
+import { generator } from "./random";
+
+/** Floats per body: centre x, y, radius, depth | its palette | opacity, glow, depth per radius, seed. */
+export const BODY_FLOATS = 8 + SWATCHES * 4;
+/** Floats per orbit: centre x, z, distance | opacity, the angle of its first body, bodies on it. */
+export const ORBIT_FLOATS = 6;
+
+export interface Projection {
+  /** The point of the plane the camera looks at (world x, z). */
+  cx: number;
+  cz: number;
+  /** CSS px per world unit. */
+  k: number;
+  /** Where that point is on screen (CSS px). */
+  ox: number;
+  oy: number;
+  sin: number;
+  cos: number;
+  /** World depth that maps to the far end of the depth range. */
+  depth: number;
+  /** How far the plane is turned round the point looked at (radians). */
+  turn: number;
+}
+
+export interface Frame {
+  time: number;
+  projection: Projection;
+  /** The stars' drift (a fraction of the screen) and how bright they are. */
+  starShift: [number, number];
+  starAlpha: number;
+  bodies: Float32Array;
+  bodyCount: number;
+  orbits: Float32Array;
+  orbitCount: number;
+}
+
+export interface Renderer {
+  resize(width: number, height: number, dpr: number): void;
+  draw(frame: Frame): void;
+  destroy(): void;
+}
+
+const ORBIT_SEGMENTS = 512;
+/** Orbit lines are this wide (CSS px). */
+const ORBIT_WIDTH = 1;
+/** Stars per million CSS px² of screen. */
+const STAR_DENSITY = 520;
+
+const STARS_VS = `#version 300 es
+layout(location = 0) in vec2 a_pos;
+layout(location = 1) in vec3 a_star; // size (css px), brightness, twinkle seed
+uniform vec2 u_shift;
+uniform float u_time;
+uniform float u_dpr;
+uniform float u_alpha;
+out float v_alpha;
+void main() {
+  vec2 p = fract(a_pos + u_shift);
+  gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0);
+  gl_PointSize = a_star.x * u_dpr;
+  float twinkle = 0.5 + 0.5 * sin(u_time * (0.3 + a_star.z * 0.8) + a_star.z * 113.0);
+  v_alpha = a_star.y * mix(0.45, 1.0, twinkle) * u_alpha;
+}`;
+
+const STARS_FS = `#version 300 es
+precision mediump float;
+in float v_alpha;
+out vec4 o;
+void main() {
+  float a = v_alpha * (1.0 - smoothstep(0.15, 1.0, length(gl_PointCoord * 2.0 - 1.0)));
+  o = vec4(vec3(0.86, 0.9, 1.0) * a, a);
+}`;
+
+/** The attributes of a body, shared by the spheres and their glow. */
+const BODY_ATTRIBUTES = `
+layout(location = 0) in vec2 a_corner;
+layout(location = 1) in vec4 a_geo;  // centre (css px), radius (css px), depth
+layout(location = 2) in vec4 a_c0;   // palette: colour, share
+layout(location = 3) in vec4 a_c1;
+layout(location = 4) in vec4 a_c2;
+layout(location = 5) in vec4 a_c3;
+layout(location = 6) in vec4 a_misc; // opacity, glow, depth per radius, seed
+uniform vec2 u_view;
+uniform float u_dpr;
+vec4 place(vec2 corner, float radius) {
+  vec2 p = a_geo.xy + corner * radius;
+  return vec4(p.x / u_view.x * 2.0 - 1.0, 1.0 - p.y / u_view.y * 2.0, a_geo.w, 1.0);
+}`;
+
+const BODIES_VS = `#version 300 es
+${BODY_ATTRIBUTES}
+out vec2 v_uv;
+flat out float v_edge;
+flat out vec4 v_c0;
+flat out vec4 v_c1;
+flat out vec4 v_c2;
+flat out vec4 v_c3;
+flat out vec4 v_misc;
+flat out float v_depth;
+void main() {
+  // Room around the disc for its soft edge.
+  vec2 corner = a_corner * (1.0 + 1.5 / max(a_geo.z, 0.25));
+  gl_Position = place(corner, a_geo.z);
+  v_uv = vec2(corner.x, -corner.y);
+  v_edge = 1.0 / max(a_geo.z * u_dpr, 0.5);
+  v_c0 = a_c0;
+  v_c1 = a_c1;
+  v_c2 = a_c2;
+  v_c3 = a_c3;
+  v_misc = a_misc;
+  v_depth = a_geo.w;
+}`;
+
+const BODIES_FS = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+flat in float v_edge;
+flat in vec4 v_c0;
+flat in vec4 v_c1;
+flat in vec4 v_c2;
+flat in vec4 v_c3;
+flat in vec4 v_misc;
+flat in float v_depth;
+out vec4 o;
+// How many times the bands of colour go round the marble...
+const float BANDS = 1.3;
+// ...how far they swirl out of line (in two sizes of swirl)...
+const float SWIRL = 0.95;
+// ...and how wide the soft seams between them are (a share of one band).
+const float SEAM = 0.012;
+
+// Smooth noise in space (value noise), for the swirl.
+float hash(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float noise(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
+    f.z);
+}
+vec3 swirl(vec3 p) {
+  return vec3(noise(p), noise(p + vec3(5.2, 1.3, 2.8)), noise(p + vec3(1.7, 9.2, 3.4))) - 0.5;
+}
+
+void main() {
+  float r = length(v_uv);
+  float cover = (1.0 - smoothstep(1.0 - v_edge, 1.0 + v_edge, r)) * v_misc.x;
+  if (cover <= 0.002) discard;
+  vec2 uv = v_uv / max(r, 1.0);
+  float nz = sqrt(max(1.0 - dot(uv, uv), 0.0));
+  vec3 n = vec3(uv, nz);
+
+  // A marble: its colours run round it in bands, each as wide as its share,
+  // swirled out of line into irregular streaks and ribbons, meeting in narrow
+  // soft seams. The game's seed picks its own swirl and its own way round.
+  float seed = v_misc.w;
+  vec3 p = n * 1.5 + seed * vec3(173.0, 291.0, 97.0);
+  vec3 bent = n + SWIRL * swirl(p) + SWIRL * 0.35 * swirl(p * 2.4 + 4.1);
+  vec3 axis = normalize(vec3(cos(seed * 40.0), sin(seed * 40.0), 0.6 * cos(seed * 23.0)));
+  float t = fract(dot(bent, axis) * BANDS + seed * 7.0);
+  // Where each colour starts along a band: after the shares of those before it.
+  float s1 = v_c0.a;
+  float s2 = s1 + v_c1.a;
+  float s3 = s2 + v_c2.a;
+  vec3 color = v_c0.rgb;
+  color = mix(color, v_c1.rgb, smoothstep(s1 - SEAM, s1 + SEAM, t) * step(0.001, v_c1.a));
+  color = mix(color, v_c2.rgb, smoothstep(s2 - SEAM, s2 + SEAM, t) * step(0.001, v_c2.a));
+  color = mix(color, v_c3.rgb, smoothstep(s3 - SEAM, s3 + SEAM, t) * step(0.001, v_c3.a));
+  // ...and back to the first colour as the band ends.
+  color = mix(color, v_c0.rgb, smoothstep(1.0 - SEAM, 1.0, t));
+
+  // It shines by its own light, the more played a little brighter, a touch
+  // deeper toward its edge so it reads as round, with the small soft gleam of
+  // glass up on its left.
+  float glow = v_misc.y;
+  color *= (0.72 + 0.28 * sqrt(min(glow, 2.0))) * mix(0.7, 1.0, pow(nz, 0.6));
+  float gleam = pow(max(dot(n, normalize(vec3(-0.4, 0.5, 0.77))), 0.0), 48.0);
+  color += vec3(0.55) * gleam;
+  gl_FragDepth = (v_depth - nz * v_misc.z) * 0.5 + 0.5;
+  o = vec4(color * cover, cover);
+}`;
+
+const HALOS_VS = `#version 300 es
+${BODY_ATTRIBUTES}
+// The glow of the most played game reaches this many radii from its centre; less played ones less
+// far, and a game starting further (its glow goes past 1).
+const float REACH = 4.5;
+out vec2 v_uv;
+flat out float v_reach;
+flat out vec4 v_light;
+void main() {
+  float glow = a_misc.y;
+  v_reach = 1.0 + (REACH - 1.0) * glow;
+  // Nothing to draw for a game that was not played.
+  gl_Position = glow * a_misc.x < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : place(a_corner, a_geo.z * v_reach);
+  v_uv = a_corner;
+  // The glow takes the body's colours together, a little whiter.
+  vec3 color = a_c0.rgb * a_c0.a + a_c1.rgb * a_c1.a + a_c2.rgb * a_c2.a + a_c3.rgb * a_c3.a;
+  v_light = vec4(mix(color, vec3(1.0), 0.3), glow * a_misc.x);
+}`;
+
+const HALOS_FS = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+flat in float v_reach;
+flat in vec4 v_light;
+out vec4 o;
+void main() {
+  // Distance from the surface in radii: bright close in, a wide faint haze, gone by the edge.
+  // A glow past 1 (a game starting) only makes the haze stronger and wider.
+  float s = max(length(v_uv) * v_reach, 1.0) - 1.0;
+  float light = 0.4 * exp(-2.8 * s) * min(v_light.a, 1.0) + 0.07 * exp(-0.8 * s) * v_light.a;
+  light *= 1.0 - smoothstep(0.45, 1.0, s / max(v_reach - 1.0, 1e-3));
+  // A whisper of noise, so the faint haze never shows bands.
+  float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  light = max(light + (noise - 0.5) / 255.0, 0.0);
+  o = vec4(v_light.rgb * light, 0.0);
+}`;
+
+const ORBITS_VS = `#version 300 es
+layout(location = 0) in vec2 a_vertex; // angle on the orbit, side of the line (-1 or 1)
+layout(location = 1) in vec3 a_orbit;  // centre (world x, z), distance
+layout(location = 2) in vec3 a_trail;  // opacity, the angle of its first body, bodies on it
+uniform vec2 u_view;
+uniform float u_dpr;
+uniform vec3 u_camera; // the point looked at (world x, z), css px per world unit
+uniform vec4 u_frame;  // where that point is on screen (css px), sin and cos of the elevation
+uniform vec2 u_turn;   // cos and sin of how far the plane is turned
+uniform float u_depth;
+uniform float u_width;
+out float v_across;
+out float v_alpha;
+void main() {
+  float t = a_vertex.x;
+  // Turned round the point looked at: across the screen and into it.
+  mat2 turn = mat2(u_turn.x, u_turn.y, -u_turn.y, u_turn.x);
+  vec2 d = turn * (a_orbit.xy + vec2(cos(t), sin(t)) * a_orbit.z - u_camera.xy);
+  vec2 p = vec2(u_frame.x + d.x * u_camera.z, u_frame.y - d.y * u_frame.z * u_camera.z);
+  vec2 tangent = turn * vec2(-sin(t), cos(t));
+  vec2 along = vec2(tangent.x, -tangent.y * u_frame.z);
+  vec2 normal = normalize(vec2(-along.y, along.x));
+  float halfWidth = u_width * 0.5 + 1.0 / u_dpr;
+  p += normal * a_vertex.y * halfWidth;
+  gl_Position = vec4(p.x / u_view.x * 2.0 - 1.0, 1.0 - p.y / u_view.y * 2.0, d.y * u_frame.w / u_depth, 1.0);
+  // Brighter just behind each body on it, fading along the way it came.
+  float behind = mod(a_trail.y - t, 6.28318531 / a_trail.z);
+  v_alpha = a_trail.x * (0.3 + 0.7 * exp(-behind * 1.2));
+  // Orbits too small on screen to follow fade away.
+  v_alpha *= smoothstep(5.0, 18.0, a_orbit.z * u_camera.z);
+  v_across = a_vertex.y * halfWidth;
+}`;
+
+const ORBITS_FS = `#version 300 es
+precision highp float;
+in float v_across;
+in float v_alpha;
+uniform float u_width;
+uniform float u_dpr;
+out vec4 o;
+void main() {
+  float soft = 0.5 / u_dpr;
+  float a = v_alpha * (1.0 - smoothstep(u_width * 0.5 - soft, u_width * 0.5 + soft, abs(v_across)));
+  o = vec4(vec3(0.76, 0.83, 0.97) * a, a);
+}`;
+
+/** The renderer for `canvas`, or null where WebGL2 is not available. */
+export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
+  const context = canvas.getContext("webgl2", {
+    alpha: true,
+    premultipliedAlpha: true,
+    antialias: false,
+    depth: true,
+    stencil: false,
+    powerPreference: "low-power",
+  });
+  if (!context) return null;
+  const gl: WebGL2RenderingContext = context;
+
+  let width = 1;
+  let height = 1;
+  let dpr = 1;
+  let starCount = 0;
+  let lost = false;
+  let parts = build();
+
+  /** Programs, buffers and vertex layouts; made again if the GPU drops them. */
+  function build() {
+    const stars = program(STARS_VS, STARS_FS);
+    const bodies = program(BODIES_VS, BODIES_FS);
+    const halos = program(HALOS_VS, HALOS_FS);
+    const orbits = program(ORBITS_VS, ORBITS_FS);
+
+    const quad = buffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const ring = new Float32Array((ORBIT_SEGMENTS + 1) * 4);
+    for (let i = 0; i <= ORBIT_SEGMENTS; i++) {
+      const angle = (i / ORBIT_SEGMENTS) * Math.PI * 2;
+      ring.set([angle, -1, angle, 1], i * 4);
+    }
+    const ringBuffer = buffer(ring, gl.STATIC_DRAW);
+    const starBuffer = buffer(new Float32Array(0), gl.STATIC_DRAW);
+    const bodyBuffer = buffer(new Float32Array(0), gl.DYNAMIC_DRAW);
+    const orbitBuffer = buffer(new Float32Array(0), gl.DYNAMIC_DRAW);
+
+    const starsLayout = layout(() => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, starBuffer);
+      attribute(0, 2, 5, 0, 0);
+      attribute(1, 3, 5, 2, 0);
+    });
+    // The spheres and their glow read the same bodies.
+    const bodiesLayout = layout(() => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+      attribute(0, 2, 2, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bodyBuffer);
+      for (let i = 0; i < BODY_FLOATS / 4; i++) attribute(1 + i, 4, BODY_FLOATS, i * 4, 1);
+    });
+    const orbitsLayout = layout(() => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, ringBuffer);
+      attribute(0, 2, 2, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, orbitBuffer);
+      attribute(1, 3, ORBIT_FLOATS, 0, 1);
+      attribute(2, 3, ORBIT_FLOATS, 3, 1);
+    });
+
+    return {
+      stars: { ...stars, layout: starsLayout, buffer: starBuffer },
+      bodies: { ...bodies, layout: bodiesLayout, buffer: bodyBuffer },
+      halos,
+      orbits: { ...orbits, layout: orbitsLayout, buffer: orbitBuffer },
+      all: [stars.program, bodies.program, halos.program, orbits.program],
+      buffers: [quad, ringBuffer, starBuffer, bodyBuffer, orbitBuffer],
+      layouts: [starsLayout, bodiesLayout, orbitsLayout],
+    };
+  }
+
+  function program(vertex: string, fragment: string) {
+    const made = gl.createProgram()!;
+    for (const [type, source] of [
+      [gl.VERTEX_SHADER, vertex],
+      [gl.FRAGMENT_SHADER, fragment],
+    ] as const) {
+      const shader = gl.createShader(type)!;
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) {
+        throw new Error(`space: ${gl.getShaderInfoLog(shader)}`);
+      }
+      gl.attachShader(made, shader);
+      gl.deleteShader(shader);
+    }
+    gl.linkProgram(made);
+    if (!gl.getProgramParameter(made, gl.LINK_STATUS) && !gl.isContextLost()) {
+      throw new Error(`space: ${gl.getProgramInfoLog(made)}`);
+    }
+    const uniforms = new Map<string, WebGLUniformLocation | null>();
+    const at = (name: string) => {
+      if (!uniforms.has(name)) uniforms.set(name, gl.getUniformLocation(made, name));
+      return uniforms.get(name)!;
+    };
+    return { program: made, at };
+  }
+
+  function buffer(data: Float32Array, usage: number): WebGLBuffer {
+    const made = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, made);
+    gl.bufferData(gl.ARRAY_BUFFER, data, usage);
+    return made;
+  }
+
+  function layout(describe: () => void): WebGLVertexArrayObject {
+    const made = gl.createVertexArray()!;
+    gl.bindVertexArray(made);
+    describe();
+    gl.bindVertexArray(null);
+    return made;
+  }
+
+  function attribute(location: number, size: number, stride: number, offset: number, divisor: number) {
+    gl.enableVertexAttribArray(location);
+    gl.vertexAttribPointer(location, size, gl.FLOAT, false, stride * 4, offset * 4);
+    gl.vertexAttribDivisor(location, divisor);
+  }
+
+  /** A fresh sky for this screen size: the same stars every time. */
+  function scatterStars() {
+    const next = generator(0x5eed);
+    starCount = Math.round(((width * height) / 1e6) * STAR_DENSITY);
+    const data = new Float32Array(starCount * 5);
+    for (let i = 0; i < starCount; i++) {
+      // Most stars are faint pinpricks; a few are brighter and a little larger.
+      const bright = next() ** 3;
+      data.set([next(), next(), 1.1 + bright * 1.6, 0.18 + bright * 0.7, next()], i * 5);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, parts.stars.buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  }
+
+  const onLost = (event: Event) => {
+    event.preventDefault();
+    lost = true;
+  };
+  const onRestored = () => {
+    parts = build();
+    scatterStars();
+    lost = false;
+  };
+  canvas.addEventListener("webglcontextlost", onLost);
+  canvas.addEventListener("webglcontextrestored", onRestored);
+
+  return {
+    resize(nextWidth, nextHeight, nextDpr) {
+      width = nextWidth;
+      height = nextHeight;
+      dpr = nextDpr;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      if (!lost) scatterStars();
+    },
+
+    draw(frame) {
+      if (lost) return;
+      const { stars, bodies, halos, orbits } = parts;
+      const p = frame.projection;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clearDepth(1);
+      gl.depthMask(true);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+
+      if (frame.starAlpha > 0) {
+        gl.useProgram(stars.program);
+        gl.uniform2f(stars.at("u_shift"), frame.starShift[0], frame.starShift[1]);
+        gl.uniform1f(stars.at("u_time"), frame.time);
+        gl.uniform1f(stars.at("u_dpr"), dpr);
+        gl.uniform1f(stars.at("u_alpha"), frame.starAlpha);
+        gl.bindVertexArray(stars.layout);
+        gl.drawArrays(gl.POINTS, 0, starCount);
+      }
+
+      if (frame.bodyCount > 0) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, bodies.buffer);
+        // A fresh store each frame, so the GPU never waits on the last one.
+        gl.bufferData(gl.ARRAY_BUFFER, frame.bodies, gl.DYNAMIC_DRAW, 0, frame.bodyCount * BODY_FLOATS);
+        gl.bindVertexArray(bodies.layout);
+
+        // The glow first, added to the sky; the spheres then cover it where they are.
+        gl.useProgram(halos.program);
+        gl.uniform2f(halos.at("u_view"), width, height);
+        gl.uniform1f(halos.at("u_dpr"), dpr);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, frame.bodyCount);
+
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthFunc(gl.LESS);
+        gl.depthMask(true);
+        gl.useProgram(bodies.program);
+        gl.uniform2f(bodies.at("u_view"), width, height);
+        gl.uniform1f(bodies.at("u_dpr"), dpr);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, frame.bodyCount);
+      }
+      gl.enable(gl.DEPTH_TEST);
+
+      if (frame.orbitCount > 0) {
+        // Seen through, never hiding anything: the bodies in front cover them.
+        gl.depthMask(false);
+        gl.useProgram(orbits.program);
+        gl.uniform2f(orbits.at("u_view"), width, height);
+        gl.uniform1f(orbits.at("u_dpr"), dpr);
+        gl.uniform3f(orbits.at("u_camera"), p.cx, p.cz, p.k);
+        gl.uniform4f(orbits.at("u_frame"), p.ox, p.oy, p.sin, p.cos);
+        gl.uniform2f(orbits.at("u_turn"), Math.cos(p.turn), Math.sin(p.turn));
+        gl.uniform1f(orbits.at("u_depth"), p.depth);
+        gl.uniform1f(orbits.at("u_width"), ORBIT_WIDTH);
+        gl.bindBuffer(gl.ARRAY_BUFFER, orbits.buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, frame.orbits, gl.DYNAMIC_DRAW, 0, frame.orbitCount * ORBIT_FLOATS);
+        gl.bindVertexArray(orbits.layout);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (ORBIT_SEGMENTS + 1) * 2, frame.orbitCount);
+      }
+
+      gl.bindVertexArray(null);
+    },
+
+    destroy() {
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
+      if (lost) return;
+      parts.all.forEach((made) => gl.deleteProgram(made));
+      parts.buffers.forEach((made) => gl.deleteBuffer(made));
+      parts.layouts.forEach((made) => gl.deleteVertexArray(made));
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+    },
+  };
+}

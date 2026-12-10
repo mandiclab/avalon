@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::{Error, Game, GameId, GameSource, Result};
+use crate::{Download, Error, Game, GameId, GameSource, Profile, Result, Shelf};
 
 /// Every registered [`GameSource`] behind a single interface.
 #[derive(Default)]
@@ -31,11 +31,41 @@ impl Catalog {
         self.source(id.source())?.launch(id)
     }
 
+    /// The game running right now, from whichever source runs it.
+    pub fn running(&self) -> Option<GameId> {
+        self.sources.iter().find_map(|source| source.running())
+    }
+
+    /// Games being downloaded right now, from all sources.
+    pub fn downloads(&self) -> Vec<Download> {
+        self.sources
+            .iter()
+            .flat_map(|source| source.downloads())
+            .collect()
+    }
+
     pub fn artwork_dirs(&self) -> Vec<PathBuf> {
         self.sources
             .iter()
             .flat_map(|source| source.artwork_dirs())
             .collect()
+    }
+
+    /// Every source's shelves, each source's sorted by name.
+    pub fn shelves(&self) -> Vec<Shelf> {
+        self.sources
+            .iter()
+            .flat_map(|source| {
+                let mut shelves = source.shelves();
+                shelves.sort_by_cached_key(|shelf| shelf.name.to_lowercase());
+                shelves
+            })
+            .collect()
+    }
+
+    /// The player of the first source that has one signed in.
+    pub fn profile(&self) -> Option<Profile> {
+        self.sources.iter().find_map(|source| source.profile())
     }
 
     fn source(&self, name: &str) -> Result<&dyn GameSource> {

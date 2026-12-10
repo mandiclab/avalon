@@ -1,15 +1,16 @@
 [workspace]
 resolver = "3"
-members = ["crates/avalon-core", "crates/avalon-steam", "src-tauri"]
+members = ["crates/avalon-core", "crates/avalon-steam", "crates/avalon-addons", "src-tauri"]
 
 [workspace.package]
-version = "1.0.0-alpha"
+version = "2.0.0-alpha"
 edition = "2024"
 repository = "https://github.com/mandiclab/avalon"
 
 [workspace.dependencies]
 avalon-core = { path = "crates/avalon-core" }
 avalon-steam = { path = "crates/avalon-steam" }
+avalon-addons = { path = "crates/avalon-addons" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"

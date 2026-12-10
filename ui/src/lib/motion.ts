@@ -4,16 +4,21 @@
 //
 // The same tokens are exposed to CSS as custom properties (see applyMotionTokens):
 //   var(--motion-scene), var(--motion-element), var(--motion-micro),
-//   var(--motion-sweep), var(--motion-pan), var(--motion-ambient), var(--motion-twinkle), var(--motion-press), var(--motion-glide), var(--ease-out), var(--ease-in-out),
-//   var(--ease-scene), var(--ease-drift), var(--ease-glide).
+//   var(--motion-sweep), var(--motion-pan), var(--motion-ambient), var(--motion-twinkle), var(--motion-press), var(--motion-glide),
+//   var(--motion-wake), var(--motion-lightUp), var(--motion-arrive), var(--motion-sleep), var(--ease-out), var(--ease-in-out),
+//   var(--motion-descent), var(--ease-scene), var(--ease-drift), var(--ease-glide), var(--ease-descent).
 
 import { cubicOut, quartOut, quintOut } from "svelte/easing";
 import type { TransitionConfig } from "svelte/transition";
 
 /** Durations in milliseconds. */
 export const duration = {
-  /** Whole-screen changes: backdrop swap, switching views. */
+  /** Whole-screen changes: backdrop swap. */
   scene: 650,
+  /** The home row stepping down to make way for the scene (exploring), and leaving the screen. */
+  descent: 1400,
+  /** Entering and leaving a screen (Library, Settings...): snappy, it answers a press. */
+  screen: 320,
   /** One element changing: focus, shelf scroll, title. */
   element: 280,
   /** Rearranging: a game carried along the row and its neighbours making room. */
@@ -30,6 +35,18 @@ export const duration = {
   ambient: 40_000,
   /** One twinkle of a game's light in the theme (each light varies it). */
   twinkle: 4000,
+  /**
+   * avalon waking up, from the moment its name starts to go: the theme's scene
+   * lights up while "Welcome back" greets you, and the home screen arrives over
+   * the end.
+   */
+  wake: 2800,
+  /** Within waking, the scene coming up to full light (in space: the whole system, already in place). */
+  lightUp: 1500,
+  /** The home screen arriving over the end of waking (and the row pushing the scene up into its place). */
+  arrive: 600,
+  /** avalon going away: the scene goes out, the reverse of waking (in space the whole system fades out). */
+  sleep: 1250,
 } as const;
 
 /** CSS easing curves. No overshoot anywhere: motion settles, it never bounces. */
@@ -45,6 +62,9 @@ export const easing = {
   /** Rearranging: a decided start that eases into a soft landing, gentler than
       expo. Same curve as `quartOut`. */
   glide: "cubic-bezier(0.25, 1, 0.5, 1)",
+  /** Something happening rather than an answer to a press: it gathers itself,
+      moves, and settles. Same curve as `cubicInOut`. */
+  descent: "cubic-bezier(0.65, 0, 0.35, 1)",
 } as const;
 
 /** Exposes the tokens as CSS custom properties on `root`. Call once at startup. */
@@ -57,6 +77,7 @@ export function applyMotionTokens(root: HTMLElement): void {
   root.style.setProperty("--ease-scene", easing.scene);
   root.style.setProperty("--ease-drift", easing.drift);
   root.style.setProperty("--ease-glide", easing.glide);
+  root.style.setProperty("--ease-descent", easing.descent);
 }
 
 /** For `animate:flip` while rearranging; matches `--motion-glide` and `--ease-glide`. */
@@ -88,13 +109,15 @@ export function backdropSwap(
 const VIEW_ZOOM = 0.03;
 
 /**
- * Switching views (scene): the leaving view fades out while shrinking slightly,
- * the arriving one fades in from a slight zoom, like stepping into it.
+ * Switching views (screen): the leaving view fades out while shrinking slightly,
+ * the arriving one fades in from a slight zoom, like stepping into it. The
+ * leaving view clears in half the time: Home is mostly see-through, so a view
+ * fading out beneath it would linger like a ghost and make leaving feel slow.
  */
 export function viewSwap(_node: Element, { leaving }: { leaving: boolean }): TransitionConfig {
   const zoom = leaving ? -VIEW_ZOOM : VIEW_ZOOM;
   return {
-    duration: duration.scene,
+    duration: leaving ? duration.screen / 2 : duration.screen,
     easing: cubicOut,
     css: (t, u) => `opacity: ${t}; transform: scale(${1 + zoom * u});`,
   };

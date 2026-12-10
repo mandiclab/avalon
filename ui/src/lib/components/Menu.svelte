@@ -1,24 +1,40 @@
+<script lang="ts" module>
+  export interface MenuOption {
+    label: string;
+    /** Line icon on a 24 grid. */
+    icon: string;
+    run: () => void;
+  }
+</script>
+
 <script lang="ts">
+  import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
+  import { cue } from "../audio";
   import { onAction, type Action } from "../input";
   import { duration } from "../motion";
   import Hints from "./Hints.svelte";
 
-  // The system menu, opened and closed with the controller's main button
-  // (Xbox, PS, ...) or Home on the keyboard. Up/down choose, A runs, B closes.
+  // A menu over everything: the system menu (the controller's main button) and
+  // a game's options. The scene darkens; each option is a white bar with its
+  // icon and words cut out of it. Up/down choose, A runs, B closes.
   interface Props {
+    /** Shown above the options (e.g. the game's name). */
+    title?: string;
+    options: MenuOption[];
     onClose: () => void;
-    onExit: () => void;
-    onShutDown: () => void;
   }
 
-  let { onClose, onExit, onShutDown }: Props = $props();
+  let { title, options, onClose }: Props = $props();
 
-  // Line icons on a 24 grid: a door with an arrow leaving it, and the power sign.
-  const options = [
-    { label: "Exit avalon", icon: "M10 4H4v16h6M14.5 8l4 4-4 4M18.5 12H9", run: () => onExit() },
-    { label: "Shut down computer", icon: "M12 3v8.5M6.5 6.5a8 8 0 1 0 11 0", run: () => onShutDown() },
-  ];
+  // Opening and closing are the same: the scene darkens (or clears) in one short
+  // fade (element), quick from the first frame, and the options come and go
+  // quicker still (micro). Their fades are global: inside their own blocks they
+  // would otherwise not play when the whole menu goes, and the options would
+  // stay solid until the darkness had lifted.
+  const veil = { duration: duration.element, easing: cubicOut };
+  const quick = { duration: duration.micro, easing: cubicOut };
+
   let index = $state(0);
 
   // Subscribed last, so the view underneath gets nothing while the menu is open.
@@ -27,35 +43,44 @@
   function handle(action: Action) {
     switch (action) {
       case "up":
-        index = Math.max(index - 1, 0);
+      case "down": {
+        const next = Math.min(Math.max(index + (action === "up" ? -1 : 1), 0), options.length - 1);
+        if (next === index) cue("bump");
+        index = next;
         break;
-      case "down":
-        index = Math.min(index + 1, options.length - 1);
+      }
+      case "left":
+      case "right":
+        cue("bump");
         break;
       case "confirm":
         options[index].run();
         break;
       case "back":
+      case "options":
         onClose();
         break;
     }
   }
 </script>
 
-<div class="system" role="dialog" aria-label="System">
-  <div class="veil" transition:fade={{ duration: duration.scene }}></div>
+<div class="system" role="dialog" aria-label={title ?? "Menu"}>
+  <div class="veil" transition:fade={veil}></div>
   <!-- Nothing around the bars may group them (no transform, opacity or z-index
        on the panel), or the cut-out letters would stop showing the scene. -->
   <div class="panel">
+    {#if title}
+      <h2 transition:fade|global={quick}>{title}</h2>
+    {/if}
     <ul class="options">
       {#each options as option, i (option.label)}
-        <li class:focused={i === index} transition:fade={{ duration: duration.scene }}>
+        <li class:focused={i === index} transition:fade|global={quick}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={option.icon} /></svg>
           {option.label}
         </li>
       {/each}
     </ul>
-    <div transition:fade={{ duration: duration.scene }}>
+    <div transition:fade={quick}>
       <Hints
         hints={[
           { button: "confirm", label: "Select" },
@@ -91,6 +116,13 @@
     flex-direction: column;
     align-items: center;
     gap: 4vh;
+  }
+
+  h2 {
+    margin: 0 0 -1.2vh;
+    font-size: 2.4vh;
+    font-weight: 600;
+    text-align: center;
   }
 
   .options {

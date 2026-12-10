@@ -1,6 +1,7 @@
 import type { Input } from "./actions";
 import { emit, isDirection } from "./actions";
 import { usedDevice } from "./device.svelte";
+import { keySteer, releaseKeys, steering } from "./steer";
 
 const KEY_ACTIONS: Record<string, Input> = {
   ArrowUp: "up",
@@ -10,11 +11,32 @@ const KEY_ACTIONS: Record<string, Input> = {
   Enter: "confirm",
   Escape: "back",
   Backspace: "back",
+  Tab: "options",
   Home: "menu",
 };
 
 export function startKeyboard(): () => void {
+  // Shift held carries what is in focus, like the right trigger.
+  let grabbed = false;
+  const letGo = () => {
+    if (!grabbed) return;
+    grabbed = false;
+    emit("drop");
+  };
   const onKeyDown = (event: KeyboardEvent) => {
+    // While steering, the arrows move and + / - zoom instead.
+    if (steering() && keySteer(event, true)) {
+      event.preventDefault();
+      usedDevice("keyboard");
+      return;
+    }
+    if (event.key === "Shift") {
+      if (event.repeat || grabbed || steering()) return;
+      usedDevice("keyboard");
+      grabbed = true;
+      emit("grab");
+      return;
+    }
     const action = KEY_ACTIONS[event.key];
     if (!action) return;
     event.preventDefault();
@@ -23,6 +45,21 @@ export function startKeyboard(): () => void {
     if (event.repeat && !isDirection(action)) return;
     emit(action);
   };
+  const onKeyUp = (event: KeyboardEvent) => {
+    if (event.key === "Shift") letGo();
+    else keySteer(event, false);
+  };
+  // Keys let go while avalon is away never come back up.
+  const onBlur = () => {
+    releaseKeys();
+    letGo();
+  };
   window.addEventListener("keydown", onKeyDown);
-  return () => window.removeEventListener("keydown", onKeyDown);
+  window.addEventListener("keyup", onKeyUp);
+  window.addEventListener("blur", onBlur);
+  return () => {
+    window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("keyup", onKeyUp);
+    window.removeEventListener("blur", onBlur);
+  };
 }

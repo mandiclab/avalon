@@ -116,6 +116,12 @@ function stableHue(id: string): number {
 }
 
 async function fromImage(sources: string[], width: number, height: number): Promise<CoverHue | null> {
+  const data = await readPixels(sources, width, height);
+  return data && dominantHue(data);
+}
+
+/** The RGBA pixels of the first of `sources` that loads, scaled to `width` × `height`, or null when none does. */
+export async function readPixels(sources: string[], width: number, height: number): Promise<Uint8ClampedArray | null> {
   for (const src of sources) {
     try {
       const image = new Image();
@@ -123,7 +129,7 @@ async function fromImage(sources: string[], width: number, height: number): Prom
       image.crossOrigin = "anonymous";
       image.src = src;
       await image.decode();
-      return dominantHue(pixels(image, width, height));
+      return pixels(image, width, height);
     } catch {
       // Missing, broken or unreadable: try the next candidate.
     }

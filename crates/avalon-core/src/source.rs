@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::{Game, GameId, Result};
+use crate::{Download, Game, GameId, Profile, Result, Shelf};
 
 /// A provider of games: a store client, an emulator collection, an addon.
 ///
@@ -17,9 +17,31 @@ pub trait GameSource: Send + Sync {
     /// `id` is guaranteed to belong to this source.
     fn launch(&self, id: &GameId) -> Result<()>;
 
+    /// The game of this source running right now, if any. Polled while a game
+    /// starts and runs, so it must be cheap.
+    fn running(&self) -> Option<GameId> {
+        None
+    }
+
+    /// Games being downloaded right now. Polled every few seconds, so it must
+    /// only read what it needs.
+    fn downloads(&self) -> Vec<Download> {
+        Vec::new()
+    }
+
     /// Local directories that contain this source's artwork, which the UI is
     /// allowed to read images from.
     fn artwork_dirs(&self) -> Vec<PathBuf> {
         Vec::new()
+    }
+
+    /// The user's own shelves (collections) in this source, if it has any.
+    fn shelves(&self) -> Vec<Shelf> {
+        Vec::new()
+    }
+
+    /// Who is signed in to this source, if anyone.
+    fn profile(&self) -> Option<Profile> {
+        None
     }
 }

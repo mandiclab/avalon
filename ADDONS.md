@@ -1,0 +1,88 @@
+# Making an avalon addon
+
+An addon is a folder. avalon shows it in the addon manager as a long row with
+its banner, icon, name, maker and description, so every addon looks at home
+without any design work.
+
+```
+my-addon/
+  addon.json    what the addon is
+  icon.png      square, 512x512 (PNG, JPG, WEBP or SVG)
+  banner.png    wide, 1600x400 (4:1), shown behind the addon's row
+  main.js       the addon's code
+  ...           anything else it needs (pictures, sounds, data)
+```
+
+## addon.json
+
+```json
+{
+  "id": "my-addon",
+  "name": "My Addon",
+  "version": "1.0.0",
+  "author": "Your name",
+  "description": "One or two sentences on what it does.",
+  "icon": "icon.png",
+  "banner": "banner.png",
+  "main": "main.js",
+  "settings": [{ "id": "shuffle", "name": "Shuffle", "type": "toggle", "default": false }]
+}
+```
+
+- `id`: unique, lowercase letters, digits and dashes.
+- `icon`, `banner`: optional, paths inside the folder.
+- `main`: optional, `main.js` by default.
+- `settings`: optional, what the user can set. Each one has an `id` (lowercase
+  letters, digits and dashes), the `name` shown and a `type`. For now there is
+  one type, `toggle`: on or off (`default`, off unless given). avalon draws the
+  settings in the addon's options menu (the three lines), keeps their values
+  and tells the addon (`avalon.on("settings")`).
+
+## The sandbox
+
+`main.js` runs in its own hidden, sandboxed page: it cannot reach avalon, the
+disk or the network. It can load files from its own folder by relative path
+(`new Audio("songs/theme.flac")`, `<img src="art/logo.png">`) and read their
+bytes (`await fetch("songs/theme.flac")`), never another addon's, and talks to
+avalon through `window.avalon`:
+
+```js
+// The game chosen on the home row ({ id, title }), or null. Called right away
+// and on every change.
+avalon.on("game", (game) => { ... });
+
+// true while avalon is in front, false while a game or another program is.
+// Called right away and on every change.
+avalon.on("active", (active) => { ... });
+
+// The values of the addon's settings ({ shuffle: false }). Called right away
+// and whenever the user changes one.
+avalon.on("settings", (values) => { ... });
+
+// Names of the files, or of the folders, in a folder of the addon ("" for its
+// top folder).
+const songs = await avalon.files("songs");
+const albums = await avalon.folders("albums");
+```
+
+`avalon.on` returns a function that stops listening.
+
+The page is never on screen, so `requestAnimationFrame` does not run in it:
+use timers (`setInterval`) for anything that changes over time, such as fading
+a sound.
+
+## Installing
+
+In avalon: **Addons** (the first tile on the home row) → **Install addon** →
+choose the addon's folder. The installed copy lives in avalon's data folder;
+**Open folder** in the addon's options opens it.
+
+While developing (avalon started with `open.bat`), installing links the folder
+instead of copying it: edit the addon where it is and restart avalon to see
+the changes.
+
+## Editions
+
+Addons are left out of the Steam edition entirely (`npm run build:steam`).
+All addon code lives in `crates/avalon-addons`, `src-tauri/src/addons` and
+`ui/src/addons`, behind the `addons` feature and `__ADDONS__` flag.

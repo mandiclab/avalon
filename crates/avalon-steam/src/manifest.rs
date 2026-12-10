@@ -66,15 +66,45 @@ pub fn library_folders(root: &Path) -> Result<Vec<PathBuf>> {
 /// Fully installed apps in one `steamapps` folder. Unreadable manifests are skipped:
 /// one broken file must not hide the rest of the library.
 pub fn installed_apps(folder: &Path) -> Vec<InstalledApp> {
-    let Ok(entries) = fs::read_dir(folder) else {
-        return Vec::new();
-    };
-    entries
+    app_manifests(folder)
+        .filter_map(|path| read_manifest(&path).ok().flatten())
+        .collect()
+}
+
+/// Apps in one `steamapps` folder that are being downloaded (installed or
+/// updated), with how much is done, from 0 to 1. Steam writes the byte counts
+/// into the manifest while it downloads and then while it stages the files.
+pub fn downloads(folder: &Path) -> Vec<(u32, f32)> {
+    app_manifests(folder)
+        .filter_map(|path| read_download(&path).ok().flatten())
+        .collect()
+}
+
+fn app_manifests(folder: &Path) -> impl Iterator<Item = PathBuf> {
+    fs::read_dir(folder)
+        .into_iter()
+        .flatten()
         .filter_map(|entry| entry.ok())
         .map(|entry| entry.path())
         .filter(|path| is_app_manifest(path))
-        .filter_map(|path| read_manifest(&path).ok().flatten())
-        .collect()
+}
+
+/// `Ok(None)` for apps with nothing left to download.
+fn read_download(path: &Path) -> Result<Option<(u32, f32)>> {
+    vdf::with_file(path, |state| {
+        let bytes = |key| {
+            vdf::str(state, key)
+                .and_then(|value| value.parse::<u64>().ok())
+                .unwrap_or(0)
+        };
+        let total = bytes("BytesToDownload") + bytes("BytesToStage");
+        let done = bytes("BytesDownloaded") + bytes("BytesStaged");
+        if total == 0 || done >= total {
+            return Some(None);
+        }
+        let app_id = vdf::str(state, "appid")?.parse().ok()?;
+        Some(Some((app_id, done as f32 / total as f32)))
+    })
 }
 
 fn is_app_manifest(path: &Path) -> bool {

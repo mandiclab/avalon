@@ -1,7 +1,10 @@
 // Release builds on Windows are GUI apps: no console window behind the launcher.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(feature = "addons")]
+mod addons;
 mod commands;
+mod play;
 mod remote_images;
 mod system;
 
@@ -18,8 +21,52 @@ pub struct AppState {
     library: Mutex<Library>,
 }
 
+/// The commands the interface can call; with addons, theirs too.
+macro_rules! handler {
+    ($($extra:path),* $(,)?) => {
+        tauri::generate_handler![
+            commands::all_games,
+            commands::hidden_games,
+            commands::hide_game,
+            commands::unhide_game,
+            commands::shelves,
+            commands::reorder_shelves,
+            commands::set_shelf_hidden,
+            commands::reorder_shelf,
+            commands::profile,
+            commands::library,
+            commands::add_game,
+            commands::remove_game,
+            commands::reorder_library,
+            commands::merge_stats,
+            commands::unmerge_stats,
+            commands::launch_game,
+            commands::downloads,
+            play::start_game,
+            play::stop_waiting,
+            system::exit_app,
+            system::shut_down,
+            $($extra),*
+        ]
+    };
+}
+
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(feature = "addons")]
+    let builder = addons::register(builder).invoke_handler(handler![
+        addons::addons_list,
+        addons::addons_install,
+        addons::addons_set_enabled,
+        addons::addons_uninstall,
+        addons::addons_open_folder,
+        addons::addons_files,
+        addons::addons_folders,
+        addons::addons_set_setting,
+    ]);
+    #[cfg(not(feature = "addons"))]
+    let builder = builder.invoke_handler(handler![]);
+    builder
         .register_asynchronous_uri_scheme_protocol(
             remote_images::SCHEME,
             |ctx, request, responder| {
@@ -42,6 +89,7 @@ fn main() {
             }
 
             let paths = app.path();
+
             let library = Library::load(paths.app_data_dir()?.join("library.json"))?;
             let images = RemoteImages::new(paths.app_cache_dir()?.join("images"));
 
@@ -51,18 +99,10 @@ fn main() {
             });
             app.manage(Arc::new(images));
             system::watch_guide_button(app.handle().clone());
+            #[cfg(feature = "addons")]
+            addons::setup(app)?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
-            commands::all_games,
-            commands::library,
-            commands::add_game,
-            commands::remove_game,
-            commands::reorder_library,
-            commands::launch_game,
-            system::exit_app,
-            system::shut_down,
-        ])
         .run(tauri::generate_context!())
         .expect("failed to start avalon");
 }

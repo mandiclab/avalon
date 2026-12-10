@@ -11,6 +11,13 @@ export interface Artwork {
   logo: Image[];
 }
 
+/** A game being downloaded right now. */
+export interface Download {
+  id: GameId;
+  /** How much is done, from 0 to 1. */
+  progress: number;
+}
+
 export interface Game {
   id: GameId;
   title: string;
@@ -18,6 +25,27 @@ export interface Game {
   lastPlayed: number | null;
   /** Minutes played in total, if known. */
   playtime: number | null;
+  /** Achievements unlocked out of all, for games that have them, if known. */
+  achievements: { unlocked: number; total: number } | null;
+  /** Games whose stats were merged into this one: its hours include theirs, its
+      achievements are the furthest along of them all. */
+  merged: GameId[];
   /** Owned but not installed games are listed too; launching one installs it. */
   installed: boolean;
+}
+
+/** A shelf from the source (a Steam collection) as the user arranged it. */
+export interface Shelf {
+  id: string;
+  name: string;
+  /** Shown in the Library; hidden shelves are only listed in the shelf editor. */
+  hidden: boolean;
+  /** Owned games that are not hidden, in the user's order. */
+  games: GameId[];
+}
+
+/** The player signed in to the source. */
+export interface Profile {
+  name: string;
+  avatar: Image | null;
 }

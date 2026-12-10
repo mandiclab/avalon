@@ -4,8 +4,9 @@ import { startGamepad } from "./gamepad";
 import { startKeyboard } from "./keyboard";
 
 export type { Action, Direction } from "./actions";
-export { onAction, onMenu } from "./actions";
+export { onAction, onMenu, watchActions } from "./actions";
 export { input, type Device } from "./device.svelte";
+export { markSteered, steer, takeSteering, type Steer } from "./steer";
 
 /** Starts every input device; returns a function that stops them. */
 export function startInput(): () => void {

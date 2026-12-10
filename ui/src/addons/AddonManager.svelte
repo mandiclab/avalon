@@ -1,0 +1,516 @@
+<script lang="ts">
+  import { fade } from "svelte/transition";
+  import Hints, { type Hint } from "../lib/components/Hints.svelte";
+  import Switch from "../lib/components/Switch.svelte";
+  import { cue } from "../lib/audio";
+  import { onAction, type Action } from "../lib/input";
+  import { duration } from "../lib/motion";
+  import { addonUrl, addons, type Addon, type AddonSetting } from "./api";
+  import { refreshAddons } from "./host.svelte";
+
+  // The addon manager: every installed addon as a long row, one under the
+  // other, with its picture, name, maker and what it does. On the right a pill
+  // switches it on or off, and the three lines open its options: the addon's
+  // own settings (from its addon.json), then open folder and uninstall. The
+  // first row installs a new addon, from the internet or from this computer.
+  interface Props {
+    /** Runs a task, showing its error if it fails. */
+    run: (task: () => Promise<unknown>) => Promise<void>;
+    onBack: () => void;
+  }
+
+  let { run, onBack }: Props = $props();
+
+  interface Option {
+    label: string;
+    /** Line icon on a 24 grid. */
+    icon: string;
+    /** A setting that is on or off: a small switch at the bar's end. */
+    on?: boolean;
+    run: () => void;
+  }
+
+  // Line icons, drawn like the rest of avalon's.
+  const ICONS = {
+    globe: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM3.5 9h17M3.5 15h17M12 3c-3.5 4-3.5 14 0 18M12 3c3.5 4 3.5 14 0 18",
+    computer: "M3 4.5h18v11.5H3zM8 20h8M12 16v4",
+    folder: "M3 5.5h6.5l2 2.5H21v11H3z",
+    trash: "M4 7h16M9.5 7V4h5v3M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5",
+    // Two sliders, as on the Settings tile.
+    setting: "M3 7.5h10M17 7.5h4M13 5.5h4v4h-4zM3 16.5h4M11 16.5h10M7 14.5h4v4H7z",
+  };
+
+  let list = $state<Addon[]>([]);
+  // Row 0 installs; the addons follow.
+  let index = $state(0);
+  let part = $state<"toggle" | "options">("toggle");
+  // The open menu (install choices or an addon's options): which one is chosen.
+  let menu = $state<number | null>(null);
+  let confirming = $state(false);
+  let notice = $state<string | null>(null);
+
+  const focused = $derived(index > 0 ? list[index - 1] : undefined);
+
+  const reload = () => run(async () => (list = await addons.list()));
+  reload();
+
+  const installOptions: Option[] = [
+    { label: "From the internet", icon: ICONS.globe, run: () => (notice = "Coming soon") },
+    { label: "From this computer", icon: ICONS.computer, run: () => installLocal() },
+  ];
+
+  const addonOptions = (addon: Addon): Option[] => [
+    ...addon.settings.map((setting) => ({
+      label: setting.name,
+      icon: ICONS.setting,
+      on: addon.values[setting.id] === true,
+      run: () => flip(addon, setting),
+    })),
+    { label: "Open folder", icon: ICONS.folder, run: () => run(() => addons.openFolder(addon.id)) },
+    {
+      label: confirming ? "Confirm uninstall" : "Uninstall",
+      icon: ICONS.trash,
+      run: () => uninstall(addon),
+    },
+  ];
+
+  const options = $derived(focused ? addonOptions(focused) : installOptions);
+
+  async function refresh() {
+    await reload();
+    await run(refreshAddons);
+  }
+
+  const hints: Hint[] = $derived(
+    menu !== null
+      ? [
+          { button: "confirm", label: options[menu]?.on !== undefined ? "Toggle" : "Select" },
+          { button: "back", label: "Close" },
+        ]
+      : [
+          { button: "confirm", label: !focused ? "Install" : part === "options" ? "Options" : "Toggle" },
+          { button: "back", label: "Back" },
+        ],
+  );
+
+  $effect(() => onAction(handle));
+
+  function handle(action: Action) {
+    if (menu !== null) return choose(action, menu);
+    switch (action) {
+      case "up":
+      case "down": {
+        const next = Math.min(Math.max(index + (action === "up" ? -1 : 1), 0), list.length);
+        if (next === index) cue("bump");
+        index = next;
+        break;
+      }
+      case "left":
+        if (!focused || part === "toggle") cue("bump");
+        part = "toggle";
+        break;
+      case "right":
+        if (!focused || part === "options") cue("bump");
+        if (focused) part = "options";
+        break;
+      case "confirm":
+        if (focused && part === "toggle") toggle(focused);
+        else menu = 0;
+        break;
+      case "back":
+        onBack();
+        break;
+    }
+  }
+
+  function choose(action: Action, at: number) {
+    switch (action) {
+      case "left":
+      case "right":
+        cue("bump");
+        break;
+      case "up":
+      case "down":
+        menu = Math.min(Math.max(at + (action === "up" ? -1 : 1), 0), options.length - 1);
+        if (menu === at) cue("bump");
+        confirming = false;
+        notice = null;
+        break;
+      case "confirm":
+        options[at].run();
+        break;
+      case "back":
+        closeMenu();
+        break;
+    }
+  }
+
+  function closeMenu() {
+    menu = null;
+    confirming = false;
+    notice = null;
+  }
+
+  async function installLocal() {
+    closeMenu();
+    await run(async () => {
+      const added = await addons.install();
+      if (!added) return;
+      list = await addons.list();
+      index = list.findIndex((addon) => addon.id === added.id) + 1;
+    });
+    await run(refreshAddons);
+  }
+
+  async function uninstall(addon: Addon) {
+    // Asks once more before anything is deleted.
+    if (!confirming) {
+      confirming = true;
+      return;
+    }
+    closeMenu();
+    await run(() => addons.uninstall(addon.id));
+    await refresh();
+    index = Math.min(index, list.length);
+  }
+
+  /** Turns one of the addon's own settings on or off; the menu stays open. */
+  async function flip(addon: Addon, setting: AddonSetting) {
+    const on = addon.values[setting.id] !== true;
+    addon.values[setting.id] = on;
+    cue(on ? "toggleOn" : "toggleOff");
+    await run(() => addons.setSetting(addon.id, setting.id, on));
+    await run(refreshAddons);
+  }
+
+  async function toggle(addon: Addon) {
+    // Shown at once; the switch is saved and the addon started or stopped.
+    addon.enabled = !addon.enabled;
+    cue(addon.enabled ? "toggleOn" : "toggleOff");
+    await run(() => addons.setEnabled(addon.id, addon.enabled));
+    await refresh();
+  }
+
+  // The list glides so the focused row stays in view.
+  const VISIBLE_ABOVE = 3;
+  const offset = $derived(Math.max(0, index - VISIBLE_ABOVE));
+</script>
+
+{#snippet optionsMenu()}
+  <ul class="menu" transition:fade={{ duration: duration.element }}>
+    {#each options as option, o (option.label)}
+      <li class:chosen={menu === o}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={option.icon} /></svg>
+        {menu === o && notice ? notice : option.label}
+        {#if option.on !== undefined}
+          <span class="setting"><Switch on={option.on} label={option.label} /></span>
+        {/if}
+      </li>
+    {/each}
+  </ul>
+{/snippet}
+
+<header>
+  <h1>Addons</h1>
+  <Hints {hints} />
+</header>
+
+<main class="manager">
+  <ul class="rows" style:--offset={offset}>
+    <li class="row" class:focused={index === 0}>
+      <div class="plate"></div>
+      <div class="icon plus">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" /></svg>
+      </div>
+      <div class="text">
+        <span class="name">Install addon</span>
+        <span class="meta">From the internet or from this computer</span>
+      </div>
+      <div class="controls">
+        {#if index === 0 && menu !== null}
+          {@render optionsMenu()}
+        {/if}
+      </div>
+    </li>
+
+    {#each list as addon, i (addon.id)}
+      {@const rowFocused = index === i + 1}
+      <li class="row" class:focused={rowFocused} class:off={!addon.enabled}>
+        <div class="plate">
+          {#if addon.banner}
+            <div class="banner" style:background-image="url('{addonUrl(addon.id, addon.banner)}')"></div>
+          {/if}
+        </div>
+        <div class="icon">
+          {#if addon.icon}
+            <img src={addonUrl(addon.id, addon.icon)} alt="" />
+          {/if}
+        </div>
+        <div class="text">
+          <span class="name">{addon.name}</span>
+          <span class="meta">{addon.author} · {addon.version}{addon.linked ? " · linked" : ""}</span>
+          {#if addon.description}
+            <span class="description">{addon.description}</span>
+          {/if}
+        </div>
+
+        <div class="controls">
+          <Switch on={addon.enabled} chosen={rowFocused && part === "toggle" && menu === null} />
+          <div class="options" class:chosen={rowFocused && part === "options"} aria-label="Options">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </div>
+          {#if rowFocused && menu !== null}
+            {@render optionsMenu()}
+          {/if}
+        </div>
+      </li>
+    {/each}
+  </ul>
+</main>
+
+<style>
+  header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 6vh var(--edge) 0;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 3.4vh;
+    font-weight: 600;
+  }
+
+  .manager {
+    position: fixed;
+    inset: 0;
+    padding: 17vh var(--edge) 0;
+    overflow: hidden;
+    /* Rows gliding up fade out before they reach the header. */
+    mask-image: linear-gradient(transparent 13vh, #000 17vh);
+  }
+
+  .rows {
+    --row: 12vh;
+    --row-gap: 2.2vh;
+    display: flex;
+    flex-direction: column;
+    gap: var(--row-gap);
+    margin: 0;
+    padding: 1vh 0;
+    list-style: none;
+    transform: translateY(calc(var(--offset) * -1 * (var(--row) + var(--row-gap))));
+    transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  /* A focused row grows a little on every side, like a focused game. */
+  .row {
+    position: relative;
+    will-change: transform;
+    transition: transform var(--motion-element) var(--ease-out);
+    display: flex;
+    align-items: center;
+    gap: 2.6vh;
+    height: var(--row);
+    padding: 0 3vh 0 2vh;
+  }
+
+  .row.focused {
+    z-index: 1;
+    transform: scale(1.025);
+  }
+
+  /* The row's surface and outline. */
+  .plate {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: rgb(255 255 255 / 0.06);
+    outline: 0.35vh solid transparent;
+    transition: outline-color var(--motion-micro) var(--ease-out);
+  }
+
+  .focused .plate {
+    outline-color: var(--accent);
+  }
+
+  /* The addon's own wide picture, behind the row, fading in from the left so
+     the name stays readable. */
+  .banner {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    opacity: 0.5;
+    mask-image: linear-gradient(90deg, transparent 15%, #000 75%);
+    pointer-events: none;
+  }
+
+  .icon {
+    position: relative;
+    flex: none;
+    width: 8vh;
+    height: 8vh;
+    background: rgb(255 255 255 / 0.08);
+  }
+
+  .icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .icon.plus {
+    display: grid;
+    place-items: center;
+    background: none;
+    outline: 0.25vh solid rgb(255 255 255 / 0.5);
+    outline-offset: -0.25vh;
+  }
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: square;
+  }
+
+  .icon.plus svg {
+    width: 4vh;
+    height: 4vh;
+  }
+
+  .text {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5vh;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .name {
+    font-size: 2.4vh;
+    font-weight: 700;
+  }
+
+  .meta,
+  .description {
+    font-size: 1.5vh;
+    font-weight: 500;
+    color: var(--text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .description {
+    font-size: 1.6vh;
+    color: rgb(244 244 245 / 0.75);
+  }
+
+  /* Switched off: the addon steps back, like a game that is not installed. */
+  .icon,
+  .text,
+  .banner {
+    transition: opacity var(--motion-micro) var(--ease-out);
+  }
+
+  .off .icon,
+  .off .text {
+    opacity: 0.45;
+  }
+
+  .off .banner {
+    opacity: 0.2;
+  }
+
+  .controls {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 2.4vh;
+  }
+
+  /* The chosen control gets a white ring around it. */
+  .options {
+    outline: 0.3vh solid transparent;
+    outline-offset: 0.6vh;
+    transition: outline-color var(--motion-micro) var(--ease-out);
+  }
+
+  .options.chosen {
+    outline-color: var(--accent);
+  }
+
+  .options {
+    display: grid;
+    place-items: center;
+    width: 4.6vh;
+    height: 4.6vh;
+  }
+
+  .options svg {
+    width: 3.4vh;
+    height: 3.4vh;
+    stroke-width: 1.8;
+  }
+
+  /* Menus open under the row's right end: white bars like the system menu,
+     with their icon, the chosen one a little larger. */
+  .menu {
+    position: absolute;
+    top: calc(100% + 3.4vh);
+    right: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 1vh;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .menu li {
+    display: flex;
+    align-items: center;
+    gap: 1.4vh;
+    width: 34vh;
+    padding: 1.3vh 2vh;
+    background: var(--accent);
+    color: #000;
+    font-size: 1.9vh;
+    font-weight: 700;
+    white-space: nowrap;
+    transform-origin: right center;
+    transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  .menu li.chosen {
+    transform: scale(1.06);
+  }
+
+  /* A setting's switch, small and black at the bar's end. */
+  .setting {
+    display: flex;
+    margin-left: auto;
+    --switch-unit: 0.6vh;
+    --switch-ink: #000;
+    --switch-paper: var(--accent);
+  }
+
+  .menu svg {
+    flex: none;
+    width: 2.6vh;
+    height: 2.6vh;
+    stroke: #000;
+    stroke-width: 1.8;
+  }
+</style>

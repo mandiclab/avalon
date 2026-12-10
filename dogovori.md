@@ -34,36 +34,103 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 
 ## Biblioteka
 
-- Na početku nema igara. Igre se dodaju ručno preko pločice **+** na kraju reda.
-- "Add games" prikazuje sve instalirane igre po abecedi: veliko podebljano slovo,
-  ispod njega omoti igara na to slovo. Brojevi i znaci idu pod **#** na početak.
-- "Add games" prikazuje sve igre koje poseduješ na Steamu, i neinstalirane. Spisak
-  se čita sa diska (Steam keš i `appinfo.vdf`), bez prijave i bez API ključa.
+- Na početku nema igara na početnom redu. Igra se stavlja na red iz **Library**: opcije
+  igre > **Add to home** (ide na kraj reda); ako je već na redu, tu je **Remove from home**.
+  Pločica **+** na kraju reda (desno od igara) otvara Library u **Add modu** (naslov "Add
+  games"): **A** stavlja igru na red ili je skida (Add / Remove), umesto Play/Install.
+  Olovka (Edit library) je izbačena (Vuk, 2026-12-09).
+- U Library igre koje su na početnom redu imaju beli kvadrat u gornjem desnom uglu iz kog je
+  **izrezana kućica sa Home pločice** (ista tanka linija, providna, kroz nju se vidi omot),
+  bez uvećanja. Kad se igra stavi na red, kvadrat se pojavi i kućica izraste iz
+  svog poda; kad se skloni, kućica utone pa kvadrat nestane, a omot se nežno utisne i
+  vrati, kao pritisnuto dugme.
+- Library prikazuje sve igre koje poseduješ na Steamu, i neinstalirane. Spisak se čita sa
+  diska (Steam keš i `appinfo.vdf`), bez prijave i bez API ključa.
   Napomena: na računaru sa više Steam naloga vide se igre sa svih naloga.
 - Sve igre su u boji i iste veličine. Uvećana je samo igra pod kursorom (beli okvir i
-  odsjaj). Dodate igre imaju trajni beli okvir, bez uvećanja. Neinstalirane igre su
-  zatamnjene (ne crno-bele), i to važi i na početnom ekranu. Na omotima nema drugih oznaka.
-- Kad se igra doda ili ukloni, omot se nežno utisne i vrati, kao pritisnuto dugme,
-  dok se okvir pojavi ili nestane. Animacija ostaje unutar omota.
-- Skrolovanje u "Add games" i biblioteci je jedno neprekidno klizanje koje prati
-  kursor, i kad se brzo ide gore-dole.
-- Gore stoji ime izabrane igre i njen status: "In library" ili "Not in library",
-  plus "Not installed" ako nije instalirana.
+  odsjaj). Neinstalirane igre su zatamnjene (ne crno-bele), i to važi i na početnom
+  ekranu. Na omotima nema drugih oznaka, osim dok se igra skida (instalacija ili update):
+  tanka bela crta pri dnu omota pokazuje koliko je skinuto. Kad se skine, crta nestane, a
+  igra postane instalirana.
+- Skrolovanje u Library je jedno neprekidno klizanje koje prati kursor, i kad se brzo ide
+  gore-dole.
+- U Library gore stoji ime izabrane igre i njen status: "Installed" ili "Not installed".
 - **A** na neinstaliranoj igri na početnom ekranu otvara Steamov prozor za instalaciju.
-- **A** dodaje ili uklanja igru, **B** vraća nazad.
-- Red na početnom ekranu: pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**, olovka.
-- Kad je kursor na pločici Home ili na pločici biblioteke levo od nje, ceo red je blago
-  podignut, da se ispod vidi početak sadržaja koji će tu doći. Na igrama, **+** i olovci
-  red je na svom mestu.
+- **Pokretanje igre (kao na konzoli):** **A** na instaliranoj igri (sa reda ili iz Library):
+  ekran brzo nestane i ostane samo svemir, dole piše **"starting game"**, a planeta te igre
+  za 0,9 s zasija mnogo jače od svih ostalih (široka meka svetlost u njenoj boji), da se
+  jasno vidi koja igra kreće.
+  avalon stoji ispred svega (i Steamovih prozora tipa "Launching...") dok Steam ne javi da
+  igra radi (`RunningAppID` u registru), onda se skloni iza igre. Kad se igra ugasi, avalon
+  se sam vrati napred, na početni ekran. **B** dok piše "starting game" prestaje da čeka
+  (igra se možda ipak upali). Ako igra ne krene za 90 s, avalon pusti ekran i javi grešku.
+- Red na početnom ekranu: (addoni), Settings (dva klizača sa kvadratnim dugmićima), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**.
+- **Settings:** podešavanja jedno ispod drugog u dugim pravougaonicima kao addoni (ime, opis,
+  pill prekidač desno), a levo je tanka ikonica svakog podešavanja (Vibration: kontroler koji
+  vibrira). Gore/dole bira, **A** pali i gasi, **B** nazad. **Sounds** i **Ambient music** nemaju
+  prekidač nego jačinu: tanka traka i procenat, levo/desno menja po 10% (0% je ugašeno,
+  početno 70%, što je jačina za koju su zvuci napravljeni). Čuvaju se na računaru. Settings ide i u Steam verziju.
+- Na pločici Home red stoji na svom mestu, pa se ispod njega vidi malo drugog sadržaja.
+  Kad se kreće kroz igre i ostale pločice, red se spusti malo (4vh), jer su tada igre
+  glavne. Gore sa Home red se spusti duboko (24vh) i samo viri.
+- Dok je otvoren meni (sistemski ili meni igre) ili ekran paljenja/gašenja, scena u pozadini
+  miruje, da meni ne kasni. Scena se budi tek kad meni potpuno nestane. Meni se pali i gasi
+  istom kratkom animacijom, brzom od prvog kadra: pozadina se zatamni ili razvedri za
+  280 ms, a natpis i opcije se pojave ili nestanu još brže (160 ms), pa ništa ne ostaje
+  da visi dok se meni gasi.
+- **Opcije igre:** dugme sa tri crte na kontroleru (Menu na Xboxu, Options na
+  PlayStationu) ili Tab na tastaturi otvara meni igre bilo gde gde je igra (početni red,
+  Library). Meni izgleda kao sistemski, sa imenom igre iznad. Prva opcija je
+  **Merge stats**: biraš drugu igru (npr. stari Mafia II pa Definitive Edition), i
+  glavnoj igri se saberu sati, a achievementi se uzmu od one koja je dalje stigla. Ime,
+  slike i sve ostalo ostaju glavnoj igri. Ako je nešto spojeno, tu je i **Unmerge stats**.
+  Spajanja se čuvaju u `library.json`.
 - Kućica: krov bez vrata, krov viri sa strane preko zidova; iste tanke linije kao ostale ikonice.
   Pri otvaranju kursor stoji na pločici Home.
-- Biblioteka: sve igre koje poseduješ, A do Z; **A** pokreće ili instalira, **B** nazad.
-- U uređivanju se red igara podigne na sredinu ekrana, a pozadina se zatamni, da se
-  jasno vidi da se igre slažu, a ne biraju. Kursor ostaje na olovci, red se ne
-  pomera na početak. **A** na olovci završava uređivanje, kao i **B**.
-- Olovka uključuje uređivanje. Prva funkcija je pomeranje: **A** podigne igru,
-  levo/desno je nosi (igra koja se nosi je iznad ostalih, one prolaze ispod), **A** je spusti (čuva se), **B** otkaže pomeranje ili izađe
-  iz uređivanja i ostaje na igri koja je izabrana. Desno gore piše šta koje dugme radi.
+- **Library** je sinhronizovana sa Steam kolekcijama (shelfovi): čitaju se sa diska
+  (`userdata/<nalog>/config/cloudstorage`), samo statične kolekcije (bez Steamovog "Hidden" i
+  dinamičkih). Svaki shelf ima naslov i omote jedan do drugog; posle svih shelfova idu **Other
+  games** (sve igre koje nisu ni na jednom prikazanom shelfu), A do Z u jednom nizu, bez slova.
+  Igra u više shelfova se vidi u svakom. Unutar shelfa igre su A do Z dok ih ne pomeriš.
+  **A** pokreće ili instalira, **B** nazad.
+- **Move u shelfu:** opcije igre na shelfu > **Move**: strelice nose igru unutar shelfa, **A**
+  spusti (čuva se u avalonu, Steam se ne menja), **B** otkaže.
+- **Uređivanje shelfova** je u Library, preko opcija igre > **Edit shelves** (naslovi shelfova se
+  ne biraju, pa skrolovanje ide samo kroz igre). Otvara **Shelves**: redovi kao u Settings sa imenom, brojem igara i pill
+  prekidačem (prikaži ili sakrij shelf). Dugme opcija podigne shelf, gore/dole ga nosi, **A**
+  spusti. Nov shelf sa Steama ide na kraj.
+- Kad igra nestane ispod kursora (Remove from home na redu, Hide u Library), kursor ide na
+  sledeću igru, a ako je bila poslednja, na prethodnu (ne na prvu).
+- **Hide game:** u opcijama igre u Library. Sakrivena igra nestaje svuda (Library,
+  red, scena) dok se ne vrati u **Settings > Hidden games** (**A** = Show again).
+  Na redu igra čuva mesto i vrati se na njega.
+- **Opcije igre na početnom redu:** **Move** i **Remove from home** (igra ostaje u Library).
+  **Move**: igra se podigne, red se podigne na sredinu ekrana a pozadina zatamni (da se vidi
+  da se igre slažu), levo/desno nosi igru (ona je iznad ostalih, one prolaze ispod), **A**
+  spusti (čuva se), **B** vrati igru na staro mesto.
+- **Držanje RT = Move** svuda gde Move postoji (red na Home, igre na shelfu u Library,
+  shelfovi u Shelves): povučen RT podigne ono što je izabrano, dok se drži D-pad ili stik
+  ga nosi, pušten RT ga spusti i sačuva, **B** ga vrati na staro mesto. RT hvata kad se
+  povuče preko pola, a pušta tek kad se skoro sasvim otpusti (prst koji miruje ne ispusti
+  igru). Na tastaturi isto radi držanje **Shift**. RT na pločici koja se ne pomera samo
+  kucne; dok se istražuje svemir RT i dalje zumira. Hvatanje i puštanje imaju svoju meku,
+  malo dužu vibraciju.
+- **Red dok se nosi igra:** izabrana pločica inače stoji na levoj ivici. Dok se igra nosi
+  (Move ili RT), sa svake njene strane se vide bar dve pločice: kad se podigne, red klizne
+  udesno da se vide dve levo od nje, a red ga prati tek kad igra stigne do te dve s kraja
+  (nije zaključana na sredini). Kad se spusti, red se vrati na levu ivicu.
+- **Stakleni blur:** iza svih ekrana osim Home (Library, Shelves, Settings, Hidden
+  games, Merge, Addons) scena se zamuti sa blagim tamnim tonom. Kad se staklo potpuno zamuti,
+  scena iza miruje (štedi snagu).
+- **Gore desno na Home:** sat, tanka crta, Steam ime i kvadratna profilna slika (čita se sa diska,
+  nalog sa kojim se Steam poslednji prijavio). Desno od slike je mesto za dijamant. Status
+  online je izbačen (avalon ne može pouzdano da ga zna). U Settings **24-hour clock**
+  (uključen); isključen je 12h sa AM/PM.
+- U Settings **Invert rotation** (isključen): dok se istražuje svemir, desni stik okreće i
+  naginje scenu na obrnutu stranu (oba smera, levo-desno i gore-dole).
+- Sati i achievementi su poznati za svaku igru koju poseduješ, ne samo za igre u redu.
+  Čitaju se sa diska (Steam `localconfig.vdf` i `userdata/<nalog>/config/librarycache`),
+  bez prijave i bez interneta.
 - Uputstva za dugmad koriste prave dugmiće kontrolera koji se poslednji koristio:
   Xbox Series (A, B), DualSense (krstić, kružić) ili tastatura (Enter, Esc, strelice).
   Minimalistički: ceo beo krug (ili D-pad) sa izrezanim simbolom, tastatura bela pločica.
@@ -76,9 +143,84 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   scena iza), kao dugmići u uputstvima. Izabrana je malo veća, ostale su iste, nisu zatamnjene.
   Ikonice: vrata sa strelicom (Exit avalon) i znak za gašenje (Shut down computer).
   Xbox dugme na Windowsu čita Rust (XInput), jer ga pregledač ne vidi.
+- **Paljenje:** crn ekran, polako se pojavi **avalon** uz tihi zvuk paljenja, dok se iza
+  učitavaju igre i pozadine; onda se upale svetla teme i ekran se pretopi u početni.
+  Traje najmanje 2,5 s (duže ako učitavanje traje duže).
+- **Pozdrav pri paljenju:** uvod traje oko 4,3 s do početnog ekrana: crno se digne za
+  1,2 s, "avalon" stoji najmanje 1,5 s (duže samo ako učitavanje traje). Kad krene da
+  nestaje, svemir se pali do punog sjaja za 1,5 s, a za 0,35 s izroni **"welcome back,
+  Ime"**, stoji oko 1,4 s i nestane pre nego što stigne početni ekran (poslednjih 0,6 s).
+  Buđenje traje 2,8 s.
+- **Naše rečenice** ("welcome back", "see you soon", "shutting down", "starting game") su
+  uvek malim slovima, u jednom redu, ista slova (tanka, razmaknuta); ime ide posle zareza
+  kakvo jeste. Iza teksta nema ni senke ni blura (Vuk nije hteo tamno iza teksta), samo
+  tanka senka slova.
+- **Gašenje:** meni nestane, scena se polako zatamni, na sredini piše **"see you soon, Ime"**
+  ili "shutting down" uz tihi zvuk gašenja. Traje najmanje 2 s. Isto i za X / Alt+F4.
 - Igre na početnom ekranu su u redosledu koji korisnik namesti; nova igra ide na kraj.
 - Spisak se čuva u `library.json` u podacima aplikacije.
 - Prikazuju se samo igre: Steam alatke i programi (OBS, Krita, Blender...) se ne prikazuju.
+
+## Addoni
+
+- avalon ima addone. Addon je folder sa `addon.json` (ime, autor, verzija, opis),
+  ikonicom (kvadrat), banerom (široki, 4:1) i kodom (`main.js`). Uputstvo za pravljenje
+  je u `ADDONS.md`. Svaki addon izgleda isto lepo u manageru bez dizajniranja.
+- **Addon manager:** pločica sa slagalicom skroz levo u redu, levo od Library (telo
+  slagalice je kvadrat, pinovi izlaze van njega). Unutra su addoni jedan ispod drugog,
+  u dugim pravougaonicima: baner iza, ikonica, ime, autor i verzija, opis. Izabran
+  pravougaonik se blago uveća na sve strane, kao izabrana igra. Desno je pill prekidač kao na
+  telefonu (upaljen: beo, crna kuglica desno) i dugme sa tri crte za opcije: "Open folder"
+  (ikonica foldera) i "Uninstall" (ikonica kante, traži potvrdu). Ugašen addon je
+  zatamnjen. Prvi red je "Install addon": "From the internet" (za sada "Coming soon") i "From this computer".
+  Gore/dole bira red, levo/desno prekidač ili opcije, **A** izvršava, **B** nazad. Na
+  prekidaču uputstvo kaže samo "Toggle".
+- Prekidač deluje teško ali premium: jedan miran pokret (520 ms, mek početak i dug tih kraj).
+  Pill se blago utisne dok kuglica klizi preko i na pola puta se malo izduži; prekidač se
+  pali uporedo sa kretanjem. Bez zastajanja, bez prstena.
+- Pill prekidač je jedini zaobljen element u avalonu (izuzetak od pravila oštrih ivica).
+- Svaki addon radi zatvoren (sandbox): ne može da dira avalon, disk ni internet, samo
+  svoje fajlove. Sa avalonom priča preko API-ja: koja je igra izabrana, da li je avalon
+  u prvom planu, spisak fajlova u svom folderu.
+- Dok se razvija (open.bat), instalacija addona ga povezuje sa njegovim folderom umesto
+  kopiranja, pa se izmene vide posle restarta.
+- **Steam verzija nema addone uopšte**, ni addon manager (`npm run build:steam`). Sav
+  kod addona je odvojen (`crates/avalon-addons`, `src-tauri/src/addons`, `ui/src/addons`)
+  i lako se uklanja.
+- **Podešavanja addona:** addon u `addon.json` navede svoja podešavanja (za sada samo
+  prekidač). avalon ih nacrta u meniju sa tri crte, iznad Open folder i Uninstall: bar sa
+  ikonicom klizača, imenom i malim crnim pill prekidačem; **A** ga menja, meni ostaje
+  otvoren. avalon čuva vrednost (`addons.json`) i odmah je javlja addonu.
+- **Game Music** je poseban addon, van avalona (`Desktop\avalon-game-music`). U njegovom
+  `music` folderu svaka igra ima folder sa svojim imenom, a u njemu `theme` (theme pesme),
+  `other` (ostala muzika) i `user tracks` (pesme koje korisnik sam doda). Izbor igre pušta
+  prvo theme pesme, pa ostale (po imenu), pa user tracks, pa ukrug. U opcijama addona su
+  dva prekidača: **Shuffle** (na početku ugašen): sve pesme, i theme, izmešane iznova
+  svaki put kad se igra izabere i svaki krug; **User tracks** (na početku
+  upaljen): ugašen ih preskače (pesma koja svira završi). Muzika kreće sa pozadinom izabrane
+  igre, pojača se za 1,5 s, prelaz na drugu igru 1 s, 40% jačine. Pesme idu jedna za
+  drugom bez pauze; tišina na početku i kraju fajla se preskače (fajlovi duži od 15 min
+  se ne mere, sviraju kakvi jesu). Addon sme da čita bajtove samo svojih fajlova (`fetch`).
+  Utiša se kad se igra pokrene ili avalon nije u prvom planu, a posle nastavlja gde je
+  stala. U avalonu nema ni traga od muzike iz igara (ambijent teme je izuzetak, vidi "Zvuk").
+
+## Zvuk
+
+- Svi zvukovi su originalni, napravljeni kodom (bez licenci), i moraju delovati premium:
+  tihi, mekani, "stakleni", kao meni konzole.
+- Ulazak u ekran (Library, Settings, Addons) i izlazak iz njega imaju svoj mek,
+  dubok zvuk (dah vazduha i topla kvinta), bez zvonaca. Zvonca su samo za A i B unutar ekrana.
+- Zvuk imaju: pomeranje kursora, A, B, otvaranje i zatvaranje menija, prekidač,
+  dodavanje i uklanjanje igre, pokretanje igre, udarac u kraj reda, paljenje i gašenje.
+- **Ambijent:** spora, tiha podloga napravljena kodom, deo avalon teme. Svira dok se vidi
+  tema, utiša se kad se izabere igra (tada je prostor za Game Music addon).
+- Sve se utiša dok igra radi ili kad avalon nije u prvom planu.
+- **Vibracije:** uz svaki zvuk kontroler koji je poslednji korišćen diskretno zavibrira,
+  kratko i lagano, različito za svaku radnju (najjače pri pokretanju igre). Prekidač
+  zavibrira kad kuglica stigne. Nema vibracija dok se koristi tastatura ili avalon nije
+  u prvom planu.
+- Zvukovi i ambijent idu i u Steam verziju. Licencirana muzika iz igara ne ide nikad u
+  avalon (samo u Game Music addonu).
 
 ## Izgled
 
@@ -93,16 +235,60 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Ime se svuda piše malim slovima: **avalon** (prozor, aplikacija, dokumenti).
 - **avalon tema** (opcija "Magla"): tamno teget-plava pozadina sa tri velika meka
   svetla (plavo, cijan, ljubičasto) koja veoma sporo plutaju. Stoji iza svih ekrana:
-  vidi se na početnom ekranu kad nije izabrana igra (biblioteka, +, olovka), u
-  Library i "Add games" iza omota, i na svim budućim ekranima. Pozadina igre je
-  prekriva kad je igra izabrana. U Library i "Add games" omoti pri skrolovanju
+  vidi se na početnom ekranu kad nije izabrana igra (pločice levo od igara), u
+  Library iza omota, i na svim budućim ekranima. Pozadina igre je
+  prekriva kad je igra izabrana. U Library omoti pri skrolovanju
   nestaju u providno ispod naslova, bez pune trake.
 - Kad se sa igre pređe na pločicu bez igre, pozadina igre klizi i nestaje u temu,
   istim prelazom kao zamena pozadine.
 
 ## Duša
 
-- **Svetla igara (napravljeno):** u temi za svaku igru iz reda na početnom ekranu
+- **Scene:** ono što na temi prikazuje napredak u igrama je "scena", svaka u svom folderu
+  (`ui/src/scenes/<ime>`). Bira se jednim redom u `ui/src/scenes/index.ts`, a uklanja se
+  brisanjem foldera. Uključena je scena `space` (Svemir, opisana ispod), a stara svetla
+  igara su sačuvana kao scena `lights`. Vrt je uklonjen zauvek.
+- **Svemir (scena `space`):** sve igre koje imaš su svetleće sfere na nebu sa zvezdama
+  (WebGL, jedno platno, crta se samo dok se vidi).
+  - Nema pravog sunca ni planeta: svaka igra je savršena sfera koja sija i izgleda kao
+    **kliker**: njene boje (do 4) idu u nepravilnim uvijenim trakama i mrljama, svaka
+    široka koliko je ima, sa uskim mekim granicama, i mali stakleni odsjaj gore levo.
+    Svaka igra ima svoj uvijeni raspored.
+  - Boje su one po kojima se igra prepoznaje: čitaju se sa omota i loga zajedno (logo
+    nosi 40% težine omota), kako ih oko vidi (OKLab). Žive boje vrede mnogo više od
+    sivih, a skoro crna pozadina skoro ništa; pikseli se grupišu po sličnosti i
+    najjače grupe postaju boje igre, svaka kakva jeste. Samo se tamne podignu da sijaju.
+    Pročitane boje se pamte dok se omot ne promeni.
+  - Veličina raste sa satima kao **zapremina**, ne prečnik: 8x više sati = 2x šira
+    sfera, pa su veličine ujednačenije. Najigranija igra ima najjači sjaj oko sebe,
+    ostale sve slabiji; neigrane gotovo bez sjaja.
+  - **Klase po satima:** stotine (100 h+), desetine (10 h+), jedinice (1 h+), ispod sata
+    (i neigrane). Najviša klasa koja postoji je klaster u sredini (najigranija igra u
+    centru klastera, ostale zbijene oko nje bez dodirivanja). Svaku igru te klase kruže
+    igre sledeće klase, njih sledeće, i tako do dna. Igre se dele roditeljima ravnomerno
+    (veća igra uzme malo više). Oko jedne igre najbliže kruže one igrane skoro; najviše
+    6 orbita, preko toga igre dele orbitu ravnomerno razmaknute.
+  - Orbite su tanke linije, svetlije iza tela; orbite premale na ekranu nestanu.
+    Spojene igre (Merge stats) se ne vide posebno.
+  - Istraživanje: gore sa Home pločice ili bilo koje pločice levo od nje (Settings,
+    Library, Addons), ne sa igre. Levi stik pomera, desni stik okreće scenu oko
+    tačke u sredini pogleda (kao kamera: desno vodi kameru udesno) i naginje je gore-dole
+    (gore = gleda se odozgo, od skoro ravno do skoro odozgo), LT udaljava / RT
+    približava. Red se pri ulasku i nestajanju spušta polako (šablon Spuštanje), a
+    prostor scene prati red istim tempom. Dok red još viri (ništa još nije pomereno), nazad vraća D-pad dole ili B,
+    a još jedan D-pad gore skloni red skroz, isto kao prvi pokret scene (držan D-pad se ne ponavlja).
+    Čim se bilo šta pomeri, zumira ili okrene, red na dnu skroz nestane (spusti se i
+    izbledi), scena dobije ceo ekran, D-pad više ne radi ništa i nazad vodi samo B.
+    Tastatura: strelice, Q/E okretanje, R/F naginjanje, +/-; strelica dole vraća dok red viri. Imena i
+    sati se vide tek kad se približi. Pri izlasku se okret vrati kraćim putem.
+  - Paljenje avalona: svemir je tu od prvog trenutka, preko celog ekrana: dok se crno diže
+    i ime se pojavljuje, svemir se prigušeno (oko 45%) vidi iza imena, da nema praznog
+    čekanja. Kad ime ode, svemir se nežno upali do punog sjaja (1,6 s, mek početak i kraj),
+    bez uletanja kamere. Kad stigne početni ekran (poslednjih
+    0,6 s), donja traka gurne svemir gore na njegovo mesto. Izlazak je obrnuto: traka ode,
+    svemir se spusti na ceo ekran i nežno nestane (1,25 s), pa "Exiting avalon" (Vuk, 2026-12-09).
+  - Dijamant i broj Perfect igara stoje desno od avatara i blesnu jednom kad broj poraste.
+- **Svetla igara (scena `lights`, sada isključena):** u temi za svaku igru iz reda na početnom ekranu
   lebdi mala svetla tačka u boji te igre: boja loga igre (Vice City roze, Red Dead
   crven), a sa omota samo kad je logo crno-beli ili ga nema. Boje koje su preblizu se
   pomere po krugu boja najviše 8°, da svaka ostane svoja; one koje su i dalje blizu
@@ -113,16 +299,19 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Tačke zauzimaju sav slobodan prostor: ravnomerno su raspoređene (bez grupisanja i
   praznih uglova) po celoj širini, a po visini do reda igara; desno od kraja reda
   (npr. na + i olovci) silaze do dna ekrana. Kad se red pomeri ili podigne, tačke
-  nežno kliznu na nova mesta (Scena). U Library i "Add games" koriste ceo ekran.
+  nežno kliznu na nova mesta (Scena). U Library koriste ceo ekran.
   Mesto tačke zavisi od redosleda igre u redu, pokret je svoj za svaku igru. Nova
   igra ide na kraj, pa ostale tačke ostaju gde su; nova tačka se polako upali.
-- **Gore sa Home pločice (samo odatle):** red se spusti (vidi se oko 60% omota na dnu), pozadina
+- **Gore sa Home pločice:** red ostaje spušten kao na Home, pozadina
   igre ustupi mesto temi, a uz svaku tačku piše ime igre i koliko je igrana ("128 h",
   "45 min", "Not played yet"). Tačke kliznu u oslobođeni prostor. Dole ili **B** vraća; levo/desno vraća i odmah
   pomera izbor dalje kroz red.
   Natpisi blizu desne ivice stoje levo od tačke. Prvo se red spusti a tačke rasporede
   (zajedno), tek onda se ime i sati lagano pojave. Natpisi su sitni (ime 1.3vh, sati 1.15vh).
   Zatamnjenje dna ekrana se tada skloni, da ne prekriva tačke.
+  Tačka zajedno sa imenom i satima je jedna celina koja se ne preklapa sa drugima: tačke
+  čija bi se imena sudarila se razmaknu (ili ime pređe na drugu stranu) i kliznu tu
+  zajedno sa spuštanjem reda. Dok se istražuje, sporo plutanje tačaka miruje.
 - Magla koja prati kursor: možda kasnije, Vuk razmišlja.
 - Doba dana (noću dublje plavo, uveče toplije): ideja za kasnije.
 - Brojevi u pozadini (broj igara, sati): odbijeno.
@@ -132,7 +321,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Pozadina: Steam `library_hero_2x.jpg` (3840x1240) sa Steam servera, iste verzije
   kao lokalna slika, skine se jednom i čuva na disku. Ako ne može, koristi se
   lokalna slika iz Steam keša.
-- Omoti i logo iz lokalnog Steam keša.
+- Omoti i logo iz lokalnog Steam keša. Ako je korisnik u Steamu postavio svoj omot, pozadinu
+  ili logo (Set custom artwork, `userdata/<nalog>/config/grid`), koristi se njegov.
 - Pozadina je samo glavna slika (hero). Smenjivanje više slika je uklonjeno jer su
   slike sa prodavnice nasumične. Ako se ikad vrati, prelaz je samo lagani fade
   (korisnik je AFK), ne animacija kao pri skrolovanju.
@@ -145,7 +335,9 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 
 | Šablon    | Trajanje | Kriva                 | Za šta                                      |
 | --------- | -------- | --------------------- | ------------------------------------------- |
-| Scena     | 650 ms   | brz početak, nežan kraj | Zamena pozadine, prelaz između ekrana     |
+| Scena     | 650 ms   | brz početak, nežan kraj | Zamena pozadine                           |
+| Spuštanje | 1400 ms  | lagan početak, lagan kraj | Red se spušta kad se ide gore u istraživanje i kad nestane; nazad dolazi šablonom Scena |
+| Ekran     | 320 ms   | brz početak, nežan kraj | Ulazak u ekran i izlazak (Library, Settings...), staklo; ekran koji odlazi nestaje za pola tog vremena, da ne ostane kao duh preko novog |
 | Element   | 280 ms   | brz početak, nežan kraj | Izbor igre, skrol reda, naslov            |
 | Klizanje  | 450 ms   | odlučan početak, mekano sletanje (quart) | Pomeranje igre u redu i susedi koji se sklanjaju |
 | Pritisak  | 380 ms   | odlučan početak, mekano vraćanje | Dodavanje i uklanjanje igre |
@@ -168,7 +360,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 - Skrol kroz igre je kratak i "snappy". Izabrana igra stoji levo, red klizi ispod nje.
 - Izabrana igra se blago uveća (bez odskoka) i preko nje pređe odsjaj.
 - Naslov izabrane igre ulazi odozdo.
-- Prelaz između početnog ekrana i "Add games": ekran koji odlazi nestaje uz blago
+- Prelaz između početnog ekrana i drugih ekrana: ekran koji odlazi nestaje uz blago
   smanjenje, ekran koji dolazi se pojavljuje iz blagog uvećanja.
 - Animacije moraju biti glatke i na 60 Hz: animiraju se samo pomeranje, veličina i
   providnost (rade na grafičkoj), a nova pozadina se prvo potpuno učita pa tek

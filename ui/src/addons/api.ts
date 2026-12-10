@@ -1,0 +1,58 @@
+// Addons in the interface: the Rust commands (src-tauri/src/addons) and where
+// an addon's files are served. Only bundled in editions with addons.
+
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+
+/** Something the user can set for an addon, from its `addon.json`. */
+export interface AddonSetting {
+  id: string;
+  name: string;
+  /** On or off, drawn as a switch (the only kind so far). */
+  type: "toggle";
+  default?: boolean;
+}
+
+/** A setting's value; a toggle's is a boolean. */
+export type SettingValue = boolean;
+
+/** An installed addon, as `addon.json` describes it (crates/avalon-addons). */
+export interface Addon {
+  id: string;
+  name: string;
+  version: string;
+  author: string;
+  description: string;
+  icon: string | null;
+  banner: string | null;
+  main: string;
+  settings: AddonSetting[];
+  /** Each setting's value: the user's, or its default. */
+  values: Record<string, SettingValue>;
+  enabled: boolean;
+  /** Its folder on disk. */
+  path: string;
+  /** Run from the folder it is made in (while developing). */
+  linked: boolean;
+}
+
+export const addons = {
+  list: () => invoke<Addon[]>("addons_list"),
+  /** Asks for a folder and installs the addon in it; null if cancelled. */
+  install: () => invoke<Addon | null>("addons_install"),
+  setEnabled: (id: string, enabled: boolean) => invoke<void>("addons_set_enabled", { id, enabled }),
+  setSetting: (id: string, setting: string, value: SettingValue) =>
+    invoke<void>("addons_set_setting", { id, setting, value }),
+  uninstall: (id: string) => invoke<void>("addons_uninstall", { id }),
+  openFolder: (id: string) => invoke<void>("addons_open_folder", { id }),
+  files: (id: string, dir: string) => invoke<string[]>("addons_files", { id, dir }),
+  folders: (id: string, dir: string) => invoke<string[]>("addons_folders", { id, dir }),
+};
+
+// `http://addon.localhost/` on Windows, `addon://localhost/` elsewhere.
+const base = convertFileSrc("", "addon");
+
+/** URL of a file inside an addon, or of its sandbox page with no `file`. */
+export function addonUrl(id: string, file = ""): string {
+  const path = file.split("/").map(encodeURIComponent).join("/");
+  return `${base}${encodeURIComponent(id)}/${path}`;
+}

@@ -1,10 +1,11 @@
 <script lang="ts">
   import { flip } from "svelte/animate";
+  import { cue } from "../audio";
   import Backdrop from "../components/Backdrop.svelte";
   import Cover from "../components/Cover.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
   import Tile from "../components/Tile.svelte";
-  import { onAction, type Action } from "../input";
+  import { markSteered, onAction, takeSteering, type Action } from "../input";
   import { prefetchBackdrop, prepareBackdrop } from "../images";
   import { glide, textRise } from "../motion";
   import { stage } from "../stage.svelte";
@@ -13,12 +14,18 @@
   interface Props {
     games: Game[];
     launchingId: string | null;
-    /** What has focus: a game id, a tile id (library, home, add, edit), or null for
+    /** What has focus: a game id, a tile id (addons, settings, library, home, add), or null for
         the home tile, where avalon opens. Bindable so the parent can restore it when coming back. */
     focus?: string | null;
     onLaunch: (game: Game) => void;
     onLibrary: () => void;
+    /** The + tile at the end of the row: the Library, to put games on the row. */
     onAddGames: () => void;
+    onSettings: () => void;
+    /** The options button on a game. */
+    onOptions: (game: Game) => void;
+    /** Opens the addon manager (editions with addons only). */
+    onAddons?: () => void;
     /** The user rearranged the games; called with the new order. */
     onReorder: (games: Game[]) => void;
   }
@@ -26,7 +33,9 @@
   const LIBRARY = "library";
   const HOME = "home";
   const ADD = "add";
-  const EDIT = "edit";
+  const SETTINGS = "settings";
+  // Only in editions with addons; empty (and never in the row) otherwise.
+  const ADDONS = __ADDONS__ ? "addons" : "";
 
   let {
     games,
@@ -35,36 +44,89 @@
     onLaunch,
     onLibrary,
     onAddGames,
+    onSettings,
+    onOptions,
+    onAddons,
     onReorder,
   }: Props = $props();
 
-  // Edit mode: A picks a game up, left/right carry it, A puts it down. While a
-  // game is held, `draft` is the order on screen; it is only saved on A.
-  let editing = $state(false);
-  // Up on the Home tile: the row steps down and the theme's lights show which game
-  // each one is and how long it was played. Down or B comes back.
-  let exploring = $state(false);
+  // Moving a game (Options > Move): it is picked up, left/right carry it, A
+  // puts it down, B puts it back. While it is held, `draft` is the order on
+  // screen; it is only saved on A. Held by the right trigger instead, letting
+  // go of it puts the game down too.
   let draft = $state<Game[] | null>(null);
+  let grabbed = false;
+  const editing = $derived(draft !== null);
+  // Up on the Home tile (or any tile left of it): the row steps down and the theme's scene can be
+  // explored. The left stick moves, the right stick turns, the triggers zoom
+  // (names show once zoomed in). While the row still peeks out, down or B
+  // comes back; once anything is steered the row goes away completely, the
+  // D-pad rests and only B comes back.
+  let exploring = $state(false);
+  let roaming = $state(false);
+
+  /** Options > Move: picks the game up. */
+  export function move(id: string) {
+    focus = id;
+    draft = [...games];
+    grabbed = false;
+    view = follow(slots.indexOf(id), slots.indexOf(id));
+    cue("pickup");
+  }
   const shelf = $derived(draft ?? games);
 
-  // The row: library tile, home tile, games, add tile, edit tile. Focus is kept by
+  // Browsing, the focused tile stays at the left edge and the row slides under
+  // it. A carried game instead keeps two tiles of room on each side, so it is
+  // clear where it is going: the row slides back to show them when it is
+  // picked up, and only follows once the game reaches that room.
+  const CARRY_ROOM = 2;
+  let view = $state(0);
+
+  /** The first tile shown while a game is carried at `at`, moving on from `from`. */
+  function follow(at: number, from: number): number {
+    const tiles = track.children as HTMLCollectionOf<HTMLElement>;
+    const step = tiles.length > 1 ? tiles[1].offsetLeft - tiles[0].offsetLeft : 0;
+    if (step <= 0) return at;
+    const fit = Math.max(1, Math.floor((section.clientWidth - track.offsetLeft) / step));
+    const room = Math.min(CARRY_ROOM, Math.floor((fit - 1) / 2));
+    const first = Math.min(Math.max(from, at + room - (fit - 1)), at - room);
+    return Math.max(0, Math.min(first, slots.length - fit));
+  }
+
+  // The row: library tile, home tile, then the games. Focus is kept by
   // identity, so it survives games being added, removed or moved.
-  const slots = $derived([LIBRARY, HOME, ...shelf.map((game) => game.id), ADD, EDIT]);
-  const FIRST_GAME = 2;
-  const lastGame = $derived(FIRST_GAME + shelf.length - 1);
+  // Settings sits left of the library; with addons, their tile comes first.
+  const LEADING = __ADDONS__ ? [ADDONS, SETTINGS, LIBRARY, HOME] : [SETTINGS, LIBRARY, HOME];
+  const slots = $derived([...LEADING, ...shelf.map((game) => game.id), ADD]);
+  const FIRST_GAME = LEADING.length;
+  // Where focus was last, for when its game leaves the row (Remove from home,
+  // hidden): focus moves on to the next game, or the one before at the end.
+  let lastPosition = 0;
   const position = $derived.by(() => {
     const at = focus === null ? -1 : slots.indexOf(focus);
     if (at !== -1) return at;
-    return slots.indexOf(HOME);
+    if (focus === null || shelf.length === 0 || lastPosition < FIRST_GAME) return slots.indexOf(HOME);
+    return Math.min(lastPosition, FIRST_GAME + shelf.length - 1);
   });
+  $effect(() => {
+    lastPosition = position;
+    if (focus !== null && focus !== slots[position]) focus = slots[position];
+  });
+  // The tile the row is lined up on: the focused one, or while carrying the view.
+  const shown = $derived(editing ? view : position);
   const focusedGame = $derived(shelf[position - FIRST_GAME] ?? null);
-  const focusAt = (next: number) => (focus = slots[next]);
+  // A step that goes nowhere (the end of the row) knocks instead of ticking.
+  const focusAt = (next: number) => {
+    if (next === position) cue("bump");
+    focus = slots[next];
+  };
 
   const tileTitles: Record<string, string> = {
     [LIBRARY]: "Library",
     [HOME]: "Home",
     [ADD]: "Add games",
-    [EDIT]: "Edit library",
+    [SETTINGS]: "Settings",
+    ...(__ADDONS__ ? { [ADDONS]: "Addons" } : {}),
   };
   const title = $derived(focusedGame?.title ?? tileTitles[slots[position]]);
   const hints: Hint[] = $derived(
@@ -74,16 +136,14 @@
           { button: "confirm", label: "Place" },
           { button: "back", label: "Cancel" },
         ]
-      : editing && focusedGame
+      : exploring
         ? [
-            { button: "confirm", label: "Move" },
-            { button: "back", label: "Done" },
+            { button: "stick", label: "Move" },
+            { button: "turn", label: "Rotate" },
+            { button: "zoom", label: "Zoom" },
+            { button: "back", label: "Back" },
           ]
-        : editing
-          ? [{ button: "confirm", label: "Done" }]
-          : exploring
-            ? [{ button: "back", label: "Back" }]
-            : [],
+        : [],
   );
 
   // The background follows focus after a short pause, so scrolling fast
@@ -96,7 +156,7 @@
   // Every game's art is fetched once up front (downloaded and cached if remote).
   $effect(() => shelf.forEach(prefetchBackdrop));
   $effect(() => {
-    // While exploring the lights the theme shows, not the game's art.
+    // While exploring the scene the theme shows, not the game's art.
     const game = exploring ? null : focusedGame;
     const prepare = setTimeout(() => game && prepareBackdrop(game), PREPARE_DELAY_MS);
     const timer = setTimeout(() => (backdropGame = game), BACKDROP_DELAY_MS);
@@ -106,20 +166,32 @@
     };
   });
 
+  $effect(() => {
+    stage.game = backdropGame;
+    return () => (stage.game = null);
+  });
+
   // Where the row will rest (its moves are still under way), told to the theme
   // so its lights spread over all the free room. Layout offsets ignore
   // transforms; the row's own shifts are added from the same state that drives them.
-  const ROW_RAISE_VH = 12;
   const ROW_EDIT_RAISE_VH = 25;
-  // Exploring: about 60% of the covers stay in view at the bottom.
-  const ROW_LOWER_VH = 18;
-  const raised = $derived(!editing && !exploring && position <= slots.indexOf(HOME));
+  // On the Home tile the row stands at its place, with room below it for what
+  // lies under; among the games it steps down a little, as they are what matters
+  // then. Exploring (up from Home) steps it much further, so only its top peeks out.
+  const ROW_EXPLORE_LOWER_VH = 24;
+  const ROW_GAMES_LOWER_VH = 4;
+  const ROW_LOWER_VH = $derived(exploring ? ROW_EXPLORE_LOWER_VH : ROW_GAMES_LOWER_VH);
+  const lowered = $derived(!editing && (exploring || slots[position] !== HOME));
+  // Roaming the scene: the row leaves the screen, and the scene has all of it.
+  const ROW_GONE_VH = 30;
   let section: HTMLElement;
   let track: HTMLElement;
 
   $effect(() => {
-    const at = position;
-    const lift = raised ? ROW_RAISE_VH : editing ? ROW_EDIT_RAISE_VH : exploring ? -ROW_LOWER_VH : 0;
+    const at = shown;
+    const lift = editing ? ROW_EDIT_RAISE_VH : lowered ? -ROW_LOWER_VH : 0;
+    void roaming;
+    void exploring;
     void slots.length;
     const publish = () => {
       const tiles = track.children as HTMLCollectionOf<HTMLElement>;
@@ -127,7 +199,9 @@
       if (!last) return;
       const step = tiles.length > 1 ? tiles[1].offsetLeft - tiles[0].offsetLeft : 0;
       stage.shelf = {
-        top: section.offsetTop - (lift * window.innerHeight) / 100,
+        top: roaming ? window.innerHeight : section.offsetTop - (lift * window.innerHeight) / 100,
+        // Into exploring (and away) the row descends slowly; back it comes at the usual pace.
+        motion: exploring ? "descent" : "scene",
         right: section.offsetLeft + last.offsetLeft + last.offsetWidth - at * step,
       };
     };
@@ -137,33 +211,59 @@
   });
   $effect(() => () => (stage.shelf = null));
   $effect(() => {
+    stage.focus = slots[position] ?? null;
+    return () => (stage.focus = null);
+  });
+  $effect(() => {
     stage.exploring = exploring;
     return () => (stage.exploring = false);
   });
 
   $effect(() => onAction(handle));
+  $effect(() => {
+    if (!exploring) return;
+    const release = takeSteering(() => (roaming = true));
+    return () => {
+      release();
+      roaming = false;
+    };
+  });
 
   function handle(action: Action) {
     if (draft) carry(action, draft);
-    else if (editing) edit(action);
     else if (exploring) explore(action);
     else browse(action);
   }
 
   function explore(action: Action) {
-    if (action === "down" || action === "back") exploring = false;
-    // Left or right leave and move on along the row in the same press.
-    if (action === "left" || action === "right") {
-      exploring = false;
-      browse(action);
-    }
+    // Up and down only arrive while the row still peeks out: down comes back,
+    // up goes on into the scene and the row steps away, as when steering.
+    if (action === "back" || action === "down") exploring = false;
+    else if (action === "up") markSteered();
+    else if (action !== "grab" && action !== "drop") cue("bump");
   }
 
   function browse(action: Action) {
     switch (action) {
       case "up":
-        // Only from the Home tile.
-        if (slots[position] === HOME) exploring = true;
+        // From the Home tile and the tiles left of it, not from a game.
+        if (position < FIRST_GAME) exploring = true;
+        else cue("bump");
+        break;
+      case "down":
+        cue("bump");
+        break;
+      case "back":
+        cue(null);
+        break;
+      case "options":
+        if (focusedGame) onOptions(focusedGame);
+        break;
+      case "grab":
+        // Only games can be carried.
+        if (!focusedGame) return cue("bump");
+        move(focusedGame.id);
+        grabbed = true;
         break;
       case "left":
         focusAt(Math.max(position - 1, 0));
@@ -177,31 +277,11 @@
         if (focusedGame) onLaunch(focusedGame);
         else if (slot === LIBRARY) onLibrary();
         else if (slot === ADD) onAddGames();
-        // Focus stays on the pencil: only the row moves (up to the middle).
-        else if (slot === EDIT && games.length > 0) editing = true;
+        else if (slot === SETTINGS) onSettings();
+        else if (__ADDONS__ && slot === ADDONS) onAddons?.();
+        else cue("bump");
         break;
       }
-    }
-  }
-
-  function edit(action: Action) {
-    switch (action) {
-      // Games and the pencil only (A on the pencil finishes, like B); the add
-      // tile in between is stepped over.
-      case "left":
-        focusAt(slots[position] === EDIT ? lastGame : Math.max(position - 1, FIRST_GAME));
-        break;
-      case "right":
-        if (focusedGame) focusAt(position === lastGame ? slots.indexOf(EDIT) : position + 1);
-        break;
-      case "confirm":
-        if (focusedGame) draft = [...games];
-        else editing = false;
-        break;
-      case "back":
-        // Stays on the game in focus: that is where the user is looking.
-        editing = false;
-        break;
     }
   }
 
@@ -211,15 +291,25 @@
       case "right": {
         const from = position - FIRST_GAME;
         const to = from + (action === "left" ? -1 : 1);
-        if (to < 0 || to >= order.length) return;
+        if (to < 0 || to >= order.length) return cue("bump");
         const next = [...order];
         [next[from], next[to]] = [next[to], next[from]];
         draft = next;
+        view = follow(to + FIRST_GAME, view);
         break;
       }
+      case "up":
+      case "down":
+        cue("bump");
+        break;
+      case "drop":
+        // Only the trigger that picked it up puts it down.
+        if (!grabbed) break;
+      // falls through
       case "confirm":
         onReorder(order);
         draft = null;
+        cue("drop");
         break;
       case "back":
         draft = null;
@@ -230,14 +320,22 @@
 
 <main class="home">
   <Backdrop game={backdropGame} shaded={!exploring} />
-  <!-- Edit mode: the art steps back and the row rises to the middle, so it is
+  <!-- Moving a game: the art steps back and the row rises to the middle, so it is
        clear the games are being arranged, not chosen. -->
   <div class="veil" class:editing></div>
 
-  <!-- On the home tile the row rises a little, showing the top of what lies
-       below it; it stays up on the library tile next to it, so one step left
-       does not drop it again. -->
-  <section class="bottom" class:editing class:raised class:lowered={exploring} bind:this={section} style:--lower="{ROW_LOWER_VH}vh" style:--raise="{ROW_RAISE_VH}vh" style:--edit-raise="{ROW_EDIT_RAISE_VH}vh">
+  <!-- On the home tile the row steps far down and only peeks out at the bottom. -->
+  <section
+    class="bottom"
+    class:editing
+    class:lowered
+    class:exploring
+    class:gone={roaming}
+    bind:this={section}
+    style:--lower="{ROW_LOWER_VH}vh"
+    style:--edit-raise="{ROW_EDIT_RAISE_VH}vh"
+    style:--gone="{ROW_GONE_VH}vh"
+  >
     <div class="heading">
       {#key slots[position]}
         <h1 class="title" in:textRise>{title}</h1>
@@ -247,9 +345,24 @@
       {/if}
     </div>
     <div class="shelf">
-      <!-- The focused tile stays anchored at the left edge; the row slides under it. -->
-      <div class="track" class:rearranging={draft !== null} style:--position={position} bind:this={track}>
-        <Tile focused={position === 0} dimmed={editing} label="Library">
+      <!-- The focused tile stays anchored at the left edge and the row slides under
+           it; a carried game keeps room on both sides (`shown`). -->
+      <div class="track" class:rearranging={draft !== null} style:--position={shown} bind:this={track}>
+        {#if __ADDONS__}
+          <Tile focused={slots[position] === ADDONS} dimmed={editing} label="Addons">
+            <!-- A puzzle piece: the body is the square, its knobs reach out of it. -->
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6.8h3.9a2.6 2.6 0 1 1 5.2 0H17v3.9a2.6 2.6 0 1 1 0 5.2v3.9H4z" />
+            </svg>
+          </Tile>
+        {/if}
+        <Tile focused={slots[position] === SETTINGS} dimmed={editing} label="Settings">
+          <!-- Two sliders, their square knobs set at different places. -->
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 7.5h10M17 7.5h4M13 5.5h4v4h-4zM3 16.5h4M11 16.5h10M7 14.5h4v4H7z" />
+          </svg>
+        </Tile>
+        <Tile focused={slots[position] === LIBRARY} dimmed={editing} label="Library">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3.5" y="3.5" width="7" height="7" />
             <rect x="13.5" y="3.5" width="7" height="7" />
@@ -278,11 +391,6 @@
             <path d="M12 4v16M4 12h16" />
           </svg>
         </Tile>
-        <Tile focused={slots[position] === EDIT} marked={editing} label="Edit library">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M15.5 4.5l4 4L8 20H4v-4zM13 7l4 4" />
-          </svg>
-        </Tile>
       </div>
     </div>
   </section>
@@ -299,15 +407,24 @@
     left: 0;
     right: 0;
     bottom: 5vh;
-    transition: transform var(--motion-scene) var(--ease-scene);
-  }
-
-  .bottom.raised {
-    transform: translateY(calc(-1 * var(--raise)));
+    transition:
+      transform var(--motion-scene) var(--ease-scene),
+      opacity var(--motion-scene) var(--ease-scene);
   }
 
   .bottom.lowered {
     transform: translateY(var(--lower));
+  }
+
+  /* Exploring: the row descends slowly, as if something were happening. */
+  .bottom.exploring {
+    transition-duration: var(--motion-descent);
+    transition-timing-function: var(--ease-descent);
+  }
+
+  .bottom.gone {
+    transform: translateY(calc(var(--lower) + var(--gone)));
+    opacity: 0;
   }
 
   .bottom.editing {
@@ -380,7 +497,7 @@
     z-index: 2;
   }
 
-  /* Line icons for the library, add and edit tiles, as thin as the old "+". */
+  /* Line icons for the tiles left of the games, all equally thin. */
   .icon {
     position: absolute;
     inset: 0;

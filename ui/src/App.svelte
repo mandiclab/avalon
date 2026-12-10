@@ -1,48 +1,289 @@
 <script lang="ts">
+  import { listen } from "@tauri-apps/api/event";
+  import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onMount } from "svelte";
+  import { cubicOut } from "svelte/easing";
+  import { fade } from "svelte/transition";
   import { api } from "./lib/api";
+  import { cue, powerUp, setAmbient, setVolumes } from "./lib/audio";
+  import { watchDownloads } from "./lib/downloads.svelte";
   import { onMenu, startInput } from "./lib/input";
-  import type { Game } from "./lib/types";
-  import { viewSwap } from "./lib/motion";
+  import type { Game, Profile, Shelf } from "./lib/types";
+  import { duration, viewSwap } from "./lib/motion";
   import Ambient from "./lib/components/Ambient.svelte";
-  import SystemMenu from "./lib/components/SystemMenu.svelte";
-  import GameGrid from "./lib/views/GameGrid.svelte";
+  import Boot from "./lib/components/Boot.svelte";
+  import PowerOff from "./lib/components/PowerOff.svelte";
+  import Starting from "./lib/components/Starting.svelte";
+  import Menu, { type MenuOption } from "./lib/components/Menu.svelte";
+  import TopBar from "./lib/components/TopBar.svelte";
+  import GameGrid, { type GridSection } from "./lib/views/GameGrid.svelte";
+  import ShelfEditor from "./lib/views/ShelfEditor.svelte";
   import Home from "./lib/views/Home.svelte";
+  import Settings from "./lib/views/Settings.svelte";
+  import { DESIGNED_VOLUME, settings } from "./lib/settings.svelte";
+  import { stage, type Power } from "./lib/stage.svelte";
+  import { perfectGames } from "./lib/stats";
 
-  type View = "home" | "library" | "add-games";
+  type View = "home" | "library" | "shelves" | "addons" | "settings" | "hidden" | "merge";
+
+  // Addons exist only in editions that have them; otherwise this code is
+  // dropped from the bundle (see vite.config.ts).
+  const AddonManager = __ADDONS__ ? import("./addons/AddonManager.svelte").then((module) => module.default) : null;
 
   let view = $state<View>("home");
+  let power = $state<Power>("booting");
+  const goingAway = $derived(power === "exit" || power === "shutdown");
+  // Going away, the screen has gone black.
+  let dark = $state(false);
+  // The library and every game you own have been read once: the home screen
+  // and the scene can show.
+  let loaded = $state(false);
   let library = $state<Game[]>([]);
   let allGames = $state<Game[]>([]);
+  // Every game you own has been read once (the diamonds can be counted).
+  let ownedLoaded = $state(false);
+  // An uninstalled game whose Steam install dialog is opening (its cover pulses).
   let launchingId = $state<string | null>(null);
+  // A game starting: only the scene shows until the game comes up in front...
+  let starting = $state<Game | null>(null);
+  // ...and then it is being played, avalon behind it, until it closes.
+  let playing = $state(false);
   let menuOpen = $state(false);
+  // The game whose options are open (the options button on a game), if any.
+  let gameMenu = $state<Game | null>(null);
+  // The game in the open options menu sits where it can be moved (a shelf).
+  let gameMenuMovable = false;
+  // The views that can carry a game when options > Move is chosen.
+  let homeView = $state<ReturnType<typeof Home>>();
+  let gridView = $state<ReturnType<typeof GameGrid>>();
+  // The Library's shelves (Steam collections) as the user arranged them.
+  let shelves = $state<Shelf[]>([]);
+  let hiddenGames = $state<Game[]>([]);
+  let profile = $state<Profile | null>(null);
+  // The profile has been read (there may be none): the greeting knows the name.
+  let profileRead = $state(false);
+  // Library focus, kept so coming back from the shelf editor lands where you left.
+  let libraryFocus = $state<string | null>(null);
+  // The Library opened from the + tile: A puts a game on the home row or takes
+  // it off, instead of playing it.
+  let adding = $state(false);
+  // Merging stats: the main game, and the screen to go back to afterwards.
+  let mergeInto = $state<Game | null>(null);
+  let mergeFrom: View = "home";
   let error = $state<string | null>(null);
   // Home focus, kept here so coming back from another view lands where you left.
   let homeFocus = $state<string | null>(null);
 
   const libraryIds = $derived(new Set(library.map((game) => game.id)));
 
-  // Reload whenever Avalon comes back to the front: games may have been
-  // installed or removed in Steam meanwhile.
-  const refreshLibrary = () => run(async () => (library = await api.library()));
+  // The home row, and every game you own (for the Library, the scene and the
+  // diamonds). Both are read again whenever avalon comes back to the front:
+  // games may have been installed or removed in Steam meanwhile, and the game
+  // just played has new hours and achievements.
+  const refresh = () =>
+    Promise.all([
+      run(async () => (library = await api.library())),
+      run(async () => {
+        allGames = await api.allGames();
+        ownedLoaded = true;
+      }),
+    ]);
+
+  // The scene lights up as avalon wakes and goes out as it goes away.
+  $effect(() => {
+    stage.power = power;
+  });
+  // While a menu or the black at the end covers everything, the scene may rest.
+  // It wakes only once a closing menu has faded away, or the scene starting up
+  // again under the fade would make the menu linger; going away, it starts
+  // going out at once.
+  const covering = $derived(menuOpen || gameMenu !== null || dark);
+  // Every screen but Home has frosted glass in front of the scene, so what is
+  // being set or looked for reads clearly. Behind the glass the scene rests
+  // too, once the glass has fully frosted over. Going away, the glass clears
+  // with the screen, so the scene is seen going out.
+  const glass = $derived(view !== "home" && !goingAway && !starting);
+  $effect(() => {
+    if (covering || goingAway) {
+      stage.covered = covering;
+      return;
+    }
+    const change = setTimeout(() => (stage.covered = glass), glass ? duration.screen : duration.element);
+    return () => clearTimeout(change);
+  });
+  $effect(() => setVolumes(settings.sounds / DESIGNED_VOLUME, settings.ambient / DESIGNED_VOLUME));
+  $effect(() => {
+    stage.starting = starting?.id ?? null;
+  });
+  $effect(() =>
+    setAmbient(settings.ambient > 0 && power === "on" && stage.game === null && launchingId === null && !starting && !playing),
+  );
 
   onMount(() => {
-    refreshLibrary();
-    window.addEventListener("focus", refreshLibrary);
+    refresh().then(() => (loaded = true));
+    run(async () => {
+      try {
+        profile = await api.profile();
+      } finally {
+        profileRead = true;
+      }
+    });
+    // Loaded ahead, so the Library and Hidden games open without waiting.
+    run(async () => (shelves = await api.shelves()));
+    run(async () => (hiddenGames = await api.hiddenGames()));
+    window.addEventListener("focus", refresh);
     const stopInput = startInput();
-    const stopMenu = onMenu(() => (menuOpen = !menuOpen));
+    const stopMenu = onMenu(() => {
+      if (power !== "on" || gameMenu || starting) return;
+      cue(menuOpen ? "menuClose" : "menuOpen");
+      menuOpen = !menuOpen;
+    });
+    // Closing the window (X, Alt+F4) goes through the same goodbye as the menu;
+    // a second close while it plays closes at once.
+    const closing = getCurrentWindow().onCloseRequested((event) => {
+      event.preventDefault();
+      if (goingAway) api.exitApp();
+      else powerOff("exit");
+    });
+    let stopAddons = () => {};
+    if (__ADDONS__) import("./addons/host.svelte").then((host) => (stopAddons = host.startAddons()));
+    // A finished download makes the game installed.
+    const stopDownloads = watchDownloads(refresh);
+    // The game has come up in front: avalon is behind it, home again, for
+    // when the game closes and avalon comes back.
+    const gameEvents = [
+      listen("game-running", () => {
+        starting = null;
+        playing = true;
+      }),
+      listen("game-closed", () => (playing = false)),
+      listen("game-not-started", () => {
+        if (starting) showError(`${starting.title} did not start`);
+        starting = null;
+      }),
+    ];
     return () => {
+      gameEvents.forEach((stop) => stop.then((unlisten) => unlisten()));
+      closing.then((stop) => stop());
+      stopAddons();
+      stopDownloads();
       stopMenu();
-      window.removeEventListener("focus", refreshLibrary);
+      window.removeEventListener("focus", refresh);
       stopInput();
     };
   });
 
-  async function open(next: Exclude<View, "home">) {
-    await run(async () => {
-      allGames = await api.allGames();
-      view = next;
+  // Screens open and close with their own soft sound, never the bells of A and B.
+  function go(next: View) {
+    cue(next === "home" ? "leave" : "enter");
+    view = next;
+  }
+
+  // Screens open at once with what is already loaded; fresh data from disk
+  // follows a moment later, so a press is answered immediately.
+  function openLibrary(toAdd: boolean) {
+    cue("enter");
+    adding = toAdd;
+    libraryFocus = null;
+    view = "library";
+    run(async () => {
+      [allGames, shelves] = await Promise.all([api.allGames(), api.shelves()]);
     });
+  }
+
+  // The Library: the shown shelves, then every other game A to Z in one run.
+  const librarySections = $derived.by((): GridSection[] => {
+    const byId = new Map(allGames.map((game) => [game.id, game]));
+    const shown = shelves.filter((shelf) => !shelf.hidden);
+    const onShelf = new Set(shown.flatMap((shelf) => shelf.games));
+    return [
+      ...shown.map((shelf) => ({
+        key: shelf.id,
+        heading: shelf.name,
+        style: "shelf" as const,
+        movable: true,
+        games: shelf.games.flatMap((id) => byId.get(id) ?? []),
+      })),
+      {
+        key: "other",
+        heading: shown.length > 0 ? "Other games" : "All games",
+        style: "shelf" as const,
+        games: allGames.filter((game) => !onShelf.has(game.id)),
+      },
+    ];
+  });
+
+  function moveOnShelf(section: GridSection, games: Game[]) {
+    const ids = games.map((game) => game.id);
+    shelves = shelves.map((shelf) => (shelf.id === section.key ? { ...shelf, games: ids } : shelf));
+    run(async () => (shelves = await api.reorderShelf(section.key, ids)));
+  }
+
+  function toggleShelf(shelf: Shelf) {
+    shelves = shelves.map((other) => (other.id === shelf.id ? { ...other, hidden: !shelf.hidden } : other));
+    run(async () => (shelves = await api.setShelfHidden(shelf.id, !shelf.hidden)));
+  }
+
+  function reorderShelves(order: Shelf[]) {
+    shelves = order;
+    run(async () => (shelves = await api.reorderShelves(order.map((shelf) => shelf.id))));
+  }
+
+  function openHidden() {
+    cue("enter");
+    view = "hidden";
+    run(async () => (hiddenGames = await api.hiddenGames()));
+  }
+
+  // Options > Edit shelves (Library): the shelves, to show, hide and order.
+  function editShelves() {
+    gameMenu = null;
+    go("shelves");
+  }
+
+  // Hidden games leave every list at once; the saved state follows.
+  function hide(game: Game) {
+    cue("remove");
+    gameMenu = null;
+    allGames = allGames.filter((other) => other.id !== game.id);
+    library = library.filter((other) => other.id !== game.id);
+    run(async () => {
+      library = await api.hideGame(game.id);
+      shelves = await api.shelves();
+    });
+  }
+
+  function unhide(game: Game) {
+    cue("add");
+    hiddenGames = hiddenGames.filter((other) => other.id !== game.id);
+    run(async () => {
+      hiddenGames = await api.unhideGame(game.id);
+      [library, allGames] = await Promise.all([api.library(), api.allGames()]);
+    });
+  }
+
+  function removeFromHome(game: Game) {
+    cue("remove");
+    gameMenu = null;
+    library = library.filter((other) => other.id !== game.id);
+    run(async () => (library = await api.removeGame(game.id)));
+  }
+
+  // Library > Options > Add to home: the game joins the end of the home row.
+  function addToHome(game: Game) {
+    cue("add");
+    gameMenu = null;
+    library = [...library, game];
+    run(async () => (library = await api.addGame(game.id)));
+  }
+
+  // Add mode: A toggles the game on the home row, shown at once so the mark
+  // answers the press; the saved row follows.
+  function toggleHome(game: Game) {
+    const removing = libraryIds.has(game.id);
+    cue(removing ? "remove" : "add");
+    library = removing ? library.filter((other) => other.id !== game.id) : [...library, game];
+    run(async () => (library = await (removing ? api.removeGame : api.addGame)(game.id)));
   }
 
   function reorder(games: Game[]) {
@@ -50,87 +291,323 @@
     run(async () => (library = await api.reorderLibrary(games.map((game) => game.id))));
   }
 
-  function toggle(game: Game) {
-    const update = libraryIds.has(game.id) ? api.removeGame : api.addGame;
-    run(async () => (library = await update(game.id)));
+  // Steam takes a few seconds to open its install dialog; the cover pulses meanwhile.
+  const INSTALL_FEEDBACK_MS = 6000;
+
+  // An installed game starts the console way: the home screen goes, the scene
+  // shows with "Starting game", and avalon stays in front of everything (Steam's
+  // own windows too) until the game comes up. An uninstalled one opens Steam's
+  // install dialog.
+  function launch(game: Game) {
+    if (launchingId || starting) return cue("bump");
+    cue("launch");
+    if (!game.installed) {
+      launchingId = game.id;
+      setTimeout(() => (launchingId = null), INSTALL_FEEDBACK_MS);
+      run(() => api.launchGame(game.id));
+      return;
+    }
+    starting = game;
+    run(async () => {
+      try {
+        await api.startGame(game.id);
+      } catch (cause) {
+        starting = null;
+        throw cause;
+      }
+    });
   }
 
-  // Steam takes a few seconds to bring a game up; the cover pulses meanwhile.
-  const LAUNCH_FEEDBACK_MS = 6000;
+  // B while starting: stop waiting and come back; the game may still start.
+  function stopWaiting() {
+    cue("leave");
+    starting = null;
+    run(() => api.stopWaiting());
+  }
 
-  function launch(game: Game) {
-    if (launchingId) return;
-    launchingId = game.id;
-    setTimeout(() => (launchingId = null), LAUNCH_FEEDBACK_MS);
-    run(() => api.launchGame(game.id));
+  // Line icons on a 24 grid.
+  const ICONS = {
+    exit: "M10 4H4v16h6M14.5 8l4 4-4 4M18.5 12H9",
+    power: "M12 3v8.5M6.5 6.5a8 8 0 1 0 11 0",
+    merge: "M6 3v6l6 6v6M18 3v6l-6 6",
+    unmerge: "M12 3v6l-6 6v6M12 9l6 6v6",
+    move: "M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4",
+    hide: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4",
+    remove: "M5 12h14",
+    shelves: "M3 5h18M3 12h18M3 19h18M7 3v4M14 10v4M10 17v4",
+    add: "M12 5v14M5 12h14",
+  };
+
+  const systemOptions: MenuOption[] = [
+    { label: "Exit avalon", icon: ICONS.exit, run: () => powerOff("exit") },
+    { label: "Shut down computer", icon: ICONS.power, run: () => powerOff("shutdown") },
+  ];
+
+  function openGameMenu(game: Game, movable = false) {
+    cue("menuOpen");
+    gameMenuMovable = movable;
+    gameMenu = game;
+  }
+
+  // Options > Move: the menu closes and the view picks the game up.
+  function startMove(game: Game) {
+    cue("menuClose");
+    gameMenu = null;
+    if (view === "home") homeView?.move(game.id);
+    else gridView?.move();
+  }
+
+  // On the home row a game can be moved or taken off the row; in the Library
+  // put on the home row or taken off it, moved (on a shelf) and hidden everywhere.
+  const gameOptions = (game: Game): MenuOption[] => [
+    ...(view === "home"
+      ? [
+          { label: "Move", icon: ICONS.move, run: () => startMove(game) },
+          { label: "Remove from home", icon: ICONS.remove, run: () => removeFromHome(game) },
+        ]
+      : [
+          libraryIds.has(game.id)
+            ? { label: "Remove from home", icon: ICONS.remove, run: () => removeFromHome(game) }
+            : { label: "Add to home", icon: ICONS.add, run: () => addToHome(game) },
+          ...(gameMenuMovable ? [{ label: "Move", icon: ICONS.move, run: () => startMove(game) }] : []),
+          { label: "Hide game", icon: ICONS.hide, run: () => hide(game) },
+        ]),
+    ...(view === "library" ? [{ label: "Edit shelves", icon: ICONS.shelves, run: editShelves }] : []),
+    { label: "Merge stats", icon: ICONS.merge, run: () => startMerge(game) },
+    ...(game.merged.length > 0 ? [{ label: "Unmerge stats", icon: ICONS.unmerge, run: () => unmerge(game) }] : []),
+  ];
+
+  // Merge stats: the same game owned twice (an original and its remaster). The
+  // chosen game's hours are added to this one's and the further progress is
+  // kept; this game keeps its own name and everything else.
+  async function startMerge(game: Game) {
+    cue("enter");
+    gameMenu = null;
+    mergeFrom = view;
+    mergeInto = game;
+    await run(async () => {
+      allGames = await api.allGames();
+      view = "merge";
+    });
+  }
+
+  function merge(other: Game) {
+    const main = mergeInto;
+    if (!main) return;
+    cue("add");
+    run(async () => {
+      library = await api.mergeStats(main.id, other.id);
+      allGames = await api.allGames();
+    });
+    endMerge();
+  }
+
+  function endMerge() {
+    view = mergeFrom;
+    mergeInto = null;
+  }
+
+  function unmerge(game: Game) {
+    cue("remove");
+    gameMenu = null;
+    run(async () => {
+      library = await api.unmergeStats(game.id);
+      if (view !== "home") allGames = await api.allGames();
+    });
+  }
+
+  /** A game's hours and achievements, for choosing which one to merge. */
+  function statsLine(game: Game): string {
+    const minutes = game.playtime ?? 0;
+    const time = minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60).toLocaleString("en-US")} h`;
+    const achievements = game.achievements ? `${game.achievements.unlocked} / ${game.achievements.total} achievements` : "No achievements";
+    return `${time} · ${achievements}`;
+  }
+
+  function powerOff(next: "exit" | "shutdown") {
+    if (goingAway) return;
+    cue(null);
+    menuOpen = false;
+    gameMenu = null;
+    power = next;
+  }
+
+  // After the goodbye screen. Shutting down can fail (no permission): avalon comes back.
+  async function finishPowerOff() {
+    try {
+      await (power === "exit" ? api.exitApp() : api.shutDown());
+    } catch (cause) {
+      power = "on";
+      dark = false;
+      powerUp();
+      showError(cause);
+    }
   }
 
   const ERROR_VISIBLE_MS = 6000;
+
+  function showError(cause: unknown) {
+    error = String(cause);
+    setTimeout(() => (error = null), ERROR_VISIBLE_MS);
+  }
 
   async function run(task: () => Promise<unknown>) {
     try {
       await task();
     } catch (cause) {
-      error = String(cause);
-      setTimeout(() => (error = null), ERROR_VISIBLE_MS);
+      showError(cause);
     }
   }
 </script>
 
 <!-- Avalon's theme, behind every view; game art covers it where there is one. -->
-<Ambient games={library} />
+<Ambient games={library} owned={allGames} />
 
-{#if view === "home"}
-  <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
-    <Home
-      games={library}
-      {launchingId}
-      bind:focus={homeFocus}
-      onLaunch={launch}
-      onLibrary={() => open("library")}
-      onAddGames={() => open("add-games")}
-      onReorder={reorder}
-    />
-  </div>
-{:else if view === "library"}
-  <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
-    <GameGrid
-      games={allGames}
-      title="Library"
-      status={(game) => (game.installed ? "Installed" : "Not installed")}
-      hints={(game) => [
-        { button: "confirm", label: game && !game.installed ? "Install" : "Play" },
-        { button: "back", label: "Back" },
-      ]}
-      onConfirm={launch}
-      onBack={() => (view = "home")}
-    />
-  </div>
-{:else}
-  <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
-    <GameGrid
-      games={allGames}
-      title="Add games"
-      status={(game) =>
-        [libraryIds.has(game.id) ? "In library" : "Not in library", ...(game.installed ? [] : ["Not installed"])].join(
-          " · ",
-        )}
-      hints={(game) => [
-        { button: "confirm", label: game && libraryIds.has(game.id) ? "Remove" : "Add" },
-        { button: "back", label: "Back" },
-      ]}
-      marked={(game) => libraryIds.has(game.id)}
-      onConfirm={toggle}
-      onBack={() => (view = "home")}
-    />
-  </div>
+<!-- Frosted glass between the scene and every screen but Home. -->
+{#if glass}
+  <div class="glass" transition:fade={{ duration: duration.screen, easing: cubicOut }}></div>
 {/if}
 
+<!--
+  The screens. Waking, they arrive once the scene has lit up; going away, they
+  are the first to go.
+-->
+<div class="views" class:waking={power === "waking"} class:away={(power !== "on" && power !== "waking") || starting}>
+  {#if view === "home"}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <Home
+        bind:this={homeView}
+        games={library}
+        {launchingId}
+        bind:focus={homeFocus}
+        onLaunch={launch}
+        onLibrary={() => openLibrary(false)}
+        onAddGames={() => openLibrary(true)}
+        onSettings={() => go("settings")}
+        onOptions={openGameMenu}
+        {...__ADDONS__ ? { onAddons: () => go("addons") } : {}}
+        onReorder={reorder}
+      />
+      <TopBar {profile} perfect={ownedLoaded ? perfectGames(allGames) : null} ready={power === "on"} />
+    </div>
+  {:else if view === "library"}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <GameGrid
+        bind:this={gridView}
+        sections={librarySections}
+        bind:focusKey={libraryFocus}
+        title={adding ? "Add games" : "Library"}
+        status={(game) => (game.installed ? "Installed" : "Not installed")}
+        marked={(game) => libraryIds.has(game.id)}
+        hints={(game) => [
+          {
+            button: "confirm",
+            label: adding ? (game && libraryIds.has(game.id) ? "Remove" : "Add") : game && !game.installed ? "Install" : "Play",
+          },
+          { button: "options", label: "Options" },
+          { button: "back", label: "Back" },
+        ]}
+        onConfirm={adding ? toggleHome : launch}
+        onOptions={openGameMenu}
+        onMoved={moveOnShelf}
+        onBack={() => go("home")}
+      />
+    </div>
+  {:else if view === "shelves"}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <ShelfEditor
+        {shelves}
+        onToggle={toggleShelf}
+        onReorder={reorderShelves}
+        onBack={() => {
+          cue("leave");
+          view = "library";
+        }}
+      />
+    </div>
+  {:else if view === "settings"}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <Settings onHiddenGames={openHidden} onBack={() => go("home")} />
+    </div>
+  {:else if view === "hidden"}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <GameGrid
+        games={hiddenGames}
+        title="Hidden games"
+        status={() => "Hidden"}
+        hints={(game) => [
+          ...(game ? [{ button: "confirm" as const, label: "Show again" }] : []),
+          { button: "back", label: "Back" },
+        ]}
+        onConfirm={unhide}
+        onBack={() => {
+          cue("leave");
+          view = "settings";
+        }}
+      />
+    </div>
+  {:else if view === "merge" && mergeInto}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <GameGrid
+        games={allGames.filter((game) => game.id !== mergeInto?.id)}
+        title="Merge stats into {mergeInto.title}"
+        status={statsLine}
+        hints={() => [
+          { button: "confirm", label: "Merge" },
+          { button: "back", label: "Back" },
+        ]}
+        onConfirm={merge}
+        onBack={() => {
+          cue("leave");
+          endMerge();
+        }}
+      />
+    </div>
+  {:else if __ADDONS__ && view === "addons" && AddonManager}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      {#await AddonManager then Manager}
+        <Manager {run} onBack={() => go("home")} />
+      {/await}
+    </div>
+  {/if}
+
+</div>
+
 {#if menuOpen}
-  <SystemMenu
-    onClose={() => (menuOpen = false)}
-    onExit={() => run(api.exitApp)}
-    onShutDown={() => run(api.shutDown)}
+  <Menu
+    options={systemOptions}
+    onClose={() => {
+      cue("menuClose");
+      menuOpen = false;
+    }}
+  />
+{/if}
+
+{#if gameMenu}
+  <Menu
+    title={gameMenu.title}
+    options={gameOptions(gameMenu)}
+    onClose={() => {
+      cue("menuClose");
+      gameMenu = null;
+    }}
+  />
+{/if}
+
+{#if starting}
+  <Starting onCancel={stopWaiting} />
+{/if}
+
+{#if power === "booting" || power === "waking"}
+  <Boot ready={loaded && profileRead} name={profile?.name ?? null} onLeave={() => (power = "waking")} onDone={() => power === "waking" && (power = "on")} />
+{/if}
+
+{#if goingAway}
+  <PowerOff
+    name={profile?.name ?? null}
+    exiting={power === "exit"}
+    onDark={() => (dark = true)}
+    onFinish={finishPowerOff}
   />
 {/if}
 
@@ -139,10 +616,32 @@
 {/if}
 
 <style>
+  /* Leaving quickly, like any screen. */
+  .views {
+    transition: opacity var(--motion-screen) var(--ease-in-out);
+  }
+
+  .views.away {
+    opacity: 0;
+  }
+
+  /* Waking, the home screen comes in over the last part of the scene lighting up. */
+  .views.waking {
+    transition: opacity var(--motion-arrive) var(--ease-in-out) calc(var(--motion-wake) - var(--motion-arrive));
+  }
+
   /* Views overlap while one animates out and the next one in. */
   .view {
     position: fixed;
     inset: 0;
+  }
+
+  /* Frosted glass: the scene behind blurs and steps back a little. */
+  .glass {
+    position: fixed;
+    inset: 0;
+    background: rgb(6 8 16 / 0.35);
+    backdrop-filter: blur(4.5vh) saturate(1.15);
   }
 
   .error {

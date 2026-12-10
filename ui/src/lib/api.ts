@@ -1,15 +1,33 @@
 // Typed access to the Rust commands (src-tauri/src/commands.rs).
 
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import type { Game, GameId, Image } from "./types";
+import type { Download, Game, GameId, Image, Profile, Shelf } from "./types";
 
 export const api = {
   allGames: () => invoke<Game[]>("all_games"),
   library: () => invoke<Game[]>("library"),
+  hiddenGames: () => invoke<Game[]>("hidden_games"),
+  /** Returns the home row, which may have lost the game. */
+  hideGame: (id: GameId) => invoke<Game[]>("hide_game", { id }),
+  /** Returns the games still hidden. */
+  unhideGame: (id: GameId) => invoke<Game[]>("unhide_game", { id }),
+  shelves: () => invoke<Shelf[]>("shelves"),
+  reorderShelves: (ids: string[]) => invoke<Shelf[]>("reorder_shelves", { ids }),
+  setShelfHidden: (id: string, hidden: boolean) => invoke<Shelf[]>("set_shelf_hidden", { id, hidden }),
+  reorderShelf: (id: string, games: GameId[]) => invoke<Shelf[]>("reorder_shelf", { id, games }),
+  profile: () => invoke<Profile | null>("profile"),
   addGame: (id: GameId) => invoke<Game[]>("add_game", { id }),
   removeGame: (id: GameId) => invoke<Game[]>("remove_game", { id }),
   reorderLibrary: (ids: GameId[]) => invoke<Game[]>("reorder_library", { ids }),
+  mergeStats: (main: GameId, other: GameId) => invoke<Game[]>("merge_stats", { main, other }),
+  unmergeStats: (main: GameId) => invoke<Game[]>("unmerge_stats", { main }),
+  /** Starts a game or, if it is not installed, opens Steam's install dialog. */
   launchGame: (id: GameId) => invoke<void>("launch_game", { id }),
+  /** Starts an installed game with avalon in front until it runs (src-tauri/src/play.rs). */
+  startGame: (id: GameId) => invoke<void>("start_game", { id }),
+  /** Stops waiting for the game to start: avalon lets go of the front. */
+  stopWaiting: () => invoke<void>("stop_waiting"),
+  downloads: () => invoke<Download[]>("downloads"),
   exitApp: () => invoke<void>("exit_app"),
   shutDown: () => invoke<void>("shut_down"),
 };

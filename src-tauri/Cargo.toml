@@ -9,9 +9,19 @@ repository.workspace = true
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+avalon-addons = { workspace = true, optional = true }
 avalon-core.workspace = true
 avalon-steam.workspace = true
+open = { version = "5", optional = true }
 percent-encoding = "2"
+rfd = { version = "0.18.0", optional = true }
 serde.workspace = true
+serde_json = { workspace = true, optional = true }
 tauri = { version = "2", features = ["protocol-asset"] }
 ureq = "3"
+
+[features]
+default = ["addons"]
+# Addons and the addon manager. The Steam edition is built without them
+# (scripts/build-steam.mjs), so not a trace of them is left in it.
+addons = ["dep:avalon-addons", "dep:open", "dep:rfd", "dep:serde_json"]

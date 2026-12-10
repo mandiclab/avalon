@@ -1,15 +1,38 @@
-// What the views tell the theme about the screen, so its lights can use all
-// the room that is free and stay clear of what is on top.
+// What the views tell the theme about the screen, so its scene can use all
+// the room that is free, stay clear of what is on top, and wake up and go
+// away with avalon.
+
+import type { Game } from "./types";
 
 export interface ShelfArea {
   /** Top edge of the home row (title included), in px from the top of the screen. */
   top: number;
   /** Right end of the row's last tile, in px from the left of the screen. */
   right: number;
+  /** How the row moves there: the motion template it uses (see motion.ts). */
+  motion: "scene" | "descent";
 }
+
+/**
+ * Where avalon is in waking up and going away: the boot screen with the name
+ * ("booting"), the scene lighting up as the name goes ("waking"), running
+ * ("on"), or going away: leaving avalon ("exit") or shutting the computer
+ * down ("shutdown").
+ */
+export type Power = "booting" | "waking" | "on" | "exit" | "shutdown";
 
 export const stage = $state<{
   shelf: ShelfArea | null;
-  /** The row has stepped down to show the lights' names and hours. */
+  /** The row has stepped down so the scene can be explored. */
   exploring: boolean;
-}>({ shelf: null, exploring: false });
+  /** The game chosen on the home row, once its art shows; null otherwise. */
+  game: Game | null;
+  /** What the cursor is on in the home row right now (a game id or a tile id); null elsewhere. */
+  focus: string | null;
+  /** The game starting, if one is: only the scene shows (and its game glows stronger). */
+  starting: string | null;
+  /** Something covers the whole scene (a menu, a screen behind glass, the black at the end): it may rest. */
+  covered: boolean;
+  /** The scene lights up as avalon wakes and goes out as it goes away. */
+  power: Power;
+}>({ shelf: null, exploring: false, game: null, focus: null, starting: null, covered: false, power: "booting" });

@@ -80,6 +80,29 @@ pub fn find(cache_dir: &Path, app_id: u32) -> Artwork {
     }
 }
 
+/// Art the user set themselves in Steam (Set custom artwork), kept per account
+/// in `userdata/<account>/config/grid`: `<appid>p` is the cover, `<appid>_hero`
+/// the background, `<appid>_logo` the logo. It comes before everything else.
+pub fn with_custom(mut artwork: Artwork, grid_dir: &Path, app_id: u32) -> Artwork {
+    let custom = |suffix: &str| {
+        ["png", "jpg", "jpeg", "webp"]
+            .iter()
+            .map(|extension| grid_dir.join(format!("{app_id}{suffix}.{extension}")))
+            .find(|path| path.is_file())
+            .map(Image::File)
+    };
+    for (images, suffix) in [
+        (&mut artwork.cover, "p"),
+        (&mut artwork.hero, "_hero"),
+        (&mut artwork.logo, "_logo"),
+    ] {
+        if let Some(image) = custom(suffix) {
+            images.insert(0, image);
+        }
+    }
+    artwork
+}
+
 /// Name of the hashed folder `<appid>/<hash>/` holding `file`, if it is in one.
 fn asset_version<'a>(app_dir: &Path, file: &'a Path) -> Option<&'a str> {
     let folder = file.parent()?;
