@@ -60,7 +60,8 @@
   //   library:  two squares swap places, one lifted over the other, like a game
   //             moved on a shelf; then the two below
   //   home:     the house is drawn in one line
-  //   add:      the plus turns, and a small cover rises out of it
+  //   add:      the plus is drawn again, from its middle out: the upright
+  //             line, then the crossing one
   let { place, active = false, pieces = 0 }: { place: Place; active?: boolean; pieces?: number } = $props();
 
   const shown = $derived(Math.min(Math.max(pieces, LEAST_PIECES), MOST_PIECES));
@@ -94,8 +95,8 @@
   {:else if place === "home"}
     <path class="house" pathLength="1" d="M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12" />
   {:else}
-    <rect class="cover" x="9.5" y="8.25" width="5" height="7.5" />
-    <path class="plus" d="M12 4v16M4 12h16" />
+    <path class="upright" d="M12 4v16" />
+    <path class="crossing" d="M4 12h16" />
   {/if}
 </svg>
 
@@ -251,41 +252,30 @@
     }
   }
 
-  /* Add games: the plus turns a quarter while a small cover rises out of it and fades. */
-  .plus {
+  /* Add games: the plus drawn again from its middle, like the house is drawn:
+     the upright line grows out both ways, then the crossing one. */
+  .upright,
+  .crossing {
     transform-origin: 12px 12px;
   }
 
-  .cover {
-    opacity: 0;
-    transform-origin: 12px 12px;
+  .active .upright {
+    animation: grow-y 750ms var(--ease-in-out) 120ms both;
   }
 
-  .active .plus {
-    animation: turn 800ms var(--ease-in-out) 120ms both;
+  .active .crossing {
+    animation: grow-x 750ms var(--ease-in-out) 330ms both;
   }
 
-  .active .cover {
-    animation: rise 1300ms var(--ease-out) 300ms both;
-  }
-
-  @keyframes turn {
-    to {
-      transform: rotate(90deg);
-    }
-  }
-
-  @keyframes rise {
+  @keyframes grow-y {
     from {
-      opacity: 0;
-      transform: scale(0.4);
+      transform: scaleY(0);
     }
-    35% {
-      opacity: 1;
-    }
-    to {
-      opacity: 0;
-      transform: translateY(-9px) scale(1);
+  }
+
+  @keyframes grow-x {
+    from {
+      transform: scaleX(0);
     }
   }
 </style>
