@@ -102,7 +102,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   (`steam://open/bigpicture`, pa `steam://store`). Prijava, kupovina, wishlist i instalacija su
   Steamovi. Kad se Big Picture pojavi, avalon se sakrije; kad se Big Picture zatvori, avalon se
   sam vrati napred. Ako se Big Picture ne pojavi za 25 s, avalon ostaje gde je (Vuk, 2026-12-14).
-- Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), **Store** (kesa; Vuk, 2026-12-14), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Addoni
+- Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), **Store** (kesa sa zaobljenom drškom: kad se izabere, kvadrat se pojavi u dršci i upadne u kesu, a kesa se malo ugne; Vuk, 2026-12-14), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Addoni
   nemaju svoju pločicu ni traku u View meniju: imaju svoju kategoriju (tab) **Addons** u
   Settings, sa slagalicom, a u njoj je sam addon manager; levo sa prekidača ili **B** vraća na
   kategorije (Vuk, 2026-12-14).
