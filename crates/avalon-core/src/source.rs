@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::{Download, Game, GameId, Profile, Result, Shelf};
+use crate::{Achievement, Download, Game, GameId, Profile, Result, Shelf};
 
 /// A provider of games: a store client, an emulator collection, an addon.
 ///
@@ -38,6 +38,13 @@ pub trait GameSource: Send + Sync {
     /// The user's own shelves (collections) in this source, if it has any.
     fn shelves(&self) -> Vec<Shelf> {
         Vec::new()
+    }
+
+    /// Every achievement of a game of this source, as the player stands with
+    /// each, if the source knows them. May be slow (it can ask the network):
+    /// only called when a game's page asks for it.
+    fn achievement_list(&self, _id: &GameId) -> Option<Vec<Achievement>> {
+        None
     }
 
     /// Who is signed in to this source, if anyone.

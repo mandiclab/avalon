@@ -12,15 +12,21 @@
 //! Games run through the Steam client (`steam://rungameid/`), so the overlay,
 //! cloud saves, achievements and Steam Input keep working; games that are not
 //! installed open Steam's install dialog (`steam://install/`).
+//!
+//! The one thing asked of the network is how rare each achievement is (public
+//! numbers, no key); without it a game's page simply shows no rarity.
 
 mod account;
+mod achievement_list;
 mod achievements;
 mod appinfo;
 mod artwork;
+mod binvdf;
 mod collections;
 mod locate;
 mod manifest;
 mod playtime;
+mod rarity;
 mod vdf;
 
 use std::{
@@ -29,7 +35,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use avalon_core::{Download, Error, Game, GameId, GameSource, Profile, Result, Shelf};
+use avalon_core::{Achievement, Download, Error, Game, GameId, GameSource, Profile, Result, Shelf};
 
 const SOURCE_NAME: &str = "steam";
 
@@ -182,6 +188,17 @@ impl GameSource for SteamSource {
 
     fn profile(&self) -> Option<Profile> {
         account::Account::current(&self.root).map(|account| account.profile(&self.root))
+    }
+
+    fn achievement_list(&self, id: &GameId) -> Option<Vec<Achievement>> {
+        let app_id: u32 = id.key().parse().ok()?;
+        let account = account::Account::current(&self.root)?;
+        achievement_list::read(
+            &self.root,
+            account.account_id(),
+            app_id,
+            &rarity::of(app_id),
+        )
     }
 }
 

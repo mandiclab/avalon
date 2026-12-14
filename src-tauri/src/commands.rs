@@ -3,7 +3,7 @@
 
 use std::sync::{MutexGuard, PoisonError};
 
-use avalon_core::{ArrangedShelf, Download, Game, GameId, Library, Profile};
+use avalon_core::{Achievement, ArrangedShelf, Download, Game, GameId, Library, Profile};
 use serde::Serialize;
 use tauri::State;
 
@@ -102,6 +102,17 @@ pub fn reorder_shelf(
 ) -> CommandResult<Vec<ArrangedShelf>> {
     lock(&state).reorder_shelf(&id, games)?;
     shelves(state)
+}
+
+/// Every achievement of a game, as the player stands with each. `ids` are the
+/// game and the games merged into it: the one furthest along is shown, as its
+/// counts are.
+#[tauri::command(async)]
+pub fn achievements(state: State<'_, AppState>, ids: Vec<GameId>) -> Vec<Achievement> {
+    ids.iter()
+        .filter_map(|id| state.catalog.achievement_list(id).ok())
+        .max_by_key(|list| list.iter().filter(|a| a.unlocked_at.is_some()).count())
+        .unwrap_or_default()
 }
 
 /// Who is signed in (name and picture), if any source knows.

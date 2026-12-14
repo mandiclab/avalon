@@ -148,6 +148,7 @@ dependencies = [
  "open",
  "serde",
  "serde_json",
+ "ureq",
  "winreg",
 ]
 

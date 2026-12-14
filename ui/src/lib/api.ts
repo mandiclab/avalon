@@ -1,7 +1,7 @@
 // Typed access to the Rust commands (src-tauri/src/commands.rs).
 
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import type { Download, Game, GameId, Image, Profile, Shelf } from "./types";
+import type { Achievement, Download, Game, GameId, Image, Profile, Shelf } from "./types";
 
 export const api = {
   allGames: () => invoke<Game[]>("all_games"),
@@ -17,6 +17,7 @@ export const api = {
   setShelfPinned: (id: string, pinned: boolean) => invoke<Shelf[]>("set_shelf_pinned", { id, pinned }),
   reorderShelf: (id: string, games: GameId[]) => invoke<Shelf[]>("reorder_shelf", { id, games }),
   profile: () => invoke<Profile | null>("profile"),
+  achievements: (ids: GameId[]) => invoke<Achievement[]>("achievements", { ids }),
   addGame: (id: GameId) => invoke<Game[]>("add_game", { id }),
   removeGame: (id: GameId) => invoke<Game[]>("remove_game", { id }),
   reorderLibrary: (ids: GameId[]) => invoke<Game[]>("reorder_library", { ids }),

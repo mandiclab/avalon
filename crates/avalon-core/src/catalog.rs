@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::{Download, Error, Game, GameId, GameSource, Profile, Result, Shelf};
+use crate::{Achievement, Download, Error, Game, GameId, GameSource, Profile, Result, Shelf};
 
 /// Every registered [`GameSource`] behind a single interface.
 #[derive(Default)]
@@ -61,6 +61,14 @@ impl Catalog {
                 shelves
             })
             .collect()
+    }
+
+    /// Every achievement of a game, from its source (empty if it has none or it is not known).
+    pub fn achievement_list(&self, id: &GameId) -> Result<Vec<Achievement>> {
+        Ok(self
+            .source(id.source())?
+            .achievement_list(id)
+            .unwrap_or_default())
     }
 
     /// The player of the first source that has one signed in.

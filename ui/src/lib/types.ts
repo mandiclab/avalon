@@ -34,6 +34,22 @@ export interface Game {
   installed: boolean;
 }
 
+/** One achievement of a game, as the player stands with it. */
+export interface Achievement {
+  id: string;
+  name: string;
+  description: string;
+  /** Kept secret until unlocked. */
+  hidden: boolean;
+  /** Unix seconds when unlocked (0 if the time is not known); null while locked. */
+  unlockedAt: number | null;
+  icon: Image | null;
+  /** The greyed picture shown while locked. */
+  iconLocked: Image | null;
+  /** Share of all players who have it, in percent, if known. */
+  rarity: number | null;
+}
+
 /** A shelf from the source (a Steam collection) as the user arranged it. */
 export interface Shelf {
   id: string;

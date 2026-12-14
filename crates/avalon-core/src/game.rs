@@ -70,6 +70,25 @@ pub struct Achievements {
     pub total: u32,
 }
 
+/// One achievement of a game, as the player stands with it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Achievement {
+    /// The game's own name for it, unique within the game.
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    /// Kept secret until unlocked (its description gives the game away).
+    pub hidden: bool,
+    /// Unix timestamp (seconds) of when it was unlocked; none while locked.
+    pub unlocked_at: Option<u64>,
+    /// Its picture, and the greyed one shown while it is locked.
+    pub icon: Option<Image>,
+    pub icon_locked: Option<Image>,
+    /// Share of all players who have it, in percent, if known.
+    pub rarity: Option<f32>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Game {

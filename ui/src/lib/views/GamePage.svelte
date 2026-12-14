@@ -18,21 +18,24 @@
   import { untrack } from "svelte";
   import { fade } from "svelte/transition";
   import { cue } from "../audio";
-  import { imageSources } from "../api";
+  import { api, imageSources } from "../api";
+  import AchievementStrip, { inOrder } from "../components/AchievementStrip.svelte";
   import Backdrop from "../components/Backdrop.svelte";
   import FallbackImage from "../components/FallbackImage.svelte";
   import Hints from "../components/Hints.svelte";
   import { onAction, type Action } from "../input";
   import { duration, easing } from "../motion";
   import { stage } from "../stage.svelte";
-  import type { Game } from "../types";
+  import type { Achievement, Game } from "../types";
   import { DIAMOND } from "../shapes";
 
   // A game's own page: its art across the screen, its cover where it was
   // chosen, and beside the cover its logo, what you have done in it and a
   // large Play button (Install for a game that is not installed). The cover
   // flies in from where the game was chosen (from the home row it simply
-  // stays) and flies back there when B closes the page.
+  // stays) and flies back there when B closes the page. Beside Play are the
+  // game's achievements: right from Play goes into them, left from the first
+  // (or B) back to Play.
   interface Props {
     game: Game;
     /** Where the game was chosen: its cover's place on screen now, if it is on screen. */
@@ -106,16 +109,59 @@
     };
   });
 
+  // The game's achievements (and those of the games merged into it: the furthest along), once read.
+  let achievements = $state<Achievement[]>([]);
+  $effect(() => {
+    const ids = [game.id, ...game.merged];
+    let current = true;
+    api
+      .achievements(ids)
+      .then((list) => current && (achievements = inOrder(list)))
+      .catch(() => {});
+    return () => (current = false);
+  });
+  /** The cursor is on the achievements (which one: `badge`), not on Play. */
+  let browsing = $state(false);
+  let badge = $state(0);
+
   $effect(() => onAction(handle));
 
   function handle(action: Action) {
     if (closing) return cue(null);
+    if (browsing) return browse(action);
     switch (action) {
       case "confirm":
         onPlay(game);
         break;
+      case "right":
+        if (achievements.length === 0) return cue("bump");
+        browsing = true;
+        badge = 0;
+        cue("move");
+        break;
       case "back":
         onBack();
+        break;
+      default:
+        cue("bump");
+    }
+  }
+
+  function browse(action: Action) {
+    switch (action) {
+      case "left":
+        if (badge === 0) browsing = false;
+        else badge--;
+        cue("move");
+        break;
+      case "right":
+        if (badge + 1 >= achievements.length) return cue("bump");
+        badge++;
+        cue("move");
+        break;
+      case "back":
+        browsing = false;
+        cue("move");
         break;
       default:
         cue("bump");
@@ -191,7 +237,7 @@
       </FallbackImage>
     </div>
 
-    <p class="facts">
+    <p class="facts" class:resting={browsing}>
       <span class="fact">
         <!-- A clock, drawn in lines like the icons in Settings. -->
         <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
@@ -217,8 +263,9 @@
       <span class="fact quiet">{game.installed ? lastPlayed : "Not installed"}</span>
     </p>
 
+    <div class="actions">
     <!-- Play: white, a solid triangle beside the word. Not installed: Install. -->
-    <div class="play" role="button" aria-label={game.installed ? "Play" : "Install"}>
+    <div class="play" class:resting={browsing} role="button" aria-label={game.installed ? "Play" : "Install"}>
       <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
         {#if game.installed}
           <path class="solid" d="M8 5l11 7-11 7z" />
@@ -228,14 +275,25 @@
       </svg>
       <span>{game.installed ? "Play" : "Install"}</span>
     </div>
+    {#if achievements.length > 0}
+      <div class="achievements" in:fade={{ duration: duration.element }}>
+        <AchievementStrip list={achievements} at={badge} active={browsing} />
+      </div>
+    {/if}
+    </div>
   </section>
 
   <div class="hints" in:rise|global>
     <Hints
-      hints={[
-        { button: "confirm", label: game.installed ? "Play" : "Install" },
-        { button: "back", label: "Back" },
-      ]}
+      hints={browsing
+        ? [
+            { button: "move", label: "Achievements" },
+            { button: "back", label: "Back" },
+          ]
+        : [
+            { button: "confirm", label: game.installed ? "Play" : "Install" },
+            { button: "back", label: "Back" },
+          ]}
     />
   </div>
 </div>
@@ -355,12 +413,40 @@
     stroke-width: 2;
   }
 
+  /* Browsing the achievements: the facts make way for what the chosen one is. */
+  .facts {
+    transition: opacity var(--motion-micro) var(--ease-out);
+  }
+
+  .facts.resting {
+    opacity: 0;
+  }
+
   .quiet {
     color: var(--text-dim);
     font-weight: 500;
   }
 
-  /* Play: a white bar, chosen (ringed) because it is all there is to choose. */
+  /* The page reaches to the right edge, so the achievements beside Play can too. */
+  .about {
+    right: var(--edge);
+  }
+
+  /* Play and, beside it, the achievements: their row stands on Play's line. */
+  .actions {
+    display: flex;
+    align-items: flex-end;
+    gap: 4.5vh;
+    width: 100%;
+  }
+
+  .achievements {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Play: a white bar, ringed while chosen. */
   .play {
     position: relative;
     display: flex;
@@ -376,6 +462,12 @@
     font-weight: 700;
     letter-spacing: 0.02em;
     text-shadow: none;
+    transition: outline-color var(--motion-micro) var(--ease-out);
+  }
+
+  /* The cursor is on the achievements: Play is no longer ringed. */
+  .play.resting {
+    outline-color: transparent;
   }
 
   .glyph {

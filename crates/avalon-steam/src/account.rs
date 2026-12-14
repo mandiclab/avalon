@@ -42,10 +42,14 @@ impl Account {
         .ok()
     }
 
+    /// The short account number Steam names the account's files by.
+    pub fn account_id(&self) -> u64 {
+        self.steam_id.saturating_sub(STEAM_ID64_BASE)
+    }
+
     /// The account's own folder in `userdata`.
     pub fn userdata(&self, root: &Path) -> PathBuf {
-        let account_id = self.steam_id.saturating_sub(STEAM_ID64_BASE);
-        root.join("userdata").join(account_id.to_string())
+        root.join("userdata").join(self.account_id().to_string())
     }
 
     pub fn profile(&self, root: &Path) -> Profile {

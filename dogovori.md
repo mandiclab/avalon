@@ -72,6 +72,13 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   treba. Kad se igra ugasi, avalon se sam vrati napred, na početni ekran. **B** dok piše
   "starting game" prestaje da čeka ispred svega, ali avalon i dalje prati igru: ako se ipak
   upali, skloni se, i vrati se kad se ugasi (Vuk, 2026-12-14).
+- **Achievementi na strani igre:** desno od Play je red kvadratnih sličica achievementa
+  (otključani u boji, najnoviji prvi; zaključani posivljeni, prvo oni koje ima najviše igrača).
+  **Desno** sa Play ulazi u red, levo/desno se šeta, a iznad reda piše ime, opis, kad je
+  otključan (ili "Locked") i koliko igrača ga ima ("X% of players"). Skriveni zaključani piše
+  "Hidden achievement". **Levo** sa prvog ili **B** vraća na Play. Sve se čita sa diska
+  (Steamov keš u `appcache/stats`), bez prijave i bez ključa; jedino se procenat igrača pita
+  javni Steamov servis, a bez interneta ga jednostavno nema (Vuk, 2026-12-14).
 - Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Addoni
   nemaju svoju pločicu ni traku u View meniju: imaju svoju kategoriju (tab) **Addons** u
   Settings, sa slagalicom, a u njoj je sam addon manager; levo sa prekidača ili **B** vraća na
