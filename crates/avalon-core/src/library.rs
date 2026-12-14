@@ -38,7 +38,10 @@ struct ShelfLayout {
 
 impl ShelfLayout {
     fn is_empty(&self) -> bool {
-        self.order.is_empty() && self.hidden.is_empty() && self.pinned.is_empty() && self.games.is_empty()
+        self.order.is_empty()
+            && self.hidden.is_empty()
+            && self.pinned.is_empty()
+            && self.games.is_empty()
     }
 }
 
