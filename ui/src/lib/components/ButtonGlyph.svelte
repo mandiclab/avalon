@@ -15,22 +15,44 @@
 
   const mask = `glyph-${++glyphs}`;
 
+  // Keys whose symbol is drawn (in avalon's thin lines, on a 24 grid) rather
+  // than written: the arrows, Enter, Tab, the page keys, Space, plus and minus.
+  const SYMBOLS = {
+    left: "M18 12H6.5M11 7.5 6.5 12l4.5 4.5",
+    right: "M6 12h11.5M13 7.5l4.5 4.5-4.5 4.5",
+    up: "M12 18V6.5M7.5 11 12 6.5l4.5 4.5",
+    down: "M12 6v11.5M7.5 13l4.5 4.5 4.5-4.5",
+    enter: "M17.5 6v7H7M10.5 9.5 7 13l3.5 3.5",
+    tab: "M5 12h11M12.5 8.5 16 12l-3.5 3.5M19 7.5v9",
+    pageUp: "M7 5.5h10M12 19V9.5M8 13.5l4-4 4 4",
+    pageDown: "M7 18.5h10M12 5v9.5M8 10.5l4 4 4-4",
+    plus: "M12 6v12M6 12h12",
+    minus: "M6 12h12",
+    // Wide, as the bar is.
+    space: "M14 10v4.5h20V10",
+  };
+  type Symbol = keyof typeof SYMBOLS;
+  /** A key cap: its drawn symbol, or its name written (Esc, letters). */
+  type Key = { symbol: Symbol } | { text: string };
+  const draw = (symbol: Symbol): Key => ({ symbol });
+  const write = (text: string): Key => ({ text });
+
   /** The keys for each, every one a key cap of its own. */
-  const KEYS: Record<Button, string[]> = {
-    confirm: ["Enter"],
-    back: ["Esc"],
-    options: ["Tab"],
-    move: ["←", "→"],
-    stick: ["←", "↑", "↓", "→"],
-    turn: ["Q", "E", "R", "F"],
-    zoom: ["+", "−"],
-    pause: ["Space"],
-    bumpers: ["PgUp", "PgDn"],
-    media: ["M"],
-    previous: ["PgUp"],
-    next: ["PgDn"],
-    continue: ["C"],
-    volume: ["↑", "↓"],
+  const KEYS: Record<Button, Key[]> = {
+    confirm: [draw("enter")],
+    back: [write("Esc")],
+    options: [draw("tab")],
+    move: [draw("left"), draw("right")],
+    stick: [draw("left"), draw("up"), draw("down"), draw("right")],
+    turn: ["Q", "E", "R", "F"].map(write),
+    zoom: [draw("plus"), draw("minus")],
+    pause: [draw("space")],
+    bumpers: [draw("pageUp"), draw("pageDown")],
+    media: [write("M")],
+    previous: [draw("pageUp")],
+    next: [draw("pageDown")],
+    continue: [write("C")],
+    volume: [draw("up"), draw("down")],
   };
 </script>
 
@@ -41,7 +63,14 @@
 -->
 {#if input.device === "keyboard"}
   <span class="keys">
-    {#each KEYS[button] as key (key)}<span class="key">{key}</span>{/each}
+    {#each KEYS[button] as key, k (k)}
+      {#if "symbol" in key}
+        {@const wide = key.symbol === "space"}
+        <span class="key drawn" class:wide><svg viewBox="0 0 {wide ? 48 : 24} 24" aria-label={key.symbol}><path d={SYMBOLS[key.symbol]} /></svg></span>
+      {:else}
+        <span class="key">{key.text}</span>
+      {/if}
+    {/each}
   </span>
 {:else if button === "move"}
   <!-- The pad without arrows: the arms in use (left and right) lit, the rest dim. -->
@@ -177,18 +206,46 @@
 
   .keys {
     display: inline-flex;
+    align-items: center;
     gap: 0.25em;
+    vertical-align: middle;
   }
 
+  /* Every cap the same height, square at the least; the written ones as wide as their name. */
   .key {
-    display: inline-block;
-    min-width: 1.45em;
-    padding: 0.1em 0.45em;
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-width: 1.5em;
+    height: 1.5em;
+    padding: 0 0.4em;
     background: var(--text);
     color: var(--bg);
     font-size: 0.8em;
     font-weight: 700;
-    line-height: 1.3;
-    text-align: center;
+    line-height: 1;
+  }
+
+  /* A drawn symbol, in the cap's dark like the written ones. */
+  .key.drawn {
+    padding: 0;
+  }
+
+  .key.drawn svg {
+    width: 1.25em;
+    height: 1.25em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+  }
+
+  .key.drawn.wide {
+    padding: 0 0.3em;
+  }
+
+  .key.drawn.wide svg {
+    width: 2.5em;
   }
 </style>

@@ -207,7 +207,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Uputstva za dugmad koriste prave dugmiće kontrolera koji se poslednji koristio:
   Xbox Series (A, B), DualSense (krstić, kružić) ili tastatura (Enter, Esc, strelice).
   Minimalistički: ceo beo krug sa izrezanim simbolom, tastatura bela pločica: **svaki taster
-  svoja pločica** (strelice, Q E R F, + −), ne jedan spojen pravougaonik. D-pad je bez
+  svoja pločica** (strelice, Q E R F, + −), ne jedan spojen pravougaonik. Sve pločice su iste visine;
+  strelice, Enter, Tab, PgUp/PgDn, Space i + − su nacrtani tamnom tankom linijom na pločici (nisu
+  znakovi iz fonta), a Esc i slova ostaju napisani (Vuk, 2026-12-14). D-pad je bez
   strelica: krakovi koji se koriste (levo i desno) svetle, ostatak i sredina su tamni.
   Okidači (LT/RT, L2/R2) su viđeni spreda, spoljni gornji ugao im je zaobljen kao na
   pravom kontroleru, a ostali uglovi malo zaobljeni; isto bumperi (LB/RB, L1/R1) (Vuk, 2026-12-10).
