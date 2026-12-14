@@ -175,6 +175,9 @@ async function call(addon: Running, method: string, args: unknown[]): Promise<un
     case "mediaPlaying":
       media.report(addon.source, nowFrom(args[0]));
       return null;
+    case "mediaCorner":
+      media.corner(addon.source, args[0] !== false);
+      return null;
     default:
       throw new Error(`unknown method "${method}"`);
   }

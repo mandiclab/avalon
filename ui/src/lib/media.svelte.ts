@@ -68,11 +68,14 @@ export const media = $state<{
   now: NowPlaying | null;
   /** A skip was asked: the next song is on its way and starts as the needle lands. */
   cued: boolean;
+  /** The small player in the corner is shown: the source may hide it (the View menu's player stays). */
+  corner: boolean;
 }>({
   source: null,
   albums: [],
   now: null,
   cued: false,
+  corner: true,
 });
 
 /** Playing, or about to: a skip's next song waiting for the needle counts as playing. */
@@ -102,13 +105,21 @@ export function withdraw(id: string): void {
   media.albums = [];
   media.now = null;
   media.cued = false;
+  media.corner = true;
   tagCache.clear();
+}
+
+/** A source shows or hides the small player in the corner. */
+export function corner(source: Source, shown: boolean): void {
+  take(source);
+  media.corner = shown;
 }
 
 function take(source: Source) {
   if (media.source?.id === source.id) return;
   media.source = source;
   media.albums = [];
+  media.corner = true;
   tagCache.clear();
   // The player's volume, which the source plays at.
   source.send({ action: "volume", level: settings.music });

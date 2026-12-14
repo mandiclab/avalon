@@ -107,6 +107,10 @@ await avalon.media.playing({ file, title, game, position, duration, playing: tru
 // { action: "volume", level } (0 to 1) is the player's volume: sent when the
 // addon starts filling the player and each time it changes; play at it.
 avalon.on("media", (asked) => { ... });
+
+// Hides (false) or shows again (true) the small player in the corner, for an
+// addon that lets the user choose; the player in the View menu always stays.
+await avalon.media.corner(false);
 ```
 
 While a song plays avalon's own ambient music stays quiet. One addon fills the

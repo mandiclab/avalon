@@ -119,7 +119,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   srednjoj liniji; dugme se blago pritisne kad se upotrebi. Ispod njih je jačina plejera
   (zvučnik i linija): gore/dole menja po 10%, čuva se, a addon svira tom jačinom (Vuk, 2026-12-10). U malom widgetu se dugmad ispod
   ne vide (Vuk, 2026-12-10). X, bumperi i Y rade bilo gde u meniju. Plejer se otvara
-  samo iz View menija; **D-pad gore** sa igre na redu ne radi ništa (Vuk, 2026-12-10). Dok svira muzika iz plejera, ambijentalna muzika ćuti.
+  samo iz View menija; **D-pad gore** sa igre na redu ne radi ništa (Vuk, 2026-12-10). Dok svira muzika iz plejera, ambijentalna muzika ćuti. Addon koji pušta muziku može da sakrije mali gramofon u uglu (svoje podešavanje); plejer u View meniju ostaje (Vuk, 2026-12-14).
 - **Žive pločice** (Vuk, 2026-12-10): kad se pločica izabere, njena ikonica jednom, tiho pokaže
   čemu služi, i vrati se kad kursor ode. Addons: deo ikonice je uvek isti, samo obrisna linija, ispupčenja gore i desno, udubljenja
   dole i levo. Kad se izabere, za svaki instaliran addon (najviše tri) doklizi deo, svaki drugačijeg oblika, i zakači se:

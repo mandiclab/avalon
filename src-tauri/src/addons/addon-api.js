@@ -77,6 +77,8 @@
        * times; or null when nothing is.
        */
       playing: (now) => call("mediaPlaying", now),
+      /** Shows (true) or hides (false) the small player in the corner; the View menu's player stays. */
+      corner: (shown) => call("mediaCorner", shown),
     }),
   });
 })();

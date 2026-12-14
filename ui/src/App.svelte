@@ -690,7 +690,7 @@
 <!-- What is playing, top left, where the screen has room for it. -->
 <MiniPlayer
   games={gamesById}
-  shown={(view === "home" || page !== null) && !stage.exploring && power === "on" && !starting && !viewMenu}
+  shown={(view === "home" || page !== null) && media.corner && !stage.exploring && power === "on" && !starting && !viewMenu}
 />
 
 {#if viewMenu}
