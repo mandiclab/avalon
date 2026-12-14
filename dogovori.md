@@ -87,6 +87,14 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   gore desno pre sata ikonica dve osobe i broj prijatelja online, a u View meniju strip
   **Friends** vodi na listu (prvo oni u igri, pa online, pa ostali; slika, ime, šta rade).
   Osvežava se na minut. Chata nema (Vuk, 2026-12-14).
+- **Naš overlay:** dok se igra igra (avalon sakriven), **Xbox dugme** otvara avalonov providan
+  prozor preko igre: igra se zatamni, a sleva uklizi panel sa satom, logom igre, koliko se igra
+  ova sesija, achievementima (x / y i tri najnovija) i prijateljima koji su u igri (ako su
+  uključeni). Dole: **Back to game** i **Go to avalon** (igra ostaje upaljena). **B** ili opet
+  Xbox dugme vraća u igru. Ništa se ne ubacuje u igru (anti-cheat nema na šta da se buni), pa
+  radi preko igara u prozoru i borderless fullscreenu, a preko pravog exclusive fullscreena ne
+  može. Igra i dalje čuje kontroler dok je overlay otvoren (većina igara se pauzira ili ne
+  sluša kad izgubi fokus) (Vuk, 2026-12-14).
 - Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Addoni
   nemaju svoju pločicu ni traku u View meniju: imaju svoju kategoriju (tab) **Addons** u
   Settings, sa slagalicom, a u njoj je sam addon manager; levo sa prekidača ili **B** vraća na

@@ -5,6 +5,7 @@
 mod addons;
 mod commands;
 mod friends;
+mod overlay;
 mod play;
 mod remote_images;
 mod system;
@@ -50,6 +51,9 @@ macro_rules! handler {
             friends::steam_key_save,
             friends::steam_key_remove,
             friends::friends,
+            overlay::overlay_playing,
+            overlay::overlay_close,
+            overlay::overlay_to_avalon,
             play::start_game,
             play::stop_waiting,
             system::exit_app,
@@ -109,6 +113,7 @@ fn main() {
             });
             app.manage(Arc::new(images));
             app.manage(friends::FriendsCache::default());
+            overlay::setup(app.handle())?;
             system::watch_guide_button(app.handle().clone());
             #[cfg(feature = "addons")]
             addons::setup(app)?;

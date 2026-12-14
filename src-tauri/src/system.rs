@@ -87,7 +87,12 @@ pub fn watch_guide_button(app: AppHandle) {
                 }
             }
             if down && !was_down {
-                let _ = app.emit("guide", ());
+                // While a game is played the button is the overlay's; otherwise avalon's menu.
+                if crate::play::playing().is_some() {
+                    crate::overlay::toggle(&app);
+                } else {
+                    let _ = app.emit("guide", ());
+                }
             }
             was_down = down;
             thread::sleep(if any_connected { POLL } else { IDLE_POLL });

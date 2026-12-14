@@ -6,9 +6,12 @@
 //! back, in front.
 
 use std::{
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{
+        Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use avalon_core::GameId;
@@ -27,6 +30,32 @@ const WINDOW_WAIT: Duration = Duration::from_secs(30);
 
 /// Each start gets a new number; a watcher whose number is no longer current stops.
 static CURRENT: AtomicU64 = AtomicU64::new(0);
+
+/// The game being played while avalon is hidden for it: for the overlay.
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Playing {
+    pub id: GameId,
+    /// Unix seconds when its window came up.
+    pub since: u64,
+    /// Its window, to hand the front back to (0: not known).
+    #[serde(skip)]
+    pub window: usize,
+}
+
+static PLAYING: Mutex<Option<Playing>> = Mutex::new(None);
+
+/// The game being played now, if avalon has stepped aside for one.
+pub fn playing() -> Option<Playing> {
+    PLAYING.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// Gives the game's window the front again.
+pub fn back_to_game() {
+    if let Some(playing) = playing().filter(|playing| playing.window != 0) {
+        windows::bring_forward(playing.window);
+    }
+}
 
 /// Starts an installed game and watches it start (`game-running`) and close
 /// again (`game-closed`).
@@ -90,6 +119,14 @@ fn watch(app: AppHandle, window: WebviewWindow, id: GameId, start: u64, before: 
         windows::bring_forward(game);
     }
     let _ = window.hide();
+    let since = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |time| time.as_secs());
+    *PLAYING.lock().unwrap_or_else(|e| e.into_inner()) = Some(Playing {
+        id: id.clone(),
+        since,
+        window: game.unwrap_or(0),
+    });
     let _ = app.emit("game-running", &id);
 
     while running() {
@@ -100,6 +137,8 @@ fn watch(app: AppHandle, window: WebviewWindow, id: GameId, start: u64, before: 
     }
     // Back, whether the game closed or another start took over (which then
     // decides for itself).
+    *PLAYING.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    crate::overlay::hide(&app);
     let _ = window.show();
     let _ = window.unminimize();
     let _ = window.set_focus();

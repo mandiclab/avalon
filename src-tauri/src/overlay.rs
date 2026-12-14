@@ -1,0 +1,92 @@
+//! avalon's own overlay: while a game is played, the Xbox button brings up a
+//! see-through avalon window over it (the game's name, how long it has been
+//! played, its achievements, friends, and the way back), and the button or B
+//! takes it away again, handing the game the front.
+//!
+//! Nothing is put into the game itself (as Steam's overlay is): anti-cheat
+//! has nothing to object to. So it shows over games in a window or borderless
+//! full screen (most games now); over exclusive full screen it cannot.
+
+use tauri::{
+    AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, window::Color,
+};
+
+use crate::play::{self, Playing};
+
+const LABEL: &str = "overlay";
+
+/// Makes the overlay's window, hidden until it is called up. It is the same
+/// interface as avalon's, which sees by its window's name that it is the overlay.
+pub fn setup(app: &AppHandle) -> tauri::Result<()> {
+    // WebView2 windows of one app must start their browser the same way.
+    let args = app
+        .config()
+        .app
+        .windows
+        .first()
+        .and_then(|window| window.additional_browser_args.clone());
+    let mut builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::default())
+        .title("avalon overlay")
+        .visible(false)
+        .focused(false)
+        .decorations(false)
+        .transparent(true)
+        .background_color(Color(0, 0, 0, 0))
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .shadow(false)
+        .resizable(false)
+        .fullscreen(true);
+    if let Some(args) = args {
+        builder = builder.additional_browser_args(&args);
+    }
+    builder.build()?;
+    Ok(())
+}
+
+fn window(app: &AppHandle) -> Option<WebviewWindow> {
+    app.get_webview_window(LABEL)
+}
+
+/// The Xbox button while a game is played: the overlay comes, or goes.
+pub fn toggle(app: &AppHandle) {
+    let Some(overlay) = window(app) else { return };
+    if overlay.is_visible().unwrap_or(false) {
+        overlay_close(app.clone());
+    } else {
+        let _ = overlay.show();
+        let _ = overlay.set_focus();
+        let _ = overlay.emit("overlay-shown", ());
+    }
+}
+
+/// Hides it without touching the game (the game has closed).
+pub fn hide(app: &AppHandle) {
+    if let Some(overlay) = window(app) {
+        let _ = overlay.hide();
+    }
+}
+
+/// The game the overlay is over, and since when; null when none is played.
+#[tauri::command]
+pub fn overlay_playing() -> Option<Playing> {
+    play::playing()
+}
+
+/// Back to the game: the overlay goes and the game has the front again.
+#[tauri::command]
+pub fn overlay_close(app: AppHandle) {
+    hide(&app);
+    play::back_to_game();
+}
+
+/// To avalon, the game left running: avalon comes back over it.
+#[tauri::command]
+pub fn overlay_to_avalon(app: AppHandle) {
+    hide(&app);
+    if let Some(main) = app.get_webview_window("main") {
+        let _ = main.show();
+        let _ = main.unminimize();
+        let _ = main.set_focus();
+    }
+}
