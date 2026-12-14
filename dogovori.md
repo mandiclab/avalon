@@ -66,9 +66,12 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   merena na ekranu (do petine visine ekrana), pa se i najmanja planeta jasno vidi; polako
   diše dok igra kreće.
   avalon stoji ispred svega (i Steamovih prozora tipa "Launching...") dok Steam ne javi da
-  igra radi (`RunningAppID` u registru), onda se skloni iza igre. Kad se igra ugasi, avalon
-  se sam vrati napred, na početni ekran. **B** dok piše "starting game" prestaje da čeka
-  (igra se možda ipak upali). Ako igra ne krene za 90 s, avalon pusti ekran i javi grešku.
+  igra radi (`RunningAppID` u registru) i dok se ne pojavi prozor igre (novi prozor koji nije
+  Steamov; ako se ne nađe za 30 s posle toga, svejedno). Tada avalon da prozoru igre fokus i
+  **sakrije se** (sakriven ne troši ništa). Nema vremenskog ograničenja: čeka koliko god igra
+  treba. Kad se igra ugasi, avalon se sam vrati napred, na početni ekran. **B** dok piše
+  "starting game" prestaje da čeka ispred svega, ali avalon i dalje prati igru: ako se ipak
+  upali, skloni se, i vrati se kad se ugasi (Vuk, 2026-12-14).
 - Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Addoni
   nemaju svoju pločicu ni traku u View meniju: imaju svoju kategoriju (tab) **Addons** u
   Settings, sa slagalicom, a u njoj je sam addon manager; levo sa prekidača ili **B** vraća na

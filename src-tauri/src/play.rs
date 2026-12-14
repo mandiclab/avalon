@@ -1,7 +1,9 @@
 //! Starting a game the way a console does: avalon stays in front of
-//! everything (Steam's own "starting" windows included) until the game itself
-//! is running, then steps behind it. When the game has closed, avalon comes
-//! back to the front.
+//! everything (Steam's own "starting" windows included) for as long as the
+//! game takes to start; there is no time limit. Once Steam says the game runs
+//! and its window has come up, avalon hands that window the front and hides
+//! itself (hidden, it draws nothing). When the game has closed, avalon comes
+//! back, in front.
 
 use std::{
     sync::atomic::{AtomicU64, Ordering},
@@ -18,16 +20,16 @@ use crate::{AppState, commands::CommandResult};
 const STARTING_POLL: Duration = Duration::from_millis(200);
 /// ...and whether it still runs, while it is being played.
 const PLAYING_POLL: Duration = Duration::from_secs(1);
-/// A game not running by now is given up on: avalon lets go of the front, so
-/// whatever Steam is showing (an update, a question) can be seen.
-const GIVE_UP: Duration = Duration::from_secs(90);
+/// Once the game runs, its window is looked for this long; a game whose window
+/// is not found by then (one that opens in a way avalon cannot see) is
+/// stepped aside for all the same.
+const WINDOW_WAIT: Duration = Duration::from_secs(30);
 
-/// Each start (or cancel) gets a new number; a watcher whose number is no
-/// longer current stops.
+/// Each start gets a new number; a watcher whose number is no longer current stops.
 static CURRENT: AtomicU64 = AtomicU64::new(0);
 
-/// Starts an installed game and watches it start (`game-running`), fail to
-/// start in time (`game-not-started`) and close again (`game-closed`).
+/// Starts an installed game and watches it start (`game-running`) and close
+/// again (`game-closed`).
 #[tauri::command(async)]
 pub fn start_game(
     app: AppHandle,
@@ -36,99 +38,230 @@ pub fn start_game(
     id: GameId,
 ) -> CommandResult<()> {
     let start = CURRENT.fetch_add(1, Ordering::SeqCst) + 1;
+    // The windows there are now: the game's is one that is not among them.
+    let before = windows::snapshot();
     let _ = window.set_always_on_top(true);
     if let Err(error) = state.catalog.launch(&id) {
         let _ = window.set_always_on_top(false);
         return Err(error.into());
     }
-    thread::spawn(move || watch(app, window, id, start));
+    thread::spawn(move || watch(app, window, id, start, before));
     Ok(())
 }
 
-/// Stops waiting for the game to start (B while starting): avalon lets go of
-/// the front. The game may still start.
+/// Stops waiting in front (B while starting): avalon lets go of the front,
+/// so whatever Steam is showing can be seen. It keeps watching: if the game
+/// starts after all, avalon still steps aside for it and comes back after.
 #[tauri::command]
 pub fn stop_waiting(window: WebviewWindow) {
-    CURRENT.fetch_add(1, Ordering::SeqCst);
     let _ = window.set_always_on_top(false);
 }
 
-fn watch(app: AppHandle, window: WebviewWindow, id: GameId, start: u64) {
+fn watch(app: AppHandle, window: WebviewWindow, id: GameId, start: u64, before: windows::Snapshot) {
     let current = || CURRENT.load(Ordering::SeqCst) == start;
     let running = || app.state::<AppState>().catalog.running().as_ref() == Some(&id);
 
-    let since = Instant::now();
     while !running() {
         if !current() {
             return;
         }
-        if since.elapsed() > GIVE_UP {
-            let _ = window.set_always_on_top(false);
-            let _ = app.emit("game-not-started", &id);
-            return;
-        }
         thread::sleep(STARTING_POLL);
     }
+
+    // Steam says it runs; its window may take a while longer to appear.
+    let since = Instant::now();
+    let game = loop {
+        if !current() || !running() {
+            break None;
+        }
+        if let Some(game) = windows::new_window(&before) {
+            break Some(game);
+        }
+        if since.elapsed() > WINDOW_WAIT {
+            break None;
+        }
+        thread::sleep(STARTING_POLL);
+    };
     if !current() {
         return;
     }
     let _ = window.set_always_on_top(false);
-    send_behind(&window);
+    if let Some(game) = game {
+        windows::bring_forward(game);
+    }
+    let _ = window.hide();
     let _ = app.emit("game-running", &id);
 
     while running() {
         if !current() {
-            return;
+            break;
         }
         thread::sleep(PLAYING_POLL);
     }
-    if !current() {
-        return;
-    }
+    // Back, whether the game closed or another start took over (which then
+    // decides for itself).
+    let _ = window.show();
     let _ = window.unminimize();
     let _ = window.set_focus();
-    let _ = app.emit("game-closed", &id);
+    if current() {
+        let _ = app.emit("game-closed", &id);
+    }
 }
 
-/// Puts avalon behind every other window, so the game it was covering shows.
-/// (Letting go of always-on-top alone leaves it above the game.)
+/// Finding the game's window among the desktop's, on Windows. Elsewhere
+/// there is nothing to find, and avalon steps aside as soon as the game runs.
 #[cfg(windows)]
-fn send_behind(window: &WebviewWindow) {
-    use std::ffi::c_void;
+mod windows {
+    use std::{collections::HashSet, ffi::c_void};
 
-    const HWND_BOTTOM: isize = 1;
-    const SWP_NOSIZE: u32 = 0x0001;
-    const SWP_NOMOVE: u32 = 0x0002;
-    const SWP_NOACTIVATE: u32 = 0x0010;
+    type Hwnd = *mut c_void;
+
+    /// The windows there were before the game was started.
+    pub type Snapshot = HashSet<usize>;
+
+    /// A window too small to be a game's (a splash or a notification) is passed over.
+    const MIN_SIDE: i32 = 300;
+    /// Steam's own processes and avalon's: their windows are never the game's.
+    const NOT_THE_GAME: [&str; 5] = [
+        "steam.exe",
+        "steamwebhelper.exe",
+        "gameoverlayui.exe",
+        "gameoverlayui64.exe",
+        "avalon.exe",
+    ];
+
+    #[repr(C)]
+    struct Rect {
+        left: i32,
+        top: i32,
+        right: i32,
+        bottom: i32,
+    }
+
+    const GW_OWNER: u32 = 4;
+    const GWL_EXSTYLE: i32 = -20;
+    const WS_EX_TOOLWINDOW: i32 = 0x80;
+    const PROCESS_QUERY_LIMITED_INFORMATION: u32 = 0x1000;
 
     #[link(name = "user32")]
     unsafe extern "system" {
-        fn SetWindowPos(
-            window: *mut c_void,
-            after: *mut c_void,
-            x: i32,
-            y: i32,
-            width: i32,
-            height: i32,
-            flags: u32,
-        ) -> i32;
+        fn EnumWindows(callback: extern "system" fn(Hwnd, isize) -> i32, param: isize) -> i32;
+        fn IsWindowVisible(window: Hwnd) -> i32;
+        fn GetWindow(window: Hwnd, command: u32) -> Hwnd;
+        fn GetWindowLongW(window: Hwnd, index: i32) -> i32;
+        fn GetWindowRect(window: Hwnd, rect: *mut Rect) -> i32;
+        fn GetWindowThreadProcessId(window: Hwnd, process: *mut u32) -> u32;
+        fn SetForegroundWindow(window: Hwnd) -> i32;
     }
 
-    if let Ok(handle) = window.hwnd() {
-        // SAFETY: a valid window handle and flags that only change the z-order.
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn OpenProcess(access: u32, inherit: i32, id: u32) -> *mut c_void;
+        fn QueryFullProcessImageNameW(
+            process: *mut c_void,
+            flags: u32,
+            name: *mut u16,
+            size: *mut u32,
+        ) -> i32;
+        fn CloseHandle(handle: *mut c_void) -> i32;
+    }
+
+    extern "system" fn collect(window: Hwnd, list: isize) -> i32 {
+        // SAFETY: `list` is the Vec passed to EnumWindows below, alive for the whole call.
+        let list = unsafe { &mut *(list as *mut Vec<usize>) };
+        list.push(window as usize);
+        1
+    }
+
+    fn all() -> Vec<usize> {
+        let mut list: Vec<usize> = Vec::new();
+        // SAFETY: the callback only pushes into `list`, which outlives the call.
+        unsafe { EnumWindows(collect, &mut list as *mut Vec<usize> as isize) };
+        list
+    }
+
+    pub fn snapshot() -> Snapshot {
+        all().into_iter().collect()
+    }
+
+    /// A window that came up since `before`: shown, on its own (no owner, not a
+    /// tool window), big enough, and not Steam's or avalon's.
+    pub fn new_window(before: &Snapshot) -> Option<usize> {
+        all()
+            .into_iter()
+            .find(|&handle| !before.contains(&handle) && looks_like_a_game(handle as Hwnd))
+    }
+
+    fn looks_like_a_game(window: Hwnd) -> bool {
+        // SAFETY: plain queries on a window handle; a stale handle only makes them fail.
         unsafe {
-            SetWindowPos(
-                handle.0,
-                HWND_BOTTOM as *mut c_void,
-                0,
-                0,
-                0,
-                0,
-                SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE,
-            );
+            if IsWindowVisible(window) == 0 || !GetWindow(window, GW_OWNER).is_null() {
+                return false;
+            }
+            if GetWindowLongW(window, GWL_EXSTYLE) & WS_EX_TOOLWINDOW != 0 {
+                return false;
+            }
+            let mut rect = Rect {
+                left: 0,
+                top: 0,
+                right: 0,
+                bottom: 0,
+            };
+            if GetWindowRect(window, &mut rect) == 0
+                || rect.right - rect.left < MIN_SIDE
+                || rect.bottom - rect.top < MIN_SIDE
+            {
+                return false;
+            }
+            let mut process = 0;
+            GetWindowThreadProcessId(window, &mut process);
+            match process_name(process) {
+                Some(name) => !NOT_THE_GAME
+                    .iter()
+                    .any(|not| name.eq_ignore_ascii_case(not)),
+                None => true,
+            }
         }
+    }
+
+    /// The file name of a process's program, if it can be asked.
+    fn process_name(id: u32) -> Option<String> {
+        // SAFETY: the handle is checked before use and closed after it.
+        unsafe {
+            let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, id);
+            if process.is_null() {
+                return None;
+            }
+            let mut buffer = [0u16; 1024];
+            let mut size = buffer.len() as u32;
+            let read = QueryFullProcessImageNameW(process, 0, buffer.as_mut_ptr(), &mut size);
+            CloseHandle(process);
+            if read == 0 {
+                return None;
+            }
+            let path = String::from_utf16_lossy(&buffer[..size as usize]);
+            path.rsplit(['\\', '/']).next().map(str::to_owned)
+        }
+    }
+
+    /// Gives the game's window the front. avalon is in front when this is
+    /// asked, so Windows lets it pass the front on.
+    pub fn bring_forward(window: usize) {
+        // SAFETY: a window handle found above; a stale one only makes the call fail.
+        unsafe { SetForegroundWindow(window as Hwnd) };
     }
 }
 
 #[cfg(not(windows))]
-fn send_behind(_window: &WebviewWindow) {}
+mod windows {
+    pub type Snapshot = ();
+
+    pub fn snapshot() -> Snapshot {}
+
+    /// Nothing to look for: the game counts as up at once.
+    pub fn new_window(_before: &Snapshot) -> Option<usize> {
+        Some(0)
+    }
+
+    pub fn bring_forward(_window: usize) {}
+}

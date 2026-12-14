@@ -207,10 +207,6 @@
         playing = true;
       }),
       listen("game-closed", () => (playing = false)),
-      listen("game-not-started", () => {
-        if (starting) showError(`${starting.title} did not start`);
-        starting = null;
-      }),
     ];
     return () => {
       gameEvents.forEach((stop) => stop.then((unlisten) => unlisten()));
@@ -409,7 +405,7 @@
     });
   }
 
-  // B while starting: stop waiting and come back; the game may still start.
+  // B while starting: stop waiting and come back; if the game starts after all, avalon still steps aside.
   function stopWaiting() {
     cue("leave");
     starting = null;
