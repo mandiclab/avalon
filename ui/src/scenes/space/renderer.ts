@@ -176,12 +176,14 @@ void main() {
 
   // The point of the surface on the marble itself: seen from the camera's
   // height, turned with the plane and with the marble's own spin, so turning
-  // the scene shows its other side.
+  // the scene shows its other side. The plane turns it the same way round as
+  // it turns everything else on screen (hence minus): turning the scene never
+  // looks like the marble spinning faster.
   float seed = v_misc.w;
   vec3 up = vec3(0.0, u_tilt.y, u_tilt.x);
   vec3 away = vec3(0.0, u_tilt.x, -u_tilt.y);
   vec3 local = vec3(n.x, dot(n, up), dot(n, away));
-  float spin = u_time * v_spin + seed * 6.2832 + u_turn;
+  float spin = u_time * v_spin + seed * 6.2832 - u_turn;
   float cs = cos(spin);
   float sn = sin(spin);
   vec3 m = vec3(local.x * cs - local.z * sn, local.y, local.x * sn + local.z * cs);
