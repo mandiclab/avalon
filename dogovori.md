@@ -95,7 +95,11 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   radi preko igara u prozoru i borderless fullscreenu, a preko pravog exclusive fullscreena ne
   može. Igra i dalje čuje kontroler dok je overlay otvoren (većina igara se pauzira ili ne
   sluša kad izgubi fokus) (Vuk, 2026-12-14).
-- Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Addoni
+- **Store:** pločica Store (levo od Library) otvara Steamov **Big Picture** pa u njemu store
+  (`steam://open/bigpicture`, pa `steam://store`). Prijava, kupovina, wishlist i instalacija su
+  Steamovi. Kad se Big Picture pojavi, avalon se sakrije; kad se Big Picture zatvori, avalon se
+  sam vrati napred. Ako se Big Picture ne pojavi za 25 s, avalon ostaje gde je (Vuk, 2026-12-14).
+- Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), **Store** (kesa; Vuk, 2026-12-14), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Addoni
   nemaju svoju pločicu ni traku u View meniju: imaju svoju kategoriju (tab) **Addons** u
   Settings, sa slagalicom, a u njoj je sam addon manager; levo sa prekidača ili **B** vraća na
   kategorije (Vuk, 2026-12-14).

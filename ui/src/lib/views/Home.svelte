@@ -26,6 +26,8 @@
     /** The + tile at the end of the row: the Library, to put games on the row. */
     onAddGames: () => void;
     onSettings: () => void;
+    /** Opens Steam's store, in Steam's Big Picture. */
+    onStore: () => void;
     /** The options button on a game. */
     onOptions: (game: Game) => void;
     /** The chosen game's page is open: the row steps down out of sight, its cover stays on the page. */
@@ -48,6 +50,7 @@
   const HOME = "home";
   const ADD = "add";
   const SETTINGS = "settings";
+  const STORE = "store";
 
   let {
     games,
@@ -57,6 +60,7 @@
     onLibrary,
     onAddGames,
     onSettings,
+    onStore,
     onOptions,
     paged = false,
     onReorder,
@@ -124,7 +128,7 @@
   // The row: library tile, home tile, then the games. Focus is kept by
   // identity, so it survives games being added, removed or moved.
   // Settings sits left of the library (addons are found in Settings).
-  const LEADING = [SETTINGS, LIBRARY, HOME];
+  const LEADING = [SETTINGS, STORE, LIBRARY, HOME];
   const slots = $derived([...LEADING, ...shelf.map((game) => game.id), ADD]);
   const FIRST_GAME = LEADING.length;
   // Where focus was last, for when its game leaves the row (Remove from home,
@@ -157,6 +161,7 @@
     [HOME]: "Home",
     [ADD]: "Add games",
     [SETTINGS]: "Settings",
+    [STORE]: "Store",
   };
   const title = $derived(focusedGame?.title ?? tileTitles[slots[position]]);
   /** The game chosen on screen: on the pinned shelf shown, or on the row. */
@@ -383,6 +388,7 @@
         else if (slot === LIBRARY) onLibrary();
         else if (slot === ADD) onAddGames();
         else if (slot === SETTINGS) onSettings();
+        else if (slot === STORE) onStore();
         else cue("bump");
         break;
       }
@@ -457,6 +463,9 @@
       <div class="track" class:rearranging={draft !== null} style:--position={shown} bind:this={track}>
         <Tile focused={slots[position] === SETTINGS} dimmed={editing} label="Settings">
           <span class="icon"><PlaceIcon place="settings" active={showing(SETTINGS)} /></span>
+        </Tile>
+        <Tile focused={slots[position] === STORE} dimmed={editing} label="Store">
+          <span class="icon"><PlaceIcon place="store" active={showing(STORE)} /></span>
         </Tile>
         <Tile focused={slots[position] === LIBRARY} dimmed={editing} label="Library">
           <span class="icon"><PlaceIcon place="library" active={showing(LIBRARY)} /></span>

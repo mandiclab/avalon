@@ -542,6 +542,12 @@
     if (settings.friends) return followFriends();
   });
 
+  /** Steam's store, in Steam's own Big Picture: avalon steps aside until it closes. */
+  function openStore() {
+    cue("enter");
+    run(() => api.openStore());
+  }
+
   /** From the View menu straight to one of the main places. */
   function travel(to: Destination) {
     viewMenu = false;
@@ -598,6 +604,7 @@
         onLibrary={() => openLibrary(false)}
         onAddGames={() => openLibrary(true)}
         onSettings={() => go("settings")}
+        onStore={openStore}
         onOptions={openGameMenu}
         pinned={pinnedShelves}
         onShelfOptions={(game) => openGameMenu(game, false, true)}

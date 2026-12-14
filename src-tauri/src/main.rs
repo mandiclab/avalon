@@ -8,6 +8,7 @@ mod friends;
 mod overlay;
 mod play;
 mod remote_images;
+mod store;
 mod system;
 
 use std::sync::{Arc, Mutex};
@@ -54,6 +55,7 @@ macro_rules! handler {
             overlay::overlay_playing,
             overlay::overlay_close,
             overlay::overlay_to_avalon,
+            store::open_store,
             play::start_game,
             play::stop_waiting,
             system::exit_app,

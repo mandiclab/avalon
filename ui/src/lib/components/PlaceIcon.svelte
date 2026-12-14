@@ -1,7 +1,7 @@
 <script lang="ts" module>
   /** The places of the home row that are not games (and the addons, found in
       Settings), each with its line icon. */
-  export type Place = "addons" | "settings" | "library" | "home" | "add" | "friends";
+  export type Place = "addons" | "settings" | "library" | "home" | "add" | "friends" | "store";
 </script>
 
 <script lang="ts">
@@ -25,6 +25,10 @@
     <!-- A puzzle piece: the body is the square, its knobs reach out of it
          (up and right), its holes bite in (down and left). -->
     <path d="M4 6.8h3.9a2.6 2.6 0 0 1 5.2 0H17v3.9a2.6 2.6 0 0 1 0 5.2v3.9h-3.9a2.6 2.6 0 0 0-5.2 0H4v-3.9a2.6 2.6 0 0 0 0-5.2z" />
+  {:else if place === "store"}
+    <!-- A shopping bag; chosen, its handle lifts. -->
+    <path d="M4.5 8.5h15l-1.2 12H5.7z" />
+    <path class="handle" d="M9 11V6.5a3 3 0 0 1 6 0V11" />
   {:else if place === "friends"}
     <!-- Two people, one a step behind the other. -->
     <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.5a3.5 3.5 0 0 1 0 6.3M18 14.3c2 .7 3.5 2.8 3.5 5.7" />
@@ -61,6 +65,15 @@
     stroke: var(--text);
     stroke-width: var(--stroke, 1);
     stroke-linejoin: miter;
+  }
+
+  /* Store: the bag's handle lifts a little, as if picked up. */
+  .handle {
+    transition: transform 600ms var(--ease-glide);
+  }
+
+  .store.active .handle {
+    transform: translateY(-1px);
   }
 
   /* Every moving part turns and scales around points of the 24 grid. */

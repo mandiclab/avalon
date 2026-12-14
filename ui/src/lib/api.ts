@@ -17,6 +17,8 @@ export const api = {
   setShelfPinned: (id: string, pinned: boolean) => invoke<Shelf[]>("set_shelf_pinned", { id, pinned }),
   reorderShelf: (id: string, games: GameId[]) => invoke<Shelf[]>("reorder_shelf", { id, games }),
   profile: () => invoke<Profile | null>("profile"),
+  /** Opens Steam's store in Big Picture; avalon hides until Big Picture closes. */
+  openStore: () => invoke<void>("open_store"),
   /** Whether a Steam Web API key is saved (for friends). */
   steamKeySaved: () => invoke<boolean>("steam_key_saved"),
   /** Opens Steam's page where a key is made, in the browser. */
