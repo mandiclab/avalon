@@ -68,15 +68,17 @@
     onShelfOptions,
   }: Props = $props();
 
-  // The pinned shelves under the row. From a game, down brings the next shelf
-  // up into the row's place (the row goes up and away), up the one before; the
-  // cursor keeps its column. Left from a shelf's first game, or B, comes back
-  // to the row: left to the Home tile, B to the game it left from. `level` 0
-  // is the row itself, 1 the first pinned shelf; `column` the game on it.
+  // The pinned shelves: lanes of games right of the Home tile, one at a time.
+  // The row itself stays put (Settings, Store, Library and Home never move up
+  // or down): from a game, down brings the next shelf's games up into the
+  // lane and the ones there go up and away; up brings back the one before.
+  // The cursor keeps its column. Left from any lane's first game is the Home
+  // tile; B on a pinned lane comes back to the row's own games. `level` 0 is
+  // the row's own games, 1 the first pinned shelf.
   let level = $state(0);
-  let column = $state(0);
+  /** Where the cursor was on the row's own games, for coming back with B. */
+  let rowFocus: string | null = null;
   const pinnedShelf = $derived(level > 0 ? (pinned[level - 1] ?? null) : null);
-  const shelfGame = $derived(pinnedShelf?.games[Math.min(column, pinnedShelf.games.length - 1)] ?? null);
   // Shelves can go (unpinned, emptied) while one is shown: back to what is left.
   $effect(() => {
     if (level > pinned.length) level = pinned.length;
@@ -99,6 +101,7 @@
 
   /** Options > Move: picks the game up. */
   export function move(id: string) {
+    level = 0;
     focus = id;
     draft = [...games];
     grabbed = false;
@@ -129,7 +132,9 @@
   // identity, so it survives games being added, removed or moved.
   // Settings sits left of the library (addons are found in Settings).
   const LEADING = [SETTINGS, STORE, LIBRARY, HOME];
-  const slots = $derived([...LEADING, ...shelf.map((game) => game.id), ADD]);
+  /** The games in the lane now: the row's own, or a pinned shelf's. */
+  const lane = $derived(pinnedShelf ? pinnedShelf.games : shelf);
+  const slots = $derived([...LEADING, ...lane.map((game) => game.id), ...(pinnedShelf ? [] : [ADD])]);
   const FIRST_GAME = LEADING.length;
   // Where focus was last, for when its game leaves the row (Remove from home,
   // hidden): focus moves on to the next game, or the one before at the end.
@@ -137,8 +142,8 @@
   const position = $derived.by(() => {
     const at = focus === null ? -1 : slots.indexOf(focus);
     if (at !== -1) return at;
-    if (focus === null || shelf.length === 0 || lastPosition < FIRST_GAME) return slots.indexOf(HOME);
-    return Math.min(lastPosition, FIRST_GAME + shelf.length - 1);
+    if (focus === null || lane.length === 0 || lastPosition < FIRST_GAME) return slots.indexOf(HOME);
+    return Math.min(lastPosition, FIRST_GAME + lane.length - 1);
   });
   $effect(() => {
     lastPosition = position;
@@ -149,7 +154,7 @@
 
   // The tile the row is lined up on: the focused one, or while carrying the view.
   const shown = $derived(editing ? view : position);
-  const focusedGame = $derived(shelf[position - FIRST_GAME] ?? null);
+  const focusedGame = $derived(lane[position - FIRST_GAME] ?? null);
   // A step that goes nowhere (the end of the row) knocks instead of ticking.
   const focusAt = (next: number) => {
     if (next === position) cue("bump");
@@ -164,8 +169,7 @@
     [STORE]: "Store",
   };
   const title = $derived(focusedGame?.title ?? tileTitles[slots[position]]);
-  /** The game chosen on screen: on the pinned shelf shown, or on the row. */
-  const chosenGame = $derived(pinnedShelf ? shelfGame : focusedGame);
+  const chosenGame = $derived(focusedGame);
   const hints: Hint[] = $derived(
     draft
       ? [
@@ -218,25 +222,11 @@
   const ROW_EXPLORE_LOWER_VH = 24;
   const ROW_GAMES_LOWER_VH = 4;
   const ROW_LOWER_VH = $derived(exploring ? ROW_EXPLORE_LOWER_VH : ROW_GAMES_LOWER_VH);
-  const lowered = $derived(!editing && (exploring || level > 0 || slots[position] !== HOME));
+  const lowered = $derived(!editing && (exploring || slots[position] !== HOME));
   // Roaming the scene: the row leaves the screen, and the scene has all of it.
   const ROW_GONE_VH = 30;
   let section: HTMLElement;
   let track: HTMLElement;
-  let stackShift = $state(0);
-  $effect(() => {
-    const at = level;
-    void pinned.length;
-    const measure = () => {
-      // Both in the same stack, so its own slide (and the row's) cancels out.
-      const shelves = section.querySelectorAll<HTMLElement>(".stack .block > .shelf");
-      const to = shelves[at];
-      stackShift = to ? shelves[0].getBoundingClientRect().top - to.getBoundingClientRect().top : 0;
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  });
 
   $effect(() => {
     const at = shown;
@@ -262,7 +252,7 @@
   });
   $effect(() => () => (stage.shelf = null));
   $effect(() => {
-    stage.focus = pinnedShelf ? (shelfGame?.id ?? null) : (slots[position] ?? null);
+    stage.focus = slots[position] ?? null;
     return () => (stage.focus = null);
   });
   $effect(() => {
@@ -283,60 +273,16 @@
   function handle(action: Action) {
     if (draft) carry(action, draft);
     else if (exploring) explore(action);
-    else if (pinnedShelf) browseShelf(action, pinnedShelf);
     else browse(action);
   }
 
-  /** On a pinned shelf: its games left and right, the shelves up and down. */
-  function browseShelf(action: Action, on: PinnedShelf) {
-    const at = Math.min(column, on.games.length - 1);
-    switch (action) {
-      case "up":
-        if (level === 1) backToRow(FIRST_GAME + Math.min(at, shelf.length - 1));
-        else stepShelf(-1, at);
-        break;
-      case "down":
-        if (level >= pinned.length) return cue("bump");
-        stepShelf(1, at);
-        break;
-      case "left":
-        if (at > 0) {
-          column = at - 1;
-          cue("move");
-        } else backToRow(slots.indexOf(HOME));
-        break;
-      case "right":
-        if (at + 1 >= on.games.length) return cue("bump");
-        column = at + 1;
-        cue("move");
-        break;
-      case "back":
-        // To the game on the row it was left from.
-        backToRow(null);
-        break;
-      case "confirm":
-        if (shelfGame) onLaunch(shelfGame);
-        break;
-      case "options":
-        if (shelfGame) onShelfOptions?.(shelfGame);
-        break;
-      case "grab":
-        cue("bump");
-        break;
-    }
-  }
-
-  function stepShelf(step: number, at: number) {
-    level += step;
-    const next = pinned[level - 1];
-    column = Math.min(at, Math.max(next.games.length - 1, 0));
-    cue("move");
-  }
-
-  /** Back to the row: onto the slot `at` (an index of the row), or where it was left. */
-  function backToRow(at: number | null) {
-    level = 0;
-    if (at !== null && at >= 0) focus = slots[at];
+  /** To the lane `to` (0 the row's own games), keeping the column. */
+  function toLane(to: number) {
+    const column = position - FIRST_GAME;
+    if (level === 0) rowFocus = focus;
+    level = to;
+    const games = to === 0 ? shelf : pinned[to - 1].games;
+    focus = games[Math.min(column, games.length - 1)]?.id ?? HOME;
     cue("move");
   }
 
@@ -354,24 +300,27 @@
         // From the Home tile and the tiles left of it into the scene; from a
         // game nowhere (the player is in the View menu).
         if (position < FIRST_GAME) exploring = true;
+        else if (level > 0) toLane(level - 1);
         else cue("bump");
         break;
       case "down":
-        // From a game (or the + after them) down to the first pinned shelf, in the same column.
-        if (pinned.length === 0 || position < FIRST_GAME) return cue("bump");
-        level = 1;
-        column = Math.min(position - FIRST_GAME, pinned[0].games.length - 1);
-        cue("move");
+        // From a game (or the + after them) the next pinned shelf comes into the lane.
+        if (position < FIRST_GAME || level >= pinned.length) return cue("bump");
+        toLane(level + 1);
         break;
       case "back":
-        cue(null);
+        // On a pinned shelf: back to the row's own games, where the cursor was.
+        if (level === 0) return cue(null);
+        level = 0;
+        focus = rowFocus;
+        cue("move");
         break;
       case "options":
-        if (focusedGame) onOptions(focusedGame);
+        if (focusedGame) (pinnedShelf ? onShelfOptions : onOptions)?.(focusedGame);
         break;
       case "grab":
-        // Only games can be carried.
-        if (!focusedGame) return cue("bump");
+        // Only the row's own games can be carried.
+        if (!focusedGame || pinnedShelf) return cue("bump");
         move(focusedGame.id);
         grabbed = true;
         break;
@@ -447,8 +396,7 @@
     style:--edit-raise="{ROW_EDIT_RAISE_VH}vh"
     style:--gone="{ROW_GONE_VH}vh"
   >
-    <div class="stack" style:--shift="{stackShift}px">
-    <div class="block" class:gone={level > 0}>
+    <div class="block">
     <div class="heading">
       {#key slots[position]}
         <h1 class="title" in:textRise>{title}</h1>
@@ -473,53 +421,40 @@
         <Tile focused={slots[position] === HOME} dimmed={editing} label="Home">
           <span class="icon"><PlaceIcon place="home" active={showing(HOME)} /></span>
         </Tile>
-        {#each shelf as game, i (game.id)}
-          <!-- Moving a game slides its neighbour into the freed place. -->
-          <div class="slot" class:carried={draft !== null && i + FIRST_GAME === position} animate:flip={glide}>
-            <Cover
-              {game}
-              focused={i + FIRST_GAME === position}
-              held={draft !== null && i + FIRST_GAME === position}
-              pulsing={game.id === launchingId}
-            />
+        <!-- The lanes: the row's own games (and +), then each pinned shelf's,
+             stacked; the one shown stands in the row, those before it have
+             gone up and away, the next peeks out below. -->
+        <div class="lanes" style:--level={level}>
+          <div class="lane" class:above={level > 0}>
+            {#each shelf as game, i (game.id)}
+              <!-- Moving a game slides its neighbour into the freed place. -->
+              <div class="slot" class:carried={draft !== null && i + FIRST_GAME === position} animate:flip={glide}>
+                <Cover
+                  {game}
+                  focused={level === 0 && i + FIRST_GAME === position}
+                  held={draft !== null && i + FIRST_GAME === position}
+                  pulsing={game.id === launchingId}
+                />
+              </div>
+            {/each}
+            <Tile focused={level === 0 && slots[position] === ADD} dimmed={editing} label="Add games">
+              <span class="icon"><PlaceIcon place="add" active={showing(ADD)} /></span>
+            </Tile>
           </div>
-        {/each}
-        <Tile focused={slots[position] === ADD} dimmed={editing} label="Add games">
-          <span class="icon"><PlaceIcon place="add" active={showing(ADD)} /></span>
-        </Tile>
+          {#each pinned as pin, k (pin.id)}
+            <div class="lane pinned" class:above={level > k + 1} class:dimmed={editing} style:--at={k + 1}>
+              {#each pin.games as game, i (game.id)}
+                <div class="slot">
+                  <Cover {game} focused={level === k + 1 && i + FIRST_GAME === position} pulsing={game.id === launchingId} />
+                </div>
+              {/each}
+            </div>
+          {/each}
+        </div>
       </div>
     </div>
     </div>
 
-    <!-- The pinned shelves: under the row they peek out; the one chosen takes the row's place.
-         Out of the flow, so the row stays where it stands. -->
-    <div class="below">
-    {#each pinned as pin, k (pin.id)}
-      {@const current = level === k + 1}
-      <div class="block pinned" class:gone={level > k + 1} class:dimmed={editing}>
-        <div class="heading">
-          <div class="names">
-            <span class="shelf-name">{pin.name}</span>
-            {#if current && shelfGame}
-              {#key shelfGame.id}
-                <h1 class="title" in:textRise>{shelfGame.title}</h1>
-              {/key}
-            {/if}
-          </div>
-        </div>
-        <div class="shelf">
-          <div class="track" style:--position={current ? Math.min(column, pin.games.length - 1) : 0}>
-            {#each pin.games as game, i (game.id)}
-              <div class="slot">
-                <Cover {game} focused={current && i === Math.min(column, pin.games.length - 1)} pulsing={game.id === launchingId} />
-              </div>
-            {/each}
-          </div>
-        </div>
-      </div>
-    {/each}
-    </div>
-    </div>
   </section>
 
   <!-- Roaming the scene everything else has gone: only the way back stays, bottom right. -->
@@ -591,46 +526,34 @@
     opacity: 0.6;
   }
 
-  /* The row and the pinned shelves under it, one block each; the stack slides
-     up so the chosen block stands in the row's place. */
-  .stack {
+  /* The lanes of games right of the Home tile: the shown one in the row,
+     the others stacked under it, all sliding up a lane at a time. */
+  .lanes {
     position: relative;
-    transform: translateY(var(--shift));
+    display: flex;
+    --lane: calc(var(--cover-height) + 4vh);
+    transform: translateY(calc(var(--level) * -1 * var(--lane)));
     transition: transform var(--motion-scene) var(--ease-scene);
   }
 
-  .below {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-  }
-
-  /* Blocks above the chosen one go up and fade away. */
-  .block {
+  .lane {
+    display: flex;
+    gap: var(--gap);
     transition: opacity var(--motion-scene) var(--ease-scene);
   }
 
-  .block.gone {
+  .lane.pinned {
+    position: absolute;
+    top: calc(var(--at) * var(--lane));
+    left: 0;
+  }
+
+  /* Lanes passed by go up and fade away; while moving a game the others hide. */
+  .lane.above,
+  .lane.dimmed {
     opacity: 0;
-  }
-
-  .block.dimmed {
-    opacity: 0;
-  }
-
-  /* A pinned shelf's name, over the game's title while it is chosen. */
-  .names {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6vh;
-    min-width: 0;
-  }
-
-  .shelf-name {
-    font-size: 2vh;
-    font-weight: 600;
-    color: var(--text-dim);
+    /* Gone before it reaches the title above the row. */
+    transition-duration: var(--motion-element);
   }
 
   .heading {
@@ -657,7 +580,9 @@
        negative margin keeps the row where it was. */
     margin-top: -2vh;
     padding: 5.5vh var(--edge) 1vh;
-    overflow: hidden;
+    /* Sideways the row is cut at the screen's edges; up and down the lanes
+       can pass (going away above, peeking out below). */
+    overflow-x: clip;
   }
 
   .track {

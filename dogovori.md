@@ -206,13 +206,15 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   prekidačem (prikaži ili sakrij shelf). Dugme opcija otvara meni shelfa: **Move** (podigne shelf,
   gore/dole ga nosi, **A** spusti; isto i držanje RT) i **Pin to home** / **Unpin from home**.
   Nov shelf sa Steama ide na kraj.
-- **Shelfovi na Home** (Vuk, 2026-12-14): pinovani shelfovi stoje ispod glavnog reda, istim redom
-  kao u Shelves (prazni se ne prikazuju). Na pločici Home sve je kao pre, a ispod reda viri ime
-  prvog pinovanog shelfa. Sa igre (ili +) **D-pad dole**: red ode gore i izbledi, a sledeći shelf
-  klizne na njegovo mesto (ime shelfa sitno iznad imena igre); **gore** vraća shelf iznad. Kursor
-  ostaje u istoj koloni (na kraćem shelfu na poslednju igru). **Levo** sa prve igre shelfa vodi na
-  pločicu Home u glavnom redu, **B** vraća na glavni red na igru sa koje se otišlo. **A** otvara
-  stranu igre, opcije su kao u Library (bez Move). Ide samo klizanje i providnost.
+- **Shelfovi na Home** (Vuk, 2026-12-14): pinovani shelfovi su "trake" igara desno od pločice
+  Home, istim redom kao u Shelves (prazni se ne prikazuju). Red je zaključan: Settings, Store,
+  Library i Home se nikad ne pomeraju gore-dole. Sa igre (ili +) **D-pad dole**: igre koje su bile
+  tu odu gore i nestanu, a igre sledećeg shelfa klize gore na njihovo mesto; **gore** vraća
+  prethodni. Ispod viri sledeći shelf. Kursor ostaje u istoj koloni (na kraćem shelfu na poslednju
+  igru). **Levo** sa prve igre bilo kog shelfa je odmah pločica Home, a desno sa nje opet taj shelf.
+  Imena shelfova (PlayStation 2...) se ne pišu: to će biti posebne teme. **B** na pinovanom
+  shelfu vraća na igre glavnog reda, na igru sa koje se otišlo. **A** otvara stranu igre, opcije
+  su kao u Library (bez Move). Ide samo klizanje i providnost.
 - Kad igra nestane ispod kursora (Remove from home na redu, Hide u Library), kursor ide na
   sledeću igru, a ako je bila poslednja, na prethodnu (ne na prvu).
 - **Hide game:** u opcijama igre u Library. Sakrivena igra nestaje svuda (Library,
