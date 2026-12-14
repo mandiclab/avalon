@@ -206,6 +206,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   prekidačem (prikaži ili sakrij shelf). Dugme opcija otvara meni shelfa: **Move** (podigne shelf,
   gore/dole ga nosi, **A** spusti; isto i držanje RT) i **Pin to home** / **Unpin from home**.
   Nov shelf sa Steama ide na kraj.
+- **Pin this shelf** (Vuk, 2026-12-14): u Library, opcije bilo koje igre na shelfu imaju **Pin this
+  shelf** / **Unpin this shelf**: shelf se odmah pinuje na Home. Pinovan shelf ima pored imena
+  kućicu sa pločice Home, samo linija, bez pozadine.
 - **Shelfovi na Home** (Vuk, 2026-12-14): pinovani shelfovi su "trake" igara desno od pločice
   Home, istim redom kao u Shelves (prazni se ne prikazuju). Red je zaključan: Settings, Store,
   Library i Home se nikad ne pomeraju gore-dole. Sa igre (ili +) **D-pad dole**: igre koje su bile

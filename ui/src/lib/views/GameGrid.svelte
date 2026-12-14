@@ -11,6 +11,8 @@
     games: Game[];
     /** Its games can be rearranged (options > Move). */
     movable?: boolean;
+    /** A shelf pinned to Home: a house beside its name. */
+    pinned?: boolean;
   }
 </script>
 
@@ -18,6 +20,7 @@
   import { flip } from "svelte/animate";
   import Cover from "../components/Cover.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
+  import PlaceIcon from "../components/PlaceIcon.svelte";
   import { byFirstLetter } from "../grouping";
   import { cue } from "../audio";
   import { onAction, type Action } from "../input";
@@ -45,7 +48,8 @@
     onConfirm: (game: Game) => void;
     onBack: () => void;
     /** The options button on a game; `movable` when its section can be rearranged. */
-    onOptions?: (game: Game, movable: boolean) => void;
+    /** The options button on a game: with whether its section can be rearranged, and the section's key. */
+    onOptions?: (game: Game, movable: boolean, section: string) => void;
     /** A game was moved within its section: the section's new order. */
     onMoved?: (section: GridSection, games: Game[]) => void;
     /** What has focus (bindable, so coming back to the screen lands there again). */
@@ -137,7 +141,7 @@
         onBack();
         break;
       case "options":
-        if (focused && onOptions) onOptions(focused, entry.section.movable ?? false);
+        if (focused && onOptions) onOptions(focused, entry.section.movable ?? false, entry.section.key);
         break;
       case "grab":
         if (!entry?.game || !entry.section.movable) return cue("bump");
@@ -227,7 +231,13 @@
 <main class="grid-view" bind:this={list}>
   {#each sections as section (section.key)}
     <section>
-      <h2 class={section.style}>{section.heading}</h2>
+      <h2 class={section.style}>
+        {section.heading}
+        {#if section.pinned}
+          <!-- Pinned to Home: the Home tile's house, as a line, beside the name. -->
+          <span class="pinned" aria-label="Pinned to home"><PlaceIcon place="home" /></span>
+        {/if}
+      </h2>
       <div class="grid">
         {#each section.games as game (game.id)}
           {@const key = `${section.key}/${game.id}`}
@@ -307,8 +317,17 @@
   }
 
   h2.shelf {
+    display: flex;
+    align-items: center;
+    gap: 1.4vh;
     font-size: 3vh;
     font-weight: 700;
+  }
+
+  .pinned {
+    --stroke: 1.8;
+    width: 2.8vh;
+    height: 2.8vh;
   }
 
   .grid {

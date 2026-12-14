@@ -59,6 +59,8 @@
   let gameMenu = $state<Game | null>(null);
   // The game in the open options menu sits where it can be moved (a shelf).
   let gameMenuMovable = false;
+  // The Library section the game in the options menu was chosen in (a shelf's id), if any.
+  let gameMenuSection: string | null = null;
   // The game in the open options menu is on a shelf pinned under the home row: it has the Library's options.
   let gameMenuOnShelf = false;
   // The shelf whose options are open (Shelves: Move, Pin to home), if any.
@@ -252,6 +254,7 @@
         heading: shelf.name,
         style: "shelf" as const,
         movable: true,
+        pinned: shelf.pinned,
         games: shelf.games.flatMap((id) => byId.get(id) ?? []),
       })),
       {
@@ -434,10 +437,11 @@
     { label: "Shut down computer", icon: ICONS.power, run: () => powerOff("shutdown") },
   ];
 
-  function openGameMenu(game: Game, movable = false, onShelf = false) {
+  function openGameMenu(game: Game, movable = false, onShelf = false, section: string | null = null) {
     cue("menuOpen");
     gameMenuMovable = movable;
     gameMenuOnShelf = onShelf;
+    gameMenuSection = section;
     gameMenu = game;
   }
 
@@ -464,10 +468,27 @@
           ...(gameMenuMovable ? [{ label: "Move", icon: ICONS.move, run: () => startMove(game) }] : []),
           { label: "Hide game", icon: ICONS.hide, run: () => hide(game) },
         ]),
+    ...(view === "library" ? shelfPinOption() : []),
     ...(view === "library" ? [{ label: "Edit shelves", icon: ICONS.shelves, run: editShelves }] : []),
     { label: "Merge stats", icon: ICONS.merge, run: () => startMerge(game) },
     ...(game.merged.length > 0 ? [{ label: "Unmerge stats", icon: ICONS.unmerge, run: () => unmerge(game) }] : []),
   ];
+
+  /** In the Library, on a game of a shelf: pin that shelf to Home (or unpin it) right away. */
+  function shelfPinOption(): MenuOption[] {
+    const shelf = shelves.find((shelf) => shelf.id === gameMenuSection);
+    if (!shelf) return [];
+    return [
+      {
+        label: shelf.pinned ? "Unpin this shelf" : "Pin this shelf",
+        icon: ICONS.pin,
+        run: () => {
+          gameMenu = null;
+          pinShelf(shelf);
+        },
+      },
+    ];
+  }
 
   // Merge stats: the same game owned twice (an original and its remaster). The
   // chosen game's hours are added to this one's and the further progress is
@@ -637,7 +658,7 @@
           { button: "back", label: "Back" },
         ]}
         onConfirm={adding ? toggleHome : (game) => openPage(game, false)}
-        onOptions={openGameMenu}
+        onOptions={(game, movable, section) => openGameMenu(game, movable, false, section)}
         onMoved={moveOnShelf}
         onBack={() => go("home")}
       />
