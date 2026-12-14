@@ -79,6 +79,14 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   "Hidden achievement". **Levo** sa prvog ili **B** vraća na Play. Sve se čita sa diska
   (Steamov keš u `appcache/stats`), bez prijave i bez ključa; jedino se procenat igrača pita
   javni Steamov servis, a bez interneta ga jednostavno nema (Vuk, 2026-12-14).
+- **Steam prijatelji (opciono):** Settings ima kategoriju **Friends**: prekidač "Steam friends",
+  "Get a key" (otvara Steamovu stranicu za Web API ključ u browseru), "Paste your key" (A uzme
+  ključ iz clipboarda, a radi i Ctrl+V) i, kad je ključ sačuvan, "Remove the key". Ključ se
+  proveri kod Steama pre čuvanja, čuva se samo na ovom kompjuteru (u avalonovom folderu, ne u
+  interfejsu) i može samo da čita. Lozinku avalon nikad ne traži. Kad su prijatelji uključeni:
+  gore desno pre sata ikonica dve osobe i broj prijatelja online, a u View meniju strip
+  **Friends** vodi na listu (prvo oni u igri, pa online, pa ostali; slika, ime, šta rade).
+  Osvežava se na minut. Chata nema (Vuk, 2026-12-14).
 - Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Addoni
   nemaju svoju pločicu ni traku u View meniju: imaju svoju kategoriju (tab) **Addons** u
   Settings, sa slagalicom, a u njoj je sam addon manager; levo sa prekidača ili **B** vraća na

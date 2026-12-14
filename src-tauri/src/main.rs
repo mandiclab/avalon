@@ -4,6 +4,7 @@
 #[cfg(feature = "addons")]
 mod addons;
 mod commands;
+mod friends;
 mod play;
 mod remote_images;
 mod system;
@@ -44,6 +45,11 @@ macro_rules! handler {
             commands::unmerge_stats,
             commands::launch_game,
             commands::downloads,
+            friends::steam_key_saved,
+            friends::steam_key_page,
+            friends::steam_key_save,
+            friends::steam_key_remove,
+            friends::friends,
             play::start_game,
             play::stop_waiting,
             system::exit_app,
@@ -102,6 +108,7 @@ fn main() {
                 library: Mutex::new(library),
             });
             app.manage(Arc::new(images));
+            app.manage(friends::FriendsCache::default());
             system::watch_guide_button(app.handle().clone());
             #[cfg(feature = "addons")]
             addons::setup(app)?;

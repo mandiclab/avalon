@@ -17,6 +17,8 @@ export interface Settings {
   clock24: boolean;
   /** Exploring the scene, the right stick turns and tilts it the other way round. */
   invertRotation: boolean;
+  /** Steam friends on the top bar and their own screen (needs the player's Web API key). */
+  friends: boolean;
   /** The colours of avalon's theme (themes.ts). */
   theme: ThemeId;
 }
@@ -24,7 +26,7 @@ export interface Settings {
 /** The volume that plays the sounds at the level they were made for. */
 export const DESIGNED_VOLUME = 0.7;
 
-const DEFAULTS: Settings = { sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, music: 1, vibration: true, clock24: true, invertRotation: false, theme: "avalon" };
+const DEFAULTS: Settings = { sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, music: 1, vibration: true, clock24: true, invertRotation: false, friends: false, theme: "avalon" };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());

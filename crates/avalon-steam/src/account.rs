@@ -42,6 +42,11 @@ impl Account {
         .ok()
     }
 
+    /// The 64-bit Steam id.
+    pub fn steam_id(&self) -> u64 {
+        self.steam_id
+    }
+
     /// The short account number Steam names the account's files by.
     pub fn account_id(&self) -> u64 {
         self.steam_id.saturating_sub(STEAM_ID64_BASE)

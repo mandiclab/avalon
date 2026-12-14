@@ -25,11 +25,13 @@
   import Home from "./lib/views/Home.svelte";
   import GamePage from "./lib/views/GamePage.svelte";
   import Settings from "./lib/views/Settings.svelte";
+  import Friends from "./lib/views/Friends.svelte";
+  import { followFriends } from "./lib/friends.svelte";
   import { DESIGNED_VOLUME, settings } from "./lib/settings.svelte";
   import { stage, type Power } from "./lib/stage.svelte";
   import { perfectGames, totalHours } from "./lib/stats";
 
-  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge";
+  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "friends";
 
   let view = $state<View>("home");
   let power = $state<Power>("booting");
@@ -535,6 +537,11 @@
     }
   }
 
+  // Friends turned on: asked of Steam now and then, for the top bar and their screen.
+  $effect(() => {
+    if (settings.friends) return followFriends();
+  });
+
   /** From the View menu straight to one of the main places. */
   function travel(to: Destination) {
     viewMenu = false;
@@ -652,6 +659,10 @@
         {run}
         onBack={() => go("home")}
       />
+    </div>
+  {:else if view === "friends"}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <Friends onBack={() => go("home")} />
     </div>
   {:else if view === "hidden"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>

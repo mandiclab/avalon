@@ -1,7 +1,7 @@
 // Typed access to the Rust commands (src-tauri/src/commands.rs).
 
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import type { Achievement, Download, Game, GameId, Image, Profile, Shelf } from "./types";
+import type { Achievement, Friend, Download, Game, GameId, Image, Profile, Shelf } from "./types";
 
 export const api = {
   allGames: () => invoke<Game[]>("all_games"),
@@ -17,6 +17,15 @@ export const api = {
   setShelfPinned: (id: string, pinned: boolean) => invoke<Shelf[]>("set_shelf_pinned", { id, pinned }),
   reorderShelf: (id: string, games: GameId[]) => invoke<Shelf[]>("reorder_shelf", { id, games }),
   profile: () => invoke<Profile | null>("profile"),
+  /** Whether a Steam Web API key is saved (for friends). */
+  steamKeySaved: () => invoke<boolean>("steam_key_saved"),
+  /** Opens Steam's page where a key is made, in the browser. */
+  steamKeyPage: () => invoke<void>("steam_key_page"),
+  /** Saves the key in `text` (pasted), or on the clipboard when null, once Steam accepts it. */
+  steamKeySave: (text: string | null) => invoke<void>("steam_key_save", { text }),
+  steamKeyRemove: () => invoke<void>("steam_key_remove"),
+  /** The friends, in a game first; null without a key. */
+  friends: () => invoke<Friend[] | null>("friends"),
   achievements: (ids: GameId[]) => invoke<Achievement[]>("achievements", { ids }),
   addGame: (id: GameId) => invoke<Game[]>("add_game", { id }),
   removeGame: (id: GameId) => invoke<Game[]>("remove_game", { id }),

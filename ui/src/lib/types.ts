@@ -34,6 +34,19 @@ export interface Game {
   installed: boolean;
 }
 
+/** A Steam friend: who they are, whether they are online and what they play. */
+export interface Friend {
+  steamId: string;
+  name: string;
+  avatar: Image | null;
+  status: "offline" | "online" | "busy" | "away";
+  /** The game they are in, by name. */
+  playing: string | null;
+  playingAppId: number | null;
+  /** Unix seconds when last online, for those offline. */
+  lastOnline: number | null;
+}
+
 /** One achievement of a game, as the player stands with it. */
 export interface Achievement {
   id: string;

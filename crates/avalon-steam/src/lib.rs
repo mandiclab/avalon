@@ -23,6 +23,7 @@ mod appinfo;
 mod artwork;
 mod binvdf;
 mod collections;
+pub mod friends;
 mod locate;
 mod manifest;
 mod playtime;
@@ -56,6 +57,11 @@ impl SteamSource {
 
     pub fn root(&self) -> &Path {
         &self.root
+    }
+
+    /// The signed-in account's 64-bit Steam id, if there is an account.
+    pub fn steam_id(&self) -> Option<u64> {
+        account::Account::current(&self.root).map(|account| account.steam_id())
     }
 
     /// The signed-in account's custom artwork folder, if there is an account.

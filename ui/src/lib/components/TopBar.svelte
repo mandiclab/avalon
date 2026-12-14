@@ -1,5 +1,6 @@
 <script lang="ts">
   import { imageSources } from "../api";
+  import { friends, online } from "../friends.svelte";
   import { settings } from "../settings.svelte";
   import type { Profile } from "../types";
   import { DIAMOND } from "../shapes";
@@ -8,7 +9,8 @@
   // Top right of the home screen: the time, then who is playing (Steam name
   // and square picture), the hours they have played over all their games (the
   // hidden ones left out), then their diamonds: one for every game with all its
-  // achievements, like platinum trophies.
+  // achievements, like platinum trophies. With Steam friends turned on, before
+  // the time: how many of them are online.
   interface Props {
     profile: Profile | null;
     /** Games with every achievement; null until the games are known. */
@@ -57,6 +59,16 @@
 </script>
 
 <div class="top-bar" class:hidden>
+  {#if settings.friends && friends.list}
+    {@const count = online(friends.list).length}
+    <span class="friends" aria-label="{count} friends online">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.5a3.5 3.5 0 0 1 0 6.3M18 14.3c2 .7 3.5 2.8 3.5 5.7" />
+      </svg>
+      {count}
+    </span>
+    <span class="divider" aria-hidden="true"></span>
+  {/if}
   <span class="time">
     {time.clock}{#if time.period}<span class="period">{time.period}</span>{/if}
   </span>
@@ -120,6 +132,21 @@
   .top-bar.hidden {
     opacity: 0;
     transform: translateY(-1vh);
+  }
+
+  .friends {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8vh;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .friends svg {
+    width: 2.6vh;
+    height: 2.6vh;
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 1.8;
   }
 
   .time {
