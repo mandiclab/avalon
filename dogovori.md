@@ -70,9 +70,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   se sam vrati napred, na početni ekran. **B** dok piše "starting game" prestaje da čeka
   (igra se možda ipak upali). Ako igra ne krene za 90 s, avalon pusti ekran i javi grešku.
 - Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Addoni
-  nemaju svoju pločicu ni traku u View meniju: ulazi se iz **Settings > System > Addons**, a **B** iz
-  njih vraća u Settings (Vuk, 2026-12-14).
-- Naslovi ekrana Settings i Addons imaju levo od imena istu ikonicu kao njihova pločica
+  nemaju svoju pločicu ni traku u View meniju: imaju svoju kategoriju (tab) **Addons** u
+  Settings, sa slagalicom, a u njoj je sam addon manager; levo sa prekidača ili **B** vraća na
+  kategorije (Vuk, 2026-12-14).
+- Naslov ekrana Settings ima levo od imena istu ikonicu kao njegova pločica
   na početnom redu (Vuk, 2026-12-10).
 - **Strana igre** (Vuk, 2026-12-10): **A** na igri (na redu ili u Library) više ne pokreće igru
   nego otvara njenu stranu. Na strani: pozadina igre preko celog ekrana, omot dole levo tačno
@@ -136,12 +137,12 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   početno 70%, što je jačina za koju su zvuci napravljeni). Čuvaju se na računaru. Settings ide i u Steam verziju.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
   (slušalice: Sounds, Ambient music), **Display** (ekran: Theme, 24-hour clock), **Controls**
-  (D-pad: Vibration, Invert rotation), **System** (čip: Hidden games, Addons). Izabrana kategorija
+  (D-pad: Vibration, Invert rotation), **System** (čip: Hidden games), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz
   kolone nazad na Home. Podešavanja nove kategorije se blago podignu na mesto. **Theme**: sedam
   kvadratića u boji teme, levo/desno bira i odmah menja temu. Settings pamti gde je ostao
-  (povratak iz Hidden games i Addons je na istom redu).
+  (povratak iz Hidden games je na istom redu).
 - Na pločici Home red stoji na svom mestu, pa se ispod njega vidi malo drugog sadržaja.
   Kad se kreće kroz igre i ostale pločice, red se spusti malo (4vh), jer su tada igre
   glavne. Gore sa Home red se spusti duboko (24vh) i samo viri.
@@ -242,7 +243,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - avalon ima addone. Addon je folder sa `addon.json` (ime, autor, verzija, opis),
   ikonicom (kvadrat), banerom (široki, 4:1) i kodom (`main.js`). Uputstvo za pravljenje
   je u `ADDONS.md`. Svaki addon izgleda isto lepo u manageru bez dizajniranja.
-- **Addon manager:** otvara se iz Settings > System > Addons; naslov ima slagalicu (telo
+- **Addon manager:** kategorija Addons u Settings (slagalica: telo
   slagalice je kvadrat, pinovi izlaze van njega). Unutra su addoni jedan ispod drugog,
   u dugim pravougaonicima: baner iza, ikonica, ime, autor i verzija, opis. Izabran
   pravougaonik se blago uveća na sve strane, kao izabrana igra. Desno je pill prekidač kao na

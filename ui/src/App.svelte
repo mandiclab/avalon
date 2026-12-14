@@ -29,11 +29,7 @@
   import { stage, type Power } from "./lib/stage.svelte";
   import { perfectGames, totalHours } from "./lib/stats";
 
-  type View = "home" | "library" | "shelves" | "addons" | "settings" | "hidden" | "merge";
-
-  // Addons exist only in editions that have them; otherwise this code is
-  // dropped from the bundle (see vite.config.ts).
-  const AddonManager = __ADDONS__ ? import("./addons/AddonManager.svelte").then((module) => module.default) : null;
+  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge";
 
   let view = $state<View>("home");
   let power = $state<Power>("booting");
@@ -610,7 +606,7 @@
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <Settings
         onHiddenGames={openHidden}
-        {...__ADDONS__ ? { onAddons: () => go("addons") } : {}}
+        {run}
         onBack={() => go("home")}
       />
     </div>
@@ -647,12 +643,6 @@
           endMerge();
         }}
       />
-    </div>
-  {:else if __ADDONS__ && view === "addons" && AddonManager}
-    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
-      {#await AddonManager then Manager}
-        <Manager {run} onBack={() => go("settings")} />
-      {/await}
     </div>
   {/if}
 

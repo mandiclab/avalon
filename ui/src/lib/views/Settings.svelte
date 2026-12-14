@@ -1,14 +1,17 @@
 <script lang="ts" module>
-  // Where Settings was left, so coming back to it (from Hidden games or
-  // Addons) lands on the same row.
+  // Where Settings was left, so coming back to it (from Hidden games) lands on the same row.
   const remembered = { category: 0, row: 0, inRows: false };
+
+  // The Addons tab, only in editions with addons; otherwise this code is
+  // dropped from the bundle (see vite.config.ts).
+  const AddonManager = __ADDONS__ ? import("../../addons/AddonManager.svelte").then((module) => module.default) : null;
 </script>
 
 <script lang="ts">
   import { cubicOut } from "svelte/easing";
   import type { TransitionConfig } from "svelte/transition";
   import { cue, play } from "../audio";
-  import Hints from "../components/Hints.svelte";
+  import Hints, { type Hint } from "../components/Hints.svelte";
   import PlaceIcon from "../components/PlaceIcon.svelte";
   import Switch from "../components/Switch.svelte";
   import { onAction, type Action } from "../input";
@@ -20,16 +23,17 @@
   // settings on the right, one long row each, like the addon manager: its
   // icon, name and what it does, and on the right a pill switch (A flips it),
   // a volume bar or the theme's colours (left/right). Up/down choose; right
-  // or A goes into a category, left or B comes back out; B leaves.
+  // or A goes into a category, left or B comes back out; B leaves. The
+  // Addons tab holds the addon manager itself.
   interface Props {
     /** Opens the hidden games, where they can be shown again. */
     onHiddenGames: () => void;
-    /** Opens the addon manager. */
-    onAddons?: () => void;
+    /** Runs a task, showing its error if it fails (the Addons tab). */
+    run: (task: () => Promise<unknown>) => Promise<void>;
     onBack: () => void;
   }
 
-  let { onHiddenGames, onAddons, onBack }: Props = $props();
+  let { onHiddenGames, run, onBack }: Props = $props();
 
   type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
   // A row flips a setting with its switch, sets a volume, picks the theme or opens a screen of its own.
@@ -39,7 +43,8 @@
     | { theme: true }
     | { open: () => void }
   );
-  type Category = { name: string; icon: string; rows: Row[] };
+  // The Addons tab has no rows of its own: the addon manager stands in their place.
+  type Category = { name: string; icon: string; rows: Row[]; addons?: true };
 
   // Line icons on a 24 grid.
   const categories: Category[] = [
@@ -113,18 +118,19 @@
           description: "Games you hid. Show them again from here",
           icon: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4",
         },
-        ...(__ADDONS__
-          ? [
-              {
-                open: () => onAddons?.(),
-                name: "Addons",
-                description: "Install, switch on and off and set up addons",
-                icon: "M4 6.8h3.9a2.6 2.6 0 1 1 5.2 0H17v3.9a2.6 2.6 0 1 1 0 5.2v3.9H4z",
-              },
-            ]
-          : []),
       ],
     },
+    ...(__ADDONS__
+      ? [
+          {
+            name: "Addons",
+            // A puzzle piece, as beside the addons' title.
+            icon: "M4 6.8h3.9a2.6 2.6 0 0 1 5.2 0H17v3.9a2.6 2.6 0 0 1 0 5.2v3.9h-3.9a2.6 2.6 0 0 0-5.2 0H4v-3.9a2.6 2.6 0 0 0 0-5.2z",
+            rows: [],
+            addons: true as const,
+          },
+        ]
+      : []),
   ];
 
   const VOLUME_STEP = 0.1;
@@ -138,13 +144,18 @@
   });
 
   const rows = $derived(categories[category].rows);
+  const inAddons = $derived(categories[category].addons === true);
+  // The addon manager while it is the tab shown, and what its buttons do.
+  let manager = $state<{ handle: (action: Action) => void } | null>(null);
+  let addonHints = $state<Hint[]>([]);
   const focusedRow = $derived(rows[index]);
   const themeIndex = $derived(THEMES.findIndex((theme) => theme.id === settings.theme));
 
   $effect(() => onAction(handle));
 
   function handle(action: Action) {
-    if (inRows) handleRows(action);
+    if (inRows && inAddons) manager?.handle(action);
+    else if (inRows) handleRows(action);
     else handleCategories(action);
   }
 
@@ -160,6 +171,7 @@
       }
       case "right":
       case "confirm":
+        if (inAddons && !manager) return cue("bump");
         inRows = true;
         cue("move");
         break;
@@ -245,7 +257,9 @@
 <header>
   <h1><span class="symbol"><PlaceIcon place="settings" /></span>Settings</h1>
   <Hints
-    hints={!inRows
+    hints={inRows && inAddons
+      ? addonHints
+      : !inRows
       ? [
           { button: "confirm", label: "Open" },
           { button: "back", label: "Back" },
@@ -274,6 +288,13 @@
 
   <div class="pane" class:resting={!inRows}>
     {#key category}
+      {#if inAddons && AddonManager}
+        <div class="tab" in:arrive={{ leaving: false }} out:arrive={{ leaving: true }}>
+          {#await AddonManager then Manager}
+            <Manager bind:this={manager} {run} active={inRows} onHints={(hints) => (addonHints = hints)} onBack={leaveRows} />
+          {/await}
+        </div>
+      {:else}
       <ul class="rows" style:--index={index} in:arrive={{ leaving: false }} out:arrive={{ leaving: true }}>
         {#each rows as row, i (row.name)}
           <li class="row" class:focused={inRows && index === i}>
@@ -314,6 +335,7 @@
           </li>
         {/each}
       </ul>
+      {/if}
     {/key}
   </div>
 </main>
@@ -433,8 +455,13 @@
   }
 
   /* The settings of the category before and after a change share one place. */
-  .rows {
+  .rows,
+  .tab {
     grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .rows {
     display: flex;
     flex-direction: column;
     gap: 2.2vh;

@@ -1,10 +1,9 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
-  import Hints, { type Hint } from "../lib/components/Hints.svelte";
-  import PlaceIcon from "../lib/components/PlaceIcon.svelte";
+  import type { Hint } from "../lib/components/Hints.svelte";
   import Switch from "../lib/components/Switch.svelte";
   import { cue } from "../lib/audio";
-  import { onAction, type Action } from "../lib/input";
+  import type { Action } from "../lib/input";
   import { duration } from "../lib/motion";
   import { addonUrl, addons, type Addon, type AddonSetting } from "./api";
   import { refreshAddons } from "./host.svelte";
@@ -15,13 +14,21 @@
   // own settings (from its addon.json) as a row of squares with their symbols,
   // filled white while on, then open folder and uninstall. The first row
   // installs a new addon, from the internet or from this computer.
+  //
+  // It is the Addons tab of Settings: Settings passes it the buttons while
+  // the cursor is in it (`active`) and shows its hints; left from the
+  // switches, or B, goes back out to the tabs.
   interface Props {
     /** Runs a task, showing its error if it fails. */
     run: (task: () => Promise<unknown>) => Promise<void>;
+    /** The cursor is in the list (otherwise it rests, nothing focused). */
+    active: boolean;
+    /** What the buttons do here now, for Settings to show. */
+    onHints: (hints: Hint[]) => void;
     onBack: () => void;
   }
 
-  let { run, onBack }: Props = $props();
+  let { run, active, onHints, onBack }: Props = $props();
 
   interface Option {
     label: string;
@@ -113,9 +120,10 @@
         ],
   );
 
-  $effect(() => onAction(handle));
+  $effect(() => onHints(hints));
 
-  function handle(action: Action) {
+  /** A button pressed while the cursor is in the list. */
+  export function handle(action: Action) {
     if (menu !== null) return choose(action, menu);
     switch (action) {
       case "up":
@@ -126,7 +134,8 @@
         break;
       }
       case "left":
-        if (!focused || part === "toggle") cue("bump");
+        // From the switch (or the install row), out to the tabs.
+        if (!focused || part === "toggle") return onBack();
         part = "toggle";
         break;
       case "right":
@@ -257,14 +266,9 @@
   </div>
 {/snippet}
 
-<header>
-  <h1><span class="symbol"><PlaceIcon place="addons" /></span>Addons</h1>
-  <Hints {hints} />
-</header>
-
-<main class="manager">
+<div class="manager">
   <ul class="rows" style:--offset={offset}>
-    <li class="row" class:focused={index === 0}>
+    <li class="row" class:focused={active && index === 0}>
       <div class="plate"></div>
       <div class="icon plus">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" /></svg>
@@ -281,7 +285,7 @@
     </li>
 
     {#each list as addon, i (addon.id)}
-      {@const rowFocused = index === i + 1}
+      {@const rowFocused = active && index === i + 1}
       <li class="row" class:focused={rowFocused} class:off={!addon.enabled}>
         <div class="plate">
           {#if addon.banner}
@@ -313,44 +317,12 @@
       </li>
     {/each}
   </ul>
-</main>
+</div>
 
 <style>
-  header {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6vh var(--edge) 0;
-  }
-
-  /* The place's own icon beside its name, as on its tile in the home row. */
-  h1 {
-    display: flex;
-    align-items: center;
-    gap: 1.4vh;
-    margin: 0;
-    font-size: 3.4vh;
-    font-weight: 600;
-  }
-
-  .symbol {
-    --stroke: 1.5;
-    width: 3.6vh;
-    height: 3.6vh;
-  }
-
+  /* In the Settings pane, the list fills its place; Settings clips and fades its top. */
   .manager {
-    position: fixed;
-    inset: 0;
-    padding: 17vh var(--edge) 0;
-    overflow: hidden;
-    /* Rows gliding up fade out before they reach the header. */
-    mask-image: linear-gradient(transparent 13vh, #000 17vh);
+    min-width: 0;
   }
 
   .rows {

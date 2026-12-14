@@ -122,7 +122,7 @@ a sound.
 
 ## Installing
 
-In avalon: **Settings** → **System** → **Addons** → **Install addon** →
+In avalon: **Settings** → **Addons** → **Install addon** →
 choose the addon's folder. The installed copy lives in avalon's data folder;
 **Open folder** in the addon's options opens it.
 
