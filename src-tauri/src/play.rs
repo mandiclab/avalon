@@ -69,12 +69,14 @@ pub fn start_game(
     let start = CURRENT.fetch_add(1, Ordering::SeqCst) + 1;
     // The windows there are now: the game's is one that is not among them.
     let before = windows::snapshot();
+    // What Steam says runs now: a game that starts changes it.
+    let running_before = state.catalog.running();
     let _ = window.set_always_on_top(true);
     if let Err(error) = state.catalog.launch(&id) {
         let _ = window.set_always_on_top(false);
         return Err(error.into());
     }
-    thread::spawn(move || watch(app, window, id, start, before));
+    thread::spawn(move || watch(app, window, id, start, before, running_before));
     Ok(())
 }
 
@@ -86,9 +88,22 @@ pub fn stop_waiting(window: WebviewWindow) {
     let _ = window.set_always_on_top(false);
 }
 
-fn watch(app: AppHandle, window: WebviewWindow, id: GameId, start: u64, before: windows::Snapshot) {
+fn watch(
+    app: AppHandle,
+    window: WebviewWindow,
+    id: GameId,
+    start: u64,
+    before: windows::Snapshot,
+    running_before: Option<GameId>,
+) {
     let current = || CURRENT.load(Ordering::SeqCst) == start;
-    let running = || app.state::<AppState>().catalog.running().as_ref() == Some(&id);
+    // Steam names the game itself, or, for a game with a launcher of its own
+    // (EA's, Ubisoft's...), that launcher: any new game running counts.
+    let running = || {
+        let now = app.state::<AppState>().catalog.running();
+        now.as_ref() == Some(&id) || (now.is_some() && now != running_before)
+    };
+    let anything_running = || app.state::<AppState>().catalog.running().is_some();
 
     while !running() {
         if !current() {
@@ -100,7 +115,7 @@ fn watch(app: AppHandle, window: WebviewWindow, id: GameId, start: u64, before: 
     // Steam says it runs; its window may take a while longer to appear.
     let since = Instant::now();
     let game = loop {
-        if !current() || !running() {
+        if !current() || !anything_running() {
             break None;
         }
         if let Some(game) = windows::new_window(&before) {
@@ -129,7 +144,17 @@ fn watch(app: AppHandle, window: WebviewWindow, id: GameId, start: u64, before: 
     });
     let _ = app.emit("game-running", &id);
 
-    while running() {
+    // Played until its window's program has closed (what Steam says can stay
+    // on a launcher's name after the game is gone), or, with no window found,
+    // until Steam says nothing runs.
+    let process = game
+        .map(windows::process_of)
+        .filter(|&process| process != 0);
+    let still_playing = || match process {
+        Some(process) => windows::alive(process),
+        None => anything_running(),
+    };
+    while still_playing() {
         if !current() {
             break;
         }
@@ -160,13 +185,21 @@ mod windows {
 
     /// A window too small to be a game's (a splash or a notification) is passed over.
     const MIN_SIDE: i32 = 300;
-    /// Steam's own processes and avalon's: their windows are never the game's.
-    const NOT_THE_GAME: [&str; 5] = [
+    /// Steam's own processes, avalon's and the publishers' launchers (which
+    /// some games open first): their windows are never the game's.
+    const NOT_THE_GAME: [&str; 12] = [
         "steam.exe",
         "steamwebhelper.exe",
         "gameoverlayui.exe",
         "gameoverlayui64.exe",
         "avalon.exe",
+        "eadesktop.exe",
+        "origin.exe",
+        "upc.exe",
+        "ubisoftconnect.exe",
+        "epicgameslauncher.exe",
+        "battle.net.exe",
+        "rockstarservice.exe",
     ];
 
     #[repr(C)]
@@ -195,6 +228,7 @@ mod windows {
 
     #[link(name = "kernel32")]
     unsafe extern "system" {
+        fn WaitForSingleObject(handle: *mut c_void, milliseconds: u32) -> u32;
         fn OpenProcess(access: u32, inherit: i32, id: u32) -> *mut c_void;
         fn QueryFullProcessImageNameW(
             process: *mut c_void,
@@ -283,6 +317,30 @@ mod windows {
         }
     }
 
+    /// The process a window belongs to (0 if it cannot be told).
+    pub fn process_of(window: usize) -> u32 {
+        let mut process = 0;
+        // SAFETY: a plain query on a window handle; a stale one only makes it fail.
+        unsafe { GetWindowThreadProcessId(window as Hwnd, &mut process) };
+        process
+    }
+
+    /// Whether a process is still running.
+    pub fn alive(process: u32) -> bool {
+        const SYNCHRONIZE: u32 = 0x0010_0000;
+        const WAIT_TIMEOUT: u32 = 0x102;
+        // SAFETY: the handle is checked before use and closed after it.
+        unsafe {
+            let handle = OpenProcess(SYNCHRONIZE, 0, process);
+            if handle.is_null() {
+                return false;
+            }
+            let running = WaitForSingleObject(handle, 0) == WAIT_TIMEOUT;
+            CloseHandle(handle);
+            running
+        }
+    }
+
     /// Gives the game's window the front. avalon is in front when this is
     /// asked, so Windows lets it pass the front on.
     pub fn bring_forward(window: usize) {
@@ -303,4 +361,12 @@ mod windows {
     }
 
     pub fn bring_forward(_window: usize) {}
+
+    pub fn process_of(_window: usize) -> u32 {
+        0
+    }
+
+    pub fn alive(_process: u32) -> bool {
+        false
+    }
 }

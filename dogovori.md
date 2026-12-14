@@ -72,6 +72,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   treba. Kad se igra ugasi, avalon se sam vrati napred, na početni ekran. **B** dok piše
   "starting game" prestaje da čeka ispred svega, ali avalon i dalje prati igru: ako se ipak
   upali, skloni se, i vrati se kad se ugasi (Vuk, 2026-12-14).
+  Igre koje idu preko svog launchera (EA, Ubisoft...) Steam prijavi pod imenom launchera: zato
+  se računa svaka nova igra koju Steam javi, launcherovi prozori se preskaču, a igra traje dok
+  radi program njenog prozora (Vuk, 2026-12-14).
 - **Achievementi na strani igre:** desno od Play je red kvadratnih sličica achievementa
   (otključani u boji, najnoviji prvi; zaključani posivljeni, prvo oni koje ima najviše igrača).
   **Desno** sa Play ulazi u red, levo/desno se šeta, a iznad reda piše ime, opis, kad je
