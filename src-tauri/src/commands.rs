@@ -85,6 +85,16 @@ pub fn set_shelf_hidden(
 }
 
 #[tauri::command(async)]
+pub fn set_shelf_pinned(
+    state: State<'_, AppState>,
+    id: String,
+    pinned: bool,
+) -> CommandResult<Vec<ArrangedShelf>> {
+    lock(&state).set_shelf_pinned(&id, pinned)?;
+    shelves(state)
+}
+
+#[tauri::command(async)]
 pub fn reorder_shelf(
     state: State<'_, AppState>,
     id: String,

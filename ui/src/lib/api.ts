@@ -14,6 +14,7 @@ export const api = {
   shelves: () => invoke<Shelf[]>("shelves"),
   reorderShelves: (ids: string[]) => invoke<Shelf[]>("reorder_shelves", { ids }),
   setShelfHidden: (id: string, hidden: boolean) => invoke<Shelf[]>("set_shelf_hidden", { id, hidden }),
+  setShelfPinned: (id: string, pinned: boolean) => invoke<Shelf[]>("set_shelf_pinned", { id, pinned }),
   reorderShelf: (id: string, games: GameId[]) => invoke<Shelf[]>("reorder_shelf", { id, games }),
   profile: () => invoke<Profile | null>("profile"),
   addGame: (id: GameId) => invoke<Game[]>("add_game", { id }),

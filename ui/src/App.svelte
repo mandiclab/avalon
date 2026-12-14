@@ -57,11 +57,27 @@
   let gameMenu = $state<Game | null>(null);
   // The game in the open options menu sits where it can be moved (a shelf).
   let gameMenuMovable = false;
+  // The game in the open options menu is on a shelf pinned under the home row: it has the Library's options.
+  let gameMenuOnShelf = false;
+  // The shelf whose options are open (Shelves: Move, Pin to home), if any.
+  let shelfMenu = $state<Shelf | null>(null);
+  let shelfEditor = $state<ReturnType<typeof ShelfEditor>>();
   // The views that can carry a game when options > Move is chosen.
   let homeView = $state<ReturnType<typeof Home>>();
   let gridView = $state<ReturnType<typeof GameGrid>>();
   // The Library's shelves (Steam collections) as the user arranged them.
   let shelves = $state<Shelf[]>([]);
+  // The shelves pinned under the home row, with their games, in the shelves' order.
+  const pinnedShelves = $derived(
+    shelves
+      .filter((shelf) => shelf.pinned)
+      .map((shelf) => ({
+        id: shelf.id,
+        name: shelf.name,
+        games: shelf.games.flatMap((id) => gamesById.get(id) ?? []),
+      }))
+      .filter((shelf) => shelf.games.length > 0),
+  );
   let hiddenGames = $state<Game[]>([]);
   let profile = $state<Profile | null>(null);
   // The profile has been read (there may be none): the greeting knows the name.
@@ -101,7 +117,7 @@
   // It wakes only once a closing menu has faded away, or the scene starting up
   // again under the fade would make the menu linger; going away, it starts
   // going out at once.
-  const covering = $derived(menuOpen || gameMenu !== null || dark);
+  const covering = $derived(menuOpen || gameMenu !== null || shelfMenu !== null || dark);
   // Every screen but Home has frosted glass in front of the scene, so what is
   // being set or looked for reads clearly. Behind the glass the scene rests
   // too, once the glass has fully frosted over. Going away, the glass clears
@@ -152,7 +168,7 @@
     });
     // View opens its menu wherever you are, and closes it.
     const stopMedia = onMedia(() => {
-      if (power !== "on" || starting || menuOpen || gameMenu) return;
+      if (power !== "on" || starting || menuOpen || gameMenu || shelfMenu) return;
       cue(viewMenu ? "menuClose" : "menuOpen");
       viewMenu = !viewMenu;
     });
@@ -259,6 +275,27 @@
     shelves = shelves.map((other) => (other.id === shelf.id ? { ...other, hidden: !shelf.hidden } : other));
     run(async () => (shelves = await api.setShelfHidden(shelf.id, !shelf.hidden)));
   }
+
+  function pinShelf(shelf: Shelf) {
+    cue(shelf.pinned ? "remove" : "add");
+    shelfMenu = null;
+    shelves = shelves.map((other) => (other.id === shelf.id ? { ...other, pinned: !shelf.pinned } : other));
+    run(async () => (shelves = await api.setShelfPinned(shelf.id, !shelf.pinned)));
+  }
+
+  // Shelves > options > Move: the menu closes and the editor picks the shelf up.
+  function moveShelf(shelf: Shelf) {
+    cue("menuClose");
+    shelfMenu = null;
+    shelfEditor?.move(shelf.id);
+  }
+
+  const shelfOptions = (shelf: Shelf): MenuOption[] => [
+    { label: "Move", icon: ICONS.move, run: () => moveShelf(shelf) },
+    shelf.pinned
+      ? { label: "Unpin from home", icon: ICONS.remove, run: () => pinShelf(shelf) }
+      : { label: "Pin to home", icon: ICONS.pin, run: () => pinShelf(shelf) },
+  ];
 
   function reorderShelves(order: Shelf[]) {
     shelves = order;
@@ -390,6 +427,8 @@
     remove: "M5 12h14",
     shelves: "M3 5h18M3 12h18M3 19h18M7 3v4M14 10v4M10 17v4",
     add: "M12 5v14M5 12h14",
+    // The house of the Home tile.
+    pin: "M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12",
   };
 
   const systemOptions: MenuOption[] = [
@@ -397,9 +436,10 @@
     { label: "Shut down computer", icon: ICONS.power, run: () => powerOff("shutdown") },
   ];
 
-  function openGameMenu(game: Game, movable = false) {
+  function openGameMenu(game: Game, movable = false, onShelf = false) {
     cue("menuOpen");
     gameMenuMovable = movable;
+    gameMenuOnShelf = onShelf;
     gameMenu = game;
   }
 
@@ -414,7 +454,7 @@
   // On the home row a game can be moved or taken off the row; in the Library
   // put on the home row or taken off it, moved (on a shelf) and hidden everywhere.
   const gameOptions = (game: Game): MenuOption[] => [
-    ...(view === "home"
+    ...(view === "home" && !gameMenuOnShelf
       ? [
           { label: "Move", icon: ICONS.move, run: () => startMove(game) },
           { label: "Remove from home", icon: ICONS.remove, run: () => removeFromHome(game) },
@@ -556,6 +596,8 @@
         onAddGames={() => openLibrary(true)}
         onSettings={() => go("settings")}
         onOptions={openGameMenu}
+        pinned={pinnedShelves}
+        onShelfOptions={(game) => openGameMenu(game, false, true)}
         onReorder={reorder}
       />
       <TopBar
@@ -593,8 +635,13 @@
   {:else if view === "shelves"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <ShelfEditor
+        bind:this={shelfEditor}
         {shelves}
         onToggle={toggleShelf}
+        onOptions={(shelf) => {
+          cue("menuOpen");
+          shelfMenu = shelf;
+        }}
         onReorder={reorderShelves}
         onBack={() => {
           cue("leave");
@@ -682,6 +729,17 @@
     onClose={() => {
       cue("menuClose");
       menuOpen = false;
+    }}
+  />
+{/if}
+
+{#if shelfMenu}
+  <Menu
+    title={shelfMenu.name}
+    options={shelfOptions(shelfMenu)}
+    onClose={() => {
+      cue("menuClose");
+      shelfMenu = null;
     }}
   />
 {/if}

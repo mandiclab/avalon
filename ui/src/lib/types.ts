@@ -40,6 +40,8 @@ export interface Shelf {
   name: string;
   /** Shown in the Library; hidden shelves are only listed in the shelf editor. */
   hidden: boolean;
+  /** Pinned under the home row, in the shelves' order. */
+  pinned: boolean;
   /** Owned games that are not hidden, in the user's order. */
   games: GameId[];
 }

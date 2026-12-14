@@ -28,6 +28,9 @@ struct ShelfLayout {
     order: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     hidden: Vec<String>,
+    /// Shelves pinned under the home row.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pinned: Vec<String>,
     /// Shelf id -> the order of its games.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     games: BTreeMap<String, Vec<GameId>>,
@@ -35,7 +38,7 @@ struct ShelfLayout {
 
 impl ShelfLayout {
     fn is_empty(&self) -> bool {
-        self.order.is_empty() && self.hidden.is_empty() && self.games.is_empty()
+        self.order.is_empty() && self.hidden.is_empty() && self.pinned.is_empty() && self.games.is_empty()
     }
 }
 
@@ -45,6 +48,8 @@ pub struct ArrangedShelf {
     pub id: String,
     pub name: String,
     pub hidden: bool,
+    /// Pinned under the home row (in the shelves' order).
+    pub pinned: bool,
     pub games: Vec<GameId>,
 }
 
@@ -155,6 +160,7 @@ impl Library {
                 members.sort_by_key(|id| at(id)); // stable: unplaced keep A to Z
                 ArrangedShelf {
                     hidden: self.shelves.hidden.contains(&shelf.id),
+                    pinned: self.shelves.pinned.contains(&shelf.id),
                     id: shelf.id,
                     name: shelf.name,
                     games: members,
@@ -182,6 +188,15 @@ impl Library {
         self.shelves.hidden.retain(|h| h != id);
         if hidden {
             self.shelves.hidden.push(id.to_owned());
+        }
+        self.save()
+    }
+
+    /// Pins shelf `id` under the home row, or takes it off.
+    pub fn set_shelf_pinned(&mut self, id: &str, pinned: bool) -> Result<()> {
+        self.shelves.pinned.retain(|p| p != id);
+        if pinned {
+            self.shelves.pinned.push(id.to_owned());
         }
         self.save()
     }
@@ -442,6 +457,7 @@ mod tests {
             .unwrap();
         library.reorder_shelves(vec!["test:y".into()]).unwrap();
         library.set_shelf_hidden("test:x", true).unwrap();
+        library.set_shelf_pinned("test:x", true).unwrap();
         library.unhide(&id("b")).unwrap();
 
         let library = Library::load(&path).unwrap();
@@ -449,6 +465,7 @@ mod tests {
         assert_eq!(arranged[0].id, "test:y");
         assert_eq!(arranged[1].games, [id("c"), id("a")]);
         assert!(arranged[1].hidden);
+        assert!(arranged[1].pinned && !arranged[0].pinned);
         assert_eq!(library.resolve(games).len(), 2);
 
         fs::remove_dir_all(dir).unwrap();

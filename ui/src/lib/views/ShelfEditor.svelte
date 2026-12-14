@@ -9,15 +9,17 @@
 
   // The Library's shelves (Steam collections), one row each like Settings: its
   // name, how many games, and a pill switch to show or hide it. Up/down choose,
-  // A shows or hides, the options button picks a shelf up to move it up or down.
+  // A shows or hides, the options button opens the shelf's options (Move, Pin
+  // to home); holding the right trigger picks it up to move it up or down.
   interface Props {
     shelves: Shelf[];
     onToggle: (shelf: Shelf) => void;
+    onOptions: (shelf: Shelf) => void;
     onReorder: (shelves: Shelf[]) => void;
     onBack: () => void;
   }
 
-  let { shelves, onToggle, onReorder, onBack }: Props = $props();
+  let { shelves, onToggle, onOptions, onReorder, onBack }: Props = $props();
 
   let focusId = $state<string | null>(null);
   // While a shelf is carried: the order on screen, saved when it is put down.
@@ -26,6 +28,14 @@
   let grabbed = false;
   const rows = $derived(draft ?? shelves);
   const index = $derived(Math.max(rows.findIndex((shelf) => shelf.id === focusId), 0));
+
+  /** Options > Move: picks the shelf up. */
+  export function move(id: string) {
+    focusId = id;
+    draft = [...rows];
+    grabbed = false;
+    cue("pickup");
+  }
 
   $effect(() => onAction(handle));
 
@@ -51,6 +61,9 @@
         break;
       }
       case "options":
+        if (!rows[index]) return cue("bump");
+        onOptions(rows[index]);
+        break;
       case "grab":
         if (!rows[index]) return cue("bump");
         focusId = rows[index].id;
@@ -95,7 +108,8 @@
     }
   }
 
-  const count = (shelf: Shelf) => `${shelf.games.length} ${shelf.games.length === 1 ? "game" : "games"}`;
+  const count = (shelf: Shelf) =>
+    `${shelf.games.length} ${shelf.games.length === 1 ? "game" : "games"}${shelf.pinned ? " · Pinned to home" : ""}`;
 </script>
 
 <header>
@@ -109,7 +123,7 @@
         ]
       : [
           { button: "confirm", label: "Show / hide" },
-          { button: "options", label: "Move" },
+          { button: "options", label: "Options" },
           { button: "back", label: "Back" },
         ]}
   />

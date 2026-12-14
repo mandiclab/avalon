@@ -32,6 +32,7 @@ macro_rules! handler {
             commands::shelves,
             commands::reorder_shelves,
             commands::set_shelf_hidden,
+            commands::set_shelf_pinned,
             commands::reorder_shelf,
             commands::profile,
             commands::library,
