@@ -85,7 +85,10 @@ fn serve(request: &Request<Vec<u8>>, path: &Path) -> io::Result<Response<Vec<u8>
     let mut file = File::open(path)?;
     let len = file.metadata()?.len();
     let kind = content_type(path);
-    let asked = request.headers().get(header::RANGE).and_then(|value| value.to_str().ok());
+    let asked = request
+        .headers()
+        .get(header::RANGE)
+        .and_then(|value| value.to_str().ok());
     let Some(asked) = asked else {
         let mut bytes = Vec::with_capacity(len as usize);
         file.read_to_end(&mut bytes)?;
