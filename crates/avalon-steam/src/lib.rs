@@ -23,6 +23,7 @@ mod appinfo;
 mod artwork;
 mod binvdf;
 mod collections;
+mod details;
 pub mod friends;
 mod locate;
 mod manifest;
@@ -36,7 +37,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use avalon_core::{Achievement, Download, Error, Game, GameId, GameSource, Profile, Result, Shelf};
+use avalon_core::{
+    Achievement, Download, Error, Game, GameDetails, GameId, GameSource, Profile, Result, Shelf,
+};
 
 const SOURCE_NAME: &str = "steam";
 
@@ -194,6 +197,12 @@ impl GameSource for SteamSource {
 
     fn profile(&self) -> Option<Profile> {
         account::Account::current(&self.root).map(|account| account.profile(&self.root))
+    }
+
+    fn details(&self, id: &GameId) -> Option<GameDetails> {
+        let app_id: u32 = id.key().parse().ok()?;
+        let account = account::Account::current(&self.root)?;
+        details::read(&account.userdata(&self.root), app_id)
     }
 
     fn achievement_list(&self, id: &GameId) -> Option<Vec<Achievement>> {

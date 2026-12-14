@@ -1,7 +1,7 @@
 // Typed access to the Rust commands (src-tauri/src/commands.rs).
 
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import type { Achievement, Friend, Download, Game, GameId, Image, Profile, Shelf } from "./types";
+import type { Achievement, Friend, GameDetails, Download, Game, GameId, Image, Profile, Shelf } from "./types";
 
 export const api = {
   allGames: () => invoke<Game[]>("all_games"),
@@ -28,6 +28,8 @@ export const api = {
   steamKeyRemove: () => invoke<void>("steam_key_remove"),
   /** The friends, in a game first; null without a key. */
   friends: () => invoke<Friend[] | null>("friends"),
+  /** More about a game: its description and who made it. */
+  gameDetails: (ids: GameId[]) => invoke<GameDetails | null>("game_details", { ids }),
   achievements: (ids: GameId[]) => invoke<Achievement[]>("achievements", { ids }),
   addGame: (id: GameId) => invoke<Game[]>("add_game", { id }),
   removeGame: (id: GameId) => invoke<Game[]>("remove_game", { id }),

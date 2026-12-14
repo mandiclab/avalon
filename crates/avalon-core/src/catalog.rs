@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 
-use crate::{Achievement, Download, Error, Game, GameId, GameSource, Profile, Result, Shelf};
+use crate::{
+    Achievement, Download, Error, Game, GameDetails, GameId, GameSource, Profile, Result, Shelf,
+};
 
 /// Every registered [`GameSource`] behind a single interface.
 #[derive(Default)]
@@ -69,6 +71,11 @@ impl Catalog {
             .source(id.source())?
             .achievement_list(id)
             .unwrap_or_default())
+    }
+
+    /// More about a game, from its source, if it knows any.
+    pub fn details(&self, id: &GameId) -> Result<Option<GameDetails>> {
+        Ok(self.source(id.source())?.details(id))
     }
 
     /// The player of the first source that has one signed in.

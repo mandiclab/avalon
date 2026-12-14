@@ -20,13 +20,14 @@
   import { cue } from "../audio";
   import { api, imageSources } from "../api";
   import AchievementStrip, { inOrder } from "../components/AchievementStrip.svelte";
+  import GameDetails, { SORT_NAMES, SORTS, type Sort } from "../components/GameDetails.svelte";
   import Backdrop from "../components/Backdrop.svelte";
   import FallbackImage from "../components/FallbackImage.svelte";
   import Hints from "../components/Hints.svelte";
   import { onAction, type Action } from "../input";
   import { duration, easing } from "../motion";
   import { stage } from "../stage.svelte";
-  import type { Achievement, Game } from "../types";
+  import type { Achievement, Game, GameDetails as Details } from "../types";
   import { DIAMOND } from "../shapes";
 
   // A game's own page: its art across the screen, its cover where it was
@@ -35,7 +36,9 @@
   // flies in from where the game was chosen (from the home row it simply
   // stays) and flies back there when B closes the page. Beside Play are the
   // game's achievements: right from Play goes into them, left from the first
-  // (or B) back to Play.
+  // (or B) back to Play. Down goes on to the page's lower part: what the game
+  // is, and every achievement in a list that can be sorted (options); up from
+  // its top, or B, comes back.
   interface Props {
     game: Game;
     /** Where the game was chosen: its cover's place on screen now, if it is on screen. */
@@ -124,10 +127,31 @@
   let browsing = $state(false);
   let badge = $state(0);
 
+  // The lower part: its details once read, whether it is shown, which row is chosen, the order.
+  let details = $state<Details | null>(null);
+  $effect(() => {
+    const ids = [game.id, ...game.merged];
+    let current = true;
+    api
+      .gameDetails(ids)
+      .then((found) => current && (details = found))
+      .catch(() => {});
+    return () => (current = false);
+  });
+  let below = $state(false);
+  let row = $state(0);
+  let sort = $state<Sort>("recent");
+
   $effect(() => onAction(handle));
 
   function handle(action: Action) {
     if (closing) return cue(null);
+    if (below) return browseBelow(action);
+    if (action === "down") {
+      below = true;
+      row = 0;
+      return cue("move");
+    }
     if (browsing) return browse(action);
     switch (action) {
       case "confirm":
@@ -141,6 +165,32 @@
         break;
       case "back":
         onBack();
+        break;
+      default:
+        cue("bump");
+    }
+  }
+
+  function browseBelow(action: Action) {
+    switch (action) {
+      case "up":
+        if (row > 0) row--;
+        else below = false;
+        cue("move");
+        break;
+      case "down":
+        if (row + 1 >= achievements.length) return cue("bump");
+        row++;
+        cue("move");
+        break;
+      case "options":
+        sort = SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length];
+        row = 0;
+        cue("move");
+        break;
+      case "back":
+        below = false;
+        cue("move");
         break;
       default:
         cue("bump");
@@ -210,7 +260,12 @@
     {/if}
     <!-- Darkness behind the words, so they read on any art. -->
     <div class="shade"></div>
+    <!-- Down on the lower part: the art darkens under the words. -->
+    <div class="deep" class:shown={below}></div>
   </div>
+
+  <!-- The page and its lower part, one under the other; down slides it up. -->
+  <div class="sheet" class:below>
 
   <div
     class="cover"
@@ -296,6 +351,24 @@
           ]}
     />
   </div>
+
+  <div class="lower">
+    <GameDetails {game} {details} {achievements} {sort} at={row} active={below} />
+    <div class="hints">
+      <Hints
+        hints={[
+          ...(achievements.length > 0
+            ? [
+                { button: "volume" as const, label: "Achievements" },
+                { button: "options" as const, label: `Sort: ${SORT_NAMES[sort]}` },
+              ]
+            : []),
+          { button: "back", label: "Back" },
+        ]}
+      />
+    </div>
+  </div>
+  </div>
 </div>
 
 <style>
@@ -306,9 +379,39 @@
   }
 
   .backdrop,
-  .shade {
+  .shade,
+  .deep {
     position: absolute;
     inset: 0;
+  }
+
+  .deep {
+    background: rgb(0 0 0 / 0.6);
+    opacity: 0;
+    transition: opacity var(--motion-scene) var(--ease-scene);
+  }
+
+  .deep.shown {
+    opacity: 1;
+  }
+
+  /* The page, and under it (a screen lower) its lower part; down slides both up. */
+  .sheet {
+    position: absolute;
+    inset: 0;
+    transition: transform var(--motion-scene) var(--ease-scene);
+  }
+
+  .sheet.below {
+    transform: translateY(-100%);
+  }
+
+  .lower {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    height: 100%;
   }
 
   .shade {

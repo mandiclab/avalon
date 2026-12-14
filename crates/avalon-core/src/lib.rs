@@ -13,6 +13,8 @@ mod source;
 
 pub use catalog::Catalog;
 pub use error::{Error, Result};
-pub use game::{Achievement, Achievements, Artwork, Download, Game, GameId, Image, Profile, Shelf};
+pub use game::{
+    Achievement, Achievements, Artwork, Download, Game, GameDetails, GameId, Image, Profile, Shelf,
+};
 pub use library::{ArrangedShelf, Library};
 pub use source::GameSource;

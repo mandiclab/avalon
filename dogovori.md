@@ -82,6 +82,12 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   "Hidden achievement". **Levo** sa prvog ili **B** vraća na Play. Sve se čita sa diska
   (Steamov keš u `appcache/stats`), bez prijave i bez ključa; jedino se procenat igrača pita
   javni Steamov servis, a bez interneta ga jednostavno nema (Vuk, 2026-12-14).
+- **Donji deo strane igre** (Vuk, 2026-12-14): na strani igre **D-pad dole** podigne stranu i
+  ispod se pojavi cela kartica igre: levo ime, ko je napravio i izdao, sati i opis (Steamov opis iz
+  njegovog keša na disku, bez interneta); desno svi achievementi, prvo **Unlocked** pa **Locked**,
+  sa sličicom, opisom, datumom i procentom igrača. Gore/dole se ide kroz listu, **Options**
+  menja redosled: Newest (zaključani: najčešći prvi), Rarest, Most common, A to Z. **Gore** sa
+  prvog ili **B** vraća na vrh strane.
 - **Steam prijatelji (opciono):** Settings ima kategoriju **Friends**: prekidač "Steam friends",
   "Get a key" (otvara Steamovu stranicu za Web API ključ u browseru), "Paste your key" (A uzme
   ključ iz clipboarda, a radi i Ctrl+V) i, kad je ključ sačuvan, "Remove the key". Ključ se

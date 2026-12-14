@@ -89,6 +89,17 @@ pub struct Achievement {
     pub rarity: Option<f32>,
 }
 
+/// More about a game, for the lower part of its page.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameDetails {
+    /// What the game is, in plain text (paragraphs split by blank lines).
+    pub description: Option<String>,
+    pub developers: Vec<String>,
+    pub publishers: Vec<String>,
+    pub franchise: Option<String>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Game {

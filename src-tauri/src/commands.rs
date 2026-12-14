@@ -3,7 +3,9 @@
 
 use std::sync::{MutexGuard, PoisonError};
 
-use avalon_core::{Achievement, ArrangedShelf, Download, Game, GameId, Library, Profile};
+use avalon_core::{
+    Achievement, ArrangedShelf, Download, Game, GameDetails, GameId, Library, Profile,
+};
 use serde::Serialize;
 use tauri::State;
 
@@ -113,6 +115,14 @@ pub fn achievements(state: State<'_, AppState>, ids: Vec<GameId>) -> Vec<Achieve
         .filter_map(|id| state.catalog.achievement_list(id).ok())
         .max_by_key(|list| list.iter().filter(|a| a.unlocked_at.is_some()).count())
         .unwrap_or_default()
+}
+
+/// More about a game (description, who made it), for the lower part of its
+/// page: from the game, or else from a game merged into it.
+#[tauri::command(async)]
+pub fn game_details(state: State<'_, AppState>, ids: Vec<GameId>) -> Option<GameDetails> {
+    ids.iter()
+        .find_map(|id| state.catalog.details(id).ok().flatten())
 }
 
 /// Who is signed in (name and picture), if any source knows.

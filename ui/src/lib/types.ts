@@ -34,6 +34,15 @@ export interface Game {
   installed: boolean;
 }
 
+/** More about a game, for the lower part of its page. */
+export interface GameDetails {
+  /** Plain text, paragraphs split by blank lines. */
+  description: string | null;
+  developers: string[];
+  publishers: string[];
+  franchise: string | null;
+}
+
 /** A Steam friend: who they are, whether they are online and what they play. */
 export interface Friend {
   steamId: string;

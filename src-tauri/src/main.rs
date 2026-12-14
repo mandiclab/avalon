@@ -39,6 +39,7 @@ macro_rules! handler {
             commands::reorder_shelf,
             commands::profile,
             commands::achievements,
+            commands::game_details,
             commands::library,
             commands::add_game,
             commands::remove_game,
