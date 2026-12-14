@@ -183,7 +183,6 @@
     let stopAddons = () => {};
     if (__ADDONS__)
       import("./addons/host.svelte").then((host) => {
-        addonHost = host;
         stopAddons = host.startAddons();
       });
     // A finished download makes the game installed.
@@ -270,14 +269,6 @@
     run(async () => (shelves = await api.reorderShelves(order.map((shelf) => shelf.id))));
   }
 
-  // The addon manager opens from its tile and from Settings, and goes back there.
-  let addonsFrom: View = "home";
-  /** The running addons (editions with addons only), once loaded. */
-  let addonHost = $state<typeof import("./addons/host.svelte") | null>(null);
-  function openAddons(from: View) {
-    addonsFrom = from;
-    go("addons");
-  }
 
   function openHidden() {
     cue("enter");
@@ -517,7 +508,6 @@
     viewMenu = false;
     page = null;
     if (to === "library") openLibrary(false);
-    else if (to === "addons") openAddons("home");
     else if (view !== to) go(to);
     else cue("leave");
   }
@@ -570,7 +560,6 @@
         onAddGames={() => openLibrary(true)}
         onSettings={() => go("settings")}
         onOptions={openGameMenu}
-        {...__ADDONS__ ? { onAddons: () => openAddons("home"), addonCount: addonHost?.installed.count ?? 0, addonsOn: addonHost?.installed.on ?? 0 } : {}}
         onReorder={reorder}
       />
       <TopBar
@@ -621,7 +610,7 @@
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <Settings
         onHiddenGames={openHidden}
-        {...__ADDONS__ ? { onAddons: () => openAddons("settings") } : {}}
+        {...__ADDONS__ ? { onAddons: () => go("addons") } : {}}
         onBack={() => go("home")}
       />
     </div>
@@ -662,7 +651,7 @@
   {:else if __ADDONS__ && view === "addons" && AddonManager}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       {#await AddonManager then Manager}
-        <Manager {run} onBack={() => go(addonsFrom)} />
+        <Manager {run} onBack={() => go("settings")} />
       {/await}
     </div>
   {/if}

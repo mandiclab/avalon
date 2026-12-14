@@ -69,7 +69,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   igra radi (`RunningAppID` u registru), onda se skloni iza igre. Kad se igra ugasi, avalon
   se sam vrati napred, na početni ekran. **B** dok piše "starting game" prestaje da čeka
   (igra se možda ipak upali). Ako igra ne krene za 90 s, avalon pusti ekran i javi grešku.
-- Red na početnom ekranu: (addoni), Settings (dva klizača sa kvadratnim dugmićima), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**.
+- Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Addoni
+  nemaju svoju pločicu ni traku u View meniju: ulazi se iz **Settings > System > Addons**, a **B** iz
+  njih vraća u Settings (Vuk, 2026-12-14).
 - Naslovi ekrana Settings i Addons imaju levo od imena istu ikonicu kao njihova pločica
   na početnom redu (Vuk, 2026-12-10).
 - **Strana igre** (Vuk, 2026-12-10): **A** na igri (na redu ili u Library) više ne pokreće igru
@@ -112,7 +114,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   **Y** (C na tastaturi) bilo gde: muzika nastavlja gde god da odeš; Y opet pauzira, pa
   opet nastavlja. Zakačena muzika se pušta tek kad je pauzirana i izabere se druga igra.
   **View** (M) otvara meni sleva: gore plejer kao widget (omot i ploča, pesma, linija,
-  mala dugmad), ispod trake za brz odlazak (Home, Library, Settings, Addons), a ispod njih, malo odvojeno,
+  mala dugmad), ispod trake za brz odlazak (Home, Library, Settings), a ispod njih, malo odvojeno,
   Exit avalon i Shut down computer, isto kao u glavnom meniju (Vuk, 2026-12-10). A na plejeru
   ga uveća u pravi plejer: veća ploča, linija sa vremenima (levo/desno premotava po 10 s),
   prethodna / play-pauza / sledeća sa dugmetom ispod svake (LB, X, RB), sve tri na istoj
@@ -121,10 +123,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   ne vide (Vuk, 2026-12-10). X, bumperi i Y rade bilo gde u meniju. Plejer se otvara
   samo iz View menija; **D-pad gore** sa igre na redu ne radi ništa (Vuk, 2026-12-10). Dok svira muzika iz plejera, ambijentalna muzika ćuti. Addon koji pušta muziku može da sakrije mali gramofon u uglu (svoje podešavanje); plejer u View meniju ostaje (Vuk, 2026-12-14).
 - **Žive pločice** (Vuk, 2026-12-10): kad se pločica izabere, njena ikonica jednom, tiho pokaže
-  čemu služi, i vrati se kad kursor ode. Addons: deo ikonice je uvek isti, samo obrisna linija, ispupčenja gore i desno, udubljenja
-  dole i levo. Kad se izabere, za svaki instaliran addon (najviše tri) doklizi deo, svaki drugačijeg oblika, i zakači se:
-  beo ako je addon uključen, siv ako nije, samo obris, bez ispune. Bez ijednog addona dođu dva
-  siva dela kao demo (jedan desno, jedan gore), zakače se pa nestanu (Vuk, 2026-12-10). Settings: kvadratići na klizačima odu na nova mesta. Library: gornja dva
+  čemu služi, i vrati se kad kursor ode.
+  Settings: kvadratići na klizačima odu na nova mesta. Library: gornja dva
   kvadrata zamene mesta (levi podignut preko desnog), pa donja dva. Home: kućica se iscrta
   jednom linijom. +: plus se ponovo nacrta iz sredine, prvo uspravna linija pa poprečna, kao kuća na Home (Vuk, 2026-12-10).
   Naslovi ekrana se ne animiraju. Library kasnije može da zavisi od broja igara i sati.
@@ -242,7 +242,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - avalon ima addone. Addon je folder sa `addon.json` (ime, autor, verzija, opis),
   ikonicom (kvadrat), banerom (široki, 4:1) i kodom (`main.js`). Uputstvo za pravljenje
   je u `ADDONS.md`. Svaki addon izgleda isto lepo u manageru bez dizajniranja.
-- **Addon manager:** pločica sa slagalicom skroz levo u redu, levo od Library (telo
+- **Addon manager:** otvara se iz Settings > System > Addons; naslov ima slagalicu (telo
   slagalice je kvadrat, pinovi izlaze van njega). Unutra su addoni jedan ispod drugog,
   u dugim pravougaonicima: baner iza, ikonica, ime, autor i verzija, opis. Izabran
   pravougaonik se blago uveća na sve strane, kao izabrana igra. Desno je pill prekidač kao na
@@ -350,7 +350,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Orbite su tanke linije, svetlije iza tela; orbite premale na ekranu nestanu.
     Spojene igre (Merge stats) se ne vide posebno.
   - Istraživanje: gore sa Home pločice ili bilo koje pločice levo od nje (Settings,
-    Library, Addons), ne sa igre. Levi stik pomera, desni stik okreće scenu oko
+    Library), ne sa igre. Levi stik pomera, desni stik okreće scenu oko
     tačke u sredini pogleda (kao kamera: desno vodi kameru udesno) i naginje je gore-dole
     (gore = gleda se odozgo, od skoro ravno do skoro odozgo), LT udaljava / RT
     približava. Red se pri ulasku i nestajanju spušta polako (šablon Spuštanje), a

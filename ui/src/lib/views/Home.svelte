@@ -17,7 +17,7 @@
   interface Props {
     games: Game[];
     launchingId: string | null;
-    /** What has focus: a game id, a tile id (addons, settings, library, home, add), or null for
+    /** What has focus: a game id, a tile id (settings, library, home, add), or null for
         the home tile, where avalon opens. Bindable so the parent can restore it when coming back. */
     focus?: string | null;
     /** A game chosen (A): its page opens. */
@@ -28,12 +28,6 @@
     onSettings: () => void;
     /** The options button on a game. */
     onOptions: (game: Game) => void;
-    /** Opens the addon manager (editions with addons only). */
-    onAddons?: () => void;
-    /** How many addons are installed: the Addons tile shows a puzzle piece for each. */
-    addonCount?: number;
-    /** Of those, how many are switched on. */
-    addonsOn?: number;
     /** The chosen game's page is open: the row steps down out of sight, its cover stays on the page. */
     paged?: boolean;
     /** The user rearranged the games; called with the new order. */
@@ -44,8 +38,6 @@
   const HOME = "home";
   const ADD = "add";
   const SETTINGS = "settings";
-  // Only in editions with addons; empty (and never in the row) otherwise.
-  const ADDONS = __ADDONS__ ? "addons" : "";
 
   let {
     games,
@@ -56,9 +48,6 @@
     onAddGames,
     onSettings,
     onOptions,
-    onAddons,
-    addonCount = 0,
-    addonsOn = 0,
     paged = false,
     onReorder,
   }: Props = $props();
@@ -108,8 +97,8 @@
 
   // The row: library tile, home tile, then the games. Focus is kept by
   // identity, so it survives games being added, removed or moved.
-  // Settings sits left of the library; with addons, their tile comes first.
-  const LEADING = __ADDONS__ ? [ADDONS, SETTINGS, LIBRARY, HOME] : [SETTINGS, LIBRARY, HOME];
+  // Settings sits left of the library (addons are found in Settings).
+  const LEADING = [SETTINGS, LIBRARY, HOME];
   const slots = $derived([...LEADING, ...shelf.map((game) => game.id), ADD]);
   const FIRST_GAME = LEADING.length;
   // Where focus was last, for when its game leaves the row (Remove from home,
@@ -142,7 +131,6 @@
     [HOME]: "Home",
     [ADD]: "Add games",
     [SETTINGS]: "Settings",
-    ...(__ADDONS__ ? { [ADDONS]: "Addons" } : {}),
   };
   const title = $derived(focusedGame?.title ?? tileTitles[slots[position]]);
   const hints: Hint[] = $derived(
@@ -295,7 +283,6 @@
         else if (slot === LIBRARY) onLibrary();
         else if (slot === ADD) onAddGames();
         else if (slot === SETTINGS) onSettings();
-        else if (__ADDONS__ && slot === ADDONS) onAddons?.();
         else cue("bump");
         break;
       }
@@ -366,11 +353,6 @@
       <!-- The focused tile stays anchored at the left edge and the row slides under
            it; a carried game keeps room on both sides (`shown`). -->
       <div class="track" class:rearranging={draft !== null} style:--position={shown} bind:this={track}>
-        {#if __ADDONS__}
-          <Tile focused={slots[position] === ADDONS} dimmed={editing} label="Addons">
-            <span class="icon"><PlaceIcon place="addons" active={showing(ADDONS)} pieces={addonCount} on={addonsOn} /></span>
-          </Tile>
-        {/if}
         <Tile focused={slots[position] === SETTINGS} dimmed={editing} label="Settings">
           <span class="icon"><PlaceIcon place="settings" active={showing(SETTINGS)} /></span>
         </Tile>

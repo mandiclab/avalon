@@ -1,51 +1,7 @@
 <script lang="ts" module>
-  /** The places of the home row that are not games, each with its line icon. */
+  /** The places of the home row that are not games (and the addons, found in
+      Settings), each with its line icon. */
   export type Place = "addons" | "settings" | "library" | "home" | "add";
-
-  /** Pieces that lock onto the icon's own at most: a square of four in all. */
-  const MOST_ADDONS = 3;
-  /** With no addons, this many come to show how it works, and go again. */
-  const DEMO_PIECES = 2;
-
-  // The icon's own piece and the three that lock onto it, each its own shape
-  // like real pieces: the icon's has knobs up and right and holes down and
-  // left; where two meet, one has the knob and the other the hole, and the
-  // outer edges have knobs and holes too, so more could always lock on. The
-  // icon's piece is the bottom left of a square of four.
-  // Edges in order top, right, bottom, left: 1 a knob out, -1 a hole. In the
-  // order they come: the icon's piece, then right of it, then the two above.
-  const CELL = 13;
-  const KNOB = 2.6;
-  const PIECES = [
-    { x: 4, y: 6.8, edges: [1, 1, -1, -1], from: [0, 0] },
-    { x: 17, y: 6.8, edges: [-1, -1, 1, -1], from: [7, 3] },
-    { x: 4, y: -6.2, edges: [-1, -1, -1, 1], from: [-6, -6] },
-    { x: 17, y: -6.2, edges: [1, -1, 1, 1], from: [7, -6] },
-  ];
-
-  /** A piece's outline, drawn clockwise; a knob bulges out, a hole bites in. */
-  function piecePath({ x, y, edges }: (typeof PIECES)[number]): string {
-    const ways = [
-      [1, 0],
-      [0, 1],
-      [-1, 0],
-      [0, -1],
-    ];
-    const straight = CELL / 2 - KNOB;
-    const sides = edges.map((edge, side) => {
-      const [dx, dy] = ways[side];
-      if (edge === 0) return `l${dx * CELL} ${dy * CELL}`;
-      const sweep = edge > 0 ? 1 : 0;
-      return (
-        `l${dx * straight} ${dy * straight}` +
-        `a${KNOB} ${KNOB} 0 0 ${sweep} ${dx * 2 * KNOB} ${dy * 2 * KNOB}` +
-        `l${dx * straight} ${dy * straight}`
-      );
-    });
-    return `M${x} ${y}${sides.join("")}z`;
-  }
-
-  const PIECE_PATHS = PIECES.map(piecePath);
 </script>
 
 <script lang="ts">
@@ -55,42 +11,20 @@
   //
   // On its tile, while chosen (`active`), it shows what the place is for, once
   // and quietly, and comes back to itself when the cursor leaves:
-  //   addons:   the icon's piece stays as it is and one piece per installed
-  //             addon (`pieces`, up to three) glides in and locks on: white
-  //             for an addon switched on (`on`), grey for one switched off.
-  //             With no addons, two grey ones come to show how, then go
   //   settings: the sliders' knobs glide to new places
   //   library:  two squares swap places, one lifted over the other, like a game
   //             moved on a shelf; then the two below
   //   home:     the house is drawn in one line
   //   add:      the plus is drawn again, from its middle out: the upright
   //             line, then the crossing one
-  let { place, active = false, pieces = 0, on = 0 }: { place: Place; active?: boolean; pieces?: number; on?: number } = $props();
-
-  const demo = $derived(pieces === 0);
-  /** The pieces drawn: the icon's own, then those that lock on. */
-  const shown = $derived(1 + (demo ? DEMO_PIECES : Math.min(pieces, MOST_ADDONS)));
+  let { place, active = false }: { place: Place; active?: boolean } = $props();
 </script>
 
 <svg class="place {place}" class:active viewBox="0 0 24 24" aria-hidden="true">
   {#if place === "addons"}
-    <!-- A puzzle piece: the body is the square, its knobs reach out of it.
-         Chosen, it stays as it is and the others come and lock onto it. -->
-    <g class="pieces" class:demo>
-      {#each PIECE_PATHS.slice(0, shown) as d, i (i)}
-        <!-- Switched-on addons first (white), then switched-off ones (grey). -->
-        <g
-          class="piece"
-          class:own={i === 0}
-          class:off={i > 0 && (demo || i > on)}
-          style:--from-x="{PIECES[i].from[0]}px"
-          style:--from-y="{PIECES[i].from[1]}px"
-          style:--i={i}
-        >
-          <path {d} />
-        </g>
-      {/each}
-    </g>
+    <!-- A puzzle piece: the body is the square, its knobs reach out of it
+         (up and right), its holes bite in (down and left). -->
+    <path d="M4 6.8h3.9a2.6 2.6 0 0 1 5.2 0H17v3.9a2.6 2.6 0 0 1 0 5.2v3.9h-3.9a2.6 2.6 0 0 0-5.2 0H4v-3.9a2.6 2.6 0 0 0 0-5.2z" />
   {:else if place === "settings"}
     <!-- Two sliders, their square knobs set at different places. Each track
          is two lines meeting the knob, so it can glide along. -->
@@ -129,53 +63,6 @@
   /* Every moving part turns and scales around points of the 24 grid. */
   .place * {
     transform-box: view-box;
-  }
-
-  /* Addons. Leaving: the pieces that came part and fade at once. */
-  .piece:not(.own) {
-    opacity: 0;
-    transform: translate(var(--from-x), var(--from-y));
-    transition:
-      opacity var(--motion-micro) var(--ease-out),
-      transform var(--motion-element) var(--ease-out);
-  }
-
-  /* A piece for an addon switched off, or a demo piece: grey. */
-  .piece.off path {
-    opacity: 0.4;
-  }
-
-  /* Arriving: the icon's piece stays where it is, the others glide in one
-     after another and lock onto it. */
-  .active .piece:not(.own) {
-    opacity: 1;
-    transform: none;
-    transition:
-      opacity var(--motion-element) var(--ease-out) calc(120ms + var(--i) * 110ms),
-      transform 700ms var(--ease-glide) calc(120ms + var(--i) * 110ms);
-  }
-
-  /* No addons: the grey ones come, lock on for a moment to show how, and go. */
-  .active .demo .piece:not(.own) {
-    animation: demo 2600ms var(--ease-in-out) calc(120ms + var(--i) * 110ms) both;
-  }
-
-  @keyframes demo {
-    from {
-      opacity: 0;
-      transform: translate(var(--from-x), var(--from-y));
-    }
-    30% {
-      opacity: 1;
-      transform: none;
-    }
-    72% {
-      opacity: 1;
-    }
-    to {
-      opacity: 0;
-      transform: none;
-    }
   }
 
   /* Settings: the knobs glide, their tracks stretching and shrinking with them. */

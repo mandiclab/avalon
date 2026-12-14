@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** Where the menu's strips go. */
-  export type Destination = "home" | "library" | "settings" | "addons";
+  export type Destination = "home" | "library" | "settings";
 </script>
 
 <script lang="ts">
@@ -45,7 +45,6 @@
     { to: "home", place: "home", name: "Home" },
     { to: "library", place: "library", name: "Library" },
     { to: "settings", place: "settings", name: "Settings" },
-    ...(__ADDONS__ ? [{ to: "addons" as const, place: "addons" as const, name: "Addons" }] : []),
   ];
   const POWER_OFF: { next: "exit" | "shutdown"; icon: string; name: string }[] = [
     { next: "exit", icon: EXIT, name: "Exit avalon" },
