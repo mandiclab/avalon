@@ -66,7 +66,7 @@ pub fn running_app() -> Option<u32> {
     use winreg::{RegKey, enums::HKEY_CURRENT_USER};
 
     RegKey::predef(HKEY_CURRENT_USER)
-        .open_subkey(r"SoftwareValveSteam")
+        .open_subkey(r"Software\Valve\Steam")
         .ok()?
         .get_value::<u32, _>("RunningAppID")
         .ok()
