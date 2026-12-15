@@ -147,7 +147,7 @@ out when its game starts. Themes come and go with the addon's switch.
       "art": [2.5, 20, 125.5, 167],
       "front": "cases/front.svg",
       "spine": "cases/spine.svg",
-      "title": { "top": 33, "length": 150, "ink": "#f0f4ff" },
+      "title": { "top": 63, "length": 106, "ink": "#0b0b0c", "size": 7.4, "font": "Arial, sans-serif", "weight": 700 },
       "lid": "cases/lid.svg",
       "tray": "cases/tray.svg",
       "disc": { "diameter": 120, "center": [65, 95], "print": "art", "face": "cases/disc.svg" }
@@ -174,7 +174,9 @@ Only `id` and `name` are needed.
   - `front` is drawn over the cover (leave its place clear), `spine` down the
     left side (its left edge is the back of the box), `lid` inside the lid and
     `tray` under the disc. Each fills its side.
-  - `title`: the game's name down the spine.
+  - `title`: the game's name down the spine: from `top`, `length` long. A name
+    too long for that is written smaller. `size`, `font` (CSS, of the computer's
+    own fonts) and `weight` are avalon's own unless given.
   - `disc`: `print` is `art` (the game's art and logo) or `logo`, and `face` is
     drawn over it. Without a disc the box does not open.
 

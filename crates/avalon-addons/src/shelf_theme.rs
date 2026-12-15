@@ -65,6 +65,16 @@ pub struct SpineTitle {
     pub length: f32,
     /// A CSS colour.
     pub ink: String,
+    /// The height of its letters' line; a name too long for its room is
+    /// written smaller. By the box's depth unless given.
+    #[serde(default)]
+    pub size: Option<f32>,
+    /// CSS: a family (of the computer's own fonts) and a weight. avalon's
+    /// own unless given.
+    #[serde(default)]
+    pub font: Option<String>,
+    #[serde(default)]
+    pub weight: Option<u16>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

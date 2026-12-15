@@ -20,8 +20,19 @@ export interface Case {
   lid: string | null;
   tray: string | null;
   /** The game's name down the spine. */
-  title: { top: number; length: number; ink: string } | null;
+  title: SpineTitle | null;
   disc: Disc | null;
+}
+
+export interface SpineTitle {
+  top: number;
+  length: number;
+  ink: string;
+  /** Its size, unless the name is too long for that; null: by the box's depth. */
+  size: number | null;
+  /** CSS; null: avalon's own. */
+  font: string | null;
+  weight: number | null;
 }
 
 export interface Disc {
@@ -63,7 +74,7 @@ const CASES: ShelfTheme = {
     spine: null,
     lid: null,
     tray: null,
-    title: { top: 14, length: 162, ink: "#f4f4f5" },
+    title: { top: 14, length: 162, ink: "#f4f4f5", size: null, font: null, weight: null },
     disc: { diameter: 118, center: [64.5, 95], print: "art", face: null },
   },
 };

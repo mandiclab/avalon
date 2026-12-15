@@ -10,6 +10,7 @@
   import FallbackImage from "./FallbackImage.svelte";
   import GameDisc from "./GameDisc.svelte";
   import PlaceIcon from "./PlaceIcon.svelte";
+  import SpineName from "./SpineName.svelte";
 
   // A game in its box, a real one in space: a front with the game's cover and
   // a spine with its name. On the shelf it stands turned aside, spine showing;
@@ -123,9 +124,7 @@
     <div class="side spine">
       {#if box.spine}<img src={box.spine} alt="" />{/if}
       {#if box.title && game}
-        <span class="name" style:top={mm(box.title.top)} style:width={mm(box.title.length)} style:color={box.title.ink}>
-          {game.title}
-        </span>
+        <SpineName name={game.title} title={box.title} depth={box.depth} />
       {/if}
       <div class="shade"></div>
     </div>
@@ -266,19 +265,6 @@
     width: var(--depth);
     transform-origin: left;
     transform: translateZ(calc(var(--depth) / -2)) rotateY(-90deg);
-  }
-
-  .name {
-    position: absolute;
-    left: 50%;
-    font-size: calc(var(--depth) * 0.44);
-    font-weight: 600;
-    line-height: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    transform-origin: 0 0;
-    transform: rotate(90deg) translateY(-50%);
   }
 
   /* The spine lies away from the light. */
