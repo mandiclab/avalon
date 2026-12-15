@@ -6,7 +6,7 @@
   import { api, imageSources } from "../api";
   import FallbackImage from "../components/FallbackImage.svelte";
   import Hints from "../components/Hints.svelte";
-  import { inOrder } from "../components/AchievementStrip.svelte";
+  import { inOrder } from "../achievements";
   import { doing, friends, refreshFriends } from "../friends.svelte";
   import { onAction, startInput, type Action } from "../input";
   import { settings } from "../settings.svelte";

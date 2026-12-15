@@ -17,7 +17,10 @@ use std::{
 use avalon_core::GameId;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 
-use crate::{AppState, commands::CommandResult};
+use crate::{
+    AppState,
+    commands::{CommandError, CommandResult},
+};
 
 /// How often the store is asked whether the game runs yet, while starting...
 const STARTING_POLL: Duration = Duration::from_millis(200);
@@ -54,6 +57,32 @@ pub fn playing() -> Option<Playing> {
 pub fn back_to_game() {
     if let Some(playing) = playing().filter(|playing| playing.window != 0) {
         windows::bring_forward(playing.window);
+    }
+}
+
+/// Back into the game left running behind avalon, which steps aside again.
+#[tauri::command]
+pub fn resume_game(window: WebviewWindow) {
+    if playing().is_none() {
+        return;
+    }
+    back_to_game();
+    let _ = window.hide();
+}
+
+/// Asks the game being played to close, as its window's X does: it may still
+/// ask to save. avalon hears of it closing as it always does.
+#[tauri::command]
+pub fn quit_game() -> CommandResult<()> {
+    let asked = playing()
+        .filter(|playing| playing.window != 0)
+        .is_some_and(|playing| windows::close(playing.window));
+    if asked {
+        Ok(())
+    } else {
+        Err(CommandError::from(
+            "avalon can't close this game. Quit it from its own menu".to_owned(),
+        ))
     }
 }
 
@@ -224,6 +253,7 @@ mod windows {
         fn GetWindowRect(window: Hwnd, rect: *mut Rect) -> i32;
         fn GetWindowThreadProcessId(window: Hwnd, process: *mut u32) -> u32;
         fn SetForegroundWindow(window: Hwnd) -> i32;
+        fn PostMessageW(window: Hwnd, message: u32, wide: usize, long: isize) -> i32;
     }
 
     #[link(name = "kernel32")]
@@ -341,6 +371,13 @@ mod windows {
         }
     }
 
+    /// Asks a window to close; false if it is not there (any more).
+    pub fn close(window: usize) -> bool {
+        const WM_CLOSE: u32 = 0x0010;
+        // SAFETY: a window handle found above; a stale one only makes the call fail.
+        unsafe { PostMessageW(window as Hwnd, WM_CLOSE, 0, 0) != 0 }
+    }
+
     /// Gives the game's window the front. avalon is in front when this is
     /// asked, so Windows lets it pass the front on.
     pub fn bring_forward(window: usize) {
@@ -361,6 +398,10 @@ mod windows {
     }
 
     pub fn bring_forward(_window: usize) {}
+
+    pub fn close(_window: usize) -> bool {
+        false
+    }
 
     pub fn process_of(_window: usize) -> u32 {
         0

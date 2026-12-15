@@ -32,23 +32,23 @@
     // Wide hero art, or the cover when a game has none. It is shown only once
     // decoded, so the swap animation never waits on the decoder.
     firstDecoded(backdropSources(target)).then((src) => {
-      if (current) show(src ? { id: target.id, src } : null);
+      if (current) show(src ?? null);
     });
     return () => {
       current = false;
     };
   });
 
-  function show(art: { id: string; src: string } | null) {
-    if (!art) {
+  function show(src: string | null) {
+    if (!src) {
       showing = null;
       layers = [];
       return;
     }
-    if (art.id === showing) return;
-    showing = art.id;
+    if (src === showing) return;
+    showing = src;
     const kept = layers.length >= MAX_LAYERS ? [layers[0], layers[layers.length - 1]] : layers;
-    layers = [...kept, { key: ++nextKey, src: art.src }];
+    layers = [...kept, { key: ++nextKey, src }];
   }
 
   /** A layer has fully arrived: the ones beneath it are covered and can go. */

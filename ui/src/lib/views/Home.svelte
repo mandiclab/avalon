@@ -20,8 +20,8 @@
     /** What has focus: a game id, a tile id (settings, library, home, add), or null for
         the home tile, where avalon opens. Bindable so the parent can restore it when coming back. */
     focus?: string | null;
-    /** A game chosen (A): its page opens. */
-    onLaunch: (game: Game) => void;
+    /** A game chosen (A): its page opens; with the games of its row, and whether that is Home's own. */
+    onLaunch: (game: Game, row: Game[], own: boolean) => void;
     onLibrary: () => void;
     /** The + tile at the end of the row: the Library, to put games on the row. */
     onAddGames: () => void;
@@ -32,6 +32,8 @@
     onOptions: (game: Game) => void;
     /** The chosen game's page is open: the row steps down out of sight, its cover stays on the page. */
     paged?: boolean;
+    /** The page is closing: the row is back in place by the time the cover has flown to it. */
+    returning?: boolean;
     /** The user rearranged the games; called with the new order. */
     onReorder: (games: Game[]) => void;
     /** Shelves of the Library pinned under the row, in order, each with its games. */
@@ -63,6 +65,7 @@
     onStore,
     onOptions,
     paged = false,
+    returning = false,
     onReorder,
     pinned = [],
     onShelfOptions,
@@ -335,7 +338,7 @@
       case "confirm": {
         const slot = slots[position];
         focus = slot;
-        if (focusedGame) onLaunch(focusedGame);
+        if (focusedGame) onLaunch(focusedGame, lane, !pinnedShelf);
         else if (slot === LIBRARY) onLibrary();
         else if (slot === ADD) onAddGames();
         else if (slot === SETTINGS) onSettings();
@@ -393,6 +396,7 @@
     class:exploring
     class:gone={roaming}
     class:paged
+    class:returning
     bind:this={section}
     style:--lower="{ROW_LOWER_VH}vh"
     style:--edit-raise="{ROW_EDIT_RAISE_VH}vh"
@@ -499,9 +503,17 @@
     opacity: 0;
   }
 
+  /* A game's page opens: the other covers make way for it. */
   .bottom.paged {
     transform: translateY(calc(var(--lower) + 3vh));
     opacity: 0;
+    transition-duration: var(--motion-element);
+    transition-timing-function: var(--ease-leave);
+  }
+
+  .bottom.returning {
+    transition-duration: calc(var(--motion-page) * 0.8);
+    transition-timing-function: var(--ease-page);
   }
 
   .bottom.editing {

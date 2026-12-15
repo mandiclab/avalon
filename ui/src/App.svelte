@@ -9,7 +9,7 @@
   import { watchDownloads } from "./lib/downloads.svelte";
   import { onContinue, onMedia, onMenu, startInput } from "./lib/input";
   import { command, heard, media } from "./lib/media.svelte";
-  import type { Game, Profile, Shelf } from "./lib/types";
+  import type { ArtworkKind, Game, GameId, Manage, Playing, Profile, Shelf } from "./lib/types";
   import { duration, viewSwap } from "./lib/motion";
   import Ambient from "./lib/components/Ambient.svelte";
   import Boot from "./lib/components/Boot.svelte";
@@ -23,7 +23,7 @@
   import GameGrid, { type GridSection } from "./lib/views/GameGrid.svelte";
   import ShelfEditor from "./lib/views/ShelfEditor.svelte";
   import Home from "./lib/views/Home.svelte";
-  import GamePage from "./lib/views/GamePage.svelte";
+  import GamePage, { type PageLevel } from "./lib/views/GamePage.svelte";
   import Settings from "./lib/views/Settings.svelte";
   import Friends from "./lib/views/Friends.svelte";
   import { followFriends } from "./lib/friends.svelte";
@@ -51,6 +51,8 @@
   let starting = $state<Game | null>(null);
   // ...and then it is being played, avalon behind it, until it closes.
   let playing = $state(false);
+  // The game running behind avalon (the overlay's Go to avalon leaves it there), if one is.
+  let running = $state<Playing | null>(null);
   let menuOpen = $state(false);
   // The View button's menu (M), and whether it opened straight into the player.
   let viewMenu = $state(false);
@@ -63,6 +65,10 @@
   let gameMenuSection: string | null = null;
   // The game in the open options menu is on a shelf pinned under the home row: it has the Library's options.
   let gameMenuOnShelf = false;
+  // The options open on a game's page: its own menu, or the one under Change artwork.
+  let pageMenu = $state<"main" | "artwork" | null>(null);
+  // Quit game asked once: the same option now asks to be sure.
+  let quitting = $state(false);
   // The shelf whose options are open (Shelves: Move, Pin to home), if any.
   let shelfMenu = $state<Shelf | null>(null);
   let shelfEditor = $state<ReturnType<typeof ShelfEditor>>();
@@ -121,7 +127,7 @@
   // It wakes only once a closing menu has faded away, or the scene starting up
   // again under the fade would make the menu linger; going away, it starts
   // going out at once.
-  const covering = $derived(menuOpen || gameMenu !== null || shelfMenu !== null || dark);
+  const covering = $derived(menuOpen || gameMenu !== null || pageMenu !== null || shelfMenu !== null || dark);
   // Every screen but Home has frosted glass in front of the scene, so what is
   // being set or looked for reads clearly. Behind the glass the scene rests
   // too, once the glass has fully frosted over. Going away, the glass clears
@@ -163,16 +169,21 @@
     // Loaded ahead, so the Library and Hidden games open without waiting.
     run(async () => (shelves = await api.shelves()));
     run(async () => (hiddenGames = await api.hiddenGames()));
-    window.addEventListener("focus", refresh);
+    const onFocus = () => {
+      refresh();
+      readRunning();
+    };
+    readRunning();
+    window.addEventListener("focus", onFocus);
     const stopInput = startInput();
     const stopMenu = onMenu(() => {
-      if (power !== "on" || gameMenu || starting) return;
+      if (power !== "on" || gameMenu || pageMenu || starting) return;
       cue(menuOpen ? "menuClose" : "menuOpen");
       menuOpen = !menuOpen;
     });
     // View opens its menu wherever you are, and closes it.
     const stopMedia = onMedia(() => {
-      if (power !== "on" || starting || menuOpen || gameMenu || shelfMenu) return;
+      if (power !== "on" || starting || menuOpen || gameMenu || pageMenu || shelfMenu) return;
       cue(viewMenu ? "menuClose" : "menuOpen");
       viewMenu = !viewMenu;
     });
@@ -209,8 +220,12 @@
       listen("game-running", () => {
         starting = null;
         playing = true;
+        readRunning();
       }),
-      listen("game-closed", () => (playing = false)),
+      listen("game-closed", () => {
+        playing = false;
+        running = null;
+      }),
     ];
     return () => {
       gameEvents.forEach((stop) => stop.then((unlisten) => unlisten()));
@@ -220,7 +235,7 @@
       stopMenu();
       stopMedia();
       stopContinue();
-      window.removeEventListener("focus", refresh);
+      window.removeEventListener("focus", onFocus);
       stopInput();
     };
   });
@@ -367,13 +382,142 @@
   }
 
   // A game's page opens over the view it was chosen in (the home row, the
-  // Library), which steps back while it is open; B brings it back.
-  let page = $state<{ game: Game; stay: boolean; closing: boolean } | null>(null);
+  // Library), which steps back while it is open; B brings it back. The
+  // bumpers go along the row it was chosen in, and the view beneath follows,
+  // so closing lands on the game last looked at.
+  interface Page {
+    game: Game;
+    /** The row it was chosen in. */
+    row: GameId[];
+    /** The Library's section it was chosen in (a shelf's id); null on Home. */
+    section: string | null;
+    /** The game can be moved along that row. */
+    movable: boolean;
+    closing: boolean;
+  }
+  let page = $state<Page | null>(null);
+  let pageLevel = $state<PageLevel>("page");
+  /** The page's game as it is now (played, installed, given other art since it opened). */
+  const pageGame = $derived(page && (gamesById.get(page.game.id) ?? page.game));
+  // Something to do once the page has closed and its cover is back in the row.
+  let afterPage: (() => void) | null = null;
 
-  function openPage(game: Game, stay: boolean) {
+  function openPage(game: Game, row: Game[], section: string | null, movable: boolean) {
     if (page || starting) return cue("bump");
     cue("enter");
-    page = { game, stay, closing: false };
+    pageLevel = "page";
+    page = { game, row: row.map((other) => other.id), section, movable, closing: false };
+  }
+
+  function closePage(then: (() => void) | null = null) {
+    if (!page || page.closing) return;
+    afterPage = then;
+    pageLevel = "page";
+    page.closing = true;
+  }
+
+  function pageClosed() {
+    page = null;
+    afterPage?.();
+    afterPage = null;
+  }
+
+  /** LB / RB on the page: the game before or after it in its row; false at the end. */
+  function stepPage(by: 1 | -1): boolean {
+    if (!page) return false;
+    const id = page.row[page.row.indexOf(page.game.id) + by];
+    const next = id && gamesById.get(id);
+    if (!next) return false;
+    page.game = next;
+    if (page.section === null) homeFocus = id;
+    else libraryFocus = `${page.section}/${id}`;
+    return true;
+  }
+
+  function openPageMenu() {
+    cue("menuOpen");
+    quitting = false;
+    pageMenu = "main";
+  }
+
+  function closePageMenu() {
+    cue("menuClose");
+    pageMenu = pageMenu === "artwork" ? "main" : null;
+  }
+
+  const pageOptions = (game: Game): MenuOption[] => [
+    ...(runs(game)
+      ? [{ label: quitting ? "Are you sure?" : "Quit game", icon: ICONS.quit, run: quitGame }]
+      : []),
+    { label: "Change artwork", icon: ICONS.artwork, run: () => (pageMenu = "artwork") },
+    ...(page?.movable ? [{ label: "Move", icon: ICONS.move, run: () => leavePage(() => startMove(game)) }] : []),
+    { label: "Hide game", icon: ICONS.hide, run: () => leavePage(() => hide(game)) },
+    ...(game.id.startsWith("steam:")
+      ? [
+          { label: "Properties in Steam", icon: ICONS.properties, run: () => manage(game, "properties") },
+          ...(game.installed
+            ? [
+                { label: "Verify files", icon: ICONS.verify, run: () => manage(game, "verify") },
+                { label: "Uninstall", icon: ICONS.uninstall, run: () => manage(game, "uninstall") },
+              ]
+            : []),
+        ]
+      : []),
+  ];
+
+  const artworkOptions = (game: Game): MenuOption[] => [
+    { label: "Cover", icon: ICONS.cover, run: () => changeArtwork(game, "cover") },
+    { label: "Background", icon: ICONS.artwork, run: () => changeArtwork(game, "hero") },
+    { label: "Logo", icon: ICONS.logo, run: () => changeArtwork(game, "logo") },
+    ...(game.artwork.custom ? [{ label: "Use Steam's own", icon: ICONS.reset, run: () => resetArtwork(game) }] : []),
+  ];
+
+  /** The page goes first: what is done to the game is then seen in its row. */
+  function leavePage(then: () => void) {
+    cue("menuClose");
+    pageMenu = null;
+    closePage(then);
+  }
+
+  function changeArtwork(game: Game, kind: ArtworkKind) {
+    pageMenu = null;
+    run(async () => {
+      if (await api.artworkChoose(game.id, kind)) await refresh();
+    });
+  }
+
+  function resetArtwork(game: Game) {
+    cue("remove");
+    pageMenu = null;
+    run(async () => {
+      await api.artworkReset(game.id);
+      await refresh();
+    });
+  }
+
+  function manage(game: Game, action: Manage) {
+    pageMenu = null;
+    run(() => api.manageGame(game.id, action));
+  }
+
+  function quitGame() {
+    if (!quitting) {
+      cue("bump");
+      quitting = true;
+      return;
+    }
+    cue("remove");
+    pageMenu = null;
+    run(() => api.quitGame());
+  }
+
+  /** The game runs behind avalon (or one merged into it does: the same game). */
+  function runs(game: Game): boolean {
+    return running !== null && (running.id === game.id || game.merged.includes(running.id));
+  }
+
+  function readRunning() {
+    run(async () => (running = await api.playing()));
   }
 
   /** Where the page's game is in the view beneath it: its chosen cover. */
@@ -393,6 +537,10 @@
   function launch(game: Game) {
     if (launchingId || starting) return cue("bump");
     cue("launch");
+    if (runs(game)) {
+      run(() => api.resumeGame());
+      return;
+    }
     if (!game.installed) {
       launchingId = game.id;
       setTimeout(() => (launchingId = null), INSTALL_FEEDBACK_MS);
@@ -430,6 +578,15 @@
     add: "M12 5v14M5 12h14",
     // The house of the Home tile.
     pin: "M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12",
+    quit: "M5 5l14 14M19 5L5 19",
+    // A picture: a hill and the sun.
+    artwork: "M3 5h18v14H3zM3 16l5.5-5.5L16 18M14 15l3-3 4 4M15.5 8.5h.01",
+    cover: "M6 3h12v18H6zM6 15l4-4 8 8",
+    logo: "M4 6h16M12 6v13",
+    reset: "M4 5v5h5M4.5 10a8 8 0 1 1-.5 4",
+    properties: "M4 7h9M17 7h3M15 4.5v5M4 17h3M11 17h9M9 14.5v5",
+    verify: "M4 12.5l5 5L20 6.5",
+    uninstall: "M4 6.5h16M9 6.5V4h6v2.5M6.5 6.5V20h11V6.5M10 10v6.5M14 10v6.5",
   };
 
   const systemOptions: MenuOption[] = [
@@ -543,6 +700,7 @@
     menuOpen = false;
     viewMenu = false;
     gameMenu = null;
+    pageMenu = null;
     power = next;
   }
 
@@ -573,6 +731,7 @@
   function travel(to: Destination) {
     viewMenu = false;
     page = null;
+    pageLevel = "page";
     if (to === "library") openLibrary(false);
     else if (view !== to) go(to);
     else cue("leave");
@@ -620,8 +779,9 @@
         games={library}
         {launchingId}
         bind:focus={homeFocus}
-        onLaunch={(game) => openPage(game, true)}
+        onLaunch={(game, row, own) => openPage(game, row, null, own)}
         paged={page !== null && !page.closing}
+        returning={page?.closing}
         onLibrary={() => openLibrary(false)}
         onAddGames={() => openLibrary(true)}
         onSettings={() => go("settings")}
@@ -631,16 +791,9 @@
         onShelfOptions={(game) => openGameMenu(game, false, true)}
         onReorder={reorder}
       />
-      <TopBar
-        {profile}
-        perfect={ownedLoaded ? perfectGames(allGames) : null}
-        hours={ownedLoaded ? totalHours(allGames) : null}
-        ready={power === "on"}
-        hidden={stage.exploring}
-      />
     </div>
   {:else if view === "library"}
-    <div class="view" class:paged={page && !page.closing} in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+    <div class="view" class:paged={page && !page.closing} class:returning={page?.closing} in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <GameGrid
         bind:this={gridView}
         sections={librarySections}
@@ -657,7 +810,7 @@
           { button: "options", label: "Options" },
           { button: "back", label: "Back" },
         ]}
-        onConfirm={adding ? toggleHome : (game) => openPage(game, false)}
+        onConfirm={adding ? toggleHome : (game, section) => openPage(game, section.games, section.key, section.movable ?? false)}
         onOptions={(game, movable, section) => openGameMenu(game, movable, false, section)}
         onMoved={moveOnShelf}
         onBack={() => go("home")}
@@ -730,28 +883,48 @@
 
 </div>
 
-{#if page}
+{#if page && pageGame}
   <div class="views" class:away={(power !== "on" && power !== "waking") || starting}>
     <GamePage
-      game={page.game}
+      game={pageGame}
       origin={pageOrigin}
-      stay={page.stay}
+      stay={page.section === null}
       closing={page.closing}
-      pulsing={launchingId === page.game.id}
+      pulsing={launchingId === pageGame.id}
+      running={running && runs(pageGame) ? running.since : null}
+      steps={page.row.length > 1}
+      bind:level={pageLevel}
       onPlay={launch}
+      onOptions={openPageMenu}
+      onStep={stepPage}
       onBack={() => {
         cue("leave");
-        if (page) page.closing = true;
+        closePage();
       }}
-      onClosed={() => (page = null)}
+      onClosed={pageClosed}
     />
+  </div>
+{/if}
+
+<!-- The time and the player, top right on Home and on a game's page. -->
+{#if view === "home" || (page && !page.closing)}
+  <div class="views" class:waking={power === "waking"} class:away={(power !== "on" && power !== "waking") || starting}>
+    <div transition:fade={{ duration: duration.screen, easing: cubicOut }}>
+      <TopBar
+        {profile}
+        perfect={ownedLoaded ? perfectGames(allGames) : null}
+        hours={ownedLoaded ? totalHours(allGames) : null}
+        ready={power === "on"}
+        hidden={stage.exploring || pageLevel === "screenshot"}
+      />
+    </div>
   </div>
 {/if}
 
 <!-- What is playing, top left, where the screen has room for it. -->
 <MiniPlayer
   games={gamesById}
-  shown={(view === "home" || page !== null) && media.corner && !stage.exploring && power === "on" && !starting && !viewMenu}
+  shown={(view === "home" || page !== null) && pageLevel === "page" && media.corner && !stage.exploring && power === "on" && !starting && !viewMenu}
 />
 
 {#if viewMenu}
@@ -790,6 +963,14 @@
   />
 {/if}
 
+{#if pageMenu && pageGame}
+  <Menu
+    title={pageMenu === "artwork" ? "Change artwork" : pageGame.title}
+    options={pageMenu === "artwork" ? artworkOptions(pageGame) : pageOptions(pageGame)}
+    onClose={closePageMenu}
+  />
+{/if}
+
 {#if starting}
   <Starting onCancel={stopWaiting} />
 {/if}
@@ -814,6 +995,8 @@
 <style>
   /* Leaving quickly, like any screen. */
   .views {
+    /* Layers of their own: what stands in front inside one never covers what comes after it. */
+    isolation: isolate;
     transition: opacity var(--motion-screen) var(--ease-in-out);
   }
 
@@ -833,12 +1016,13 @@
   }
 
   /* A screen with a game's page open over it steps back. */
-  .view {
-    transition: opacity var(--motion-scene) var(--ease-scene);
-  }
-
   .view.paged {
     opacity: 0;
+    transition: opacity var(--motion-element) var(--ease-leave);
+  }
+
+  .view.returning {
+    transition: opacity calc(var(--motion-page) * 0.8) var(--ease-page);
   }
 
   /* Frosted glass: the scene behind blurs and steps back a little. */

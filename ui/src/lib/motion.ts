@@ -4,9 +4,10 @@
 //
 // The same tokens are exposed to CSS as custom properties (see applyMotionTokens):
 //   var(--motion-scene), var(--motion-element), var(--motion-micro),
-//   var(--motion-sweep), var(--motion-pan), var(--motion-ambient), var(--motion-twinkle), var(--motion-press), var(--motion-glide),
+//   var(--motion-sweep), var(--motion-pan), var(--motion-ambient), var(--motion-twinkle), var(--motion-press), var(--motion-glide), var(--motion-page), var(--motion-level),
 //   var(--motion-wake), var(--motion-lightUp), var(--motion-arrive), var(--motion-sleep), var(--ease-out), var(--ease-in-out),
-//   var(--motion-descent), var(--ease-scene), var(--ease-drift), var(--ease-glide), var(--ease-descent).
+//   var(--motion-descent), var(--ease-scene), var(--ease-drift), var(--ease-glide), var(--ease-descent),
+//   var(--ease-page), var(--ease-leave).
 
 import { cubicOut, quartOut, quintOut } from "svelte/easing";
 import type { TransitionConfig } from "svelte/transition";
@@ -19,6 +20,10 @@ export const duration = {
   descent: 1400,
   /** Entering and leaving a screen (Library, Settings...): snappy, it answers a press. */
   screen: 320,
+  /** A game's page opening: its cover grows into place as the scene darkens (closing is a fifth faster). */
+  page: 420,
+  /** Down into a game's page: the art frosts over and the rows rise (back up is a fifth faster). */
+  level: 480,
   /** One element changing: focus, shelf scroll, title. */
   element: 280,
   /** Rearranging: a game carried along the row and its neighbours making room. */
@@ -65,6 +70,10 @@ export const easing = {
   /** Something happening rather than an answer to a press: it gathers itself,
       moves, and settles. Same curve as `cubicInOut`. */
   descent: "cubic-bezier(0.65, 0, 0.35, 1)",
+  /** A game's page: what the eye follows sets off at once and settles softly. */
+  page: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+  /** What makes way for it: gone quietly, without drawing the eye. */
+  leave: "cubic-bezier(0.4, 0, 0.2, 1)",
 } as const;
 
 /** Exposes the tokens as CSS custom properties on `root`. Call once at startup. */
@@ -78,6 +87,8 @@ export function applyMotionTokens(root: HTMLElement): void {
   root.style.setProperty("--ease-drift", easing.drift);
   root.style.setProperty("--ease-glide", easing.glide);
   root.style.setProperty("--ease-descent", easing.descent);
+  root.style.setProperty("--ease-page", easing.page);
+  root.style.setProperty("--ease-leave", easing.leave);
 }
 
 /** For `animate:flip` while rearranging; matches `--motion-glide` and `--ease-glide`. */

@@ -71,6 +71,33 @@ pub fn installed_apps(folder: &Path) -> Vec<InstalledApp> {
         .collect()
 }
 
+/// What an installed app takes up here.
+pub struct OnDisk {
+    /// Bytes, if Steam wrote them down.
+    pub size: Option<u64>,
+    /// Unix timestamp (seconds) of its last update.
+    pub updated: Option<u64>,
+}
+
+/// How `app_id` sits on this computer, if it is installed.
+pub fn on_disk(root: &Path, app_id: u32) -> Option<OnDisk> {
+    let name = format!("appmanifest_{app_id}.acf");
+    library_folders(root).ok()?.iter().find_map(|folder| {
+        vdf::with_file(&folder.join(&name), |state| {
+            let number = |key| {
+                vdf::str(state, key)
+                    .and_then(|value| value.parse::<u64>().ok())
+                    .filter(|&value| value > 0)
+            };
+            Some(OnDisk {
+                size: number("SizeOnDisk"),
+                updated: number("LastUpdated"),
+            })
+        })
+        .ok()
+    })
+}
+
 /// Apps in one `steamapps` folder that are being downloaded (installed or
 /// updated), with how much is done, from 0 to 1. Steam writes the byte counts
 /// into the manifest while it downloads and then while it stages the files.

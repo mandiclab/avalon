@@ -1,7 +1,8 @@
 use std::path::PathBuf;
 
 use crate::{
-    Achievement, Download, Error, Game, GameDetails, GameId, GameSource, Profile, Result, Shelf,
+    Achievement, Download, Error, Game, GameDetails, GameId, GameSource, Manage, PatchNotes,
+    Profile, Result, Shelf, StorePage,
 };
 
 /// Every registered [`GameSource`] behind a single interface.
@@ -31,6 +32,11 @@ impl Catalog {
 
     pub fn launch(&self, id: &GameId) -> Result<()> {
         self.source(id.source())?.launch(id)
+    }
+
+    /// Opens the window of the game's source for `action`.
+    pub fn manage(&self, id: &GameId, action: Manage) -> Result<()> {
+        self.source(id.source())?.manage(id, action)
     }
 
     /// The game running right now, from whichever source runs it.
@@ -76,6 +82,16 @@ impl Catalog {
     /// More about a game, from its source, if it knows any.
     pub fn details(&self, id: &GameId) -> Result<Option<GameDetails>> {
         Ok(self.source(id.source())?.details(id))
+    }
+
+    /// What the game's public store page says, if it has one.
+    pub fn store_page(&self, id: &GameId) -> Result<Option<StorePage>> {
+        Ok(self.source(id.source())?.store_page(id))
+    }
+
+    /// What changed in the game's latest update, if its makers wrote it down.
+    pub fn patch_notes(&self, id: &GameId) -> Result<Option<PatchNotes>> {
+        Ok(self.source(id.source())?.patch_notes(id))
     }
 
     /// The player of the first source that has one signed in.

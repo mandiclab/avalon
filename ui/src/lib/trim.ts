@@ -9,12 +9,16 @@ export interface Drawn {
   width: number;
   height: number;
   aspect: number;
+  /** Share (0 to 1) of the drawing that is dark, and would be lost on a dark picture. */
+  dark: number;
 }
 
 /** The picture is read this small (its long side, in pixels): plenty to find the edges. */
 const READ = 256;
 /** A pixel at least this opaque (0 to 255) is part of the drawing. */
 const SOLID = 24;
+/** A colour whose brightest part (0 to 255) is under this is dark. */
+const DARK = 70;
 
 const known = new Map<string, Promise<Drawn | null>>();
 
@@ -44,9 +48,13 @@ async function read(src: string): Promise<Drawn | null> {
   const data = context.getImageData(0, 0, width, height).data;
 
   let [left, top, right, bottom] = [width, height, -1, -1];
+  let [all, dark] = [0, 0];
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      if (data[(y * width + x) * 4 + 3] < SOLID) continue;
+      const at = (y * width + x) * 4;
+      if (data[at + 3] < SOLID) continue;
+      all++;
+      if (Math.max(data[at], data[at + 1], data[at + 2]) < DARK) dark++;
       if (x < left) left = x;
       if (x > right) right = x;
       if (y < top) top = y;
@@ -60,5 +68,5 @@ async function read(src: string): Promise<Drawn | null> {
     width: (right + 1 - left) / width,
     height: (bottom + 1 - top) / height,
   };
-  return { ...drawn, aspect: (drawn.width * w) / (drawn.height * h) };
+  return { ...drawn, aspect: (drawn.width * w) / (drawn.height * h), dark: dark / all };
 }

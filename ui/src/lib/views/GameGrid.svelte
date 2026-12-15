@@ -45,7 +45,7 @@
     hints: (game: Game | undefined) => Hint[];
     /** Games carrying the house mark (on the home row). */
     marked?: (game: Game) => boolean;
-    onConfirm: (game: Game) => void;
+    onConfirm: (game: Game, section: GridSection) => void;
     onBack: () => void;
     /** The options button on a game; `movable` when its section can be rearranged. */
     /** The options button on a game: with whether its section can be rearranged, and the section's key. */
@@ -135,7 +135,7 @@
     if (carrying) return carry(action, carrying);
     switch (action) {
       case "confirm":
-        if (focused) onConfirm(focused);
+        if (focused) onConfirm(focused, entry.section);
         break;
       case "back":
         onBack();

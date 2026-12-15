@@ -13,6 +13,12 @@
 
   // Index of the candidate being tried; moves on each time one fails to load.
   let attempt = $state(0);
+  // Other art (the user chose some): from the best one again.
+  const list = $derived(sources.join());
+  $effect.pre(() => {
+    void list;
+    attempt = 0;
+  });
   const src = $derived(sources[attempt]);
 </script>
 

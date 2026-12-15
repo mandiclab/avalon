@@ -3,6 +3,7 @@
 
 #[cfg(feature = "addons")]
 mod addons;
+mod artwork;
 mod commands;
 mod friends;
 mod overlay;
@@ -16,6 +17,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
+use artwork::CustomArt;
 use avalon_core::{Catalog, Library};
 use avalon_steam::SteamSource;
 use remote_images::RemoteImages;
@@ -25,6 +27,7 @@ use tauri::{Manager, webview::PageLoadEvent};
 pub struct AppState {
     catalog: Catalog,
     library: Mutex<Library>,
+    art: CustomArt,
 }
 
 /// The commands the interface can call; with addons, theirs too.
@@ -43,6 +46,11 @@ macro_rules! handler {
             commands::profile,
             commands::achievements,
             commands::game_details,
+            commands::store_page,
+            commands::patch_notes,
+            commands::manage_game,
+            artwork::artwork_choose,
+            artwork::artwork_reset,
             commands::library,
             commands::add_game,
             commands::remove_game,
@@ -62,6 +70,8 @@ macro_rules! handler {
             store::open_store,
             play::start_game,
             play::stop_waiting,
+            play::resume_game,
+            play::quit_game,
             system::exit_app,
             system::shut_down,
             $($extra),*
@@ -111,25 +121,29 @@ fn main() {
             }
         })
         .setup(|app| {
+            let paths = app.path();
+
             let mut catalog = Catalog::new();
             if let Some(steam) = SteamSource::discover() {
-                catalog.register(steam);
+                catalog.register(steam.with_cache(paths.app_cache_dir()?.join("steam")));
             }
 
-            // The UI may only read local images from the sources' artwork folders.
+            let library = Library::load(paths.app_data_dir()?.join("library.json"))?;
+            let art = CustomArt::new(paths.app_data_dir()?.join("artwork"));
+            let images = RemoteImages::new(paths.app_cache_dir()?.join("images"));
+
+            // The UI may only read local images from the sources' artwork and
+            // screenshot folders, and the user's own art.
             let scope = app.asset_protocol_scope();
             for dir in catalog.artwork_dirs() {
                 scope.allow_directory(&dir, true)?;
             }
-
-            let paths = app.path();
-
-            let library = Library::load(paths.app_data_dir()?.join("library.json"))?;
-            let images = RemoteImages::new(paths.app_cache_dir()?.join("images"));
+            scope.allow_directory(art.dir(), true)?;
 
             app.manage(AppState {
                 catalog,
                 library: Mutex::new(library),
+                art,
             });
             app.manage(Arc::new(images));
             app.manage(friends::FriendsCache::default());

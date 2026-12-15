@@ -14,7 +14,8 @@ mod source;
 pub use catalog::Catalog;
 pub use error::{Error, Result};
 pub use game::{
-    Achievement, Achievements, Artwork, Download, Game, GameDetails, GameId, Image, Profile, Shelf,
+    Achievement, Achievements, Artwork, Controller, Download, Game, GameDetails, GameId, Image,
+    Manage, PatchNotes, Profile, Screenshot, Shelf, StorePage,
 };
 pub use library::{ArrangedShelf, Library};
 pub use source::GameSource;

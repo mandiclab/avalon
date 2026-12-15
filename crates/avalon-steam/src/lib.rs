@@ -13,8 +13,9 @@
 //! cloud saves, achievements and Steam Input keep working; games that are not
 //! installed open Steam's install dialog (`steam://install/`).
 //!
-//! The one thing asked of the network is how rare each achievement is (public
-//! numbers, no key); without it a game's page simply shows no rarity.
+//! A game's page also shows what Steam tells everyone, without a key: how rare
+//! each achievement is, the store page and the latest patch notes. These are
+//! kept on disk; offline and never read, the page simply goes without.
 
 mod account;
 mod achievement_list;
@@ -22,6 +23,7 @@ mod achievements;
 mod appinfo;
 mod artwork;
 mod binvdf;
+mod cache;
 mod collections;
 mod details;
 pub mod friends;
@@ -29,6 +31,9 @@ mod locate;
 mod manifest;
 mod playtime;
 mod rarity;
+mod screenshots;
+mod store;
+mod text;
 mod vdf;
 
 use std::{
@@ -38,13 +43,17 @@ use std::{
 };
 
 use avalon_core::{
-    Achievement, Download, Error, Game, GameDetails, GameId, GameSource, Profile, Result, Shelf,
+    Achievement, Download, Error, Game, GameDetails, GameId, GameSource, Manage, PatchNotes,
+    Profile, Result, Shelf, StorePage,
 };
+use cache::Cache;
 
 const SOURCE_NAME: &str = "steam";
 
 pub struct SteamSource {
     root: PathBuf,
+    /// What was read from Steam's public pages.
+    cache: Cache,
 }
 
 impl SteamSource {
@@ -55,7 +64,16 @@ impl SteamSource {
 
     /// Uses the Steam installation at `root`.
     pub fn at(root: impl Into<PathBuf>) -> Self {
-        Self { root: root.into() }
+        Self {
+            root: root.into(),
+            cache: Cache::default(),
+        }
+    }
+
+    /// Keeps what is read from Steam's public pages in `dir`.
+    pub fn with_cache(mut self, dir: impl Into<PathBuf>) -> Self {
+        self.cache = Cache::at(dir.into());
+        self
     }
 
     pub fn root(&self) -> &Path {
@@ -73,12 +91,28 @@ impl SteamSource {
             .map(|account| account.userdata(&self.root).join("config").join("grid"))
     }
 
+    /// Has the Steam client open `steam://<action>/<appid>`.
+    fn open(&self, action: &str, id: &GameId) -> Result<()> {
+        let app_id = app_id(id)?;
+        open::that_detached(format!("steam://{action}/{app_id}")).map_err(|e| Error::Launch {
+            id: id.to_string(),
+            message: e.to_string(),
+        })
+    }
+
     fn is_installed(&self, app_id: u32) -> Result<bool> {
         let manifest = format!("appmanifest_{app_id}.acf");
         Ok(manifest::library_folders(&self.root)?
             .iter()
             .any(|folder| folder.join(&manifest).is_file()))
     }
+}
+
+/// The Steam app a game id names.
+fn app_id(id: &GameId) -> Result<u32> {
+    id.key()
+        .parse()
+        .map_err(|_| Error::InvalidGameId(id.to_string()))
 }
 
 /// App ids that have a folder in the library cache.
@@ -103,15 +137,17 @@ impl GameSource for SteamSource {
         let grid = self.grid_dir();
         let playtime = playtime::read(&self.root);
         let achievements = achievements::read(&self.root);
-        let game = |app_id: u32, title: String, last_played, installed| Game {
+        let game = |app_id: u32, title: String, last_played: Option<u64>, installed| Game {
             id: GameId::new(SOURCE_NAME, &app_id.to_string()),
             title,
             artwork: match &grid {
                 Some(grid) => artwork::with_custom(artwork::find(&cache, app_id), grid, app_id),
                 None => artwork::find(&cache, app_id),
             },
-            last_played,
-            playtime: playtime.get(&app_id).copied(),
+            // The account's own record covers games that are not installed (any more).
+            last_played: last_played.max(playtime.get(&app_id).and_then(|played| played.last)),
+            playtime: playtime.get(&app_id).map(|played| played.minutes),
+            recent: playtime.get(&app_id).map(|played| played.recent),
             achievements: achievements.get(&app_id).copied(),
             merged: Vec::new(),
             installed,
@@ -146,19 +182,21 @@ impl GameSource for SteamSource {
     }
 
     fn launch(&self, id: &GameId) -> Result<()> {
-        let app_id: u32 = id
-            .key()
-            .parse()
-            .map_err(|_| Error::InvalidGameId(id.to_string()))?;
-        let action = if self.is_installed(app_id)? {
+        let action = if self.is_installed(app_id(id)?)? {
             "rungameid"
         } else {
             "install"
         };
-        open::that_detached(format!("steam://{action}/{app_id}")).map_err(|e| Error::Launch {
-            id: id.to_string(),
-            message: e.to_string(),
-        })
+        self.open(action, id)
+    }
+
+    fn manage(&self, id: &GameId, action: Manage) -> Result<()> {
+        let action = match action {
+            Manage::Properties => "gameproperties",
+            Manage::Verify => "validate",
+            Manage::Uninstall => "uninstall",
+        };
+        self.open(action, id)
     }
 
     fn running(&self) -> Option<GameId> {
@@ -186,6 +224,10 @@ impl GameSource for SteamSource {
         ]
         .into_iter()
         .chain(self.grid_dir())
+        .chain(
+            account::Account::current(&self.root)
+                .map(|account| screenshots::dir(&account.userdata(&self.root))),
+        )
         .collect()
     }
 
@@ -202,7 +244,19 @@ impl GameSource for SteamSource {
     fn details(&self, id: &GameId) -> Option<GameDetails> {
         let app_id: u32 = id.key().parse().ok()?;
         let account = account::Account::current(&self.root)?;
-        details::read(&account.userdata(&self.root), app_id)
+        Some(details::read(
+            &self.root,
+            &account.userdata(&self.root),
+            app_id,
+        ))
+    }
+
+    fn store_page(&self, id: &GameId) -> Option<StorePage> {
+        store::page(&self.cache, app_id(id).ok()?)
+    }
+
+    fn patch_notes(&self, id: &GameId) -> Option<PatchNotes> {
+        store::patch_notes(&self.cache, app_id(id).ok()?)
     }
 
     fn achievement_list(&self, id: &GameId) -> Option<Vec<Achievement>> {
@@ -212,7 +266,7 @@ impl GameSource for SteamSource {
             &self.root,
             account.account_id(),
             app_id,
-            &rarity::of(app_id),
+            &rarity::of(&self.cache, app_id),
         )
     }
 }

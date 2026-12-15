@@ -1,7 +1,22 @@
 // Typed access to the Rust commands (src-tauri/src/commands.rs).
 
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import type { Achievement, Friend, GameDetails, Download, Game, GameId, Image, Profile, Shelf } from "./types";
+import type {
+  Achievement,
+  ArtworkKind,
+  Download,
+  Friend,
+  Game,
+  GameDetails,
+  GameId,
+  Image,
+  Manage,
+  PatchNotes,
+  Playing,
+  Profile,
+  Shelf,
+  StorePage,
+} from "./types";
 
 export const api = {
   allGames: () => invoke<Game[]>("all_games"),
@@ -28,8 +43,18 @@ export const api = {
   steamKeyRemove: () => invoke<void>("steam_key_remove"),
   /** The friends, in a game first; null without a key. */
   friends: () => invoke<Friend[] | null>("friends"),
-  /** More about a game: its description and who made it. */
-  gameDetails: (ids: GameId[]) => invoke<GameDetails | null>("game_details", { ids }),
+  /** More about a game, read from this computer. */
+  gameDetails: (id: GameId) => invoke<GameDetails | null>("game_details", { id }),
+  /** What its public store page says (kept on disk; asked of the network now and then). */
+  storePage: (id: GameId) => invoke<StorePage | null>("store_page", { id }),
+  /** What changed in its latest update, if its makers wrote it down. */
+  patchNotes: (id: GameId) => invoke<PatchNotes | null>("patch_notes", { id }),
+  /** Opens Steam's own window for the game. */
+  manageGame: (id: GameId, action: Manage) => invoke<void>("manage_game", { id, action }),
+  /** Asks for a picture from this computer for the game; false when none was picked. */
+  artworkChoose: (id: GameId, kind: ArtworkKind) => invoke<boolean>("artwork_choose", { id, kind }),
+  /** Back to Steam's own art. */
+  artworkReset: (id: GameId) => invoke<void>("artwork_reset", { id }),
   achievements: (ids: GameId[]) => invoke<Achievement[]>("achievements", { ids }),
   addGame: (id: GameId) => invoke<Game[]>("add_game", { id }),
   removeGame: (id: GameId) => invoke<Game[]>("remove_game", { id }),
@@ -42,6 +67,12 @@ export const api = {
   startGame: (id: GameId) => invoke<void>("start_game", { id }),
   /** Stops waiting for the game to start: avalon lets go of the front. */
   stopWaiting: () => invoke<void>("stop_waiting"),
+  /** The game being played behind avalon, if one is. */
+  playing: () => invoke<Playing | null>("overlay_playing"),
+  /** Back into that game: avalon steps aside for it again. */
+  resumeGame: () => invoke<void>("resume_game"),
+  /** Asks that game to close. */
+  quitGame: () => invoke<void>("quit_game"),
   downloads: () => invoke<Download[]>("downloads"),
   exitApp: () => invoke<void>("exit_app"),
   shutDown: () => invoke<void>("shut_down"),

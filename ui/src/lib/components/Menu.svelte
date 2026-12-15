@@ -36,6 +36,11 @@
   const quick = { duration: duration.micro, easing: cubicOut };
 
   let index = $state(0);
+  // Another menu in its place (one option opened it): from its top.
+  $effect.pre(() => {
+    void title;
+    index = 0;
+  });
 
   // Subscribed last, so the view underneath gets nothing while the menu is open.
   $effect(() => onAction(handle));
@@ -69,17 +74,24 @@
   <!-- Nothing around the bars may group them (no transform, opacity or z-index
        on the panel), or the cut-out letters would stop showing the scene. -->
   <div class="panel">
-    {#if title}
-      <h2 transition:fade|global={quick}>{title}</h2>
-    {/if}
-    <ul class="options">
-      {#each options as option, i (option.label)}
-        <li class:focused={i === index} transition:fade|global={quick}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={option.icon} /></svg>
-          {option.label}
-        </li>
-      {/each}
-    </ul>
+    <!-- A menu opened from this one fades over it, in the same place. -->
+    <div class="lists">
+      {#key title}
+        <div class="list">
+          {#if title}
+            <h2 transition:fade|global={quick}>{title}</h2>
+          {/if}
+          <ul class="options">
+            {#each options as option, i (i)}
+              <li class:focused={i === index} transition:fade|global={quick}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d={option.icon} /></svg>
+                {option.label}
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {/key}
+    </div>
     <div transition:fade={quick}>
       <Hints
         hints={[
@@ -118,8 +130,21 @@
     gap: 4vh;
   }
 
+  .lists {
+    display: grid;
+    align-items: center;
+  }
+
+  .list {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2.8vh;
+  }
+
   h2 {
-    margin: 0 0 -1.2vh;
+    margin: 0;
     font-size: 2.4vh;
     font-weight: 600;
     text-align: center;

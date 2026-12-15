@@ -4,7 +4,8 @@
 use std::sync::{MutexGuard, PoisonError};
 
 use avalon_core::{
-    Achievement, ArrangedShelf, Download, Game, GameDetails, GameId, Library, Profile,
+    Achievement, ArrangedShelf, Download, Game, GameDetails, GameId, Library, Manage, PatchNotes,
+    Profile, StorePage,
 };
 use serde::Serialize;
 use tauri::State;
@@ -34,14 +35,14 @@ pub type CommandResult<T> = Result<T, CommandError>;
 /// hidden games are left out.
 #[tauri::command(async)]
 pub fn all_games(state: State<'_, AppState>) -> CommandResult<Vec<Game>> {
-    let games = state.catalog.games()?;
+    let games = games(&state)?;
     Ok(lock(&state).visible(games))
 }
 
 /// The games the user hid, sorted by title.
 #[tauri::command(async)]
 pub fn hidden_games(state: State<'_, AppState>) -> CommandResult<Vec<Game>> {
-    let games = state.catalog.games()?;
+    let games = games(&state)?;
     Ok(lock(&state).hidden_games(games))
 }
 
@@ -117,12 +118,29 @@ pub fn achievements(state: State<'_, AppState>, ids: Vec<GameId>) -> Vec<Achieve
         .unwrap_or_default()
 }
 
-/// More about a game (description, who made it), for the lower part of its
-/// page: from the game, or else from a game merged into it.
+/// More about a game for its page, from this computer: there at once.
 #[tauri::command(async)]
-pub fn game_details(state: State<'_, AppState>, ids: Vec<GameId>) -> Option<GameDetails> {
-    ids.iter()
-        .find_map(|id| state.catalog.details(id).ok().flatten())
+pub fn game_details(state: State<'_, AppState>, id: GameId) -> CommandResult<Option<GameDetails>> {
+    Ok(state.catalog.details(&id)?)
+}
+
+/// What the game's public store page says; may take as long as the network does.
+#[tauri::command(async)]
+pub fn store_page(state: State<'_, AppState>, id: GameId) -> CommandResult<Option<StorePage>> {
+    Ok(state.catalog.store_page(&id)?)
+}
+
+/// What changed in the game's latest update; may take as long as the network does.
+#[tauri::command(async)]
+pub fn patch_notes(state: State<'_, AppState>, id: GameId) -> CommandResult<Option<PatchNotes>> {
+    Ok(state.catalog.patch_notes(&id)?)
+}
+
+/// Opens the source's own window for something about the game (its properties,
+/// checking its files, uninstalling it).
+#[tauri::command(async)]
+pub fn manage_game(state: State<'_, AppState>, id: GameId, action: Manage) -> CommandResult<()> {
+    Ok(state.catalog.manage(&id, action)?)
 }
 
 /// Who is signed in (name and picture), if any source knows.
@@ -186,8 +204,15 @@ pub fn downloads(state: State<'_, AppState>) -> Vec<Download> {
 }
 
 fn resolved_library(state: &AppState) -> CommandResult<Vec<Game>> {
-    let games = state.catalog.games()?;
+    let games = games(state)?;
     Ok(lock(state).resolve(games))
+}
+
+/// Every owned game, in the art the user chose for it where they did.
+fn games(state: &AppState) -> CommandResult<Vec<Game>> {
+    let mut games = state.catalog.games()?;
+    state.art.dress(&mut games);
+    Ok(games)
 }
 
 /// A panic while holding the lock cannot leave the library half-written

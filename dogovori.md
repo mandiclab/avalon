@@ -75,19 +75,6 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Igre koje idu preko svog launchera (EA, Ubisoft...) Steam prijavi pod imenom launchera: zato
   se računa svaka nova igra koju Steam javi, launcherovi prozori se preskaču, a igra traje dok
   radi program njenog prozora (Vuk, 2026-12-14).
-- **Achievementi na strani igre:** desno od Play je red kvadratnih sličica achievementa
-  (otključani u boji, najnoviji prvi; zaključani posivljeni, prvo oni koje ima najviše igrača).
-  **Desno** sa Play ulazi u red, levo/desno se šeta, a iznad reda piše ime, opis, kad je
-  otključan (ili "Locked") i koliko igrača ga ima ("X% of players"). Skriveni zaključani piše
-  "Hidden achievement". **Levo** sa prvog ili **B** vraća na Play. Sve se čita sa diska
-  (Steamov keš u `appcache/stats`), bez prijave i bez ključa; jedino se procenat igrača pita
-  javni Steamov servis, a bez interneta ga jednostavno nema (Vuk, 2026-12-14).
-- **Donji deo strane igre** (Vuk, 2026-12-14): na strani igre **D-pad dole** podigne stranu i
-  ispod se pojavi cela kartica igre: levo ime, ko je napravio i izdao, sati i opis (Steamov opis iz
-  njegovog keša na disku, bez interneta); desno svi achievementi, prvo **Unlocked** pa **Locked**,
-  sa sličicom, opisom, datumom i procentom igrača. Gore/dole se ide kroz listu, **Options**
-  menja redosled: Newest (zaključani: najčešći prvi), Rarest, Most common, A to Z. **Gore** sa
-  prvog ili **B** vraća na vrh strane.
 - **Steam prijatelji (opciono):** Settings ima kategoriju **Friends**: prekidač "Steam friends",
   "Get a key" (otvara Steamovu stranicu za Web API ključ u browseru), "Paste your key" (A uzme
   ključ iz clipboarda, a radi i Ctrl+V) i, kad je ključ sačuvan, "Remove the key". Ključ se
@@ -114,15 +101,40 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   kategorije (Vuk, 2026-12-14).
 - Naslov ekrana Settings ima levo od imena istu ikonicu kao njegova pločica
   na početnom redu (Vuk, 2026-12-10).
-- **Strana igre** (Vuk, 2026-12-10): **A** na igri (na redu ili u Library) više ne pokreće igru
-  nego otvara njenu stranu. Na strani: pozadina igre preko celog ekrana, omot dole levo tačno
-  gde stoji izabrana igra na redu (beli okvir), a desno od njega logo igre (ili ime), sati
-  (peščani sat), achievementi (pehar) i kad je poslednji put igrana ("Played yesterday"), ili
-  "Not installed", i veliko belo **Play** dugme sa tankim trouglom (neinstalirana: **Install**
-  sa strelicom u fioku). **A** pokreće (ili instalira), **B** nazad. Sa reda: omot ostaje na
-  mestu, red se spusti i nestane, gore izađu logo, podaci i dugme. Iz Library: omot odleti iz
-  mreže na svoje mesto na strani, Library nestane, pozadina igre dođe. **B** vraća isti put
-  unazad; sa reda omot ostaje na mestu dok se red ne vrati ispod njega (Vuk, 2026-12-10). Omot uvek stoji tamo gde se izabrana kartica smiri, i kad se A pritisne dok red još klizi: tada omot samo dovrši put do tog mesta. Dok je strana otvorena, njena igra je izabrana (svira njena muzika).
+- **Strana igre** (nova, odobrena: Vuk, 2026-12-15): **A** na igri (na redu ili u Library) otvara njenu
+  stranu, u dva nivoa. Tekst je na engleskom. Nisu odobreni i nema ih: pokretanje držanjem A,
+  muzički plejer addona na strani, red o PS2 memorijskoj kartici.
+  - **Prvi nivo** je samo ono što treba da bi se igralo: pozadina igre preko celog ekrana, dole levo
+    omot (36vh, malo veći od pločice na redu), desno od njega logo igre (bez logoa ime), studio,
+    godina i žanr, veliko belo **Play** i pored njega kvadratno dugme sa tri crte (opcije), a ispod
+    "Last played 2 days ago · Saved to Steam Cloud". Dole desno tri velike tanke brojke: sati ukupno,
+    sati u poslednje dve nedelje i achievementi u prstenu koji se puni (sa svima je u njemu dijamant).
+    Skoro crn logo (Counter-Strike 2, Forza) dobije tanku svetlu ivicu, da se vidi na tamnom.
+  - **Stanja**, raspored je uvek isti: neinstalirana ima **Install** i "Not installed · Opens Steam to
+    install"; pokrenuta **Resume** (vraća u igru) i "Running · 1 h 12 min this session"; dok se skida
+    "Downloading 43%"; nikad igrana "Not played yet", bez brojki.
+  - **Komande:** levo/desno Play i opcije, **LB/RB** prethodna i sledeća igra istog reda (red ispod
+    prati, pa **B** vraća na igru na kojoj se stalo), **D-pad dole** drugi nivo, **B** nazad.
+  - **Drugi nivo:** pozadina se zamagli kao mat staklo (slika zamućena jednom unapred, menja se samo
+    providnost), omot se smanji u gornji levi ugao pored imena, a ispod su redovi: **Achievements**
+    ("34 of 50 · 68%"; najnoviji prvi, pa zaključani; retki, ispod 10% igrača, imaju tanku belu
+    unutrašnju ivicu; ispod reda piše ime, opis, datum i procent igrača izabranog; opcije menjaju
+    redosled: Newest, Rarest, Most common, A to Z), **Screenshots** (tvoje Steam slike; A otvara
+    sliku preko celog ekrana, levo/desno dalje), **About** (kratak opis, Developer, Released,
+    Controller, On disk, Updated, Patch notes; A otvara tekst poslednjeg patcha) i, samo ako su
+    Steam prijatelji uključeni i neko je baš u toj igri, **Friends**. Prazan red se ne prikazuje.
+    Gore/dole menja red, levo/desno ide kroz njega, gore sa prvog ili **B** vraća na prvi nivo.
+  - **Opcije na strani:** Quit game (samo dok igra radi, pita "Are you sure?", pa zatvori igru kao X na
+    prozoru), Change artwork, Move (na redu i na shelfu u Library), Hide game, Properties in Steam,
+    Verify files, Uninstall (poslednja tri otvaraju Steam). Za Move i Hide se strana prvo zatvori.
+  - **Change artwork:** Cover, Background ili Logo sa ovog računara. avalon pravi svoju kopiju
+    (`artwork` u njegovom folderu), važi svuda u avalonu, a Steamove slike se ne diraju. "Use Steam's
+    own" vraća Steamove.
+  - **Odakle su podaci:** sati, dve nedelje, achievementi, slike ekrana, veličina i cloud sa diska
+    (Steamovi fajlovi); opis, godina, žanr, kontroler i patch notes sa javnih Steamovih strana, bez
+    ključa i prijave, i čuvaju se na disku. Bez interneta se prikaže ono što postoji.
+  - Dok je strana otvorena, njena igra je izabrana (svira njena muzika). Sat i profil su gore desno
+    i na strani igre.
 - **Muzički plejer** (Vuk, 2026-12-10): avalon ima svoj plejer, a addon (Needle) samo
   ubacuje muziku u njega (media API, ADDONS.md). Sve je ilustracija u stilu avalona (bele
   linije): levo kvadratni omot pesme (slika iz metapodataka pesme; bez nje, i za theme
@@ -486,6 +498,8 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | Scena     | 650 ms   | brz početak, nežan kraj | Zamena pozadine                           |
 | Spuštanje | 1400 ms  | lagan početak, lagan kraj | Red se spušta kad se ide gore u istraživanje i kad nestane; nazad dolazi šablonom Scena |
 | Ekran     | 320 ms   | brz početak, nežan kraj | Ulazak u ekran i izlazak (Library, Settings...), staklo; ekran koji odlazi nestaje za pola tog vremena, da ne ostane kao duh preko novog |
+| Strana igre | 420 ms | kreće odmah, mekano se smiri | Omot raste iz reda na stranu i pozadina se zatamni; ostali omoti odu za 280 ms, a logo, Play, brojke i dugmad dođu od 140. ms, svako 40 ms za prethodnim. Nazad isto unazad, za petinu brže |
+| Drugi nivo | 480 ms | kreće odmah, mekano se smiri | Pozadina strane igre se zamagli, omot ode u ugao, redovi se podignu; nazad za petinu brže |
 | Element   | 280 ms   | brz početak, nežan kraj | Izbor igre, skrol reda, naslov            |
 | Klizanje  | 450 ms   | odlučan početak, mekano sletanje (quart) | Pomeranje igre u redu i susedi koji se sklanjaju |
 | Pritisak  | 380 ms   | odlučan početak, mekano vraćanje | Dodavanje i uklanjanje igre |

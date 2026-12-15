@@ -1,0 +1,50 @@
+// A game's achievements in order, and what is said about one, the same on the
+// game's page and in the overlay.
+
+import { day } from "./format";
+import type { Achievement } from "./types";
+
+/** How the achievements are put in order. */
+export const SORTS = ["recent", "rare", "common", "name"] as const;
+export type Sort = (typeof SORTS)[number];
+export const SORT_NAMES: Record<Sort, string> = {
+  recent: "Newest",
+  rare: "Rarest",
+  common: "Most common",
+  name: "A to Z",
+};
+
+/** An achievement fewer players than this (in percent) have is a rare one. */
+const RARE = 10;
+
+/** Unlocked first, then locked, each in the chosen order (locked ones by
+    "Newest" go most common first: the nearest to reach). */
+export function inOrder(list: Achievement[], sort: Sort = "recent"): Achievement[] {
+  const rarity = (a: Achievement) => a.rarity ?? 101;
+  const common = (a: Achievement, b: Achievement) => (b.rarity ?? -1) - (a.rarity ?? -1);
+  const by: Record<Sort, (a: Achievement, b: Achievement) => number> = {
+    recent: (a, b) => (b.unlockedAt ?? 0) - (a.unlockedAt ?? 0) || common(a, b),
+    rare: (a, b) => rarity(a) - rarity(b),
+    common,
+    name: (a, b) => a.name.localeCompare(b.name),
+  };
+  return [
+    ...list.filter((a) => a.unlockedAt !== null).sort(by[sort]),
+    ...list.filter((a) => a.unlockedAt === null).sort(sort === "recent" ? common : by[sort]),
+  ];
+}
+
+export function isRare(a: Achievement): boolean {
+  return a.rarity !== null && a.rarity < RARE;
+}
+
+/** Its name and everything else about it in one line; what a hidden one is stays secret until unlocked. */
+export function described(a: Achievement): { name: string; line: string } {
+  const secret = a.hidden && a.unlockedAt === null;
+  const when = a.unlockedAt === null ? "Locked" : a.unlockedAt > 0 ? `Unlocked ${day(a.unlockedAt)}` : "Unlocked";
+  const share = a.rarity === null ? null : `${a.rarity < 10 ? a.rarity.toFixed(1) : Math.round(a.rarity)}% of players`;
+  return {
+    name: secret ? "Hidden achievement" : a.name,
+    line: [secret ? "Keep playing to find it" : a.description, when, share].filter(Boolean).join(" · "),
+  };
+}

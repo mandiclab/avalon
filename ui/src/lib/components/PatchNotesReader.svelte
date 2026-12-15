@@ -1,0 +1,146 @@
+<script lang="ts">
+  import { cubicOut } from "svelte/easing";
+  import { cue } from "../audio";
+  import { day } from "../format";
+  import { onAction, type Action } from "../input";
+  import { duration } from "../motion";
+  import type { PatchNotes } from "../types";
+  import Hints from "./Hints.svelte";
+
+  // What changed in a game's latest update, to read from the couch, over the
+  // page's frosted glass: up and down go through it, B closes.
+  let { notes, onClose }: { notes: PatchNotes; onClose: () => void } = $props();
+
+  const BULLET = "• ";
+  const lines = $derived(
+    notes.text.split("\n").map((line) => ({
+      item: line.startsWith(BULLET),
+      text: line.startsWith(BULLET) ? line.slice(BULLET.length) : line,
+    })),
+  );
+
+  let room = $state(0);
+  let height = $state(0);
+  let shift = $state(0);
+  const end = $derived(Math.max(0, height - room));
+  /** One press goes on by this share of what is seen. */
+  const STEP = 0.4;
+
+  // Subscribed last, so the page underneath gets nothing while this is open.
+  $effect(() => onAction(handle));
+
+  function handle(action: Action) {
+    switch (action) {
+      case "up":
+      case "down": {
+        const next = Math.min(Math.max(shift + (action === "up" ? -1 : 1) * room * STEP, 0), end);
+        if (next === shift) return cue("bump");
+        shift = next;
+        break;
+      }
+      case "back":
+        onClose();
+        break;
+      default:
+        cue("bump");
+    }
+  }
+
+  function rise(_node: Element) {
+    return {
+      duration: duration.element,
+      easing: cubicOut,
+      css: (t: number, u: number) => `opacity: ${t}; transform: translateY(${u * 2}vh)`,
+    };
+  }
+</script>
+
+<div class="reader" transition:rise>
+  <header>
+    <h1>{notes.title}</h1>
+    <p>{day(notes.date)}</p>
+  </header>
+  <div class="window" bind:clientHeight={room}>
+    <div class="text" bind:clientHeight={height} style:transform="translateY({-shift}px)">
+      {#each lines as line, i (i)}
+        <p class:item={line.item}>{line.text}</p>
+      {/each}
+    </div>
+  </div>
+  <div class="hints">
+    <Hints
+      hints={[
+        ...(end > 0 ? [{ button: "volume" as const, label: "Scroll" }] : []),
+        { button: "back", label: "Back" },
+      ]}
+    />
+  </div>
+</div>
+
+<style>
+  .reader {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2vh;
+    padding: 17vh var(--edge) 12vh;
+  }
+
+  header p {
+    margin: 0.8vh 0 0;
+    font-size: 1.9vh;
+    font-weight: 500;
+    color: var(--text-dim);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 3.4vh;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  .window {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    mask-image: linear-gradient(transparent, #000 3vh, #000 calc(100% - 6vh), transparent);
+  }
+
+  .text {
+    max-width: 110vh;
+    padding: 3vh 0 6vh;
+    will-change: transform;
+    transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  .text p {
+    position: relative;
+    margin: 0 0 1.3vh;
+    font-size: 2vh;
+    font-weight: 500;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+
+  .item {
+    padding-left: 2.4vh;
+  }
+
+  .item::before {
+    content: "";
+    position: absolute;
+    top: 1.2vh;
+    left: 0.4vh;
+    width: 0.6vh;
+    height: 0.6vh;
+    background: var(--text-dim);
+  }
+
+  .hints {
+    position: absolute;
+    right: var(--edge);
+    bottom: 5vh;
+  }
+</style>

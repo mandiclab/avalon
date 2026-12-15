@@ -14,7 +14,7 @@ avalon-core.workspace = true
 avalon-steam.workspace = true
 open = "5"
 percent-encoding = "2"
-rfd = { version = "0.18.0", optional = true }
+rfd = "0.18.0"
 serde.workspace = true
 serde_json = { workspace = true, optional = true }
 tauri = { version = "2", features = ["protocol-asset"] }
@@ -24,4 +24,4 @@ ureq = "3"
 default = ["addons"]
 # Addons and the addon manager. The Steam edition is built without them
 # (scripts/build-steam.mjs), so not a trace of them is left in it.
-addons = ["dep:avalon-addons", "dep:rfd", "dep:serde_json"]
+addons = ["dep:avalon-addons", "dep:serde_json"]

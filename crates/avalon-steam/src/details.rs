@@ -1,29 +1,42 @@
-//! More about a game for its page, from the cache the Steam client keeps for
-//! its own library pages (`userdata/<account>/config/librarycache/<appid>.json`):
-//! the store's description and who made it. From disk: no sign-in, offline too.
+//! More about a game for its page, all from disk: no sign-in, offline too.
+//! - what it is and who made it: the cache the Steam client keeps for its own
+//!   library pages (`userdata/<account>/config/librarycache/<appid>.json`)
+//! - its size and last update here: its manifest ([`crate::manifest`])
+//! - whether its saves are in Steam Cloud: `userdata/<account>/<appid>/remotecache.vdf`
+//! - the player's screenshots ([`crate::screenshots`])
 
 use std::{fs, path::Path};
 
 use avalon_core::GameDetails;
+use keyvalues_parser::Value;
 use serde::Deserialize;
 
-/// What the signed-in account's cache says about `app_id`, if it has anything.
-pub fn read(userdata: &Path, app_id: u32) -> Option<GameDetails> {
-    let text = fs::read_to_string(
-        userdata
-            .join("config")
-            .join("librarycache")
-            .join(format!("{app_id}.json")),
-    )
-    .ok()?;
-    parse(&text)
+use crate::{manifest, screenshots, text, vdf};
+
+/// Everything the disk knows about `app_id`; what it does not know is left out.
+pub fn read(root: &Path, userdata: &Path, app_id: u32) -> GameDetails {
+    let cache = userdata
+        .join("config")
+        .join("librarycache")
+        .join(format!("{app_id}.json"));
+    let (description, developers) = fs::read_to_string(cache)
+        .ok()
+        .and_then(|text| about(&text))
+        .unwrap_or_default();
+    let installed = manifest::on_disk(root, app_id);
+    GameDetails {
+        description,
+        developers,
+        size: installed.as_ref().and_then(|app| app.size),
+        updated: installed.as_ref().and_then(|app| app.updated),
+        cloud: in_cloud(&userdata.join(app_id.to_string()).join("remotecache.vdf")),
+        screenshots: screenshots::read(userdata, app_id),
+    }
 }
 
 #[derive(Deserialize, Default)]
 #[serde(default)]
 struct Descriptions {
-    #[serde(rename = "strFullDescription")]
-    full: String,
     #[serde(rename = "strSnippet")]
     snippet: String,
 }
@@ -39,13 +52,10 @@ struct Named {
 struct Associations {
     #[serde(rename = "rgDevelopers")]
     developers: Vec<Named>,
-    #[serde(rename = "rgPublishers")]
-    publishers: Vec<Named>,
-    #[serde(rename = "rgFranchises")]
-    franchises: Vec<Named>,
 }
 
-fn parse(text: &str) -> Option<GameDetails> {
+/// The short description and the developers in a library page's cache.
+fn about(text: &str) -> Option<(Option<String>, Vec<String>)> {
     let sections: Vec<(String, serde_json::Value)> = serde_json::from_str(text).ok()?;
     let data = |name: &str| {
         sections
@@ -59,64 +69,27 @@ fn parse(text: &str) -> Option<GameDetails> {
     let associations: Associations = data("associations")
         .and_then(|value| serde_json::from_value(value).ok())
         .unwrap_or_default();
-    let description = [descriptions.full, descriptions.snippet]
-        .into_iter()
-        .map(|text| plain(&text))
-        .find(|text| !text.is_empty());
-    let names = |list: Vec<Named>| {
-        list.into_iter()
+    Some((
+        Some(text::from_html(&descriptions.snippet)).filter(|text| !text.is_empty()),
+        associations
+            .developers
+            .into_iter()
             .map(|named| named.name)
             .filter(|name| !name.is_empty())
-            .collect::<Vec<_>>()
-    };
-    let details = GameDetails {
-        description,
-        developers: names(associations.developers),
-        publishers: names(associations.publishers),
-        franchise: names(associations.franchises).into_iter().next(),
-    };
-    (details != GameDetails::default()).then_some(details)
+            .collect(),
+    ))
 }
 
-/// The store's text without its markup: line breaks and paragraphs kept,
-/// tags dropped, the usual entities written out, blank runs squeezed.
-fn plain(html: &str) -> String {
-    let mut text = String::with_capacity(html.len());
-    let mut rest = html;
-    while let Some(open) = rest.find('<') {
-        text.push_str(&rest[..open]);
-        let Some(close) = rest[open..].find('>') else {
-            rest = "";
-            break;
-        };
-        let tag = rest[open + 1..open + close]
-            .trim_start_matches('/')
-            .to_ascii_lowercase();
-        let name = tag
-            .split(|c: char| c.is_whitespace() || c == '/')
-            .next()
-            .unwrap_or("");
-        if matches!(name, "br" | "p" | "h1" | "h2" | "h3" | "li" | "ul" | "div") {
-            text.push('\n');
-        }
-        rest = &rest[open + close + 1..];
-    }
-    text.push_str(rest);
-    let text = text
-        .replace("&amp;", "&")
-        .replace("&quot;", "\"")
-        .replace("&#39;", "'")
-        .replace("&apos;", "'")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&nbsp;", " ")
-        .replace('\r', "");
-    // Paragraphs: lines with words, one blank line between them.
-    text.split('\n')
-        .map(str::trim)
-        .filter(|line| !line.is_empty())
-        .collect::<Vec<_>>()
-        .join("\n\n")
+/// Whether Steam Cloud holds files of the game: its list names each of them.
+fn in_cloud(list: &Path) -> bool {
+    vdf::with_file(list, |files| {
+        Some(files.values().flatten().any(|file| {
+            file.get_obj()
+                .and_then(|file| file.get("remotetime")?.first().and_then(Value::get_str))
+                .is_some_and(|time| time != "0")
+        }))
+    })
+    .unwrap_or(false)
 }
 
 #[cfg(test)]
@@ -125,19 +98,34 @@ mod tests {
 
     #[test]
     fn reads_the_description_and_makers() {
-        let text = r#"[["descriptions",{"version":1,"data":{"strFullDescription":"<h2>Story</h2>Heists &amp; more.<br><br>Los Santos.","strSnippet":"Short"}}],
-            ["associations",{"version":2,"data":{"rgDevelopers":[{"strName":"Rockstar North","strURL":null}],"rgPublishers":[],"rgFranchises":[{"strName":"GTA","strURL":null}]}}]]"#;
-        let details = parse(text).unwrap();
+        let text = r#"[["descriptions",{"version":1,"data":{"strFullDescription":"Long","strSnippet":"Heists &amp; more."}}],
+            ["associations",{"version":2,"data":{"rgDevelopers":[{"strName":"Rockstar North","strURL":null}],"rgPublishers":[]}}]]"#;
         assert_eq!(
-            details.description.as_deref(),
-            Some("Story\n\nHeists & more.\n\nLos Santos.")
+            about(text),
+            Some((
+                Some("Heists & more.".to_owned()),
+                vec!["Rockstar North".to_owned()]
+            ))
         );
-        assert_eq!(details.developers, vec!["Rockstar North"]);
-        assert_eq!(details.franchise.as_deref(), Some("GTA"));
+        assert_eq!(
+            about(r#"[["achievements",{"data":{}}]]"#),
+            Some((None, Vec::new()))
+        );
     }
 
     #[test]
-    fn nothing_known_is_none() {
-        assert_eq!(parse(r#"[["achievements",{"data":{}}]]"#), None);
+    fn saves_are_in_the_cloud_once_uploaded() {
+        let file = std::env::temp_dir().join(format!("avalon-cloud-{}.vdf", std::process::id()));
+        let list = |remotetime: &str| {
+            format!(
+                "\"10\"\n{{\n\"ChangeNumber\" \"1\"\n\"save.dat\" {{ \"remotetime\" \"{remotetime}\" }}\n}}\n"
+            )
+        };
+        fs::write(&file, list("1688159288")).unwrap();
+        assert!(in_cloud(&file));
+        fs::write(&file, list("0")).unwrap();
+        assert!(!in_cloud(&file));
+        fs::remove_file(&file).unwrap();
+        assert!(!in_cloud(&file));
     }
 }

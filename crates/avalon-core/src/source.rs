@@ -1,6 +1,9 @@
 use std::path::PathBuf;
 
-use crate::{Achievement, Download, Game, GameDetails, GameId, Profile, Result, Shelf};
+use crate::{
+    Achievement, Download, Game, GameDetails, GameId, Manage, PatchNotes, Profile, Result, Shelf,
+    StorePage,
+};
 
 /// A provider of games: a store client, an emulator collection, an addon.
 ///
@@ -29,8 +32,12 @@ pub trait GameSource: Send + Sync {
         Vec::new()
     }
 
-    /// Local directories that contain this source's artwork, which the UI is
-    /// allowed to read images from.
+    /// Opens the source's own window for something about an installed game
+    /// (its properties, checking its files, uninstalling it).
+    fn manage(&self, id: &GameId, action: Manage) -> Result<()>;
+
+    /// Local directories that contain this source's artwork and the player's
+    /// screenshots, which the UI is allowed to read images from.
     fn artwork_dirs(&self) -> Vec<PathBuf> {
         Vec::new()
     }
@@ -47,8 +54,18 @@ pub trait GameSource: Send + Sync {
         None
     }
 
-    /// What the source knows about a game beyond its name (its description, who made it).
+    /// What the source knows about a game for its page, without the network.
     fn details(&self, _id: &GameId) -> Option<GameDetails> {
+        None
+    }
+
+    /// What the game's public store page says. May be slow (it can ask the network).
+    fn store_page(&self, _id: &GameId) -> Option<StorePage> {
+        None
+    }
+
+    /// What changed in the game's latest update. May be slow (it can ask the network).
+    fn patch_notes(&self, _id: &GameId) -> Option<PatchNotes> {
         None
     }
 

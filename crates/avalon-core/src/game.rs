@@ -61,6 +61,9 @@ pub struct Artwork {
     pub hero: Vec<Image>,
     /// Transparent title logo.
     pub logo: Vec<Image>,
+    /// Some of it is the user's own choice, made in avalon.
+    #[serde(default)]
+    pub custom: bool,
 }
 
 /// How far a player is through a game's achievements.
@@ -89,15 +92,73 @@ pub struct Achievement {
     pub rarity: Option<f32>,
 }
 
-/// More about a game, for the lower part of its page.
+/// More about a game than its place in the lists needs, for its page: what its
+/// source knows without asking the network, so it is there at once.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameDetails {
-    /// What the game is, in plain text (paragraphs split by blank lines).
+    /// What the game is, in a few sentences of plain text.
     pub description: Option<String>,
     pub developers: Vec<String>,
-    pub publishers: Vec<String>,
-    pub franchise: Option<String>,
+    /// Bytes it takes on this computer, if installed.
+    pub size: Option<u64>,
+    /// Unix timestamp (seconds) of its last update here, if installed.
+    pub updated: Option<u64>,
+    /// Its saves are kept in the source's cloud.
+    pub cloud: bool,
+    /// The player's own screenshots, the newest first.
+    pub screenshots: Vec<Screenshot>,
+}
+
+/// A screenshot the player took.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Screenshot {
+    pub image: Image,
+    /// The same picture, small.
+    pub thumbnail: Image,
+    /// When it was taken, in local time (`2026-12-11T19:07:56`), if known.
+    pub taken: Option<String>,
+}
+
+/// What a game's public store page says about it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct StorePage {
+    /// What the game is, in a few sentences of plain text.
+    pub description: Option<String>,
+    pub developers: Vec<String>,
+    /// The day it came out, as the store writes it in English (`24 Mar, 2020`).
+    pub released: Option<String>,
+    pub genres: Vec<String>,
+    pub controller: Option<Controller>,
+}
+
+/// How far a game can be played with a controller.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Controller {
+    Full,
+    Partial,
+}
+
+/// What changed in a game's latest update, as its makers wrote it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PatchNotes {
+    pub title: String,
+    /// Unix timestamp (seconds) of when they were published.
+    pub date: u64,
+    /// Plain text, one paragraph or list item a line.
+    pub text: String,
+}
+
+/// Something about a game that its source does, in its own windows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Manage {
+    Properties,
+    /// Check its files, and mend them.
+    Verify,
+    Uninstall,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -110,6 +171,9 @@ pub struct Game {
     pub last_played: Option<u64>,
     /// Minutes played in total, if known.
     pub playtime: Option<u64>,
+    /// Minutes played in the last two weeks, if known.
+    #[serde(default)]
+    pub recent: Option<u64>,
     /// Achievements unlocked out of all, for games that have them, if known.
     pub achievements: Option<Achievements>,
     /// Other games whose stats were merged into this one (the same game bought

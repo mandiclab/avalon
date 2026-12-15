@@ -9,6 +9,8 @@ export interface Artwork {
   cover: Image[];
   hero: Image[];
   logo: Image[];
+  /** Some of it is the user's own choice, made in avalon. */
+  custom: boolean;
 }
 
 /** A game being downloaded right now. */
@@ -25,6 +27,8 @@ export interface Game {
   lastPlayed: number | null;
   /** Minutes played in total, if known. */
   playtime: number | null;
+  /** Minutes played in the last two weeks, if known. */
+  recent: number | null;
   /** Achievements unlocked out of all, for games that have them, if known. */
   achievements: { unlocked: number; total: number } | null;
   /** Games whose stats were merged into this one: its hours include theirs, its
@@ -34,13 +38,61 @@ export interface Game {
   installed: boolean;
 }
 
-/** More about a game, for the lower part of its page. */
+/** More about a game, for its page: what is known on this computer. */
 export interface GameDetails {
-  /** Plain text, paragraphs split by blank lines. */
+  /** What the game is, in a few sentences of plain text. */
   description: string | null;
   developers: string[];
-  publishers: string[];
-  franchise: string | null;
+  /** Bytes it takes on this computer, if installed. */
+  size: number | null;
+  /** Unix seconds of its last update here, if installed. */
+  updated: number | null;
+  /** Its saves are kept in the source's cloud. */
+  cloud: boolean;
+  /** The player's own screenshots, the newest first. */
+  screenshots: Screenshot[];
+}
+
+/** A screenshot the player took. */
+export interface Screenshot {
+  image: Image;
+  /** The same picture, small. */
+  thumbnail: Image;
+  /** When it was taken, in local time ("2026-12-11T19:07:56"), if known. */
+  taken: string | null;
+}
+
+/** What a game's public store page says about it. */
+export interface StorePage {
+  description: string | null;
+  developers: string[];
+  /** The day it came out, as the store writes it ("24 Mar, 2020"). */
+  released: string | null;
+  genres: string[];
+  /** How far it can be played with a controller. */
+  controller: "full" | "partial" | null;
+}
+
+/** What changed in a game's latest update. */
+export interface PatchNotes {
+  title: string;
+  /** Unix seconds when they were published. */
+  date: number;
+  /** One paragraph or list item ("\u2022 ...") a line. */
+  text: string;
+}
+
+/** Something about a game that Steam does, in its own windows. */
+export type Manage = "properties" | "verify" | "uninstall";
+
+/** Which of a game's pictures. */
+export type ArtworkKind = "cover" | "hero" | "logo";
+
+/** The game being played behind avalon. */
+export interface Playing {
+  id: GameId;
+  /** Unix seconds when its window came up. */
+  since: number;
 }
 
 /** A Steam friend: who they are, whether they are online and what they play. */

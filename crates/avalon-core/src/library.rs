@@ -302,10 +302,8 @@ impl Library {
                     return game;
                 };
                 for other in merged.iter().filter_map(|id| own.get(id)) {
-                    game.playtime = match (game.playtime, other.playtime) {
-                        (Some(a), Some(b)) => Some(a + b),
-                        (a, b) => a.or(b),
-                    };
+                    game.playtime = sum(game.playtime, other.playtime);
+                    game.recent = sum(game.recent, other.recent);
                     game.achievements = further(game.achievements, other.achievements);
                     game.last_played = game.last_played.max(other.last_played);
                 }
@@ -350,6 +348,14 @@ impl Library {
     }
 }
 
+/// Both together, or the one that is known.
+fn sum(a: Option<u64>, b: Option<u64>) -> Option<u64> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some(a + b),
+        (a, b) => a.or(b),
+    }
+}
+
 /// The achievements further along (by share unlocked, then by count).
 fn further(a: Option<Achievements>, b: Option<Achievements>) -> Option<Achievements> {
     let share = |x: &Achievements| f64::from(x.unlocked) / f64::from(x.total.max(1));
@@ -375,6 +381,7 @@ mod tests {
             artwork: Artwork::default(),
             last_played,
             playtime: None,
+            recent: None,
             achievements: None,
             merged: Vec::new(),
             installed: true,

@@ -1,14 +1,35 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { drawnPart, type Drawn } from "../trim";
 
   // A picture (a logo) as large as its box allows, by its drawn part: the
   // empty room round the drawing is left out, so every logo fills the box the
   // same way. Until it is read, and if it cannot be, the whole picture fits
   // the box.
-  let { sources, alt = "" }: { sources: string[]; alt?: string } = $props();
+  interface Props {
+    sources: string[];
+    alt?: string;
+    /** Where it stands in a box it does not fill: its middle, or its lower left corner. */
+    stands?: "middle" | "corner";
+    /** It stands on a dark picture: a mostly dark drawing is edged with light, so it can be read. */
+    lit?: boolean;
+    /** Shown when no candidate loads. */
+    fallback?: Snippet;
+  }
+
+  let { sources, alt = "", stands = "middle", lit = false, fallback }: Props = $props();
+
+  /** A drawing at least this dark (its share of dark) is lost on a dark picture. */
+  const MOSTLY_DARK = 0.45;
 
   // Index of the candidate being tried; moves on each time one fails to load.
   let attempt = $state(0);
+  // Other art (the user chose some): from the best one again.
+  const list = $derived(sources.join());
+  $effect.pre(() => {
+    void list;
+    attempt = 0;
+  });
   const src = $derived(sources[attempt]);
   let drawn = $state<Drawn | null>(null);
   let read = $state(false);
@@ -28,9 +49,9 @@
 </script>
 
 {#if src}
-  <div class="box">
+  <div class="box" class:corner={stands === "corner"}>
     {#if drawn}
-      <div class="drawn" style:--aspect={drawn.aspect}>
+      <div class="drawn" class:edged={lit && drawn.dark >= MOSTLY_DARK} style:--aspect={drawn.aspect}>
         <img
           {src}
           {alt}
@@ -46,6 +67,8 @@
       <img class="whole" class:read {src} {alt} decoding="async" onerror={() => attempt++} />
     {/if}
   </div>
+{:else}
+  {@render fallback?.()}
 {/if}
 
 <style>
@@ -57,10 +80,22 @@
     container-type: size;
   }
 
+  .corner {
+    place-items: end start;
+  }
+
+  .corner .whole {
+    object-position: left bottom;
+  }
+
   .drawn {
     position: relative;
     width: min(100cqw, 100cqh * var(--aspect));
     aspect-ratio: var(--aspect);
+  }
+
+  .edged {
+    filter: drop-shadow(0 0 0.12vh rgb(255 255 255 / 0.95)) drop-shadow(0 0 0.12vh rgb(255 255 255 / 0.6));
   }
 
   .drawn img {

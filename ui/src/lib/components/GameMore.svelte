@@ -1,0 +1,500 @@
+<script lang="ts">
+  import { described, inOrder, isRare, SORT_NAMES, SORTS, type Sort } from "../achievements";
+  import { imageSources } from "../api";
+  import { cue } from "../audio";
+  import { day, size } from "../format";
+  import { friends } from "../friends.svelte";
+  import { onAction, type Action } from "../input";
+  import { settings } from "../settings.svelte";
+  import type { Achievement, Friend, Game, GameDetails, PatchNotes, Screenshot, StorePage } from "../types";
+  import type { PageLevel } from "../views/GamePage.svelte";
+  import FallbackImage from "./FallbackImage.svelte";
+  import Hints, { type Hint } from "./Hints.svelte";
+  import PatchNotesReader from "./PatchNotesReader.svelte";
+  import ScreenshotViewer from "./ScreenshotViewer.svelte";
+  import Strip from "./Strip.svelte";
+
+  // The second level of a game's page, over its frosted art: a row each for
+  // its achievements, the player's screenshots, what the game is, and (with
+  // Steam friends on) the friends in it now. Up and down go between the rows,
+  // left and right within one; up from the first, or B, goes back to Play.
+  type Row = "achievements" | "screenshots" | "about" | "friends";
+
+  interface Props {
+    game: Game;
+    /** The rows with something in them, in order. */
+    rows: Row[];
+    achievements: Achievement[];
+    details: GameDetails | null;
+    store: StorePage | null;
+    notes: PatchNotes | null;
+    level: PageLevel;
+  }
+
+  let { game, rows: own, achievements, details, store, notes, level = $bindable() }: Props = $props();
+
+  const shown = $derived(level !== "page");
+
+  /** The friends in this very game now. */
+  const playing = $derived(
+    settings.friends
+      ? (friends.list ?? []).filter((f) => f.playingAppId !== null && game.id === `steam:${f.playingAppId}`)
+      : [],
+  );
+  const rows = $derived<Row[]>(playing.length > 0 ? [...own, "friends"] : own);
+
+  let row = $state<Row | null>(null);
+  const index = $derived(Math.max(0, row === null ? 0 : rows.indexOf(row)));
+  const active = $derived(rows[index]);
+  /** The cursor's place in each row. */
+  const at = $state({ achievements: 0, screenshots: 0, friends: 0 });
+
+  let sort = $state<Sort>("recent");
+  const badges = $derived(sort === "recent" ? achievements : inOrder(achievements, sort));
+  const unlocked = $derived(achievements.filter((a) => a.unlockedAt !== null).length);
+  const shots = $derived(details?.screenshots ?? []);
+
+  let reading = $state(false);
+
+  // Only while it is shown: then it, not the page, has the buttons.
+  $effect(() => {
+    if (shown) return onAction(handle);
+  });
+
+  function handle(action: Action) {
+    switch (action) {
+      case "up":
+        if (index === 0) leave();
+        else row = rows[index - 1];
+        break;
+      case "down":
+        if (index + 1 >= rows.length) return cue("bump");
+        row = rows[index + 1];
+        break;
+      case "left":
+      case "right":
+        step(action === "left" ? -1 : 1);
+        break;
+      case "confirm":
+        if (active === "screenshots") level = "screenshot";
+        else if (active === "about" && notes) reading = true;
+        else cue("bump");
+        break;
+      case "options":
+        if (active !== "achievements") return cue("bump");
+        sort = SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length];
+        at.achievements = 0;
+        cue("move");
+        break;
+      case "back":
+        leave();
+        break;
+      default:
+        cue("bump");
+    }
+  }
+
+  function step(by: 1 | -1) {
+    if (active === "about") return cue("bump");
+    const count = { achievements: badges, screenshots: shots, friends: playing }[active].length;
+    const next = at[active] + by;
+    if (next < 0 || next >= count) return cue("bump");
+    at[active] = next;
+  }
+
+  /** Back to the first level; next time it opens on its first row. */
+  function leave() {
+    level = "page";
+    row = null;
+  }
+
+  // The rows stand from the top; one that would end under the screen's foot
+  // slides them all up just enough.
+  let column: HTMLElement;
+  let room = $state(0);
+  let height = $state(0);
+  let shift = $state(0);
+  $effect(() => {
+    void height;
+    const chosen = column.children[index] as HTMLElement | undefined;
+    if (!chosen) return;
+    shift = Math.min(Math.max(0, chosen.offsetTop + chosen.offsetHeight - room), chosen.offsetTop);
+  });
+
+  const chosenBadge = $derived(badges[Math.min(at.achievements, badges.length - 1)]);
+  const badgeText = $derived(chosenBadge ? described(chosenBadge) : null);
+
+  const description = $derived(details?.description ?? store?.description ?? null);
+  const CONTROLLER = { full: "Full support", partial: "Partial support" };
+  const facts = $derived(
+    [
+      { name: "Developer", value: (details?.developers.length ? details.developers : (store?.developers ?? [])).join(", ") },
+      { name: "Released", value: store?.released?.replace(",", "") },
+      { name: "Controller", value: store?.controller ? CONTROLLER[store.controller] : null },
+      { name: "On disk", value: details?.size ? size(details.size) : null },
+      { name: "Updated", value: details?.updated ? day(details.updated) : null },
+    ].filter((fact) => fact.value),
+  );
+
+  const hints = $derived<Hint[]>([
+    ...(active === "screenshots" ? [{ button: "confirm" as const, label: "Open" }] : []),
+    ...(active === "about" && notes ? [{ button: "confirm" as const, label: "Patch notes" }] : []),
+    ...(active === "achievements" ? [{ button: "options" as const, label: `Sort: ${SORT_NAMES[sort]}` }] : []),
+    { button: "back", label: "Back" },
+  ]);
+
+  const badgeArt = (a: Achievement) =>
+    imageSources([a.unlockedAt === null ? a.iconLocked : a.icon, a.icon].filter((image) => image !== null));
+</script>
+
+{#snippet badge(a: Achievement, i: number)}
+  <div
+    class="badge"
+    class:locked={a.unlockedAt === null}
+    class:rare={isRare(a)}
+    class:focused={shown && active === "achievements" && i === at.achievements}
+  >
+    <FallbackImage sources={badgeArt(a)} alt="" />
+  </div>
+{/snippet}
+
+{#snippet shot(s: Screenshot, i: number)}
+  <!-- The small copy at once, the picture itself over it once read. -->
+  <div
+    class="shot"
+    class:focused={shown && active === "screenshots" && i === at.screenshots}
+    style:background-image="url({JSON.stringify(imageSources([s.thumbnail])[0])})"
+  >
+    <FallbackImage sources={imageSources([s.image, s.thumbnail])} alt="" />
+  </div>
+{/snippet}
+
+{#snippet friend(f: Friend, i: number)}
+  <div class="friend" class:focused={shown && active === "friends" && i === at.friends}>
+    <div class="face"><FallbackImage sources={imageSources(f.avatar ? [f.avatar] : [])} alt="" /></div>
+    {f.name}
+  </div>
+{/snippet}
+
+<div class="level" class:shown class:reading aria-hidden={!shown}>
+  <h1>{game.title}</h1>
+
+  <div class="window">
+    <div class="room" bind:clientHeight={room}>
+      <div class="rows" bind:this={column} bind:clientHeight={height} style:transform="translateY({-shift}px)">
+        {#each rows as name, i (name)}
+          <section class:resting={name !== active} style:--order={i}>
+            {#if name === "achievements"}
+              <h2>Achievements<em>{unlocked} of {achievements.length} · {Math.floor((100 * unlocked) / achievements.length)}%</em></h2>
+              <Strip items={badges} key={(a) => a.id} at={at.achievements} item={badge} />
+              <p class="line">
+                {#if badgeText}<b>{badgeText.name}</b>{badgeText.line}{/if}
+              </p>
+            {:else if name === "screenshots"}
+              <h2>Screenshots<em>{shots.length}</em></h2>
+              <Strip items={shots} key={(s) => s.image.value} at={at.screenshots} item={shot} />
+            {:else if name === "about"}
+              <h2>About</h2>
+              <div class="about" class:focused={shown && active === "about"}>
+                {#if description}<p class="description">{description}</p>{/if}
+                <dl>
+                  {#each facts as fact (fact.name)}
+                    <div>
+                      <dt>{fact.name}</dt>
+                      <dd>{fact.value}</dd>
+                    </div>
+                  {/each}
+                  {#if notes}
+                    <div>
+                      <dt>Patch notes</dt>
+                      <dd class="notes">
+                        {day(notes.date)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+                      </dd>
+                    </div>
+                  {/if}
+                </dl>
+              </div>
+            {:else}
+              <h2>Friends<em>{playing.length} playing now</em></h2>
+              <Strip items={playing} key={(f) => f.steamId} at={at.friends} item={friend} />
+            {/if}
+          </section>
+        {/each}
+      </div>
+    </div>
+  </div>
+
+  <div class="hints"><Hints {hints} /></div>
+</div>
+
+{#if reading && notes}
+  <PatchNotesReader {notes} onClose={() => (reading = false)} />
+{/if}
+
+{#if level === "screenshot"}
+  <ScreenshotViewer {shots} bind:at={at.screenshots} onClose={() => (level = "more")} />
+{/if}
+
+<style>
+  .level {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--motion-element) var(--ease-leave),
+      visibility 0s var(--motion-element);
+  }
+
+  .level.shown {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity var(--motion-level) var(--ease-page),
+      visibility 0s;
+  }
+
+  /* The patch notes take the rows' place; the name stays. */
+  .window,
+  .hints {
+    transition: opacity var(--motion-element) var(--ease-leave);
+  }
+
+  .reading .window,
+  .reading .hints {
+    opacity: 0;
+  }
+
+  /* Beside the small cover in the corner. */
+  h1 {
+    position: absolute;
+    top: 4.5vh;
+    left: calc(var(--edge) + 6vh + 2.2vh);
+    display: flex;
+    align-items: center;
+    max-width: 80vh;
+    height: 9vh;
+    margin: 0;
+    font-size: 3vh;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  /* As wide as the screen, so the rows run out at its edges; they fade where they pass its top and foot. */
+  .window {
+    position: absolute;
+    inset: 15vh 0 10vh;
+    padding: 2.5vh var(--edge);
+    overflow: hidden;
+    mask-image: linear-gradient(transparent, #000 2.5vh, #000 calc(100% - 2.5vh), transparent);
+  }
+
+  .room {
+    height: 100%;
+  }
+
+  .rows {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4.2vh;
+    transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  /* The rows come up one after another, and go back down together. */
+  section {
+    transform: translateY(2.2vh);
+    transition:
+      opacity var(--motion-element) var(--ease-out),
+      transform var(--motion-element) var(--ease-leave);
+  }
+
+  .shown section {
+    transform: none;
+    transition:
+      opacity var(--motion-element) var(--ease-out),
+      transform var(--motion-level) var(--ease-page) calc(var(--order) * 40ms);
+  }
+
+  section.resting {
+    opacity: 0.65;
+  }
+
+  h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 1.8vh;
+    margin: 0 0 1.6vh;
+    font-size: 2.4vh;
+    font-weight: 700;
+  }
+
+  em {
+    font-size: 1.8vh;
+    font-style: normal;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: rgb(244 244 245 / 0.65);
+  }
+
+  .badge,
+  .shot,
+  .friend,
+  .about {
+    position: relative;
+    background-color: rgb(255 255 255 / 0.07);
+    outline: 0.35vh solid transparent;
+    transition:
+      transform var(--motion-element) var(--ease-out),
+      outline-color var(--motion-micro) var(--ease-out);
+  }
+
+  .badge.focused,
+  .shot.focused,
+  .friend.focused,
+  .about.focused {
+    z-index: 1;
+    outline-color: var(--accent);
+  }
+
+  .badge {
+    width: 9.6vh;
+    height: 9.6vh;
+  }
+
+  .badge.focused {
+    transform: scale(1.06);
+  }
+
+  .badge.locked :global(img) {
+    opacity: 0.45;
+  }
+
+  /* Few players have it: a thin white line inside its edge. */
+  .badge.rare::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 0.2vh rgb(255 255 255 / 0.8);
+  }
+
+  .badge.rare.locked::after {
+    opacity: 0.45;
+  }
+
+  .line {
+    height: 2.6vh;
+    margin: 1.8vh 0 0;
+    overflow: hidden;
+    font-size: 1.8vh;
+    font-weight: 500;
+    line-height: 2.6vh;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: rgb(244 244 245 / 0.75);
+  }
+
+  .line b {
+    margin-right: 1.4vh;
+    font-size: 2vh;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .shot {
+    width: 24.9vh;
+    height: 14vh;
+    background-size: cover;
+    background-position: center;
+  }
+
+  .shot.focused {
+    transform: scale(1.04);
+  }
+
+  .about {
+    display: flex;
+    flex-direction: column;
+    gap: 2.2vh;
+    padding: 2.4vh 2.6vh;
+  }
+
+  .description {
+    display: -webkit-box;
+    max-width: 130vh;
+    margin: 0;
+    overflow: hidden;
+    font-size: 2vh;
+    font-weight: 500;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  dl {
+    display: flex;
+    gap: 1.4vh 5vh;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  dl div {
+    flex: none;
+  }
+
+  /* A long list of studios gives way first. */
+  dl div:first-child {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  dt {
+    font-size: 1.6vh;
+    font-weight: 500;
+    color: rgb(244 244 245 / 0.6);
+  }
+
+  dd {
+    margin: 0.5vh 0 0;
+    overflow: hidden;
+    font-size: 1.9vh;
+    font-weight: 600;
+    text-overflow: ellipsis;
+  }
+
+  .notes {
+    display: flex;
+    align-items: center;
+    gap: 0.5vh;
+  }
+
+  .notes svg {
+    width: 1.8vh;
+    height: 1.8vh;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+  }
+
+  .friend {
+    display: flex;
+    align-items: center;
+    gap: 1.6vh;
+    height: 7.6vh;
+    padding-right: 2.6vh;
+    font-size: 2vh;
+    font-weight: 600;
+  }
+
+  .face {
+    width: 7.6vh;
+    height: 7.6vh;
+  }
+
+  .hints {
+    position: absolute;
+    right: var(--edge);
+    bottom: 5vh;
+  }
+</style>

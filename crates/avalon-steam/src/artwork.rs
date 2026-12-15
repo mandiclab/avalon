@@ -77,6 +77,7 @@ pub fn find(cache_dir: &Path, app_id: u32) -> Artwork {
         cover: candidates(&COVER),
         hero: candidates(&HERO),
         logo: candidates(&LOGO),
+        custom: false,
     }
 }
 
