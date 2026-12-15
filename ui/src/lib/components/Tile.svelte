@@ -6,6 +6,8 @@
     /** On the home row (in the Library): a house in the corner. Changing it
         presses the art in softly, like a button, as the house comes or goes. */
     marked?: boolean;
+    /** What the corner says: the Home tile's house, or a tick (on the shelf games are being put on). */
+    mark?: "home" | "tick";
     /** Darker than the rest (e.g. not installed, or not usable right now). */
     dimmed?: boolean;
     /** Picked up to be moved: lifted above the row. */
@@ -22,6 +24,7 @@
   let {
     focused = false,
     marked = false,
+    mark = "home",
     dimmed = false,
     held = false,
     pulsing = false,
@@ -72,7 +75,7 @@
         <rect width="24" height="24" fill="#fff" />
         <!-- The Home tile's own house, its line cut out of the square. -->
         <g class="house">
-          <path d="M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12" transform="translate(12 12.2) scale(0.6) translate(-12 -11.75)" />
+          <path d={mark === "home" ? "M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12" : "M2.5 12l6.5 6.5L21.5 5"} transform="translate(12 12.2) scale(0.6) translate(-12 -11.75)" />
         </g>
       </mask>
       <rect width="24" height="24" fill="var(--accent)" mask="url(#{cutout})" />

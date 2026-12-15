@@ -39,6 +39,12 @@ struct ShelfLayout {
     /// Shelf id -> the order of its games.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     games: BTreeMap<String, Vec<GameId>>,
+    /// Shelf id -> games put on it here, and taken off it here. The source's
+    /// own shelf is never changed.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    added: BTreeMap<String, Vec<GameId>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    removed: BTreeMap<String, Vec<GameId>>,
 }
 
 impl ShelfLayout {
@@ -48,6 +54,8 @@ impl ShelfLayout {
             && self.pinned.is_empty()
             && self.themes.is_empty()
             && self.games.is_empty()
+            && self.added.is_empty()
+            && self.removed.is_empty()
     }
 }
 
@@ -161,10 +169,14 @@ impl Library {
         let mut arranged: Vec<ArrangedShelf> = shelves
             .into_iter()
             .map(|shelf| {
+                let added = self.shelves.added.get(&shelf.id).into_iter().flatten();
+                let removed = self.shelves.removed.get(&shelf.id);
                 let mut members: Vec<GameId> = shelf
                     .games
                     .into_iter()
+                    .chain(added.cloned())
                     .filter(|id| rank.contains_key(id))
+                    .filter(|id| !removed.is_some_and(|removed| removed.contains(id)))
                     .collect();
                 members.sort_by_key(|id| rank[id]);
                 members.dedup();
@@ -225,6 +237,26 @@ impl Library {
             Some(theme) => self.shelves.themes.insert(id.to_owned(), theme),
             None => self.shelves.themes.remove(id),
         };
+        self.save()
+    }
+
+    /// Puts `game` on the source's `shelf`, or takes it off, in avalon only.
+    pub fn put_on_shelf(&mut self, shelf: &Shelf, game: GameId, on: bool) -> Result<()> {
+        let there = shelf.games.contains(&game);
+        for changed in [&mut self.shelves.added, &mut self.shelves.removed] {
+            if let Some(games) = changed.get_mut(&shelf.id) {
+                games.retain(|id| id != &game);
+            }
+            changed.retain(|_, games| !games.is_empty());
+        }
+        if on != there {
+            let changed = if on {
+                &mut self.shelves.added
+            } else {
+                &mut self.shelves.removed
+            };
+            changed.entry(shelf.id.clone()).or_default().push(game);
+        }
         self.save()
     }
 
@@ -542,7 +574,20 @@ mod tests {
         assert!(arranged[1].pinned && !arranged[0].pinned);
         assert_eq!(arranged[1].theme.as_deref(), Some("pack/one"));
         assert_eq!(arranged[0].theme, None);
-        assert_eq!(library.resolve(games).len(), 2);
+        assert_eq!(library.resolve(games.clone()).len(), 2);
+
+        // Put on a shelf and taken off it here, whatever the source says.
+        let mut library = library;
+        let [x, y]: [Shelf; 2] = shelves().try_into().unwrap();
+        library.put_on_shelf(&y, id("a"), true).unwrap();
+        library.put_on_shelf(&x, id("c"), false).unwrap();
+        let mut library = Library::load(&path).unwrap();
+        let arranged = library.arrange_shelves(shelves(), &games);
+        assert_eq!(arranged[0].games, [id("a"), id("b")]);
+        assert_eq!(arranged[1].games, [id("a")]);
+        library.put_on_shelf(&y, id("a"), false).unwrap();
+        library.put_on_shelf(&x, id("c"), true).unwrap();
+        assert!(library.shelves.added.is_empty() && library.shelves.removed.is_empty());
 
         fs::remove_dir_all(dir).unwrap();
     }

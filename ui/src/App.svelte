@@ -105,9 +105,12 @@
   let profileRead = $state(false);
   // Library focus, kept so coming back from the shelf editor lands where you left.
   let libraryFocus = $state<string | null>(null);
-  // The Library opened from the + tile: A puts a game on the home row or takes
-  // it off, instead of playing it.
-  let adding = $state(false);
+  // The Library opened from a +: A puts a game where that + stands, or takes it
+  // off, instead of opening it. The home row, or a shelf pinned on Home (its id).
+  const HOME_ROW = "home";
+  let adding = $state<string | null>(null);
+  const addingShelf = $derived(shelves.find((shelf) => shelf.id === adding) ?? null);
+
   // Merging stats: the main game, and the screen to go back to afterwards.
   let mergeInto = $state<Game | null>(null);
   let mergeFrom: View = "home";
@@ -118,6 +121,8 @@
   let homeShelf = $state<string | null>(null);
 
   const libraryIds = $derived(new Set(library.map((game) => game.id)));
+  /** The games that are already where games are being added. */
+  const addedIds = $derived(addingShelf ? new Set(addingShelf.games) : libraryIds);
 
   // The home row, and every game you own (for the Library, the scene and the
   // diamonds). Both are read again whenever avalon comes back to the front:
@@ -274,9 +279,9 @@
 
   // Screens open at once with what is already loaded; fresh data from disk
   // follows a moment later, so a press is answered immediately.
-  function openLibrary(toAdd: boolean) {
+  function openLibrary(addTo: string | null = null) {
     cue("enter");
-    adding = toAdd;
+    adding = addTo;
     libraryFocus = null;
     view = "library";
     run(async () => {
@@ -433,6 +438,15 @@
     cue(removing ? "remove" : "add");
     library = removing ? library.filter((other) => other.id !== game.id) : [...library, game];
     run(async () => (library = await (removing ? api.removeGame : api.addGame)(game.id)));
+  }
+
+  // The same for a shelf; in avalon only, its collection in Steam stays as it is.
+  function toggleOnShelf(shelf: Shelf, game: Game) {
+    const on = !shelf.games.includes(game.id);
+    cue(on ? "add" : "remove");
+    const games = on ? [...shelf.games, game.id] : shelf.games.filter((id) => id !== game.id);
+    shelves = shelves.map((other) => (other.id === shelf.id ? { ...other, games } : other));
+    run(async () => (shelves = await api.putOnShelf(shelf.id, game.id, on)));
   }
 
   function reorder(games: Game[]) {
@@ -839,7 +853,7 @@
     viewMenu = false;
     page = null;
     pageLevel = "page";
-    if (to === "library") openLibrary(false);
+    if (to === "library") openLibrary();
     else if (view !== to) go(to);
     else cue("leave");
   }
@@ -890,8 +904,8 @@
         onLaunch={(game, row, shelf) => openPage(game, row, null, true, shelf?.theme?.case ?? null)}
         paged={page !== null && !page.closing}
         returning={page?.closing}
-        onLibrary={() => openLibrary(false)}
-        onAddGames={() => openLibrary(true)}
+        onLibrary={() => openLibrary()}
+        onAddGames={(shelf) => openLibrary(shelf ?? HOME_ROW)}
         onSettings={() => go("settings")}
         onStore={openStore}
         onOptions={openGameMenu}
@@ -904,21 +918,27 @@
     <div class="view" class:paged={page && !page.closing} class:returning={page?.closing} in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <GameGrid
         bind:this={gridView}
-        sections={librarySections}
+        games={allGames}
+        sections={addingShelf ? undefined : librarySections}
         bind:focusKey={libraryFocus}
         title={adding ? "Add games" : "Library"}
         summary={librarySummary}
         status={(game) => (played(game).installed ? "Installed" : "Not installed")}
-        marked={(game) => libraryIds.has(game.id)}
+        marked={(game) => addedIds.has(game.id)}
+        mark={addingShelf ? "tick" : "home"}
         hints={(game) => [
           {
             button: "confirm",
-            label: adding ? (game && libraryIds.has(game.id) ? "Remove" : "Add") : "Open",
+            label: !adding ? "Open" : `${game && addedIds.has(game.id) ? "Remove from" : "Add to"} ${addingShelf?.name ?? "home"}`,
           },
           { button: "options", label: "Options" },
           { button: "back", label: "Back" },
         ]}
-        onConfirm={adding ? toggleHome : (game, section) => openPage(game, section.games, section.key, section.movable ?? false)}
+        onConfirm={(game, section) => {
+          if (addingShelf) toggleOnShelf(addingShelf, game);
+          else if (adding) toggleHome(game);
+          else openPage(game, section.games, section.key, section.movable ?? false);
+        }}
         onOptions={(game, movable, section) => openGameMenu(game, movable, false, section)}
         onMoved={(section, games) => moveOnShelf(section.key, games)}
         onBack={() => go("home")}

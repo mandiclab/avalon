@@ -21,6 +21,8 @@ export interface Settings {
   invertRotation: boolean;
   /** Steam friends on the top bar and their own screen (needs the player's Web API key). */
   friends: boolean;
+  /** The + at the end of each shelf pinned on Home. */
+  addCards: boolean;
   /** The colours of avalon's theme (themes.ts). */
   theme: ThemeId;
 }
@@ -30,7 +32,7 @@ export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
 const PLAYER_VOLUME = 0.3;
 
-const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, friends: false, theme: "avalon" };
+const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, friends: false, addCards: true, theme: "avalon" };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());

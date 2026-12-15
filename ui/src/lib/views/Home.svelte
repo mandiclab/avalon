@@ -13,6 +13,7 @@
   import { markSteered, onAction, takeSteering, type Action } from "../input";
   import { prefetchBackdrop, prepareBackdrop } from "../images";
   import { duration, glide, textRise } from "../motion";
+  import { settings } from "../settings.svelte";
   import { caseWidth, type ShelfTheme } from "../shelfThemes.svelte";
   import { stage } from "../stage.svelte";
   import type { Game } from "../types";
@@ -28,8 +29,8 @@
     /** A game chosen (A): its page opens; with the games of its row, and the pinned shelf that is, if it is one. */
     onLaunch: (game: Game, row: Game[], shelf: PinnedShelf | null) => void;
     onLibrary: () => void;
-    /** The + tile at the end of the row: the Library, to put games on the row. */
-    onAddGames: () => void;
+    /** The + at the end: the Library, to put games on the row (null) or on that pinned shelf. */
+    onAddGames: (shelf: string | null) => void;
     onSettings: () => void;
     /** Opens Steam's store, in Steam's Big Picture. */
     onStore: () => void;
@@ -144,7 +145,7 @@
   // identity, so it survives games being added, removed or moved.
   // Settings sits left of the library (addons are found in Settings).
   const LEADING = [SETTINGS, STORE, LIBRARY, HOME];
-  const slots = $derived([...LEADING, ...lane.map((game) => game.id), ...(pinnedShelf ? [] : [ADD])]);
+  const slots = $derived([...LEADING, ...lane.map((game) => game.id), ...(pinnedShelf && !settings.addCards ? [] : [ADD])]);
   const FIRST_GAME = LEADING.length;
   // Where focus was last, for when its game leaves the row (Remove from home,
   // hidden): focus moves on to the next game, or the one before at the end.
@@ -178,7 +179,10 @@
     [SETTINGS]: "Settings",
     [STORE]: "Store",
   };
-  const title = $derived(focusedGame?.title ?? tileTitles[slots[position]]);
+  const title = $derived(
+    focusedGame?.title ??
+      (pinnedShelf && slots[position] === ADD ? `Add to ${pinnedShelf.name}` : tileTitles[slots[position]]),
+  );
   const chosenGame = $derived(focusedGame);
   const hints: Hint[] = $derived(
     draft
@@ -223,14 +227,14 @@
   });
 
   // A pinned shelf's theme: its scene comes behind the shelf as the art of its
-  // first game does, and goes with the cursor. The game's page is the game's
+  // first game does, stays for the + at its end, and goes with the cursor. The game's page is the game's
   // own: there its art shows whole.
   const theme = $derived(pinnedShelf?.theme ?? null);
   /** The width of what a game stands in here, as a share of a plain cover's height. */
   const gameWidth = $derived(theme?.case ? caseWidth(theme.case) : 2 / 3);
   let sceneTheme = $state.raw<ShelfTheme | null>(null);
   $effect(() => {
-    const next = focusedGame && !exploring ? theme : null;
+    const next = amongGames && !exploring ? theme : null;
     const timer = setTimeout(() => (sceneTheme = next), BACKDROP_DELAY_MS);
     return () => clearTimeout(timer);
   });
@@ -376,7 +380,7 @@
         focus = slot;
         if (focusedGame) onLaunch(focusedGame, lane, pinnedShelf);
         else if (slot === LIBRARY) onLibrary();
-        else if (slot === ADD) onAddGames();
+        else if (slot === ADD) onAddGames(pinnedShelf?.id ?? null);
         else if (slot === SETTINGS) onSettings();
         else if (slot === STORE) onStore();
         else cue("bump");
@@ -525,6 +529,23 @@
                   {/if}
                 </div>
               {/each}
+              <!-- The + of this shelf, in what its games stand in. -->
+              {#if settings.addCards}
+                {@const focused = level === k + 1 && slots[position] === ADD}
+                {#if !box}
+                  <Tile {focused} dimmed={editing} label="Add to {pin.name}">
+                    <span class="icon"><PlaceIcon place="add" active={focused} /></span>
+                  </Tile>
+                {:else}
+                  <div class="slot boxed" style:--box-width={caseWidth(box)}>
+                    {#if boxDrawn(k + 1, pin.games.length, caseWidth(box))}
+                      <div class="tile box" class:focused aria-label="Add to {pin.name}">
+                        <GameCase game={null} {box} chosen={focused} outlined={focused} />
+                      </div>
+                    {/if}
+                  </div>
+                {/if}
+              {/if}
             </div>
           {/each}
         </div>

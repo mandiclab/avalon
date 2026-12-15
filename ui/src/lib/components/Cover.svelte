@@ -14,18 +14,20 @@
     focused?: boolean;
     /** On the home row (in the Library): a house in the corner. */
     marked?: boolean;
+    /** Or a tick: on the shelf games are being put on. */
+    mark?: "home" | "tick";
     /** Picked up to be moved (home edit mode). */
     held?: boolean;
     pulsing?: boolean;
   }
 
-  let { game, focused = false, marked = false, held = false, pulsing = false }: Props = $props();
+  let { game, focused = false, marked = false, mark = "home", held = false, pulsing = false }: Props = $props();
 
   const progress = $derived(downloads[played(game).id]);
 </script>
 
 <!-- Every game in its full colours, installed or not (its own page says which). -->
-<Tile {focused} {marked} {held} {pulsing} gameId={game.id} away={focused && stage.page === game.id}>
+<Tile {focused} {marked} {mark} {held} {pulsing} gameId={game.id} away={focused && stage.page === game.id}>
   <FallbackImage sources={imageSources(game.artwork.cover)} alt={game.title}>
     {#snippet fallback()}
       <span class="title">{game.title}</span>

@@ -45,6 +45,8 @@
     hints: (game: Game | undefined) => Hint[];
     /** Games carrying the house mark (on the home row). */
     marked?: (game: Game) => boolean;
+    /** What the mark is: the house, or a tick while games are put on a shelf. */
+    mark?: "home" | "tick";
     onConfirm: (game: Game, section: GridSection) => void;
     onBack: () => void;
     /** The options button on a game; `movable` when its section can be rearranged. */
@@ -64,6 +66,7 @@
     status,
     hints,
     marked = () => false,
+    mark = "home",
     onConfirm,
     onBack,
     onOptions,
@@ -252,6 +255,7 @@
               focused={entry?.key === key}
               held={carrying !== null && entry?.key === key}
               marked={marked(game)}
+              {mark}
             />
           </div>
         {/each}

@@ -8,6 +8,7 @@
   import { played } from "../versions";
   import FallbackImage from "./FallbackImage.svelte";
   import GameDisc from "./GameDisc.svelte";
+  import PlaceIcon from "./PlaceIcon.svelte";
 
   // A game in its box, a real one in space: a front with the game's cover and
   // a spine with its name. On the shelf it stands turned aside, spine showing;
@@ -17,7 +18,8 @@
   // Only transforms and opacity move, and each side is one flat picture, so
   // the box is drawn once and turned by the GPU.
   interface Props {
-    game: Game;
+    /** None: an empty box with a + where the cover goes, for adding a game to the shelf. */
+    game: Game | null;
     box: Case;
     /** It faces you; otherwise it stands aside. */
     chosen?: boolean;
@@ -31,7 +33,7 @@
 
   let { game, box, chosen = false, outlined = false, pulsing = false, opens = false }: Props = $props();
 
-  const progress = $derived(downloads[played(game).id]);
+  const progress = $derived(game ? downloads[played(game).id] : undefined);
 
   /** The last cover stays under the new one until that has fully come. */
   const beneath = (_node: Element) => ({ duration: duration.element });
@@ -116,7 +118,7 @@
   <div class="body" bind:this={body}>
     <div class="side spine">
       {#if box.spine}<img src={box.spine} alt="" />{/if}
-      {#if box.title}
+      {#if box.title && game}
         <span class="name" style:top={mm(box.title.top)} style:width={mm(box.title.length)} style:color={box.title.ink}>
           {game.title}
         </span>
@@ -124,7 +126,7 @@
       <div class="shade"></div>
     </div>
 
-    {#if opens}
+    {#if opens && game}
       <!-- The spine laid flat, once the box is open: it joins the two halves. -->
       <div class="side fold" bind:this={fold}></div>
       <div class="side tray">
@@ -155,13 +157,17 @@
           style:width={mm(box.art[2])}
           style:height={mm(box.art[3])}
         >
-          {#key game.id}
-            <div class="picture" in:fade={{ duration: duration.element }} out:beneath>
-              <FallbackImage sources={imageSources(game.artwork.cover)} alt={game.title}>
-                {#snippet fallback()}<span class="untitled">{game.title}</span>{/snippet}
-              </FallbackImage>
-            </div>
-          {/key}
+          {#if game}
+            {#key game.id}
+              <div class="picture" in:fade={{ duration: duration.element }} out:beneath>
+                <FallbackImage sources={imageSources(game.artwork.cover)} alt={game.title}>
+                  {#snippet fallback()}<span class="untitled">{game.title}</span>{/snippet}
+                </FallbackImage>
+              </div>
+            {/key}
+          {:else}
+            <div class="picture empty"><PlaceIcon place="add" active={chosen} /></div>
+          {/if}
         </div>
         {#if box.front}<img src={box.front} alt="" />{/if}
         <div class="sheen"></div>
@@ -286,6 +292,17 @@
   .picture {
     inset: 0;
     background: rgb(28 30 36);
+  }
+
+  .empty {
+    display: grid;
+    place-items: center;
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04)) var(--plastic);
+  }
+
+  .empty :global(svg) {
+    width: calc(var(--cover-height) * 0.227);
+    height: calc(var(--cover-height) * 0.227);
   }
 
   /* The box's own proportions cut the cover above and below: less above, where the name often is. */

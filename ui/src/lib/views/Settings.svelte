@@ -200,6 +200,19 @@
       ],
     },
     {
+      name: "Shelves",
+      // Boxes side by side on a shelf.
+      icon: "M3 20.5h18M4.5 20.5v-15h4.5v15M9 20.5v-11h4.5v11M13.5 20.5v-15H18v15",
+      rows: [
+        {
+          key: "addCards",
+          name: "Add card",
+          description: "A + at the end of each shelf on Home, to put games on it right there",
+          icon: "M6 3h12v18H6zM12 8.5v7M8.5 12h7",
+        },
+      ],
+    },
+    {
       name: "Controls",
       // A D-pad.
       icon: "M9 3h6v6h6v6h-6v6H9v-6H3V9h6z",

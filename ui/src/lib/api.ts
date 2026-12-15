@@ -33,6 +33,8 @@ export const api = {
   /** null: plain covers. */
   setShelfTheme: (id: string, theme: string | null) => invoke<Shelf[]>("set_shelf_theme", { id, theme }),
   reorderShelf: (id: string, games: GameId[]) => invoke<Shelf[]>("reorder_shelf", { id, games }),
+  /** Puts a game on a shelf, or takes it off, in avalon only: Steam's collection stays as it is. */
+  putOnShelf: (shelf: string, game: GameId, on: boolean) => invoke<Shelf[]>("put_on_shelf", { shelf, game, on }),
   profile: () => invoke<Profile | null>("profile"),
   /** Opens Steam's store in Big Picture; avalon hides until Big Picture closes. */
   openStore: () => invoke<void>("open_store"),

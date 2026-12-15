@@ -196,7 +196,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   prekidač nego jačinu: tanka traka i procenat, levo/desno menja po 10% (0% je ugašeno,
   početno 70%, što je jačina za koju su zvuci napravljeni). Čuvaju se na računaru. Settings ide i u Steam verziju.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
-  (slušalice: Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, 24-hour clock), **Controls**
+  (slušalice: Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, 24-hour clock), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
   (D-pad: Vibration, Invert rotation), **System** (čip: Hidden games), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz
@@ -254,6 +254,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Redosled igara na pinovanom shelfu** (Vuk, 2026-12-15) menja se odmah na Home, isto kao na glavnom redu:
   opcije igre > **Move** (prva opcija), Move na strani igre ili držanje RT. To je isti shelf kao u Library, pa
   novi redosled važi na oba mesta.
+- **Add kartica** (Vuk, 2026-12-15): na kraju svakog pinovanog shelfa na Home stoji **+**, obučen u temu shelfa (prazna
+  kutija sa plusom umesto omota). Naslov je "Add to PlayStation 2". **A** otvara sve igre od A do Z: A stavi igru na
+  taj shelf ili je skine, igre koje su na njemu imaju štiklu u uglu, **B** vraća na istu karticu. Shelf se menja samo u
+  avalonu (i na Home i u Library), Steam kolekcija ostaje kakva jeste. Gasi se u Settings > Shelves > **Add card**.
 - **Shelf themes** (Vuk, 2026-12-15): pinovan shelf može da ima temu. Bira se u opcijama shelfa (Shelves)
   ili u opcijama bilo koje igre na pinovanom shelfu: **Shelf theme**, pa spisak sa štiklom na
   izabranoj. Čuva se u `library.json`. "Shelf themes" je ime za sada, dok se opseg ne poveća.

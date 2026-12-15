@@ -108,6 +108,20 @@ pub fn set_shelf_theme(
     shelves(state)
 }
 
+/// Puts a game on a shelf, or takes it off, in avalon only (the source keeps its own).
+#[tauri::command(async)]
+pub fn put_on_shelf(
+    state: State<'_, AppState>,
+    shelf: String,
+    game: GameId,
+    on: bool,
+) -> CommandResult<Vec<ArrangedShelf>> {
+    if let Some(shelf) = state.catalog.shelves().iter().find(|s| s.id == shelf) {
+        lock(&state).put_on_shelf(shelf, game, on)?;
+    }
+    shelves(state)
+}
+
 #[tauri::command(async)]
 pub fn reorder_shelf(
     state: State<'_, AppState>,
