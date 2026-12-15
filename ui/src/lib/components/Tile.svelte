@@ -77,14 +77,28 @@
     height: var(--cover-height);
     aspect-ratio: 2 / 3;
     background: rgb(255 255 255 / 0.06);
-    outline: 0.35vh solid transparent;
     transform-origin: center bottom;
     /* Only transform and opacity animate: both run on the GPU compositor and
        hold 60 fps without repainting the art. */
     will-change: transform;
-    transition:
-      transform var(--motion-element) var(--ease-out),
-      outline-color var(--motion-micro) var(--ease-out);
+    transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  /* The cursor: a white line right along the edge. It comes by its opacity: a
+     colour that changes would take all of the tile's motion off the GPU. */
+  .tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    outline: 0.35vh solid var(--accent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-micro) var(--ease-out);
+  }
+
+  .focused::after {
+    opacity: 1;
   }
 
   /* Only focus changes a tile's size. */
@@ -98,9 +112,6 @@
     transform: translateY(-2.5%) scale(1.09);
   }
 
-  .focused {
-    outline-color: var(--accent);
-  }
 
   .art {
     position: absolute;

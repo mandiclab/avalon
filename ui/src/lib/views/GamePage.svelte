@@ -437,21 +437,31 @@
     width: var(--cover-width);
     height: var(--cover-tall);
     background: rgb(20 22 26);
-    outline: 0.35vh solid transparent;
     box-shadow: 0 1.2vh 4vh rgb(0 0 0 / 0.45);
-    animation: unlit var(--motion-page) var(--ease-leave);
     transform-origin: 0 0;
-    transition:
-      transform calc(var(--motion-level) * 0.8) var(--ease-page),
-      outline-color var(--motion-element) var(--ease-out);
+    transition: transform calc(var(--motion-level) * 0.8) var(--ease-page);
+  }
+
+  /* The cursor's line it had in the row: it goes as the cover comes, and is back
+     as it leaves. By its opacity, so the cover's flight stays on the GPU (as in Tile). */
+  .cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    outline: 0.35vh solid var(--accent);
+    opacity: 0;
+    animation: unlit var(--motion-page) var(--ease-leave);
+    transition: opacity var(--motion-element) var(--ease-out);
   }
 
   /* A box has its own shadow and edge. */
   .cover.boxed {
     background: none;
     box-shadow: none;
-    outline: none;
-    animation: none;
+  }
+
+  .cover.boxed::after {
+    content: none;
   }
 
   .deep .cover {
@@ -459,13 +469,13 @@
     transition-duration: var(--motion-level);
   }
 
-  .closing .cover {
-    outline-color: var(--accent);
+  .closing .cover::after {
+    opacity: 1;
   }
 
   @keyframes unlit {
     from {
-      outline-color: var(--accent);
+      opacity: 1;
     }
   }
 

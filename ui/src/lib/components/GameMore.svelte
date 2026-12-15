@@ -412,10 +412,22 @@
   .about {
     position: relative;
     background-color: rgb(255 255 255 / 0.07);
-    outline: 0.35vh solid transparent;
-    transition:
-      transform var(--motion-element) var(--ease-out),
-      outline-color var(--motion-micro) var(--ease-out);
+    transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  /* The cursor: by its opacity, so the motion stays on the GPU (as in Tile). */
+  .badge::before,
+  .shot::before,
+  .friend::before,
+  .about::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    outline: 0.35vh solid var(--accent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-micro) var(--ease-out);
   }
 
   .badge.focused,
@@ -423,7 +435,13 @@
   .friend.focused,
   .about.focused {
     z-index: 1;
-    outline-color: var(--accent);
+  }
+
+  .badge.focused::before,
+  .shot.focused::before,
+  .friend.focused::before,
+  .about.focused::before {
+    opacity: 1;
   }
 
   .badge {
