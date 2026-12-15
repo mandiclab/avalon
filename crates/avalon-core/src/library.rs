@@ -31,6 +31,9 @@ struct ShelfLayout {
     /// Shelves pinned under the home row.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pinned: Vec<String>,
+    /// Shelf id -> the theme it wears on Home (plain covers when not listed).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    themes: BTreeMap<String, String>,
     /// Shelf id -> the order of its games.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     games: BTreeMap<String, Vec<GameId>>,
@@ -41,6 +44,7 @@ impl ShelfLayout {
         self.order.is_empty()
             && self.hidden.is_empty()
             && self.pinned.is_empty()
+            && self.themes.is_empty()
             && self.games.is_empty()
     }
 }
@@ -53,6 +57,10 @@ pub struct ArrangedShelf {
     pub hidden: bool,
     /// Pinned under the home row (in the shelves' order).
     pub pinned: bool,
+    /// The theme it wears on Home, if the user gave it one. Only the interface
+    /// knows the themes; one that is gone (its addon uninstalled) is kept here,
+    /// so the shelf has it back when the addon comes back.
+    pub theme: Option<String>,
     pub games: Vec<GameId>,
 }
 
@@ -164,6 +172,7 @@ impl Library {
                 ArrangedShelf {
                     hidden: self.shelves.hidden.contains(&shelf.id),
                     pinned: self.shelves.pinned.contains(&shelf.id),
+                    theme: self.shelves.themes.get(&shelf.id).cloned(),
                     id: shelf.id,
                     name: shelf.name,
                     games: members,
@@ -201,6 +210,15 @@ impl Library {
         if pinned {
             self.shelves.pinned.push(id.to_owned());
         }
+        self.save()
+    }
+
+    /// Gives shelf `id` a theme to wear on Home; with `None`, plain covers.
+    pub fn set_shelf_theme(&mut self, id: &str, theme: Option<String>) -> Result<()> {
+        match theme {
+            Some(theme) => self.shelves.themes.insert(id.to_owned(), theme),
+            None => self.shelves.themes.remove(id),
+        };
         self.save()
     }
 
@@ -468,6 +486,9 @@ mod tests {
         library.reorder_shelves(vec!["test:y".into()]).unwrap();
         library.set_shelf_hidden("test:x", true).unwrap();
         library.set_shelf_pinned("test:x", true).unwrap();
+        library.set_shelf_theme("test:x", Some("pack/one".into())).unwrap();
+        library.set_shelf_theme("test:y", Some("pack/two".into())).unwrap();
+        library.set_shelf_theme("test:y", None).unwrap();
         library.unhide(&id("b")).unwrap();
 
         let library = Library::load(&path).unwrap();
@@ -476,6 +497,8 @@ mod tests {
         assert_eq!(arranged[1].games, [id("c"), id("a")]);
         assert!(arranged[1].hidden);
         assert!(arranged[1].pinned && !arranged[0].pinned);
+        assert_eq!(arranged[1].theme.as_deref(), Some("pack/one"));
+        assert_eq!(arranged[0].theme, None);
         assert_eq!(library.resolve(games).len(), 2);
 
         fs::remove_dir_all(dir).unwrap();

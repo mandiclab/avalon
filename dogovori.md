@@ -241,9 +241,22 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   prethodni. Dok je kursor na Home ili pločicama levo od njega, shelfovi ispod se ne vide (tu će
   kasnije biti vesti); dolaze tek kad se uđe u igre i ide dole (Vuk, 2026-12-15). Kursor ostaje u istoj koloni (na kraćem shelfu na poslednju
   igru). **Levo** sa prve igre bilo kog shelfa je odmah pločica Home, a desno sa nje opet taj shelf.
-  Imena shelfova (PlayStation 2...) se ne pišu: to će biti posebne teme. **B** na pinovanom
+  Imena shelfova (PlayStation 2...) se ne pišu: to je posao teme (vidi Shelf themes). **B** na pinovanom
   shelfu vraća na igre glavnog reda, na igru sa koje se otišlo. **A** otvara stranu igre, opcije
   su kao u Library (bez Move). Ide samo klizanje i providnost.
+- **Shelf themes** (Vuk, 2026-12-15): pinovan shelf može da ima temu. Bira se u opcijama shelfa (Shelves)
+  ili u opcijama bilo koje igre na pinovanom shelfu: **Shelf theme**, pa spisak sa štiklom na
+  izabranoj. Čuva se u `library.json`. "Shelf themes" je ime za sada, dok se opseg ne poveća.
+  - **Covers** (obični omoti) je početno. avalon ima jednu svoju temu, **Cases**: obična tamna 3D kutija sa
+    imenom igre na hrptu. Ostale teme donose addoni (`shelfThemes` u `addon.json`, vidi ADDONS.md); tema
+    je samo opis i slike, crta je avalon. Kad se addon ugasi, shelf se vrati na Covers, a svoju temu
+    dobije nazad kad se addon upali.
+  - **Kutije** su prave 3D kutije: na polici stoje nakrivljene (34 stepena, vidi se hrbat), a izabrana se okrene
+    ka tebi (18 stepeni), malo se uveća i ima beli okvir. Preko plastike klizne odsjaj. Visina i širina su kao kod pravih kutija.
+  - **Pozadina teme** zameni sliku igre dok je kursor na igrama tog shelfa, a ime teme stoji desno iznad reda.
+    Na strani igre je slika igre, kao i uvek. Meni, slova i sve ostalo ostaju avalonovi.
+  - Strana igre otvorena sa tog shelfa ima istu kutiju umesto omota.
+  - Na ekranu se crtaju samo kutije koje se vide. Prva kutija svake teme se pripremi dok se avalon pali, da prvi ulazak na shelf ne zasekne.
 - Kad igra nestane ispod kursora (Remove from home na redu, Hide u Library), kursor ide na
   sledeću igru, a ako je bila poslednja, na prethodnu (ne na prvu).
 - **Hide game:** u opcijama igre u Library. Sakrivena igra nestaje svuda (Library,

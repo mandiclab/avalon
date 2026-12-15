@@ -3,13 +3,13 @@ use std::{fs, path::Path};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{Error, Result};
+use crate::{Error, Result, ShelfTheme};
 
 /// The file every addon has at the top of its folder.
 pub const MANIFEST_FILE: &str = "addon.json";
 
 /// What an addon says about itself, from its `addon.json`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Manifest {
     /// Stable, unique name: lowercase letters, digits and dashes (`my-addon`).
@@ -34,6 +34,9 @@ pub struct Manifest {
     /// What the user can set, shown in the addon's options menu.
     #[serde(default)]
     pub settings: Vec<Setting>,
+    /// Themes it brings for the shelves on Home.
+    #[serde(default)]
+    pub shelf_themes: Vec<ShelfTheme>,
 }
 
 /// One thing the user can set for an addon. avalon draws it, keeps its value
@@ -102,6 +105,9 @@ impl Manifest {
         }
         if let Some(setting) = manifest.settings.iter().find(|s| !is_valid_id(&s.id)) {
             return Err(Error::InvalidId(setting.id.clone()));
+        }
+        if let Some(theme) = manifest.shelf_themes.iter().find(|t| !is_valid_id(&t.id)) {
+            return Err(Error::InvalidId(theme.id.clone()));
         }
         Ok(manifest)
     }

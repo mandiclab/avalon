@@ -8,6 +8,7 @@
 </script>
 
 <script lang="ts">
+  import { untrack } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { cue } from "../audio";
@@ -22,10 +23,12 @@
     /** Shown above the options (e.g. the game's name). */
     title?: string;
     options: MenuOption[];
+    /** The option the cursor starts on. */
+    start?: number;
     onClose: () => void;
   }
 
-  let { title, options, onClose }: Props = $props();
+  let { title, options, start = 0, onClose }: Props = $props();
 
   // Opening and closing are the same: the scene darkens (or clears) in one short
   // fade (element), quick from the first frame, and the options come and go
@@ -35,11 +38,12 @@
   const veil = { duration: duration.element, easing: cubicOut };
   const quick = { duration: duration.micro, easing: cubicOut };
 
-  let index = $state(0);
-  // Another menu in its place (one option opened it): from its top.
+  // svelte-ignore state_referenced_locally
+  let index = $state(start);
+  // Another menu in its place (one option opened it): from its own start.
   $effect.pre(() => {
     void title;
-    index = 0;
+    index = untrack(() => start);
   });
 
   // Subscribed last, so the view underneath gets nothing while the menu is open.

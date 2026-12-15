@@ -7,13 +7,14 @@
    * page's cover flies there while the row is still on its way back (asked
    * then, its tile would be down where the row hid). Mirrors the row's layout
    * (Home.svelte): a 30vh tile grown by 9%, its foot 2vh above the bottom,
-   * lined up on the screen's edge.
+   * lined up on the screen's edge. `size` is the cover's, as shares of a
+   * plain one's height.
    */
-  function homeSpot(): DOMRect {
+  function homeSpot(size: { width: number; height: number }): DOMRect {
     const vh = window.innerHeight / 100;
-    const height = 32.7 * vh;
-    const width = (height * 2) / 3;
-    const left = window.innerWidth * 0.05 - 0.9 * vh;
+    const height = 32.7 * size.height * vh;
+    const width = 32.7 * size.width * vh;
+    const left = window.innerWidth * 0.05 - 0.045 * 30 * size.width * vh;
     return new DOMRect(left, window.innerHeight - 2 * vh - height, width, height);
   }
 </script>
@@ -34,7 +35,9 @@
   import { downloads } from "../downloads.svelte";
   import { ago, lasting } from "../format";
   import { onAction, type Action } from "../input";
+  import GameCase from "../components/GameCase.svelte";
   import { duration, easing } from "../motion";
+  import { caseWidth, type Case } from "../shelfThemes.svelte";
   import { stage } from "../stage.svelte";
   import type { Achievement, Game, GameDetails, PatchNotes, StorePage } from "../types";
 
@@ -48,6 +51,8 @@
     game: Game;
     /** Where the game was chosen: its cover's place on screen now, if it is on screen. */
     origin: () => DOMRect | null;
+    /** What its game stands in on the shelf it was chosen on; null for a plain cover. */
+    box: Case | null;
     /** Chosen on Home: its art is already behind the page, and the cover goes back to the row. */
     stay: boolean;
     /** The page is going: the cover flies back and the rest fades. */
@@ -71,6 +76,7 @@
   let {
     game,
     origin,
+    box,
     stay,
     closing,
     pulsing,
@@ -87,11 +93,18 @@
   const deep = $derived(level !== "page");
 
   let cover: HTMLElement;
+  /** The cover's size (its box's, if it has one), as shares of a plain cover's height. */
+  const size = $derived(box ? { width: caseWidth(box), height: box.size } : { width: 2 / 3, height: 1 });
+  const COVER_VH = 36;
 
   /** The transform that puts the cover, at rest in its place, onto `rect`. */
   function onto(rect: DOMRect): string {
     const vh = window.innerHeight / 100;
-    const spot = { left: window.innerWidth * 0.05, top: 55 * vh, width: 24 * vh };
+    const spot = {
+      left: window.innerWidth * 0.05,
+      top: (100 - 9 - COVER_VH * size.height) * vh,
+      width: COVER_VH * size.width * vh,
+    };
     return `translate(${rect.left - spot.left}px, ${rect.top - spot.top}px) scale(${rect.width / spot.width})`;
   }
 
@@ -113,7 +126,7 @@
   // moved, or the bumpers gone to another game), or, if that is gone, it fades.
   $effect(() => {
     if (!closing) return;
-    const to = stay ? homeSpot() : untrack(origin);
+    const to = stay ? homeSpot(size) : untrack(origin);
     const flight = cover.animate(
       to ? [{ transform: "none" }, { transform: onto(to) }] : [{ opacity: 1 }, { opacity: 0 }],
       { duration: duration.page * 0.8, easing: easing.page, fill: "forwards" },
@@ -270,7 +283,14 @@
   const beneath = (_node: Element) => ({ duration: duration.element });
 </script>
 
-<div class="page" class:closing class:deep class:settled>
+<div
+  class="page"
+  class:closing
+  class:deep
+  class:settled
+  style:--cover-width="{COVER_VH * size.width}vh"
+  style:--cover-tall="{COVER_VH * size.height}vh"
+>
   <div class="scene">
     <!-- From Home the game's art is already there, behind the page. -->
     {#if !stay}
@@ -281,16 +301,20 @@
     <FrostedArt game={rested} shown={deep} />
   </div>
 
-  <div class="cover" class:pulsing bind:this={cover}>
-    {#key game.id}
-      <div class="picture" in:fade={soft} out:beneath>
-        <FallbackImage sources={imageSources(game.artwork.cover)} alt={game.title}>
-          {#snippet fallback()}
-            <span class="cover-title">{game.title}</span>
-          {/snippet}
-        </FallbackImage>
-      </div>
-    {/key}
+  <div class="cover" class:boxed={box} class:pulsing bind:this={cover}>
+    {#if box}
+      <GameCase {game} {box} chosen outlined={closing} {pulsing} />
+    {:else}
+      {#key game.id}
+        <div class="picture" in:fade={soft} out:beneath>
+          <FallbackImage sources={imageSources(game.artwork.cover)} alt={game.title}>
+            {#snippet fallback()}
+              <span class="cover-title">{game.title}</span>
+            {/snippet}
+          </FallbackImage>
+        </div>
+      {/key}
+    {/if}
   </div>
 
   <div class="words">
@@ -403,8 +427,9 @@
     left: var(--edge);
     bottom: var(--edge-foot);
     z-index: 1;
-    width: 24vh;
-    height: 36vh;
+    --cover-height: 36vh;
+    width: var(--cover-width);
+    height: var(--cover-tall);
     background: rgb(20 22 26);
     outline: 0.35vh solid transparent;
     box-shadow: 0 1.2vh 4vh rgb(0 0 0 / 0.45);
@@ -415,8 +440,16 @@
       outline-color var(--motion-element) var(--ease-out);
   }
 
+  /* A box has its own shadow and edge. */
+  .cover.boxed {
+    background: none;
+    box-shadow: none;
+    outline: none;
+    animation: none;
+  }
+
   .deep .cover {
-    transform: translateY(-50.5vh) scale(0.25);
+    transform: translateY(calc(var(--cover-tall) - 86.5vh)) scale(0.25);
     transition-duration: var(--motion-level);
   }
 
@@ -508,12 +541,12 @@
   /* Beside the cover, standing on its foot. */
   .about {
     position: absolute;
-    left: calc(var(--edge) + 24vh + 4.5vh);
+    left: calc(var(--edge) + var(--cover-width) + 4.5vh);
     bottom: var(--edge-foot);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    width: min(66vh, 100vw - 2 * var(--edge) - 92vh);
+    width: min(66vh, 100vw - 2 * var(--edge) - 68vh - var(--cover-width));
   }
 
   .logo {

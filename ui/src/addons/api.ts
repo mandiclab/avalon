@@ -3,6 +3,7 @@
 
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import type { Tags } from "../lib/media.svelte";
+import type { ShelfTheme } from "../lib/shelfThemes.svelte";
 
 /** Something the user can set for an addon, from its `addon.json`. */
 export interface AddonSetting {
@@ -18,6 +19,9 @@ export interface AddonSetting {
 /** A setting's value; a toggle's is a boolean. */
 export type SettingValue = boolean;
 
+/** A shelf theme as `addon.json` writes it: files are paths in the addon's folder. */
+export type AddonShelfTheme = ShelfTheme;
+
 /** An installed addon, as `addon.json` describes it (crates/avalon-addons). */
 export interface Addon {
   id: string;
@@ -29,6 +33,9 @@ export interface Addon {
   banner: string | null;
   main: string;
   settings: AddonSetting[];
+  shelfThemes: AddonShelfTheme[];
+  /** It has code to run (one that only brings shelf themes has none). */
+  runs: boolean;
   /** Each setting's value: the user's, or its default. */
   values: Record<string, SettingValue>;
   enabled: boolean;

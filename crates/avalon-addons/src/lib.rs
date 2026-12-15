@@ -12,9 +12,11 @@
 mod error;
 mod manifest;
 mod registry;
+mod shelf_theme;
 pub mod tags;
 
 pub use error::{Error, Result};
 pub use manifest::{Manifest, Setting, SettingKind};
 pub use registry::{Addon, Addons};
+pub use shelf_theme::{Case, Disc, Print, ShelfTheme, SpineTitle};
 pub use tags::Tags;

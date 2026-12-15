@@ -4,6 +4,7 @@
 
 import { api } from "../lib/api";
 import * as media from "../lib/media.svelte";
+import { bringThemes, type ShelfTheme } from "../lib/shelfThemes.svelte";
 import { stage } from "../lib/stage.svelte";
 import { addonUrl, addons, type Addon } from "./api";
 
@@ -17,6 +18,9 @@ interface Running {
 }
 
 const running = new Map<string, Running>();
+
+/** The addons whose shelf themes avalon has. */
+let themed: string[] = [];
 
 let container: HTMLElement | null = null;
 let active = document.hasFocus();
@@ -67,7 +71,11 @@ export function startAddons(): () => void {
 /** Brings the running addons in line with what is installed and switched on. */
 export async function refreshAddons(): Promise<void> {
   const list = await addons.list();
-  const wanted = new Map(list.filter((addon) => addon.enabled).map((addon) => [addon.id, addon]));
+  const on = list.filter((addon) => addon.enabled);
+  for (const id of themed) if (!on.some((addon) => addon.id === id)) bringThemes(id, []);
+  themed = on.map((addon) => addon.id);
+  for (const addon of on) bringThemes(addon.id, addon.shelfThemes.map((theme) => themeFrom(addon, theme)));
+  const wanted = new Map(on.filter((addon) => addon.runs).map((addon) => [addon.id, addon]));
   for (const id of [...running.keys()]) if (!wanted.has(id)) stop(id);
   for (const addon of wanted.values()) {
     const live = running.get(addon.id);
@@ -78,6 +86,26 @@ export async function refreshAddons(): Promise<void> {
       if (live.events.has("settings")) post(live, { type: "event", name: "settings", data: addon.values });
     }
   }
+}
+
+/** A theme as avalon uses it: its id unique among all addons, its files as URLs. */
+function themeFrom(addon: Addon, theme: ShelfTheme): ShelfTheme {
+  const url = (file: string | null) => file && addonUrl(addon.id, file);
+  const box = theme.case;
+  return {
+    ...theme,
+    id: `${addon.id}/${theme.id}`,
+    scene: url(theme.scene),
+    mark: url(theme.mark),
+    case: box && {
+      ...box,
+      front: url(box.front),
+      spine: url(box.spine),
+      lid: url(box.lid),
+      tray: url(box.tray),
+      disc: box.disc && { ...box.disc, face: url(box.disc.face) },
+    },
+  };
 }
 
 function start(addon: Addon) {

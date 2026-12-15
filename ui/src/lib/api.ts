@@ -30,6 +30,8 @@ export const api = {
   reorderShelves: (ids: string[]) => invoke<Shelf[]>("reorder_shelves", { ids }),
   setShelfHidden: (id: string, hidden: boolean) => invoke<Shelf[]>("set_shelf_hidden", { id, hidden }),
   setShelfPinned: (id: string, pinned: boolean) => invoke<Shelf[]>("set_shelf_pinned", { id, pinned }),
+  /** null: plain covers. */
+  setShelfTheme: (id: string, theme: string | null) => invoke<Shelf[]>("set_shelf_theme", { id, theme }),
   reorderShelf: (id: string, games: GameId[]) => invoke<Shelf[]>("reorder_shelf", { id, games }),
   profile: () => invoke<Profile | null>("profile"),
   /** Opens Steam's store in Big Picture; avalon hides until Big Picture closes. */

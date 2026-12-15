@@ -16,6 +16,8 @@ pub struct Addon {
     #[serde(flatten)]
     pub manifest: Manifest,
     pub enabled: bool,
+    /// It has code to run; one that only brings shelf themes has none.
+    pub runs: bool,
     /// The value of each of its settings: the user's, or the default.
     pub values: BTreeMap<String, Value>,
     /// Its folder on disk.
@@ -119,6 +121,7 @@ impl Addons {
                     })
                     .collect();
                 Some(Addon {
+                    runs: path.join(&manifest.main).is_file(),
                     manifest,
                     enabled: entry.enabled,
                     values,
@@ -407,6 +410,38 @@ mod tests {
         assert_eq!(addons.folders("tuned", "songs").unwrap(), ["Game", "Other Game"]);
         assert!(addons.make_folder("tuned", "../outside").is_err());
         assert!(!root.join("outside").exists());
+
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn reads_shelf_themes() {
+        let root = std::env::temp_dir().join(format!("avalon-addons-theme-{}", std::process::id()));
+        let source = root.join("pack");
+        fs::create_dir_all(&source).unwrap();
+        let write = |themes: &str| {
+            fs::write(
+                source.join("addon.json"),
+                format!(
+                    r#"{{ "id": "pack", "name": "Pack", "version": "1.0.0", "author": "Me", "shelfThemes": [{themes}] }}"#
+                ),
+            )
+            .unwrap();
+        };
+        write(
+            r#"{ "id": "box", "name": "Box", "scene": "box.html",
+                 "case": { "width": 130, "height": 190, "depth": 14, "art": [0, 20, 130, 170],
+                           "disc": { "diameter": 120, "center": [65, 95] } } }"#,
+        );
+        let mut addons = Addons::load(&root.join("data")).unwrap();
+        let addon = addons.link(&source).unwrap();
+        assert!(!addon.runs); // no main.js
+        let theme = &addon.manifest.shelf_themes[0];
+        assert_eq!(theme.art, 1.0);
+        assert_eq!(theme.case.as_ref().unwrap().size, 1.0);
+
+        write(r#"{ "id": "Not valid", "name": "Box" }"#);
+        assert!(addons.link(&source).is_err());
 
         fs::remove_dir_all(root).unwrap();
     }

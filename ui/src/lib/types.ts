@@ -132,6 +132,8 @@ export interface Shelf {
   hidden: boolean;
   /** Pinned under the home row, in the shelves' order. */
   pinned: boolean;
+  /** The theme it wears on Home (lib/shelfThemes), if the user gave it one. */
+  theme: string | null;
   /** Owned games that are not hidden, in the user's order. */
   games: GameId[];
 }

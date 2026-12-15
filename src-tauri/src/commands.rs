@@ -97,6 +97,17 @@ pub fn set_shelf_pinned(
     shelves(state)
 }
 
+/// Gives a shelf a theme to wear on Home (`None`: plain covers).
+#[tauri::command(async)]
+pub fn set_shelf_theme(
+    state: State<'_, AppState>,
+    id: String,
+    theme: Option<String>,
+) -> CommandResult<Vec<ArrangedShelf>> {
+    lock(&state).set_shelf_theme(&id, theme)?;
+    shelves(state)
+}
+
 #[tauri::command(async)]
 pub fn reorder_shelf(
     state: State<'_, AppState>,

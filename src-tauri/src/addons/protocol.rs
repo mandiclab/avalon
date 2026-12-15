@@ -2,7 +2,8 @@
 //! (`http://addon.localhost/<id>/<file>` on Windows) serves an addon's own
 //! files, and `<id>/` the page its sandbox runs: avalon's addon API, then the
 //! addon's script. `<id>/<song>?picture` serves the cover picture inside one
-//! of its songs. Nothing outside the addon's folder can be reached.
+//! of its songs. Any other page of an addon (a shelf theme's scene) is held to
+//! the same policy as the sandbox's own. Nothing outside the addon's folder can be reached.
 
 use std::{
     fs::File,
@@ -16,6 +17,7 @@ use percent_encoding::percent_decode_str;
 use tauri::http::{Request, Response, StatusCode, header};
 
 pub const SCHEME: &str = "addon";
+const HTML: &str = "text/html; charset=utf-8";
 
 /// What avalon gives every addon (`window.avalon`).
 const API_SCRIPT: &str = include_str!("addon-api.js");
@@ -55,7 +57,12 @@ pub fn respond<'a>(
             None => not_found(),
         };
     }
-    serve(request, &path).unwrap_or_else(|_| not_found())
+    let mut response = serve(request, &path).unwrap_or_else(|_| not_found());
+    if content_type(&path) == HTML {
+        let policy = page_policy(id).parse().expect("an installed addon's id is plain");
+        response.headers_mut().insert(header::CONTENT_SECURITY_POLICY, policy);
+    }
+    response
 }
 
 /// The page an addon runs in: avalon's API first, then the addon's script.
@@ -68,8 +75,8 @@ fn page(addons: &Addons, id: &str) -> Response<Vec<u8>> {
         manifest.main.replace('"', "")
     );
     Response::builder()
-        .header(header::CONTENT_TYPE, "text/html; charset=utf-8")
-        .header("Content-Security-Policy", page_policy(id))
+        .header(header::CONTENT_TYPE, HTML)
+        .header(header::CONTENT_SECURITY_POLICY, page_policy(id))
         .header(header::CACHE_CONTROL, "no-store")
         .body(html.into_bytes())
         .expect("static response parts are valid")
@@ -164,7 +171,7 @@ fn content_type(path: &Path) -> &'static str {
     match ext.as_str() {
         "js" | "mjs" => "text/javascript",
         "json" => "application/json",
-        "html" => "text/html; charset=utf-8",
+        "html" => HTML,
         "css" => "text/css",
         "png" => "image/png",
         "jpg" | "jpeg" => "image/jpeg",

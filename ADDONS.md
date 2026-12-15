@@ -25,13 +25,16 @@ my-addon/
   "icon": "icon.png",
   "banner": "banner.png",
   "main": "main.js",
-  "settings": [{ "id": "shuffle", "name": "Shuffle", "icon": "icons/shuffle.svg", "type": "toggle", "default": false }]
+  "settings": [{ "id": "shuffle", "name": "Shuffle", "icon": "icons/shuffle.svg", "type": "toggle", "default": false }],
+  "shelfThemes": []
 }
 ```
 
 - `id`: unique, lowercase letters, digits and dashes.
 - `icon`, `banner`: optional, paths inside the folder.
-- `main`: optional, `main.js` by default.
+- `main`: optional, `main.js` by default. An addon without that file runs no
+  code (one that only brings shelf themes needs none).
+- `shelfThemes`: optional, looks for the shelves on Home (see Shelf themes).
 - `settings`: optional, what the user can set. Each one has an `id` (lowercase
   letters, digits and dashes), the `name` shown, an `icon` (optional) and a
   `type`. For now there is one type, `toggle`: on or off (`default`, off unless
@@ -119,6 +122,63 @@ player at a time: the last one to speak.
 The page is never seen: do not count on `requestAnimationFrame` in it, use
 timers (`setInterval`) for anything that changes over time, such as fading
 a sound.
+
+## Shelf themes
+
+A shelf pinned on Home can wear a theme: its games stand in boxes, and a scene
+fills the screen behind them. The user picks one in the shelf's options,
+**Shelf theme**. A theme needs no code, only pictures and their places, in
+`addon.json`; avalon draws it, turns the boxes, and opens one to take the disc
+out when its game starts. Themes come and go with the addon's switch.
+
+```json
+"shelfThemes": [
+  {
+    "id": "my-box",
+    "name": "My box",
+    "mark": "marks/my-box.svg",
+    "scene": "scenes/my-box.html",
+    "art": 0,
+    "case": {
+      "width": 130, "height": 190, "depth": 14.5,
+      "size": 1,
+      "plastic": "#0d0e11",
+      "art": [2.5, 20, 125.5, 167],
+      "front": "cases/front.svg",
+      "spine": "cases/spine.svg",
+      "title": { "top": 33, "length": 150, "ink": "#f0f4ff" },
+      "lid": "cases/lid.svg",
+      "tray": "cases/tray.svg",
+      "disc": { "diameter": 120, "center": [65, 95], "print": "art", "face": "cases/disc.svg" }
+    }
+  }
+]
+```
+
+Only `id` and `name` are needed.
+
+- `mark`: a picture that names the shelf, shown small above it on the right.
+- `scene`: a page of the addon behind the shelf, sandboxed like `main.js` (its
+  scripts must be files, not inline). It gets `message` events from its parent
+  with `{ type: "scene", shown }`: draw only while `shown`. Unlike `main.js` it
+  is seen, so `requestAnimationFrame` works. It may run in avalon's own
+  process: never hold it up (wait for shaders without asking for them).
+- `art`: how strongly the chosen game's own art shows over the scene, 0 to 1
+  (1 unless given).
+- `case`: the box; plain covers without it. Every length is in millimetres.
+  - `size`: its height on the shelf, 1 (the default) being a plain cover's.
+  - `plastic`: the colour it is moulded in (CSS), seen where no picture is.
+  - `art`: where the game's cover lies on the front: left, top, width, height.
+    It fills that room, cut to fit.
+  - `front` is drawn over the cover (leave its place clear), `spine` down the
+    left side (its left edge is the back of the box), `lid` inside the lid and
+    `tray` under the disc. Each fills its side.
+  - `title`: the game's name down the spine.
+  - `disc`: `print` is `art` (the game's art and logo) or `logo`, and `face` is
+    drawn over it. Without a disc the box does not open.
+
+SVG suits every picture. An SVG here cannot use fonts other than the
+computer's own: draw its words as lines.
 
 ## Installing
 

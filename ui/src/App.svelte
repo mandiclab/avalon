@@ -17,6 +17,7 @@
   import Starting from "./lib/components/Starting.svelte";
   import Menu, { type MenuOption } from "./lib/components/Menu.svelte";
   import MiniPlayer from "./lib/components/MiniPlayer.svelte";
+  import Warmup from "./lib/components/Warmup.svelte";
   import ViewMenu, { type Destination } from "./lib/components/ViewMenu.svelte";
   import { EXIT, POWER } from "./lib/shapes";
   import TopBar from "./lib/components/TopBar.svelte";
@@ -28,6 +29,7 @@
   import Friends from "./lib/views/Friends.svelte";
   import { followFriends } from "./lib/friends.svelte";
   import { DESIGNED_VOLUME, settings } from "./lib/settings.svelte";
+  import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { stage, type Power } from "./lib/stage.svelte";
   import { perfectGames, totalHours } from "./lib/stats";
 
@@ -71,6 +73,8 @@
   let quitting = $state(false);
   // The shelf whose options are open (Shelves: Move, Pin to home), if any.
   let shelfMenu = $state<Shelf | null>(null);
+  // The shelf whose theme is being chosen, if any.
+  let themeMenu = $state<Shelf | null>(null);
   let shelfEditor = $state<ReturnType<typeof ShelfEditor>>();
   // The views that can carry a game when options > Move is chosen.
   let homeView = $state<ReturnType<typeof Home>>();
@@ -85,6 +89,7 @@
         id: shelf.id,
         name: shelf.name,
         games: shelf.games.flatMap((id) => gamesById.get(id) ?? []),
+        theme: shelfTheme(shelf.theme),
       }))
       .filter((shelf) => shelf.games.length > 0),
   );
@@ -127,7 +132,7 @@
   // It wakes only once a closing menu has faded away, or the scene starting up
   // again under the fade would make the menu linger; going away, it starts
   // going out at once.
-  const covering = $derived(menuOpen || gameMenu !== null || pageMenu !== null || shelfMenu !== null || dark);
+  const covering = $derived(menuOpen || gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || dark);
   // Every screen but Home has frosted glass in front of the scene, so what is
   // being set or looked for reads clearly. Behind the glass the scene rests
   // too, once the glass has fully frosted over. Going away, the glass clears
@@ -184,13 +189,13 @@
     window.addEventListener("blur", onBlur);
     const stopInput = startInput();
     const stopMenu = onMenu(() => {
-      if (power !== "on" || gameMenu || pageMenu || starting) return;
+      if (power !== "on" || gameMenu || pageMenu || themeMenu || starting) return;
       cue(menuOpen ? "menuClose" : "menuOpen");
       menuOpen = !menuOpen;
     });
     // View opens its menu wherever you are, and closes it.
     const stopMedia = onMedia(() => {
-      if (power !== "on" || starting || menuOpen || gameMenu || pageMenu || shelfMenu) return;
+      if (power !== "on" || starting || menuOpen || gameMenu || pageMenu || shelfMenu || themeMenu) return;
       cue(viewMenu ? "menuClose" : "menuOpen");
       viewMenu = !viewMenu;
     });
@@ -319,7 +324,39 @@
     shelf.pinned
       ? { label: "Unpin from home", icon: ICONS.remove, run: () => pinShelf(shelf) }
       : { label: "Pin to home", icon: ICONS.pin, run: () => pinShelf(shelf) },
+    themeOption(shelf),
   ];
+
+  /** How the shelf looks on Home: opens its choice of themes. */
+  const themeOption = (shelf: Shelf): MenuOption => ({
+    label: "Shelf theme",
+    icon: ICONS.theme,
+    run: () => {
+      shelfMenu = null;
+      gameMenu = null;
+      themeMenu = shelf;
+    },
+  });
+
+  /** Plain covers, then every theme; the worn one is ticked. */
+  const themeChoices = (shelf: Shelf): { id: string | null; name: string; worn: boolean }[] => {
+    const worn = shelfTheme(shelf.theme)?.id ?? null;
+    return [{ id: null, name: "Covers" }, ...shelfThemes()].map(({ id, name }) => ({ id, name, worn: id === worn }));
+  };
+
+  const themeOptions = (shelf: Shelf): MenuOption[] =>
+    themeChoices(shelf).map(({ id, name, worn }) => ({
+      label: name,
+      icon: worn ? ICONS.verify : id === null ? ICONS.cover : ICONS.theme,
+      run: () => wearTheme(shelf, id),
+    }));
+
+  function wearTheme(shelf: Shelf, theme: string | null) {
+    cue("add");
+    themeMenu = null;
+    shelves = shelves.map((other) => (other.id === shelf.id ? { ...other, theme } : other));
+    run(async () => (shelves = await api.setShelfTheme(shelf.id, theme)));
+  }
 
   function reorderShelves(order: Shelf[]) {
     shelves = order;
@@ -399,6 +436,8 @@
     row: GameId[];
     /** The Library's section it was chosen in (a shelf's id); null on Home. */
     section: string | null;
+    /** What it stands in on that shelf; null for a plain cover. */
+    box: Case | null;
     /** The game can be moved along that row. */
     movable: boolean;
     closing: boolean;
@@ -410,11 +449,11 @@
   // Something to do once the page has closed and its cover is back in the row.
   let afterPage: (() => void) | null = null;
 
-  function openPage(game: Game, row: Game[], section: string | null, movable: boolean) {
+  function openPage(game: Game, row: Game[], section: string | null, movable: boolean, box: Case | null = null) {
     if (page || starting) return cue("bump");
     cue("enter");
     pageLevel = "page";
-    page = { game, row: row.map((other) => other.id), section, movable, closing: false };
+    page = { game, row: row.map((other) => other.id), section, box, movable, closing: false };
   }
 
   function closePage(then: (() => void) | null = null) {
@@ -592,6 +631,8 @@
     cover: "M6 3h12v18H6zM6 15l4-4 8 8",
     logo: "M4 6h16M12 6v13",
     reset: "M4 5v5h5M4.5 10a8 8 0 1 1-.5 4",
+    // A box seen from its corner.
+    theme: "M4 6l6-2.5v17L4 18zM10 3.5h10v17H10",
     properties: "M4 7h9M17 7h3M15 4.5v5M4 17h3M11 17h9M9 14.5v5",
     verify: "M4 12.5l5 5L20 6.5",
     uninstall: "M4 6.5h16M9 6.5V4h6v2.5M6.5 6.5V20h11V6.5M10 10v6.5M14 10v6.5",
@@ -633,17 +674,20 @@
           ...(gameMenuMovable ? [{ label: "Move", icon: ICONS.move, run: () => startMove(game) }] : []),
           { label: "Hide game", icon: ICONS.hide, run: () => hide(game) },
         ]),
-    ...(view === "library" ? shelfPinOption() : []),
+    ...shelfOptionsFor(gameMenuSection),
     ...(view === "library" ? [{ label: "Edit shelves", icon: ICONS.shelves, run: editShelves }] : []),
     { label: "Merge stats", icon: ICONS.merge, run: () => startMerge(game) },
     ...(game.merged.length > 0 ? [{ label: "Unmerge stats", icon: ICONS.unmerge, run: () => unmerge(game) }] : []),
   ];
 
-  /** In the Library, on a game of a shelf: pin that shelf to Home (or unpin it) right away. */
-  function shelfPinOption(): MenuOption[] {
-    const shelf = shelves.find((shelf) => shelf.id === gameMenuSection);
+  /** On a game of a shelf: pin that shelf to Home (or unpin it) right away, in the Library; its theme, once pinned. */
+  function shelfOptionsFor(id: string | null): MenuOption[] {
+    const shelf = shelves.find((shelf) => shelf.id === id);
     if (!shelf) return [];
+    const theme = shelf.pinned ? [themeOption(shelf)] : [];
+    if (view !== "library") return theme;
     return [
+      ...theme,
       {
         label: shelf.pinned ? "Unpin this shelf" : "Pin this shelf",
         icon: ICONS.pin,
@@ -787,7 +831,7 @@
         games={library}
         {launchingId}
         bind:focus={homeFocus}
-        onLaunch={(game, row, own) => openPage(game, row, null, own)}
+        onLaunch={(game, row, shelf) => openPage(game, row, null, shelf === null, shelf?.theme?.case ?? null)}
         paged={page !== null && !page.closing}
         returning={page?.closing}
         onLibrary={() => openLibrary(false)}
@@ -796,7 +840,7 @@
         onStore={openStore}
         onOptions={openGameMenu}
         pinned={pinnedShelves}
-        onShelfOptions={(game) => openGameMenu(game, false, true)}
+        onShelfOptions={(game, shelf) => openGameMenu(game, false, true, shelf)}
         onReorder={reorder}
       />
     </div>
@@ -896,6 +940,7 @@
     <GamePage
       game={pageGame}
       origin={pageOrigin}
+      box={page.box}
       stay={page.section === null}
       closing={page.closing}
       pulsing={launchingId === pageGame.id}
@@ -960,6 +1005,18 @@
   />
 {/if}
 
+{#if themeMenu}
+  <Menu
+    title="{themeMenu.name} theme"
+    options={themeOptions(themeMenu)}
+    start={themeChoices(themeMenu).findIndex((choice) => choice.worn)}
+    onClose={() => {
+      cue("menuClose");
+      themeMenu = null;
+    }}
+  />
+{/if}
+
 {#if gameMenu}
   <Menu
     title={gameMenu.title}
@@ -984,6 +1041,7 @@
 {/if}
 
 {#if power === "booting" || power === "waking"}
+  <Warmup shelves={pinnedShelves} />
   <Boot ready={loaded && profileRead} name={profile?.name ?? null} onLeave={() => (power = "waking")} onDone={() => power === "waking" && (power = "on")} />
 {/if}
 

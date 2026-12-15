@@ -5,12 +5,15 @@
   import { cue } from "../audio";
   import Backdrop from "../components/Backdrop.svelte";
   import Cover from "../components/Cover.svelte";
+  import GameCase from "../components/GameCase.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
+  import ShelfScene from "../components/ShelfScene.svelte";
   import PlaceIcon from "../components/PlaceIcon.svelte";
   import Tile from "../components/Tile.svelte";
   import { markSteered, onAction, takeSteering, type Action } from "../input";
   import { prefetchBackdrop, prepareBackdrop } from "../images";
   import { duration, glide, textRise } from "../motion";
+  import { caseWidth, type ShelfTheme } from "../shelfThemes.svelte";
   import { stage } from "../stage.svelte";
   import type { Game } from "../types";
 
@@ -20,8 +23,8 @@
     /** What has focus: a game id, a tile id (settings, library, home, add), or null for
         the home tile, where avalon opens. Bindable so the parent can restore it when coming back. */
     focus?: string | null;
-    /** A game chosen (A): its page opens; with the games of its row, and whether that is Home's own. */
-    onLaunch: (game: Game, row: Game[], own: boolean) => void;
+    /** A game chosen (A): its page opens; with the games of its row, and the pinned shelf that is, if it is one. */
+    onLaunch: (game: Game, row: Game[], shelf: PinnedShelf | null) => void;
     onLibrary: () => void;
     /** The + tile at the end of the row: the Library, to put games on the row. */
     onAddGames: () => void;
@@ -39,13 +42,15 @@
     /** Shelves of the Library pinned under the row, in order, each with its games. */
     pinned?: PinnedShelf[];
     /** The options button on a game of a pinned shelf. */
-    onShelfOptions?: (game: Game) => void;
+    onShelfOptions?: (game: Game, shelf: string) => void;
   }
 
   interface PinnedShelf {
     id: string;
     name: string;
     games: Game[];
+    /** How it looks; plain covers without one. */
+    theme: ShelfTheme | null;
   }
 
   const LIBRARY = "library";
@@ -215,6 +220,31 @@
     return () => (stage.game = null);
   });
 
+  // A pinned shelf's theme: its scene comes behind the shelf as the art of its
+  // first game does, and goes with the cursor. The game's page is the game's
+  // own: there its art shows whole.
+  const theme = $derived(pinnedShelf?.theme ?? null);
+  let sceneTheme = $state.raw<ShelfTheme | null>(null);
+  $effect(() => {
+    const next = focusedGame && !exploring ? theme : null;
+    const timer = setTimeout(() => (sceneTheme = next), BACKDROP_DELAY_MS);
+    return () => clearTimeout(timer);
+  });
+  let front = $state(document.hasFocus());
+  const artShows = $derived(paged || !sceneTheme?.scene ? 1 : sceneTheme.art);
+
+  // Boxes are several pictures each, so only those on screen (and a few to
+  // come) are drawn, on the shelf shown and the ones next to it.
+  let screenWidth = $state(window.innerWidth);
+  let screenHeight = $state(window.innerHeight);
+  const COVER_HEIGHT = 0.3;
+  function boxDrawn(at: number, i: number, width: number): boolean {
+    if (Math.abs(at - level) > 1) return false;
+    const column = Math.max(position - FIRST_GAME, 0);
+    const fit = Math.ceil(screenWidth / (screenHeight * COVER_HEIGHT * width));
+    return i >= column - 2 && i <= column + fit + 1;
+  }
+
   // Where the row will rest (its moves are still under way), told to the theme
   // so its lights spread over all the free room. Layout offsets ignore
   // transforms; the row's own shifts are added from the same state that drives them.
@@ -321,7 +351,9 @@
         cue("move");
         break;
       case "options":
-        if (focusedGame) (pinnedShelf ? onShelfOptions : onOptions)?.(focusedGame);
+        if (!focusedGame) break;
+        if (pinnedShelf) onShelfOptions?.(focusedGame, pinnedShelf.id);
+        else onOptions(focusedGame);
         break;
       case "grab":
         // Only the row's own games can be carried.
@@ -338,7 +370,7 @@
       case "confirm": {
         const slot = slots[position];
         focus = slot;
-        if (focusedGame) onLaunch(focusedGame, lane, !pinnedShelf);
+        if (focusedGame) onLaunch(focusedGame, lane, pinnedShelf);
         else if (slot === LIBRARY) onLibrary();
         else if (slot === ADD) onAddGames();
         else if (slot === SETTINGS) onSettings();
@@ -382,8 +414,19 @@
   }
 </script>
 
+<svelte:window
+  bind:innerWidth={screenWidth}
+  bind:innerHeight={screenHeight}
+  onfocus={() => (front = true)}
+  onblur={() => (front = false)}
+/>
+
 <main class="home">
-  <Backdrop game={backdropGame} shaded={!exploring} />
+  <ShelfScene src={sceneTheme?.scene ?? null} awake={front && !paged && !stage.covered && !stage.starting} />
+  <div class="backdrop" style:opacity={artShows}>
+    <!-- Art that would not be seen over the scene is not drawn at all. -->
+    <Backdrop game={artShows > 0 ? backdropGame : null} shaded={!exploring} />
+  </div>
   <!-- Moving a game: the art steps back and the row rises to the middle, so it is
        clear the games are being arranged, not chosen. -->
   <div class="veil" class:editing></div>
@@ -409,12 +452,20 @@
       {/key}
       {#if hints.length > 0}
         <Hints {hints} />
+      {:else if sceneTheme?.mark}
+        {#key sceneTheme.id}
+          <img class="mark" src={sceneTheme.mark} alt={sceneTheme.name} in:fade={{ duration: duration.scene }} />
+        {/key}
       {/if}
     </div>
     <div class="shelf">
       <!-- The focused tile stays anchored at the left edge and the row slides under
            it; a carried game keeps room on both sides (`shown`). -->
-      <div class="track" class:rearranging={draft !== null} style:--position={shown} bind:this={track}>
+      <div class="track" class:rearranging={draft !== null} style:--tiles={Math.min(shown, FIRST_GAME)}
+        style:--games={Math.max(shown - FIRST_GAME, 0)}
+        style:--game-width={theme?.case ? caseWidth(theme.case) : 2 / 3}
+        bind:this={track}
+      >
         <Tile focused={slots[position] === SETTINGS} dimmed={editing} label="Settings">
           <span class="icon"><PlaceIcon place="settings" active={showing(SETTINGS)} /></span>
         </Tile>
@@ -451,9 +502,21 @@
           {#each pinned as pin, k (pin.id)}
             <div class="lane pinned" class:above={level > k + 1} class:dimmed={editing || (!amongGames && level !== k + 1)} style:--at={k + 1}>
               {#each pin.games as game, i (game.id)}
-                <div class="slot">
-                  <Cover {game} focused={level === k + 1 && i + FIRST_GAME === position} pulsing={game.id === launchingId} />
-                </div>
+                {@const focused = level === k + 1 && i + FIRST_GAME === position}
+                {#if pin.theme?.case}
+                  {@const box = pin.theme.case}
+                  <div class="slot boxed" style:--box-width={caseWidth(box)}>
+                    {#if boxDrawn(k + 1, i, caseWidth(box))}
+                      <div class="tile box" class:focused class:away={focused && stage.page === game.id} data-game={game.id}>
+                        <GameCase {game} {box} chosen={focused} outlined={focused} pulsing={game.id === launchingId} />
+                      </div>
+                    {/if}
+                  </div>
+                {:else}
+                  <div class="slot">
+                    <Cover {game} {focused} pulsing={game.id === launchingId} />
+                  </div>
+                {/if}
               {/each}
             </div>
           {/each}
@@ -476,6 +539,12 @@
   .home {
     position: fixed;
     inset: 0;
+  }
+
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    transition: opacity var(--motion-scene) var(--ease-scene);
   }
 
   .bottom {
@@ -603,8 +672,14 @@
   .track {
     display: flex;
     gap: var(--gap);
-    /* One step = one tile width (2:3 of its height) plus the gap. */
-    transform: translateX(calc(var(--position) * -1 * (var(--cover-height) * 2 / 3 + var(--gap))));
+    /* One step = one tile width (2:3 of its height) plus the gap; among the
+       games, the width of what the shown shelf's games stand in. */
+    transform: translateX(
+      calc(
+        var(--tiles) * -1 * (var(--cover-height) * 2 / 3 + var(--gap)) - var(--games) *
+          (var(--cover-height) * var(--game-width) + var(--gap))
+      )
+    );
     transition: transform var(--motion-element) var(--ease-out);
   }
 
@@ -617,6 +692,35 @@
   .slot {
     display: flex;
     flex: none;
+  }
+
+  /* Boxes stand on the shelf, whatever their height. */
+  .boxed {
+    align-items: flex-end;
+    width: calc(var(--cover-height) * var(--box-width));
+    height: var(--cover-height);
+  }
+
+  .box {
+    transform-origin: center bottom;
+    transition: transform var(--motion-glide) var(--ease-glide);
+  }
+
+  .box.focused {
+    position: relative;
+    z-index: 1;
+    transform: scale(1.09);
+  }
+
+  .box.away {
+    visibility: hidden;
+  }
+
+  /* The shelf's theme names it, across from the game's title. */
+  .mark {
+    height: 3.6vh;
+    align-self: center;
+    filter: drop-shadow(0 0.2vh 0.8vh rgb(0 0 0 / 0.5));
   }
 
   /* The carried game rides above the row: its neighbours pass underneath. */
