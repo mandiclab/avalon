@@ -164,15 +164,23 @@ Only `id` and `name` are needed.
   with `{ type: "scene", shown }`: draw only while `shown`. Unlike `main.js` it
   is seen, so `requestAnimationFrame` works. It may run in avalon's own
   process: never hold it up (wait for shaders without asking for them).
+  It is also told of the shelf, each time that or the cursor changes:
+  `{ type: "games", games: [{ hours, perfect }], chosen }`: for each game, in
+  the shelf's order, the hours played and whether all its achievements are
+  unlocked (never which game it is); `chosen` is the place of the one the
+  cursor is on, -1 for none.
 - `art`: how strongly the chosen game's own art shows over the scene, 0 to 1
   (1 unless given).
 - `case`: the box; plain covers without it. Every length is in millimetres.
   - `size`: its height on the shelf, 1 (the default) being a plain cover's.
+  - `round`: how far its corners are rounded on the side it opens (none unless
+    given).
   - `plastic`: the colour it is moulded in (CSS), seen where no picture is.
   - `art`: where the game's cover lies on the front: left, top, width, height.
     It fills that room, cut to fit.
   - `front` is drawn over the cover (leave its place clear), `spine` down the
-    left side (its left edge is the back of the box), `lid` inside the lid and
+    left side (its left edge is the back of the box; with compact shelves it is
+    all that is seen of a game that is not chosen), `lid` inside the lid and
     `tray` under the disc. Each fills its side.
   - `title`: the game's name down the spine: from `top`, `length` long. A name
     too long for that is written smaller. `size`, `font` (CSS, of the computer's

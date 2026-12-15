@@ -15,6 +15,7 @@
   import { settings } from "../settings.svelte";
   import { caseWidth, type ShelfTheme } from "../shelfThemes.svelte";
   import { stage } from "../stage.svelte";
+  import { isPerfect } from "../stats";
   import type { Game } from "../types";
 
   interface Props {
@@ -249,6 +250,11 @@
   $effect(() => {
     stage.scene = sceneTheme?.scene ?? null;
     return () => (stage.scene = null);
+  });
+  // What the scene can show of the shelf: each game's hours, the perfect ones, the chosen one.
+  const sceneGames = $derived(sceneTheme ? lane.map((game) => ({ hours: (game.playtime ?? 0) / 60, perfect: isPerfect(game) })) : []);
+  $effect(() => {
+    stage.sceneGames = { games: sceneGames, chosen: focusedGame ? position - FIRST_GAME : -1 };
   });
   const artShows = $derived(paged || !sceneTheme?.scene ? 1 : sceneTheme.art);
 
