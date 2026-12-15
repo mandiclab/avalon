@@ -210,32 +210,22 @@ export function buildSystem(owned: Game[]): System {
 }
 
 /**
- * Shares `children` out among `parents`: the biggest systems first, each to
- * the parent with the least around it for its size, so bigger games gather a
- * little more and no system grows far beyond the others.
+ * Shares `children` out among `parents` in turn, the most played first. Only
+ * their order by hours counts, so a session changes who circles whom only when
+ * one game overtakes another.
  */
 function share(children: Node[], parents: Node[]) {
-  const load = new Map(parents.map((parent) => [parent, 0]));
-  const sorted = [...children].sort((a, b) => b.extent - a.extent || byHours(a, b));
-  for (const child of sorted) {
-    let best = parents[0];
-    for (const parent of parents) {
-      if (load.get(parent)! / parent.radius < load.get(best)! / best.radius) best = parent;
-    }
-    best.children.push(child);
-    load.set(best, load.get(best)! + child.extent);
-  }
+  [...children].sort(byHours).forEach((child, i) => parents[i % parents.length].children.push(child));
 }
 
 /**
- * Lays out the orbits round `parent`: the games played most recently nearest
- * it, each on its own orbit; past MAX_ORBITS round a planet or moon, moons
+ * Lays out the orbits round `parent`: the games played most nearest it (never
+ * by when they were played, or every session would reshuffle them), each on its
+ * own orbit; past MAX_ORBITS round a planet or moon, moons
  * share orbits evenly.
  */
 function layOut(parent: Node) {
-  const children = [...parent.children].sort(
-    (a, b) => (b.game.lastPlayed ?? 0) - (a.game.lastPlayed ?? 0) || byHours(a, b),
-  );
+  const children = [...parent.children].sort(byHours);
   if (parent.tier === 0) return layOutSun(parent, children);
   const perLane = Math.ceil(children.length / MAX_ORBITS);
   let edge = parent.radius * (1 + CLEARANCE);

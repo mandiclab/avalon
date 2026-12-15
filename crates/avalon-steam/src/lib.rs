@@ -37,7 +37,7 @@ mod text;
 mod vdf;
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs,
     path::{Path, PathBuf},
 };
@@ -127,6 +127,23 @@ fn cached_app_ids(cache: &Path) -> Vec<u32> {
         .collect()
 }
 
+/// Steam keeps some games twice under one name (GTA III is both 12100 and
+/// 12230) and caches art for both, though only one is the game you have. A copy
+/// that is not installed and was never played goes when another of the same name
+/// is or was; with nothing to tell them apart, all stay.
+fn without_twins(games: Vec<Game>) -> Vec<Game> {
+    let used = |game: &Game| game.installed || game.playtime.is_some() || game.last_played.is_some();
+    let names: HashSet<String> = games
+        .iter()
+        .filter(|game| used(game))
+        .map(|game| game.title.to_lowercase())
+        .collect();
+    games
+        .into_iter()
+        .filter(|game| used(game) || !names.contains(&game.title.to_lowercase()))
+        .collect()
+}
+
 impl GameSource for SteamSource {
     fn name(&self) -> &'static str {
         SOURCE_NAME
@@ -178,7 +195,7 @@ impl GameSource for SteamSource {
                     .or_insert_with(|| game(app_id, info.name.clone(), None, false));
             }
         }
-        Ok(games.into_values().collect())
+        Ok(without_twins(games.into_values().collect()))
     }
 
     fn launch(&self, id: &GameId) -> Result<()> {

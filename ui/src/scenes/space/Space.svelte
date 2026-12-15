@@ -9,7 +9,7 @@
   // The space scene: every game you own as a glowing sphere in the colours of
   // its cover. The games played hundreds of hours form a cluster in the middle,
   // each circled by games of the class below (tens of hours), each of those by
-  // the class below that, and so on; the most recently played nearest. A
+  // the class below that, and so on; the most played nearest. A
   // body's volume is in step with its hours, and the more played glow more.
   let { owned }: { games: Game[]; owned: Game[] } = $props();
 

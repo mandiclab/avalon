@@ -49,6 +49,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   vrati, kao pritisnuto dugme.
 - Library prikazuje sve igre koje poseduješ na Steamu, i neinstalirane. Spisak se čita sa
   diska (Steam keš i `appinfo.vdf`), bez prijave i bez API ključa.
+  Steam neke igre vodi duplo pod istim imenom (GTA III, Vice City, San Andreas): kopija koja
+  nije instalirana i nikad nije igrana ne prikazuje se nigde, ni u Library ni u svemiru (Vuk, 2026-12-15).
   Napomena: na računaru sa više Steam naloga vide se igre sa svih naloga.
 - Sve igre su u boji i iste veličine. Uvećana je samo igra pod kursorom (beli okvir i
   odsjaj). Neinstalirane igre više nisu zatamnjene, sve su u punim bojama (da li je igra
@@ -439,8 +441,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **Klase po satima:** stotine (100 h+), desetine (10 h+), jedinice (1 h+), ispod sata
     (i neigrane). Najviša klasa koja postoji je klaster u sredini (najigranija igra u
     centru klastera, ostale zbijene oko nje bez dodirivanja). Svaku igru te klase kruže
-    igre sledeće klase, njih sledeće, i tako do dna. Igre se dele roditeljima ravnomerno
-    (veća igra uzme malo više). Oko jedne igre najbliže kruže one igrane skoro; najviše
+    igre sledeće klase, njih sledeće, i tako do dna. Igre se dele roditeljima redom
+    po satima. Oko jedne igre najbliže kruže one sa najviše sati: raspored zavisi samo od sati,
+    nikad od toga šta je skoro igrano, pa se ne meša posle svake igre (Vuk, 2026-12-15); najviše
     6 orbita, preko toga igre dele orbitu ravnomerno razmaknute.
   - Orbite su tanke linije, svetlije iza tela; orbite premale na ekranu nestanu.
     Spojene igre (Merge stats) se ne vide posebno.
