@@ -134,7 +134,7 @@
       {#if box.title && game}
         <SpineName name={game.title} title={box.title} depth={box.depth} />
       {:else if !game}
-        <span class="add" style:color={box.title?.ink}><PlaceIcon place="add" active={chosen} /></span>
+        <span class="add" style:--text={box.title?.ink}><PlaceIcon place="add" active={chosen} /></span>
       {/if}
       <div class="shade"></div>
     </div>
