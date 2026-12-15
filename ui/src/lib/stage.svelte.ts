@@ -35,6 +35,12 @@ export const stage = $state<{
   starting: string | null;
   /** Something covers the whole scene (a menu, a screen behind glass, the black at the end): it may rest. */
   covered: boolean;
+  /** The scene of the chosen shelf's theme (a page's URL), over avalon's own; null for none. */
+  scene: string | null;
+  /** That scene is there (or coming in): it covers avalon's own. */
+  sceneShows: boolean;
+  /** Nothing of avalon's theme is seen: it is covered, or a game's art or a shelf's scene is whole in front of it. */
+  resting: boolean;
   /** The scene lights up as avalon wakes and goes out as it goes away. */
   power: Power;
-}>({ shelf: null, exploring: false, game: null, focus: null, page: null, starting: null, covered: false, power: "booting" });
+}>({ shelf: null, exploring: false, game: null, focus: null, page: null, starting: null, covered: false, scene: null, sceneShows: false, resting: false, power: "booting" });

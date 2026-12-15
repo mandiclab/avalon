@@ -48,20 +48,7 @@
   // It lights up as avalon wakes and goes out as it goes away.
   $effect(() => space?.setPower(stage.power));
 
-  // A game's art covers the whole scene once it has faded in: the scene rests
-  // behind it, and wakes the moment the art starts to leave (or a game starts,
-  // or avalon goes away: then the scene shows alone).
-  let behindArt = $state(false);
-  $effect(() => {
-    const alone = stage.starting || stage.power === "exit" || stage.power === "shutdown";
-    if (!stage.game || alone) {
-      behindArt = false;
-      return;
-    }
-    const covered = setTimeout(() => (behindArt = true), duration.scene);
-    return () => clearTimeout(covered);
-  });
-  $effect(() => space?.setAwake(!stage.covered && !behindArt));
+  $effect(() => space?.setAwake(!stage.resting));
 </script>
 
 <canvas class="layer" bind:this={sky}></canvas>

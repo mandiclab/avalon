@@ -277,6 +277,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **I u Library** (Vuk, 2026-12-15), po izboru: Settings > Shelves > **Themes in the Library** (početno ugašeno). Shelf sa
     temom i u Library stoji u svojim kutijama, sa kućicom ili štiklom u uglu kutije; pozadine teme tu nema, jer je
     na ekranu više shelfova odjednom. Dok je upaljeno, temu može da dobije i shelf koji nije pinovan.
+  - Pozadine tema pinovanih shelfova se naprave jednom, jedna po jedna dok se avalon pali, i ostaju spremne (miruju dok
+    se ne vide), da prelazak na shelf ne zasekne.
   - Na ekranu se crtaju samo kutije koje se vide. Prva kutija svake teme se pripremi dok se avalon pali, da prvi ulazak na shelf ne zasekne.
 - Kad igra nestane ispod kursora (Remove from home na redu, Hide u Library), kursor ide na
   sledeću igru, a ako je bila poslednja, na prethodnu (ne na prvu).
@@ -571,6 +573,12 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 - Animacije moraju biti glatke i na 60 Hz: animiraju se samo pomeranje, veličina i
   providnost (rade na grafičkoj), a nova pozadina se prvo potpuno učita pa tek
   onda kreće prelaz.
+- **Da sve bude lagano** (Vuk, 2026-12-15: "sve maksimalno lagano i optimizovano, to je vrlo bitno"):
+  - Na elementu koji se pomera ne sme da se animira ništa osim pomeranja i providnosti, ni okvir: jedna boja koja se
+    menja skine celu animaciju sa grafičke. Zato beli okvir izabrane igre dolazi providnošću.
+  - Kontroler se čita tajmerom, ne sa svakim kadrom, pa avalon miruje kad ništa ne diraš.
+  - Promenljive u CSS-u se ne menjaju na redu igara pri svakom koraku (preračunao bi se ceo red).
+  - Tema (svetla i scena) miruje kad je ništa ne pokazuje: iza stakla, menija, slike igre ili pozadine shelfa.
 - **Svemir kao sunčev sistem** (Vuk, 2026-12-10): najigranija igra je sunce u centru; igre sa
   stotinama sati su planete, svaka na svojoj orbiti (orbite zbijene, planete raspoređene zlatnim
   uglom i kruže zajedno da se nikad ne sudare); igre sa desetinama sati su njihovi meseci, a

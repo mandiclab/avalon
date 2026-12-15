@@ -5,6 +5,7 @@
   import { duration } from "../motion";
   import { settings } from "../settings.svelte";
   import { themeById } from "../themes";
+  import { stage } from "../stage.svelte";
   import type { Game } from "../types";
 
   let { games, owned }: { games: Game[]; owned: Game[] } = $props();
@@ -13,6 +14,23 @@
   const LIGHTS = ["one", "two", "three"] as const;
   /** How much the deepest night darkens the theme. */
   const NIGHT_DEPTH = 0.45;
+
+  // A game's art or a shelf's scene covers the whole theme once it has faded in:
+  // all of it rests behind it, and wakes the moment that starts to leave (or a
+  // game starts, or avalon goes away: then the theme shows alone).
+  let behind = $state(false);
+  $effect(() => {
+    const alone = stage.starting || stage.power === "exit" || stage.power === "shutdown";
+    if (alone || !(stage.game || stage.sceneShows)) {
+      behind = false;
+      return;
+    }
+    const covered = setTimeout(() => (behind = true), duration.scene);
+    return () => clearTimeout(covered);
+  });
+  $effect(() => {
+    stage.resting = stage.covered || behind;
+  });
 
   // A new theme comes in over the old one, which stays whole beneath it until
   // it is covered, so the screen never dims on the way.
@@ -31,7 +49,7 @@
   opacity, so the drift is composited on the GPU and never repaints. A new
   theme only swaps what is inside the lights, so they drift on undisturbed.
 -->
-<div class="ambient" aria-hidden="true">
+<div class="ambient" class:resting={stage.resting} aria-hidden="true">
   {#key theme}
     <div
       class="field"
@@ -93,6 +111,11 @@
     top: calc(50% - 45vmax);
     will-change: transform;
     animation: var(--motion-ambient) var(--ease-in-out) infinite alternate;
+  }
+
+  /* Out of sight, or behind glass, which would blur anew with every move. */
+  .resting .light {
+    animation-play-state: paused;
   }
 
   /* The main glow. */

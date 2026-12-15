@@ -7,7 +7,6 @@
   import Cover from "../components/Cover.svelte";
   import BoxTile from "../components/BoxTile.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
-  import ShelfScene from "../components/ShelfScene.svelte";
   import PlaceIcon from "../components/PlaceIcon.svelte";
   import Tile from "../components/Tile.svelte";
   import { markSteered, onAction, takeSteering, type Action } from "../input";
@@ -232,13 +231,25 @@
   const theme = $derived(pinnedShelf?.theme ?? null);
   /** The width of what a game stands in here, as a share of a plain cover's height. */
   const gameWidth = $derived(theme?.case ? caseWidth(theme.case) : 2 / 3);
+  // One step = one tile width (2:3 of its height) plus the gap; among the games,
+  // the width of what the shown shelf's games stand in. Written as a transform,
+  // not as variables the CSS adds up: a variable changing here would have every
+  // game in the row worked out again on every step.
+  const trackPlace = $derived.by(() => {
+    const games = Math.max(shown - FIRST_GAME, 0);
+    const covers = (Math.min(shown, FIRST_GAME) * 2) / 3 + games * gameWidth;
+    return `translateX(calc(${-covers} * var(--cover-height) - ${shown} * var(--gap)))`;
+  });
   let sceneTheme = $state.raw<ShelfTheme | null>(null);
   $effect(() => {
     const next = amongGames && !exploring ? theme : null;
     const timer = setTimeout(() => (sceneTheme = next), BACKDROP_DELAY_MS);
     return () => clearTimeout(timer);
   });
-  let front = $state(document.hasFocus());
+  $effect(() => {
+    stage.scene = sceneTheme?.scene ?? null;
+    return () => (stage.scene = null);
+  });
   const artShows = $derived(paged || !sceneTheme?.scene ? 1 : sceneTheme.art);
 
   // Boxes are several pictures each, so only those on screen (and a few to
@@ -425,12 +436,9 @@
 <svelte:window
   bind:innerWidth={screenWidth}
   bind:innerHeight={screenHeight}
-  onfocus={() => (front = true)}
-  onblur={() => (front = false)}
 />
 
 <main class="home">
-  <ShelfScene src={sceneTheme?.scene ?? null} awake={front && !paged && !stage.covered && !stage.starting} />
   <div class="backdrop" style:opacity={artShows}>
     <!-- Art that would not be seen over the scene is not drawn at all. -->
     <Backdrop game={artShows > 0 ? backdropGame : null} shaded={!exploring} />
@@ -469,9 +477,8 @@
     <div class="shelf">
       <!-- The focused tile stays anchored at the left edge and the row slides under
            it; a carried game keeps room on both sides (`shown`). -->
-      <div class="track" class:rearranging={draft !== null} style:--tiles={Math.min(shown, FIRST_GAME)}
-        style:--games={Math.max(shown - FIRST_GAME, 0)}
-        style:--game-width={gameWidth}
+      <div class="track" class:rearranging={draft !== null} 
+        style:transform={trackPlace}
         bind:this={track}
       >
         <Tile focused={slots[position] === SETTINGS} dimmed={editing} label="Settings">
@@ -490,7 +497,7 @@
              stacked; the one shown stands in the row, those before it have
              gone up and away, the next wait below. On Home and the tiles left of
              it, where the row stands higher, those are not shown: that room is not theirs. -->
-        <div class="lanes" style:--level={level}>
+        <div class="lanes" style:transform="translateY(calc({-level} * var(--lane)))">
           <div class="lane" class:above={level > 0}>
             {#each inLane(0, games) as game, i (game.id)}
               {@const focused = level === 0 && i + FIRST_GAME === position}
@@ -640,7 +647,6 @@
     position: relative;
     display: flex;
     --lane: calc(var(--cover-height) + 4vh);
-    transform: translateY(calc(var(--level) * -1 * var(--lane)));
     transition: transform var(--motion-scene) var(--ease-scene);
   }
 
@@ -696,14 +702,6 @@
   .track {
     display: flex;
     gap: var(--gap);
-    /* One step = one tile width (2:3 of its height) plus the gap; among the
-       games, the width of what the shown shelf's games stand in. */
-    transform: translateX(
-      calc(
-        var(--tiles) * -1 * (var(--cover-height) * 2 / 3 + var(--gap)) - var(--games) *
-          (var(--cover-height) * var(--game-width) + var(--gap))
-      )
-    );
     transition: transform var(--motion-element) var(--ease-out);
   }
 

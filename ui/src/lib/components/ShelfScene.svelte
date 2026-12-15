@@ -1,83 +1,112 @@
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { duration } from "../motion";
+  import { stage } from "../stage.svelte";
 
-  // The scene of a shelf's theme, behind the shelf: a page of the addon that
-  // brought it, sandboxed like every addon. It comes in over what was there
-  // once it has loaded (the last one stays whole beneath it until then, so
-  // nothing shows between two), and goes when the shelf does. It is told whether it is
-  // seen (`{ type: "scene", shown }`), so it rests when it is not.
-  interface Props {
-    /** The page, or null for none. */
-    src: string | null;
-    /** It is in view now: nothing covers it and avalon is in front. */
-    awake: boolean;
-  }
+  // The scenes of the shelves' themes, behind every view: each a page of the
+  // addon that brought it, sandboxed like every addon. The one Home asks for
+  // (`stage.scene`) comes in over the one before it, which stays whole beneath
+  // until it is covered, so nothing shows between two; it goes when the shelf
+  // does. A scene is told whether it is seen (`{ type: "scene", shown }`), so
+  // it rests when it is not.
+  //
+  // Getting a page ready holds the graphics card up (a twentieth of a second),
+  // which would be seen as a hitch on the step to its shelf. So the pages of
+  // the pinned shelves are made once, one after another while avalon wakes,
+  // and stay.
+  let { scenes }: { scenes: string[] } = $props();
 
-  let { src, awake }: Props = $props();
-
-  interface Layer {
-    key: number;
-    src: string;
-    loaded: boolean;
-    leaving: boolean;
-  }
-  let layers = $state<Layer[]>([]);
-  const frames = $state<Record<number, HTMLIFrameElement>>({});
-  let lastKey = 0;
-
-  const tell = (key: number, shown: boolean) => frames[key]?.contentWindow?.postMessage({ type: "scene", shown }, "*");
-
-  /** A new scene needs a moment to draw itself once its page is there. */
+  /** A scene needs a moment to draw itself once its page is there. */
   const DRAWING_MS = 400;
 
+  const frames = $state<Record<string, HTMLIFrameElement>>({});
+  let loaded = $state<string[]>([]);
+  /** In view, from the bottom up: the one asked for, and what it has yet to cover. */
+  let stack = $state<string[]>([]);
+  /** How far forward each stands: the last to come is in front, also as it goes. */
+  const depth = $state<Record<string, number>>({});
+  let front = 0;
+
+  const wanted = $derived(stage.power === "on" && !stage.starting ? stage.scene : null);
+  /** The pages there are: those already made, the next one to make, and whichever is asked for. Always in the same
+      order, as a page that is moved starts anew. */
+  const pages = $derived.by(() => {
+    const next = scenes.find((src) => !loaded.includes(src));
+    return [...new Set([...scenes.filter((src) => loaded.includes(src)), ...(next ? [next] : []), ...stack])].sort();
+  });
+
   $effect(() => {
-    const wanted = src;
+    const src = wanted;
     untrack(() => {
-      if (wanted) layers.push({ key: ++lastKey, src: wanted, loaded: false, leaving: false });
-      else leave(layers.map((layer) => layer.key));
+      if (!src) stack = [];
+      // Back to the one beneath: what came over it goes again.
+      else if (stack.includes(src)) stack = stack.slice(0, stack.indexOf(src) + 1);
+      else {
+        depth[src] = ++front;
+        stack = [...stack, src];
+      }
     });
   });
 
-  /** These fade out and go. */
-  function leave(keys: number[]) {
-    for (const layer of layers) if (keys.includes(layer.key)) layer.leaving = true;
-    drop(keys, duration.scene);
-  }
-
-  function drop(keys: number[], after: number) {
-    setTimeout(() => (layers = layers.filter((layer) => !keys.includes(layer.key))), after);
-  }
-
-  /** It comes in; once it has, the ones it covers go. */
-  function arrived(layer: Layer) {
-    layer.loaded = true;
-    drop(layers.filter((other) => other.key < layer.key).map((other) => other.key), duration.scene + DRAWING_MS);
-  }
-
+  // Once the top one has fully come, the others are covered and may go.
+  const whole = $derived(stack.length > 0 && loaded.includes(stack[stack.length - 1]));
   $effect(() => {
-    for (const { key, loaded, leaving } of layers) if (loaded) tell(key, awake && !leaving);
+    const top = stack[stack.length - 1];
+    if (!whole) {
+      stage.sceneShows = false;
+      return;
+    }
+    stage.sceneShows = true;
+    if (stack.length === 1) return;
+    const arrived = setTimeout(() => (stack = [top]), duration.scene + DRAWING_MS);
+    return () => clearTimeout(arrived);
   });
+
+  // Only scenes in view run, and none while something covers them or another window is in front.
+  let inFront = $state(document.hasFocus());
+  const awake = $derived(inFront && !stage.covered && stage.page === null);
+  $effect(() => {
+    for (const src of loaded) frames[src]?.contentWindow?.postMessage({ type: "scene", shown: awake && stack.includes(src) }, "*");
+  });
+
+  /** Pages that went (their shelf was unpinned, their addon switched off) are made anew if they come back. */
+  $effect(() => {
+    const there = pages;
+    untrack(() => {
+      if (loaded.some((src) => !there.includes(src))) loaded = loaded.filter((src) => there.includes(src));
+    });
+  });
+
+  onMount(() => () => (stage.sceneShows = false));
 </script>
 
+<svelte:window onfocus={() => (inFront = true)} onblur={() => (inFront = false)} />
+
 <div class="scenes" aria-hidden="true">
-  {#each layers as layer (layer.key)}
+  {#each pages as src (src)}
     <iframe
       title=""
       sandbox="allow-scripts"
       tabindex="-1"
-      src={layer.src}
-      class:shown={layer.loaded && !layer.leaving}
-      bind:this={frames[layer.key]}
-      onload={() => arrived(layer)}
+      {src}
+      class:shown={stack.includes(src) && loaded.includes(src)}
+      style:z-index={depth[src] ?? 0}
+      bind:this={frames[src]}
+      onload={() => (loaded = [...loaded.filter((other) => other !== src), src])}
     ></iframe>
   {/each}
   <!-- Darker at the top, so the player and the profile stay clear on any scene. -->
-  <div class="top" class:shown={src !== null}></div>
+  <div class="top" class:shown={wanted !== null}></div>
 </div>
 
 <style>
-  .scenes,
+  .scenes {
+    position: fixed;
+    inset: 0;
+    isolation: isolate;
+    pointer-events: none;
+  }
+
   iframe {
     position: absolute;
     inset: 0;
@@ -90,6 +119,7 @@
   .top {
     position: absolute;
     inset: 0 0 auto;
+    z-index: 2147483647;
     height: 26vh;
     background: linear-gradient(to bottom, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.3) 45%, transparent);
   }

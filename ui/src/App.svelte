@@ -18,6 +18,7 @@
   import Starting from "./lib/components/Starting.svelte";
   import Menu, { type MenuOption } from "./lib/components/Menu.svelte";
   import MiniPlayer from "./lib/components/MiniPlayer.svelte";
+  import ShelfScene from "./lib/components/ShelfScene.svelte";
   import Warmup from "./lib/components/Warmup.svelte";
   import ViewMenu, { type Destination } from "./lib/components/ViewMenu.svelte";
   import { EXIT, POWER } from "./lib/shapes";
@@ -99,6 +100,7 @@
       }))
       .filter((shelf) => shelf.games.length > 0),
   );
+  const pinnedScenes = $derived([...new Set(pinnedShelves.flatMap((shelf) => shelf.theme?.scene ?? []))]);
   /** The shelf themes to be seen: on Home, and in the Library if the user likes. */
   const wornThemes = $derived([
     ...new Set(
@@ -891,6 +893,9 @@
 
 <!-- Avalon's theme, behind every view; game art covers it where there is one. -->
 <Ambient games={library} owned={allGames} />
+
+<!-- The scenes of the pinned shelves' themes, over it while such a shelf is chosen. -->
+<ShelfScene scenes={pinnedScenes} />
 
 <!-- Frosted glass between the scene and every screen but Home. -->
 {#if glass}
