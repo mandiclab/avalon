@@ -118,8 +118,11 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **Drugi nivo:** pozadina se zamagli kao mat staklo (slika zamućena jednom unapred, menja se samo
     providnost), omot se smanji u gornji levi ugao pored imena, a ispod su redovi: **Achievements**
     ("34 of 50 · 68%"; najnoviji prvi, pa zaključani; retki, ispod 10% igrača, imaju tanku belu
-    unutrašnju ivicu; ispod reda piše ime, opis, datum i procent igrača izabranog; opcije menjaju
-    redosled: Newest, Rarest, Most common, A to Z), **Screenshots** (tvoje Steam slike; A otvara
+    unutrašnju ivicu; ispod reda piše ime, opis, datum i procent igrača izabranog; opcije
+    otvaraju mali meni ispod reda, na mestu ostalih redova: levo **Show** (All, Unlocked, Locked, sa
+    brojem), desno **Sort by** (Newest, Rarest, Most common, A to Z); A bira i red se odmah promeni, a
+    meni ostaje dok se ne zatvori sa B; izbor važi i na drugim igrama dok je avalon upaljen, a pored
+    broja piše šta se gleda (Vuk, 2026-12-15)), **Screenshots** (tvoje Steam slike; A otvara
     sliku preko celog ekrana, levo/desno dalje), **About** (kratak opis, Developer, Released,
     Controller, On disk, Updated, Patch notes; A otvara tekst poslednjeg patcha) i, samo ako su
     Steam prijatelji uključeni i neko je baš u toj igri, **Friends**. Prazan red se ne prikazuje.

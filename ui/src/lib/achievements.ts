@@ -14,6 +14,20 @@ export const SORT_NAMES: Record<Sort, string> = {
   name: "A to Z",
 };
 
+/** Which of them are shown. */
+export const SHOWS = ["all", "unlocked", "locked"] as const;
+export type Show = (typeof SHOWS)[number];
+export const SHOW_NAMES: Record<Show, string> = { all: "All", unlocked: "Unlocked", locked: "Locked" };
+
+/** The orders that mean something for what is shown: nothing locked is newer than the rest. */
+export function sortsFor(show: Show): readonly Sort[] {
+  return show === "locked" ? SORTS.filter((sort) => sort !== "recent") : SORTS;
+}
+
+export function shownOf(list: Achievement[], show: Show): Achievement[] {
+  return show === "all" ? list : list.filter((a) => (a.unlockedAt !== null) === (show === "unlocked"));
+}
+
 /** An achievement fewer players than this (in percent) have is a rare one. */
 const RARE = 10;
 

@@ -1,13 +1,21 @@
+<script lang="ts" module>
+  // How the achievements were last looked at, kept from one game to the next.
+  const remembered: { show: Show; sort: Sort } = { show: "all", sort: "recent" };
+</script>
+
 <script lang="ts">
-  import { described, inOrder, isRare, SORT_NAMES, SORTS, type Sort } from "../achievements";
+  import { fade } from "svelte/transition";
+  import { described, inOrder, isRare, shownOf, SHOW_NAMES, SORT_NAMES, sortsFor, type Show, type Sort } from "../achievements";
   import { imageSources } from "../api";
   import { cue } from "../audio";
   import { day, size } from "../format";
   import { friends } from "../friends.svelte";
   import { onAction, type Action } from "../input";
+  import { duration } from "../motion";
   import { settings } from "../settings.svelte";
   import type { Achievement, Friend, Game, GameDetails, PatchNotes, Screenshot, StorePage } from "../types";
   import type { PageLevel } from "../views/GamePage.svelte";
+  import AchievementMenu from "./AchievementMenu.svelte";
   import FallbackImage from "./FallbackImage.svelte";
   import Hints, { type Hint } from "./Hints.svelte";
   import PatchNotesReader from "./PatchNotesReader.svelte";
@@ -49,9 +57,28 @@
   /** The cursor's place in each row. */
   const at = $state({ achievements: 0, screenshots: 0, friends: 0 });
 
-  let sort = $state<Sort>("recent");
-  const badges = $derived(sort === "recent" ? achievements : inOrder(achievements, sort));
   const unlocked = $derived(achievements.filter((a) => a.unlockedAt !== null).length);
+  const counts = $derived({ all: achievements.length, unlocked, locked: achievements.length - unlocked });
+  // What was picked in their menu, as far as this game has it: one with
+  // nothing locked shows all, and locked ones have no newest.
+  let wanted = $state({ ...remembered });
+  const show = $derived<Show>(counts[wanted.show] > 0 ? wanted.show : "all");
+  const sort = $derived<Sort>(sortsFor(show).includes(wanted.sort) ? wanted.sort : "common");
+  const badges = $derived(inOrder(shownOf(achievements, show), sort));
+  /** Said beside the count when it is not simply everything, newest first. */
+  const looking = $derived(
+    [show === "all" ? null : `${SHOW_NAMES[show]} only`, sort === sortsFor(show)[0] && show !== "locked" ? null : SORT_NAMES[sort]]
+      .filter(Boolean)
+      .join(" · "),
+  );
+  /** The menu for it is open, in place of the rows below. */
+  let choosing = $state(false);
+
+  function look(next: Partial<{ show: Show; sort: Sort }>) {
+    Object.assign(wanted, next);
+    Object.assign(remembered, wanted);
+    at.achievements = 0;
+  }
   const shots = $derived(details?.screenshots ?? []);
 
   let reading = $state(false);
@@ -82,9 +109,8 @@
         break;
       case "options":
         if (active !== "achievements") return cue("bump");
-        sort = SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length];
-        at.achievements = 0;
-        cue("move");
+        choosing = true;
+        cue("menuOpen");
         break;
       case "back":
         leave();
@@ -136,10 +162,13 @@
     ].filter((fact) => fact.value),
   );
 
-  const hints = $derived<Hint[]>([
+  const hints = $derived<Hint[]>(choosing ? [
+    { button: "confirm", label: "Choose" },
+    { button: "back", label: "Close" },
+  ] : [
     ...(active === "screenshots" ? [{ button: "confirm" as const, label: "Open" }] : []),
     ...(active === "about" && notes ? [{ button: "confirm" as const, label: "Patch notes" }] : []),
-    ...(active === "achievements" ? [{ button: "options" as const, label: `Sort: ${SORT_NAMES[sort]}` }] : []),
+    ...(active === "achievements" ? [{ button: "options" as const, label: "Show and sort" }] : []),
     { button: "back", label: "Back" },
   ]);
 
@@ -176,7 +205,7 @@
   </div>
 {/snippet}
 
-<div class="level" class:shown class:reading aria-hidden={!shown}>
+<div class="level" class:shown class:reading class:choosing aria-hidden={!shown}>
   <h1>{game.title}</h1>
 
   <div class="window">
@@ -185,11 +214,30 @@
         {#each rows as name, i (name)}
           <section class:resting={name !== active} style:--order={i}>
             {#if name === "achievements"}
-              <h2>Achievements<em>{unlocked} of {achievements.length} · {Math.floor((100 * unlocked) / achievements.length)}%</em></h2>
-              <Strip items={badges} key={(a) => a.id} at={at.achievements} item={badge} />
+              <h2>Achievements<em>{unlocked} of {achievements.length} · {Math.floor((100 * unlocked) / achievements.length)}%{looking && ` · ${looking}`}</em></h2>
+              <!-- Shown or ordered another way, the new row fades in as the old one goes. -->
+              <div class="badges">
+                {#key `${show} ${sort}`}
+                  <div in:fade={{ duration: duration.element }} out:fade={{ duration: duration.micro }}>
+                    <Strip items={badges} key={(a) => a.id} at={at.achievements} item={badge} />
+                  </div>
+                {/key}
+              </div>
               <p class="line">
                 {#if badgeText}<b>{badgeText.name}</b>{badgeText.line}{/if}
               </p>
+              {#if choosing}
+                <div class="choices">
+                  <AchievementMenu
+                    {show}
+                    {sort}
+                    {counts}
+                    onShow={(picked) => look({ show: picked })}
+                    onSort={(picked) => look({ sort: picked })}
+                    onClose={() => (choosing = false)}
+                  />
+                </div>
+              {/if}
             {:else if name === "screenshots"}
               <h2>Screenshots<em>{shots.length}</em></h2>
               <Strip items={shots} key={(s) => s.image.value} at={at.screenshots} item={shot} />
@@ -303,6 +351,7 @@
 
   /* The rows come up one after another, and go back down together. */
   section {
+    position: relative;
     transform: translateY(2.2vh);
     transition:
       opacity var(--motion-element) var(--ease-out),
@@ -318,6 +367,26 @@
 
   section.resting {
     opacity: 0.65;
+  }
+
+  /* The menu of the achievements stands where the rows below them were. */
+  .choosing section.resting {
+    opacity: 0;
+  }
+
+  .choices {
+    position: absolute;
+    top: 100%;
+    margin-top: 3vh;
+  }
+
+  .badges {
+    display: grid;
+  }
+
+  .badges > div {
+    grid-area: 1 / 1;
+    min-width: 0;
   }
 
   h2 {
