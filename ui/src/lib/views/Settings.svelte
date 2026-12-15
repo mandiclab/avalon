@@ -17,6 +17,7 @@
   import { api } from "../api";
   import { refreshFriends } from "../friends.svelte";
   import { onAction, type Action } from "../input";
+  import { media, setVolume } from "../media.svelte";
   import { duration } from "../motion";
   import { setSetting, settings, type Settings } from "../settings.svelte";
   import { THEMES } from "../themes";
@@ -135,26 +136,41 @@
     },
   ];
 
+  const audioRows: Row[] = [
+    {
+      volume: "sounds",
+      name: "Sounds",
+      description: "Soft sounds when moving, choosing and opening menus",
+      icon: "M4 9h4l5-4v14l-5-4H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11",
+    },
+    {
+      volume: "ambient",
+      name: "Ambient music",
+      description: "The theme's quiet music, while nothing else plays",
+      icon: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+    },
+  ];
+  // The addon that plays music now, under its own name.
+  const playerRow: Row = {
+    volume: "player",
+    get name() {
+      return media.source?.name ?? "Music player";
+    },
+    description: "The music it plays. Up and down in the player change it too",
+    // A record.
+    icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M12 6a6 6 0 0 1 6 6",
+  };
+
   // Line icons on a 24 grid.
   const categories: Category[] = [
     {
       name: "Audio",
       // Headphones.
       icon: "M4 16v-4a8 8 0 0 1 16 0v4M4 15h3.5v6H4zM16.5 15H20v6h-3.5z",
-      rows: [
-        {
-          volume: "sounds",
-          name: "Sounds",
-          description: "Soft sounds when moving, choosing and opening menus",
-          icon: "M4 9h4l5-4v14l-5-4H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11",
-        },
-        {
-          volume: "ambient",
-          name: "Ambient music",
-          description: "The theme's quiet music, while nothing else plays",
-          icon: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
-        },
-      ],
+      // The player's only while an addon fills it.
+      get rows() {
+        return media.source ? [...audioRows, playerRow] : audioRows;
+      },
     },
     {
       name: "Display",
@@ -325,8 +341,9 @@
   function stepVolume(key: KeysOf<number>, step: number) {
     const next = Math.round(clamp(settings[key] + step * VOLUME_STEP, 1) * 10) / 10;
     if (next === settings[key]) return cue("bump");
-    setSetting(key, next);
-    // A sound at the new level answers the step (the ambient is heard as it changes).
+    if (key === "player") setVolume(next);
+    else setSetting(key, next);
+    // A sound at the new level answers the step (music is heard as it changes).
     cue(null);
     // After the new volume has reached the audio engine.
     if (key === "sounds") setTimeout(() => play("move"));

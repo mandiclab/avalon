@@ -127,7 +127,7 @@
         const position = positionNow(now) + (action === "left" ? -SEEK_S : SEEK_S);
         command({ action: "seek", position: Math.min(Math.max(position, 0), now.duration) });
       } else if (action === "up" || action === "down") {
-        const level = Math.round((settings.music + (action === "up" ? VOLUME_STEP : -VOLUME_STEP)) * 10) / 10;
+        const level = Math.round((settings.player + (action === "up" ? VOLUME_STEP : -VOLUME_STEP)) * 10) / 10;
         if (level < 0 || level > 1) return cue("bump");
         cue("move");
         setVolume(level);
@@ -177,17 +177,17 @@
     {#if now}
       <div class="deck"><Record {now} {game} {tags} {settled} /></div>
       <!-- The volume, under the buttons in the whole player: a line filled as loud as it is. -->
-      <div class="volume" aria-label="Volume {Math.round(settings.music * 100)}%">
+      <div class="volume" aria-label="Volume {Math.round(settings.player * 100)}%">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path class="speaker" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
-          {#if settings.music > 0}
+          {#if settings.player > 0}
             <path d="M15.5 9a4 4 0 0 1 0 6" />
-            {#if settings.music > 0.5}<path d="M18 6.5a7.5 7.5 0 0 1 0 11" />{/if}
+            {#if settings.player > 0.5}<path d="M18 6.5a7.5 7.5 0 0 1 0 11" />{/if}
           {:else}
             <path d="M15.5 9.5l5 5M20.5 9.5l-5 5" />
           {/if}
         </svg>
-        <div class="level"><div class="fill" style:transform="scaleX({settings.music})"></div></div>
+        <div class="level"><div class="fill" style:transform="scaleX({settings.player})"></div></div>
       </div>
       {#key open}
         <div class="song" in:fade={crossfade} out:fade={{ duration: duration.micro }}>

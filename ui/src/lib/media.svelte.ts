@@ -122,7 +122,7 @@ function take(source: Source) {
   media.corner = true;
   tagCache.clear();
   // The player's volume, which the source plays at.
-  source.send({ action: "volume", level: settings.music });
+  source.send({ action: "volume", level: settings.player });
 }
 
 let cueing = 0;
@@ -146,7 +146,7 @@ export function command(command: Command): void {
 
 /** Sets the player's volume (0 to 1) and tells the source. */
 export function setVolume(level: number): void {
-  setSetting("music", level);
+  setSetting("player", level);
   command({ action: "volume", level });
 }
 
