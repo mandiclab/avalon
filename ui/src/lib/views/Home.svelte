@@ -222,6 +222,8 @@
   const ROW_EXPLORE_LOWER_VH = 24;
   const ROW_GAMES_LOWER_VH = 4;
   const ROW_LOWER_VH = $derived(exploring ? ROW_EXPLORE_LOWER_VH : ROW_GAMES_LOWER_VH);
+  /** The cursor is among the games: only then are the pinned shelves after the shown one there, waiting under the screen. */
+  const amongGames = $derived(position >= FIRST_GAME);
   const lowered = $derived(!editing && (exploring || slots[position] !== HOME));
   // Roaming the scene: the row leaves the screen, and the scene has all of it.
   const ROW_GONE_VH = 30;
@@ -423,7 +425,8 @@
         </Tile>
         <!-- The lanes: the row's own games (and +), then each pinned shelf's,
              stacked; the one shown stands in the row, those before it have
-             gone up and away, the next peeks out below. -->
+             gone up and away, the next wait below. On Home and the tiles left of
+             it, where the row stands higher, those are not shown: that room is not theirs. -->
         <div class="lanes" style:--level={level}>
           <div class="lane" class:above={level > 0}>
             {#each shelf as game, i (game.id)}
@@ -442,7 +445,7 @@
             </Tile>
           </div>
           {#each pinned as pin, k (pin.id)}
-            <div class="lane pinned" class:above={level > k + 1} class:dimmed={editing} style:--at={k + 1}>
+            <div class="lane pinned" class:above={level > k + 1} class:dimmed={editing || (!amongGames && level !== k + 1)} style:--at={k + 1}>
               {#each pin.games as game, i (game.id)}
                 <div class="slot">
                   <Cover {game} focused={level === k + 1 && i + FIRST_GAME === position} pulsing={game.id === launchingId} />
@@ -548,7 +551,7 @@
     left: 0;
   }
 
-  /* Lanes passed by go up and fade away; while moving a game the others hide. */
+  /* Lanes passed by go up and fade away; while moving a game, or off the games, the others hide. */
   .lane.above,
   .lane.dimmed {
     opacity: 0;
@@ -581,7 +584,7 @@
     margin-top: -2vh;
     padding: 5.5vh var(--edge) 1vh;
     /* Sideways the row is cut at the screen's edges; up and down the lanes
-       can pass (going away above, peeking out below). */
+       can pass (going away above, coming in from below). */
     overflow-x: clip;
   }
 

@@ -219,7 +219,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Home, istim redom kao u Shelves (prazni se ne prikazuju). Red je zaključan: Settings, Store,
   Library i Home se nikad ne pomeraju gore-dole. Sa igre (ili +) **D-pad dole**: igre koje su bile
   tu odu gore i nestanu, a igre sledećeg shelfa klize gore na njihovo mesto; **gore** vraća
-  prethodni. Ispod viri sledeći shelf. Kursor ostaje u istoj koloni (na kraćem shelfu na poslednju
+  prethodni. Dok je kursor na Home ili pločicama levo od njega, shelfovi ispod se ne vide (tu će
+  kasnije biti vesti); dolaze tek kad se uđe u igre i ide dole (Vuk, 2026-12-15). Kursor ostaje u istoj koloni (na kraćem shelfu na poslednju
   igru). **Levo** sa prve igre bilo kog shelfa je odmah pločica Home, a desno sa nje opet taj shelf.
   Imena shelfova (PlayStation 2...) se ne pišu: to će biti posebne teme. **B** na pinovanom
   shelfu vraća na igre glavnog reda, na igru sa koje se otišlo. **A** otvara stranu igre, opcije
