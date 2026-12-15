@@ -34,16 +34,22 @@ const STICK_THRESHOLD = 0.5;
 const REPEAT_DELAY_MS = 400;
 const REPEAT_INTERVAL_MS = 110;
 
-/** Polls connected gamepads every frame and emits actions on press, with repeat for held directions. */
+/** How often the pads are read: oftener than any screen draws. By a timer, not
+    with the frames: asking for a frame has the whole page gone through again
+    for each, 165 times a second on a fast screen, also when nothing moves. */
+const POLL_MS = 6;
+
+/** Polls connected gamepads and emits actions on press, with repeat for held directions. */
 export function startGamepad(): () => void {
   // Held actions -> time they fire next. Infinity = held, but never fires again.
   const nextFire = new Map<Input, number>();
   // A grab that reached avalon: letting go of the trigger drops it.
   let grabbed = false;
   let wasSteering = false;
-  let frame = 0;
+  let wasActive = true;
 
-  const poll = (now: number) => {
+  const poll = () => {
+    const now = performance.now();
     const held = heldInputs();
     // While a game (or anything else) has focus, presses are not for us. Anything
     // still held when we regain focus must be released first, so the button that
@@ -53,9 +59,12 @@ export function startGamepad(): () => void {
     const stoppedSteering = wasSteering && !steering();
     wasSteering = steering();
 
+    const usable = active && wasActive;
+    wasActive = active;
+
     for (const action of held) {
       const due = nextFire.get(action);
-      if (!active || (stoppedSteering && due === undefined && isDirection(action))) {
+      if (!usable || (stoppedSteering && due === undefined && isDirection(action))) {
         nextFire.set(action, Infinity);
       } else if (due === undefined) {
         if (action === "grab") grabbed = true;
@@ -77,11 +86,10 @@ export function startGamepad(): () => void {
       emit("drop");
     }
     grabbing = grabbed;
-    frame = requestAnimationFrame(poll);
   };
 
-  frame = requestAnimationFrame(poll);
-  return () => cancelAnimationFrame(frame);
+  const timer = setInterval(poll, POLL_MS);
+  return () => clearInterval(timer);
 }
 
 // Whether the trigger is holding something (it lets go at a lighter pull).
