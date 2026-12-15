@@ -64,7 +64,7 @@
   const gamesById = $derived(new Map(allGames.map((game) => [game.id, game])));
   // The game whose options are open (the options button on a game), if any.
   let gameMenu = $state<Game | null>(null);
-  // The game in the open options menu sits where it can be moved (a shelf).
+  // The game in the open options menu sits where it can be moved (a shelf, in the Library or on Home).
   let gameMenuMovable = false;
   // The Library section the game in the options menu was chosen in (a shelf's id), if any.
   let gameMenuSection: string | null = null;
@@ -111,6 +111,8 @@
   let error = $state<string | null>(null);
   // Home focus, kept here so coming back from another view lands where you left.
   let homeFocus = $state<string | null>(null);
+  // The pinned shelf it was on there, if it was on one.
+  let homeShelf = $state<string | null>(null);
 
   const libraryIds = $derived(new Set(library.map((game) => game.id)));
 
@@ -298,10 +300,11 @@
     ];
   });
 
-  function moveOnShelf(section: GridSection, games: Game[]) {
+  // A shelf's games in another order, moved in the Library or on Home: the same shelf in both.
+  function moveOnShelf(id: string, games: Game[]) {
     const ids = games.map((game) => game.id);
-    shelves = shelves.map((shelf) => (shelf.id === section.key ? { ...shelf, games: ids } : shelf));
-    run(async () => (shelves = await api.reorderShelf(section.key, ids)));
+    shelves = shelves.map((shelf) => (shelf.id === id ? { ...shelf, games: ids } : shelf));
+    run(async () => (shelves = await api.reorderShelf(id, ids)));
   }
 
   function toggleShelf(shelf: Shelf) {
@@ -675,10 +678,10 @@
           { label: "Remove from home", icon: ICONS.remove, run: () => removeFromHome(game) },
         ]
       : [
+          ...(gameMenuMovable ? [{ label: "Move", icon: ICONS.move, run: () => startMove(game) }] : []),
           libraryIds.has(game.id)
             ? { label: "Remove from home", icon: ICONS.remove, run: () => removeFromHome(game) }
             : { label: "Add to home", icon: ICONS.add, run: () => addToHome(game) },
-          ...(gameMenuMovable ? [{ label: "Move", icon: ICONS.move, run: () => startMove(game) }] : []),
           { label: "Hide game", icon: ICONS.hide, run: () => hide(game) },
         ]),
     ...shelfOptionsFor(gameMenuSection),
@@ -838,7 +841,8 @@
         games={library}
         {launchingId}
         bind:focus={homeFocus}
-        onLaunch={(game, row, shelf) => openPage(game, row, null, shelf === null, shelf?.theme?.case ?? null)}
+        bind:shelfId={homeShelf}
+        onLaunch={(game, row, shelf) => openPage(game, row, null, true, shelf?.theme?.case ?? null)}
         paged={page !== null && !page.closing}
         returning={page?.closing}
         onLibrary={() => openLibrary(false)}
@@ -847,8 +851,8 @@
         onStore={openStore}
         onOptions={openGameMenu}
         pinned={pinnedShelves}
-        onShelfOptions={(game, shelf) => openGameMenu(game, false, true, shelf)}
-        onReorder={reorder}
+        onShelfOptions={(game, shelf) => openGameMenu(game, true, true, shelf)}
+        onReorder={(games, shelf) => (shelf === null ? reorder(games) : moveOnShelf(shelf, games))}
       />
     </div>
   {:else if view === "library"}
@@ -871,7 +875,7 @@
         ]}
         onConfirm={adding ? toggleHome : (game, section) => openPage(game, section.games, section.key, section.movable ?? false)}
         onOptions={(game, movable, section) => openGameMenu(game, movable, false, section)}
-        onMoved={moveOnShelf}
+        onMoved={(section, games) => moveOnShelf(section.key, games)}
         onBack={() => go("home")}
       />
     </div>

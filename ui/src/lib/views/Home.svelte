@@ -23,6 +23,8 @@
     /** What has focus: a game id, a tile id (settings, library, home, add), or null for
         the home tile, where avalon opens. Bindable so the parent can restore it when coming back. */
     focus?: string | null;
+    /** The pinned shelf shown in the row; null for the row's own games. Bindable, for the same. */
+    shelfId?: string | null;
     /** A game chosen (A): its page opens; with the games of its row, and the pinned shelf that is, if it is one. */
     onLaunch: (game: Game, row: Game[], shelf: PinnedShelf | null) => void;
     onLibrary: () => void;
@@ -37,8 +39,8 @@
     paged?: boolean;
     /** The page is closing: the row is back in place by the time the cover has flown to it. */
     returning?: boolean;
-    /** The user rearranged the games; called with the new order. */
-    onReorder: (games: Game[]) => void;
+    /** The user rearranged the row's own games (`shelf` null) or a pinned shelf's; called with the new order. */
+    onReorder: (games: Game[], shelf: string | null) => void;
     /** Shelves of the Library pinned under the row, in order, each with its games. */
     pinned?: PinnedShelf[];
     /** The options button on a game of a pinned shelf. */
@@ -63,6 +65,7 @@
     games,
     launchingId,
     focus = $bindable(null),
+    shelfId = $bindable(null),
     onLaunch,
     onLibrary,
     onAddGames,
@@ -82,20 +85,18 @@
   // lane and the ones there go up and away; up brings back the one before.
   // The cursor keeps its column. Left from any lane's first game is the Home
   // tile; B on a pinned lane comes back to the row's own games. `level` 0 is
-  // the row's own games, 1 the first pinned shelf.
-  let level = $state(0);
+  // the row's own games (and what is left when the shown shelf goes), 1 the
+  // first pinned shelf.
+  const level = $derived(pinned.findIndex((pin) => pin.id === shelfId) + 1);
   /** Where the cursor was on the row's own games, for coming back with B. */
   let rowFocus: string | null = null;
-  const pinnedShelf = $derived(level > 0 ? (pinned[level - 1] ?? null) : null);
-  // Shelves can go (unpinned, emptied) while one is shown: back to what is left.
-  $effect(() => {
-    if (level > pinned.length) level = pinned.length;
-  });
+  const pinnedShelf = $derived(pinned[level - 1] ?? null);
 
-  // Moving a game (Options > Move): it is picked up, left/right carry it, A
-  // puts it down, B puts it back. While it is held, `draft` is the order on
-  // screen; it is only saved on A. Held by the right trigger instead, letting
-  // go of it puts the game down too.
+  // Moving a game (Options > Move) along the lane it is in: it is picked up,
+  // left/right carry it, A puts it down, B puts it back. While it is held,
+  // `draft` is the order on screen; it is only saved on A. Held by the right
+  // trigger instead, letting go of it puts the game down too. A pinned shelf
+  // is the Library's, so it is in the new order there too.
   let draft = $state<Game[] | null>(null);
   let grabbed = false;
   const editing = $derived(draft !== null);
@@ -107,16 +108,18 @@
   let exploring = $state(false);
   let roaming = $state(false);
 
-  /** Options > Move: picks the game up. */
+  /** Options > Move: picks the game up, in the lane shown. */
   export function move(id: string) {
-    level = 0;
     focus = id;
-    draft = [...games];
+    draft = [...lane];
     grabbed = false;
     view = follow(slots.indexOf(id), slots.indexOf(id));
     cue("pickup");
   }
-  const shelf = $derived(draft ?? games);
+  /** The games in the lane now: the row's own, or a pinned shelf's. */
+  const lane = $derived(draft ?? pinnedShelf?.games ?? games);
+  /** A lane's games as they are on screen: one being carried is among the shown lane's. */
+  const inLane = (at: number, own: Game[]) => (at === level ? lane : own);
 
   // Browsing, the focused tile stays at the left edge and the row slides under
   // it. A carried game instead keeps two tiles of room on each side, so it is
@@ -127,9 +130,10 @@
 
   /** The first tile shown while a game is carried at `at`, moving on from `from`. */
   function follow(at: number, from: number): number {
-    const tiles = track.children as HTMLCollectionOf<HTMLElement>;
-    const step = tiles.length > 1 ? tiles[1].offsetLeft - tiles[0].offsetLeft : 0;
-    if (step <= 0) return at;
+    const [tile, next] = track.children as HTMLCollectionOf<HTMLElement>;
+    if (!next?.offsetLeft) return at;
+    // By the widest of what stands there: the 2:3 tiles, or this shelf's boxes.
+    const step = next.offsetLeft - tile.offsetLeft + Math.max(gameWidth - 2 / 3, 0) * tile.offsetHeight;
     const fit = Math.max(1, Math.floor((section.clientWidth - track.offsetLeft) / step));
     const room = Math.min(CARRY_ROOM, Math.floor((fit - 1) / 2));
     const first = Math.min(Math.max(from, at + room - (fit - 1)), at - room);
@@ -140,8 +144,6 @@
   // identity, so it survives games being added, removed or moved.
   // Settings sits left of the library (addons are found in Settings).
   const LEADING = [SETTINGS, STORE, LIBRARY, HOME];
-  /** The games in the lane now: the row's own, or a pinned shelf's. */
-  const lane = $derived(pinnedShelf ? pinnedShelf.games : shelf);
   const slots = $derived([...LEADING, ...lane.map((game) => game.id), ...(pinnedShelf ? [] : [ADD])]);
   const FIRST_GAME = LEADING.length;
   // Where focus was last, for when its game leaves the row (Remove from home,
@@ -202,8 +204,8 @@
   // ready by the time the swap begins; held keys (faster than this) skip it.
   const PREPARE_DELAY_MS = 60;
   let backdropGame = $state<Game | null>(null);
-  // Every game's art is fetched once up front (downloaded and cached if remote).
-  $effect(() => shelf.forEach(prefetchBackdrop));
+  // The art of every game in the lane is fetched once up front (downloaded and cached if remote).
+  $effect(() => lane.forEach(prefetchBackdrop));
   $effect(() => {
     // While exploring the scene the theme shows, not the game's art.
     const game = exploring ? null : chosenGame;
@@ -224,6 +226,8 @@
   // first game does, and goes with the cursor. The game's page is the game's
   // own: there its art shows whole.
   const theme = $derived(pinnedShelf?.theme ?? null);
+  /** The width of what a game stands in here, as a share of a plain cover's height. */
+  const gameWidth = $derived(theme?.case ? caseWidth(theme.case) : 2 / 3);
   let sceneTheme = $state.raw<ShelfTheme | null>(null);
   $effect(() => {
     const next = focusedGame && !exploring ? theme : null;
@@ -240,7 +244,7 @@
   const COVER_HEIGHT = 0.3;
   function boxDrawn(at: number, i: number, width: number): boolean {
     if (Math.abs(at - level) > 1) return false;
-    const column = Math.max(position - FIRST_GAME, 0);
+    const column = Math.max(shown - FIRST_GAME, 0);
     const fit = Math.ceil(screenWidth / (screenHeight * COVER_HEIGHT * width));
     return i >= column - 2 && i <= column + fit + 1;
   }
@@ -315,9 +319,10 @@
   function toLane(to: number) {
     const column = position - FIRST_GAME;
     if (level === 0) rowFocus = focus;
-    level = to;
-    const games = to === 0 ? shelf : pinned[to - 1].games;
-    focus = games[Math.min(column, games.length - 1)]?.id ?? HOME;
+    const next = pinned[to - 1];
+    const there = next?.games ?? games;
+    shelfId = next?.id ?? null;
+    focus = there[Math.min(column, there.length - 1)]?.id ?? HOME;
     cue("move");
   }
 
@@ -346,8 +351,8 @@
       case "back":
         // On a pinned shelf: back to the row's own games, where the cursor was.
         if (level === 0) return cue(null);
-        level = 0;
-        focus = rowFocus;
+        shelfId = null;
+        focus = rowFocus ?? games[0]?.id ?? HOME;
         cue("move");
         break;
       case "options":
@@ -356,8 +361,7 @@
         else onOptions(focusedGame);
         break;
       case "grab":
-        // Only the row's own games can be carried.
-        if (!focusedGame || pinnedShelf) return cue("bump");
+        if (!focusedGame) return cue("bump");
         move(focusedGame.id);
         grabbed = true;
         break;
@@ -403,7 +407,7 @@
         if (!grabbed) break;
       // falls through
       case "confirm":
-        onReorder(order);
+        onReorder(order, pinnedShelf?.id ?? null);
         draft = null;
         cue("drop");
         break;
@@ -463,7 +467,7 @@
            it; a carried game keeps room on both sides (`shown`). -->
       <div class="track" class:rearranging={draft !== null} style:--tiles={Math.min(shown, FIRST_GAME)}
         style:--games={Math.max(shown - FIRST_GAME, 0)}
-        style:--game-width={theme?.case ? caseWidth(theme.case) : 2 / 3}
+        style:--game-width={gameWidth}
         bind:this={track}
       >
         <Tile focused={slots[position] === SETTINGS} dimmed={editing} label="Settings">
@@ -484,13 +488,14 @@
              it, where the row stands higher, those are not shown: that room is not theirs. -->
         <div class="lanes" style:--level={level}>
           <div class="lane" class:above={level > 0}>
-            {#each shelf as game, i (game.id)}
+            {#each inLane(0, games) as game, i (game.id)}
+              {@const focused = level === 0 && i + FIRST_GAME === position}
               <!-- Moving a game slides its neighbour into the freed place. -->
-              <div class="slot" class:carried={draft !== null && i + FIRST_GAME === position} animate:flip={glide}>
+              <div class="slot" class:carried={editing && focused} animate:flip={glide}>
                 <Cover
                   {game}
-                  focused={level === 0 && i + FIRST_GAME === position}
-                  held={draft !== null && i + FIRST_GAME === position}
+                  {focused}
+                  held={editing && focused}
                   pulsing={game.id === launchingId}
                 />
               </div>
@@ -500,23 +505,25 @@
             </Tile>
           </div>
           {#each pinned as pin, k (pin.id)}
-            <div class="lane pinned" class:above={level > k + 1} class:dimmed={editing || (!amongGames && level !== k + 1)} style:--at={k + 1}>
-              {#each pin.games as game, i (game.id)}
+            {@const box = pin.theme?.case}
+            <div class="lane pinned" class:above={level > k + 1} class:dimmed={level !== k + 1 && (editing || !amongGames)} style:--at={k + 1}>
+              {#each inLane(k + 1, pin.games) as game, i (game.id)}
                 {@const focused = level === k + 1 && i + FIRST_GAME === position}
-                {#if pin.theme?.case}
-                  {@const box = pin.theme.case}
-                  <div class="slot boxed" style:--box-width={caseWidth(box)}>
-                    {#if boxDrawn(k + 1, i, caseWidth(box))}
-                      <div class="tile box" class:focused class:away={focused && stage.page === game.id} data-game={game.id}>
-                        <GameCase {game} {box} chosen={focused} outlined={focused} pulsing={game.id === launchingId} />
-                      </div>
-                    {/if}
-                  </div>
-                {:else}
-                  <div class="slot">
-                    <Cover {game} {focused} pulsing={game.id === launchingId} />
-                  </div>
-                {/if}
+                <div
+                  class="slot"
+                  class:boxed={box}
+                  class:carried={editing && focused}
+                  style:--box-width={box && caseWidth(box)}
+                  animate:flip={glide}
+                >
+                  {#if !box}
+                    <Cover {game} {focused} held={editing && focused} pulsing={game.id === launchingId} />
+                  {:else if boxDrawn(k + 1, i, caseWidth(box))}
+                    <div class="tile box" class:focused class:held={editing && focused} class:away={focused && stage.page === game.id} data-game={game.id}>
+                      <GameCase {game} {box} chosen={focused} outlined={focused} pulsing={game.id === launchingId} />
+                    </div>
+                  {/if}
+                </div>
               {/each}
             </div>
           {/each}
@@ -710,6 +717,10 @@
     position: relative;
     z-index: 1;
     transform: scale(1.09);
+  }
+
+  .box.held {
+    transform: translateY(-2.5%) scale(1.09);
   }
 
   .box.away {

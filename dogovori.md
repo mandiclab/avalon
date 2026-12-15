@@ -245,7 +245,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   igru). **Levo** sa prve igre bilo kog shelfa je odmah pločica Home, a desno sa nje opet taj shelf.
   Imena shelfova (PlayStation 2...) se ne pišu: to je posao teme (vidi Shelf themes). **B** na pinovanom
   shelfu vraća na igre glavnog reda, na igru sa koje se otišlo. **A** otvara stranu igre, opcije
-  su kao u Library (bez Move). Ide samo klizanje i providnost.
+  su kao u Library. Ide samo klizanje i providnost. Home pamti na kom je shelfu bio kad se ode u drugi ekran.
+- **Redosled igara na pinovanom shelfu** (Vuk, 2026-12-15) menja se odmah na Home, isto kao na glavnom redu:
+  opcije igre > **Move** (prva opcija), Move na strani igre ili držanje RT. To je isti shelf kao u Library, pa
+  novi redosled važi na oba mesta.
 - **Shelf themes** (Vuk, 2026-12-15): pinovan shelf može da ima temu. Bira se u opcijama shelfa (Shelves)
   ili u opcijama bilo koje igre na pinovanom shelfu: **Shelf theme**, pa spisak sa štiklom na
   izabranoj. Čuva se u `library.json`. "Shelf themes" je ime za sada, dok se opseg ne poveća.
@@ -271,7 +274,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   **Move**: igra se podigne, red se podigne na sredinu ekrana a pozadina zatamni (da se vidi
   da se igre slažu), levo/desno nosi igru (ona je iznad ostalih, one prolaze ispod), **A**
   spusti (čuva se), **B** vrati igru na staro mesto.
-- **Držanje RT = Move** svuda gde Move postoji (red na Home, igre na shelfu u Library,
+- **Držanje RT = Move** svuda gde Move postoji (red i pinovani shelfovi na Home, igre na shelfu u Library,
   shelfovi u Shelves): povučen RT podigne ono što je izabrano, dok se drži D-pad ili stik
   ga nosi, pušten RT ga spusti i sačuva, **B** ga vrati na staro mesto. RT hvata kad se
   povuče preko pola, a pušta tek kad se skoro sasvim otpusti (prst koji miruje ne ispusti
