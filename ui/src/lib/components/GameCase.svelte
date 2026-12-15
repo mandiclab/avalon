@@ -13,7 +13,8 @@
   import SpineName from "./SpineName.svelte";
 
   // A game in its box, a real one in space: a front with the game's cover and
-  // a spine with its name. On the shelf it stands turned aside, spine showing;
+  // a spine with its name. On the shelf it stands turned aside, spine showing
+  // (or with nothing but the spine to you, as on a real one: `shelved`);
   // chosen, it turns to you. `open()` opens it and takes the disc out (what is
   // inside is only there with `opens`). Its height comes from --cover-height.
   //
@@ -25,6 +26,10 @@
     box: Case;
     /** It faces you; otherwise it stands aside. */
     chosen?: boolean;
+    /** It stands among others on a shelf, spine to you, unless it is chosen. */
+    shelved?: boolean;
+    /** The front is drawn. One that is far from being chosen does without, while only its spine shows. */
+    faced?: boolean;
     /** A white line round the front: the cursor is on it. */
     outlined?: boolean;
     /** Steam is opening its install dialog. */
@@ -36,7 +41,7 @@
     mark?: "home" | "tick";
   }
 
-  let { game, box, chosen = false, outlined = false, pulsing = false, opens = false, marked = false, mark = "home" }: Props = $props();
+  let { game, box, chosen = false, shelved = false, faced = true, outlined = false, pulsing = false, opens = false, marked = false, mark = "home" }: Props = $props();
 
   const progress = $derived(game ? downloads[played(game).id] : undefined);
 
@@ -113,10 +118,13 @@
 <div
   class="case"
   class:chosen
+  class:shelved={shelved && !chosen}
   style:--mm="calc(var(--cover-height) * {box.size / box.height})"
   style:width={mm(box.width)}
   style:height={mm(box.height)}
   style:--depth={mm(box.depth)}
+  style:--half={mm(box.width / 2)}
+  style:--round={mm(box.round)}
   style:--plastic={box.plastic}
 >
   <div class="shadow" bind:this={shadow}></div>
@@ -125,6 +133,8 @@
       {#if box.spine}<img src={box.spine} alt="" />{/if}
       {#if box.title && game}
         <SpineName name={game.title} title={box.title} depth={box.depth} />
+      {:else if !game}
+        <span class="add"><PlaceIcon place="add" active={chosen} /></span>
       {/if}
       <div class="shade"></div>
     </div>
@@ -151,6 +161,7 @@
     {/if}
 
     <div class="lid" bind:this={lid}>
+      {#if faced}
       <div class="side front" class:outlined>
         <div
           class="art"
@@ -180,6 +191,7 @@
           <div class="download" style:transform="scaleX({progress})" transition:fade={{ duration: duration.element }}></div>
         {/if}
       </div>
+      {/if}
       {#if opens}
         <div class="side inside">
           {#if box.lid}<img src={box.lid} alt="" />{/if}
@@ -209,8 +221,14 @@
   }
 
   .body {
-    transform: rotateY(var(--turn));
+    transform: translateX(0) translateZ(0) rotateY(var(--turn));
     transition: transform var(--motion-glide) var(--ease-glide);
+  }
+
+  /* The spine to you, at the left of the box's place and as near as its front
+     would be; a hair past straight, so the front is out of sight from the middle of that place. */
+  .shelved .body {
+    transform: translateX(calc(var(--depth) / 2 - 50%)) translateZ(calc(var(--half) * -1)) rotateY(95deg);
   }
 
   .lid {
@@ -232,11 +250,17 @@
     height: 100%;
   }
 
+  .front,
+  .tray {
+    border-radius: 0 var(--round) var(--round) 0;
+  }
+
   .front {
     transform: translateZ(calc(var(--depth) / 2));
   }
 
   .inside {
+    border-radius: var(--round) 0 0 var(--round);
     transform: translateZ(calc(var(--depth) / 2)) rotateY(180deg);
   }
 
@@ -272,6 +296,28 @@
     position: absolute;
     inset: 0;
     background: linear-gradient(to right, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.16));
+    transition: opacity var(--motion-glide) var(--ease-glide);
+  }
+
+  /* Facing you, it has the light. */
+  .shelved .shade {
+    opacity: 0.15;
+  }
+
+  .shelved .shadow {
+    opacity: 0;
+  }
+
+  .add {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  .add :global(svg) {
+    width: 70%;
+    height: auto;
   }
 
   .art,
@@ -312,16 +358,11 @@
     font-weight: 600;
   }
 
-  /* Light on the plastic: it slides across as the box turns. */
+  /* Light on the plastic. */
   .sheen {
     position: absolute;
     inset: 0 -60%;
     background: linear-gradient(104deg, transparent 34%, rgb(255 255 255 / 0.16) 42%, rgb(255 255 255 / 0.05) 50%, transparent 51%);
-    transform: translateX(-12%);
-    transition: transform calc(var(--motion-glide) * 1.6) var(--ease-glide);
-  }
-
-  .chosen .sheen {
     transform: translateX(24%);
   }
 
@@ -351,6 +392,7 @@
     content: "";
     position: absolute;
     inset: 0;
+    border-radius: inherit;
     box-shadow: inset 0 0 0 0.35vh var(--accent);
     opacity: 0;
     transition: opacity var(--motion-micro) var(--ease-out);
@@ -368,5 +410,6 @@
     bottom: -2.2vh;
     height: 4.4vh;
     background: radial-gradient(closest-side, rgb(0 0 0 / 0.7), transparent);
+    transition: opacity var(--motion-glide) var(--ease-glide);
   }
 </style>

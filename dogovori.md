@@ -266,16 +266,23 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     imenom igre na hrptu. Ostale teme donose addoni (`shelfThemes` u `addon.json`, vidi ADDONS.md); tema
     je samo opis i slike, crta je avalon. Kad se addon ugasi, shelf se vrati na Covers, a svoju temu
     dobije nazad kad se addon upali.
-  - **Kutije** su prave 3D kutije: na polici stoje nakrivljene (34 stepena, vidi se hrbat), a izabrana se okrene
-    ka tebi (18 stepeni), malo se uveća i ima beli okvir. Preko plastike klizne odsjaj. Visina i širina su kao kod pravih kutija.
+  - **Kutije** su prave 3D kutije, visine i širine kao prave. Izabrana se samo okrene ka tebi (18 stepeni): ne uvećava
+    se, nema beli okvir i odsjaj ne klizi (Vuk, 2026-12-15: "neću hover kada se skroluje kroz igrice u temama").
+  - **Compact shelves** (Vuk, 2026-12-15; Settings > Shelves, početno upaljeno): kutije stoje jedna do druge kao na pravoj
+    polici, vide se samo hrptovi, a izabrana se okrene i vidi se cela; one posle nje se sklone u stranu. Kursor ide duž
+    police, a polica klizi tek kad ne staje na ekran. Važi i na Home i u Library, samo za shelfove sa temom koja ima kutije.
+    Ugašeno: kutije stoje nakrivljene (34 stepena, vidi se i hrbat i prednja strana), a u Library izabrana tada ima beli
+    okvir, jer se inače ne bi videlo gde je kursor.
     Predugačko ime na hrptu se napiše sitnije, kao na pravom, a tema sama bira slova i veličinu (Vuk, 2026-12-15).
+  - **Pozadina teme zna za shelf:** dobije za svaku igru sa tog shelfa broj sati i da li je perfect, i na kojoj je kursor
+    (ne i koja je igra), pa može da je prikaže i prati kursor.
   - **Pozadina teme** zameni sliku igre dok je kursor na igrama tog shelfa, a ime teme stoji desno iznad reda.
     Na strani igre je slika igre, kao i uvek. Meni, slova i sve ostalo ostaju avalonovi.
   - Strana igre otvorena sa tog shelfa ima istu kutiju umesto omota.
   - **Otvaranje kutije:** Play na igri sa takvog shelfa: kutija dođe na sredinu, otvori se, disk
     (nacrtan kodom od slike i loga igre, bez skenova) izađe i zavrti se, kutija nestane, pa disk legne i ode.
     Oko 3,8 s, dok piše "starting game"; igra se za to vreme već pali, ništa je ne čeka.
-  - **I u Library** (Vuk, 2026-12-15), po izboru: Settings > Shelves > **Themes in the Library** (početno ugašeno). Shelf sa
+  - **I u Library** (Vuk, 2026-12-15), po izboru: Settings > Shelves > **Themes in the Library** (početno upaljeno, od kad postoji compact). Shelf sa
     temom i u Library stoji u svojim kutijama, sa kućicom ili štiklom u uglu kutije; pozadine teme tu nema, jer je
     na ekranu više shelfova odjednom. Dok je upaljeno, temu može da dobije i shelf koji nije pinovan.
   - Pozadine tema pinovanih shelfova se naprave jednom, jedna po jedna dok se avalon pali, i ostaju spremne (miruju dok

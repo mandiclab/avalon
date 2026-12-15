@@ -35,6 +35,9 @@ pub struct Case {
     /// Its height on the shelf, 1 being that of a plain cover.
     #[serde(default = "whole")]
     pub size: f32,
+    /// How far its corners are rounded where it opens, away from the spine.
+    #[serde(default)]
+    pub round: f32,
     /// The colour it is moulded in, seen where no picture covers it (CSS).
     #[serde(default = "dark")]
     pub plastic: String,

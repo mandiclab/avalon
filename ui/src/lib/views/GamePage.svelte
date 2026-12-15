@@ -309,7 +309,7 @@
 
   <div class="cover" class:boxed={box} class:pulsing bind:this={cover}>
     {#if box}
-      <GameCase {game} {box} chosen outlined={closing} {pulsing} />
+      <GameCase {game} {box} chosen {pulsing} />
     {:else}
       {#key game.id}
         <div class="picture" in:fade={soft} out:beneath>

@@ -13,7 +13,7 @@
   import { prefetchBackdrop, prepareBackdrop } from "../images";
   import { duration, glide, textRise } from "../motion";
   import { settings } from "../settings.svelte";
-  import { caseWidth, type ShelfTheme } from "../shelfThemes.svelte";
+  import { caseDepth, caseWidth, type Case, type ShelfTheme } from "../shelfThemes.svelte";
   import { stage } from "../stage.svelte";
   import { isPerfect } from "../stats";
   import type { Game } from "../types";
@@ -232,11 +232,32 @@
   const theme = $derived(pinnedShelf?.theme ?? null);
   /** The width of what a game stands in here, as a share of a plain cover's height. */
   const gameWidth = $derived(theme?.case ? caseWidth(theme.case) : 2 / 3);
+  // Compact (a setting): the boxes of a shelf stand side by side, spines out, and
+  // the chosen one turns to you, the ones after it making room. The cursor goes
+  // along the shelf, and the shelf only slides to keep it near the middle. All
+  // lengths in vh, as transforms: a step moves one box aside, nothing else.
+  const SPINE_GAP = 0.2;
+  /** Room before the box that faces you; turned, it leaves as much after itself. */
+  const FACING_ROOM = 1.6;
+  const shelved = (box: Case | null | undefined): box is Case => settings.compactShelves && !!box;
+  const spineStep = (box: Case) => caseDepth(box) * COVER_HEIGHT * 100 + SPINE_GAP;
+  /** How far the boxes after the chosen one stand aside. */
+  const opening = (box: Case) => (caseWidth(box) - caseDepth(box)) * COVER_HEIGHT * 100 + FACING_ROOM;
+  /** How many spines there is room for beside the box that faces you, and how many have slid off to the left. */
+  function shelfView(box: Case, count: number): { fit: number; first: number } {
+    const fit = Math.max(1, Math.floor(((screenWidth * 0.9) / screenHeight * 100 - opening(box)) / spineStep(box)));
+    const column = Math.max(position - FIRST_GAME, 0);
+    return { fit, first: Math.max(0, Math.min(column - Math.floor(fit / 2), count - fit)) };
+  }
   // One step = one tile width (2:3 of its height) plus the gap; among the games,
   // the width of what the shown shelf's games stand in. Written as a transform,
   // not as variables the CSS adds up: a variable changing here would have every
   // game in the row worked out again on every step.
   const trackPlace = $derived.by(() => {
+    if (position >= FIRST_GAME && shelved(theme?.case)) {
+      const slid = shelfView(theme.case, slots.length - FIRST_GAME).first * spineStep(theme.case);
+      return `translateX(calc(${(-FIRST_GAME * 2) / 3} * var(--cover-height) - ${FIRST_GAME} * var(--gap) - ${slid}vh))`;
+    }
     const games = Math.max(shown - FIRST_GAME, 0);
     const covers = (Math.min(shown, FIRST_GAME) * 2) / 3 + games * gameWidth;
     return `translateX(calc(${-covers} * var(--cover-height) - ${shown} * var(--gap)))`;
@@ -263,12 +284,21 @@
   let screenWidth = $state(window.innerWidth);
   let screenHeight = $state(window.innerHeight);
   const COVER_HEIGHT = 0.3;
-  function boxDrawn(at: number, i: number, width: number): boolean {
+  function boxDrawn(at: number, i: number, box: Case, count: number): boolean {
     if (Math.abs(at - level) > 1) return false;
+    if (shelved(box)) {
+      const { fit, first } = shelfView(box, count);
+      return i >= first - 4 && i <= first + fit + 4;
+    }
+    const width = caseWidth(box);
     const column = Math.max(shown - FIRST_GAME, 0);
     const fit = Math.ceil(screenWidth / (screenHeight * COVER_HEIGHT * width));
     return i >= column - 2 && i <= column + fit + 1;
   }
+
+  /** Its front is drawn: it may be the next to turn. */
+  const FACED_NEAR = 3;
+  const boxFaced = (box: Case, i: number) => !shelved(box) || Math.abs(i - Math.max(position - FIRST_GAME, 0)) <= FACED_NEAR;
 
   // Where the row will rest (its moves are still under way), told to the theme
   // so its lights spread over all the free room. Layout offsets ignore
@@ -523,20 +553,27 @@
           </div>
           {#each pinned as pin, k (pin.id)}
             {@const box = pin.theme?.case}
-            <div class="lane pinned" class:above={level > k + 1} class:dimmed={level !== k + 1 && (editing || !amongGames)} style:--at={k + 1}>
+            {@const compact = shelved(box)}
+            {@const shownLane = level === k + 1}
+            {@const count = pin.games.length + (settings.addCards ? 1 : 0)}
+            <!-- How far a box stands aside for the one before it that faces you. -->
+            {@const aside = (i: number) => (!box || !compact || !shownLane || !amongGames ? 0 : i > position - FIRST_GAME ? opening(box) : i === position - FIRST_GAME && i > 0 ? FACING_ROOM : 0)}
+            <div class="lane pinned" class:compact style:--spine-gap="{SPINE_GAP}vh" class:above={level > k + 1} class:dimmed={level !== k + 1 && (editing || !amongGames)} style:--at={k + 1}>
               {#each inLane(k + 1, pin.games) as game, i (game.id)}
                 {@const focused = level === k + 1 && i + FIRST_GAME === position}
                 <div
                   class="slot"
                   class:boxed={box}
                   class:carried={editing && focused}
-                  style:--box-width={box && caseWidth(box)}
+                  style:--box-width={box && (compact ? caseDepth(box) : caseWidth(box))}
                   animate:flip={glide}
                 >
                   {#if !box}
                     <Cover {game} {focused} held={editing && focused} pulsing={game.id === launchingId} />
-                  {:else if boxDrawn(k + 1, i, caseWidth(box))}
-                    <BoxTile {game} {box} {focused} held={editing && focused} pulsing={game.id === launchingId} />
+                  {:else if boxDrawn(k + 1, i, box, count)}
+                    <div class="stand" style:transform="translateX({aside(i)}vh)">
+                      <BoxTile {game} {box} {focused} shelved={compact} faced={boxFaced(box, i)} held={editing && focused} pulsing={game.id === launchingId} />
+                    </div>
                   {/if}
                 </div>
               {/each}
@@ -548,9 +585,11 @@
                     <span class="icon"><PlaceIcon place="add" active={focused} /></span>
                   </Tile>
                 {:else}
-                  <div class="slot boxed" style:--box-width={caseWidth(box)}>
-                    {#if boxDrawn(k + 1, pin.games.length, caseWidth(box))}
-                      <BoxTile game={null} {box} {focused} label="Add to {pin.name}" />
+                  <div class="slot boxed" style:--box-width={compact ? caseDepth(box) : caseWidth(box)}>
+                    {#if boxDrawn(k + 1, pin.games.length, box, count)}
+                      <div class="stand" style:transform="translateX({aside(pin.games.length)}vh)">
+                        <BoxTile game={null} {box} {focused} shelved={compact} label="Add to {pin.name}" />
+                      </div>
                     {/if}
                   </div>
                 {/if}
@@ -727,6 +766,17 @@
     align-items: flex-end;
     width: calc(var(--cover-height) * var(--box-width));
     height: var(--cover-height);
+  }
+
+  .lane.compact {
+    gap: var(--spine-gap);
+  }
+
+  /* Moves aside for the box that faces you. */
+  .stand {
+    display: flex;
+    flex: none;
+    transition: transform var(--motion-glide) var(--ease-glide);
   }
 
   /* The shelf's theme names it, across from the game's title. */

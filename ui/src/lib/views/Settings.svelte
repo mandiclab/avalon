@@ -211,7 +211,14 @@
           icon: "M6 3h12v18H6zM12 8.5v7M8.5 12h7",
         },
         {
-          key: "libraryThemes",
+          key: "compactShelves",
+          name: "Compact shelves",
+          description: "Boxes stand side by side, spines out, and the chosen one turns to you",
+          // Spines, and one box out among them.
+          icon: "M4 4v16M7 4v16M10 4h7v16h-7zM20 4v16",
+        },
+        {
+          key: "libraryBoxes",
           name: "Themes in the Library",
           description: "Shelves with a theme stand in its boxes in the Library too",
           // A box seen from its side: a spine and a front.

@@ -31,7 +31,8 @@
   import { glide } from "../motion";
   import { nextInDirection, placeIn, type Place } from "../navigation";
   import { glide as glideSheet, type Glider } from "../scroll";
-  import { caseWidth } from "../shelfThemes.svelte";
+  import { settings } from "../settings.svelte";
+  import { caseDepth, caseWidth } from "../shelfThemes.svelte";
 
   // Games as a grid of covers: A to Z under big letters (Hidden games, Merge
   // stats), or in sections (the Library, A plays or installs, shelves first).
@@ -147,6 +148,19 @@
   const drawn = $derived(
     new Set(spots.filter(({ y }) => Math.abs(y - top - screenHeight / 2) < screenHeight * NEAR_SCREENS).map(({ key }) => key)),
   );
+
+  // Compact (a setting): boxes stand spines out, as on Home. The chosen one turns
+  // to you, and those after it in its row stand aside.
+  const places = $derived(new Map(spots.map((spot) => [spot.key, spot])));
+  const FACED_NEAR = 3;
+  const order = $derived(new Map(entries.map(({ key }, i) => [key, i])));
+  const faced = (key: string) => Math.abs((order.get(key) ?? 0) - index) <= FACED_NEAR;
+  function aside(key: string): string {
+    const at = places.get(key);
+    if (!spot || !at || !entry?.section.box || Math.abs(at.y - spot.y) > 1) return "none";
+    if (key === entry.key) return "translateX(var(--room))";
+    return at.x > spot.x ? "translateX(var(--opening))" : "none";
+  }
 
   $effect(() => onAction(handle));
 
@@ -266,7 +280,7 @@
             <span class="pinned" aria-label="Pinned to home"><PlaceIcon place="home" /></span>
           {/if}
         </h2>
-        <div class="grid" class:boxes={section.box} style:--box-width={section.box && caseWidth(section.box)} style:--box-height={section.box?.size}>
+        <div class="grid" class:boxes={section.box} class:compact={section.box && settings.compactShelves} style:--box-width={section.box && caseWidth(section.box)} style:--box-depth={section.box && caseDepth(section.box)} style:--box-height={section.box?.size}>
           {#each section.games as game (game.id)}
             {@const key = `${section.key}/${game.id}`}
             {@const focused = entry?.key === key}
@@ -281,7 +295,13 @@
               {#if !section.box}
                 <Cover {game} {focused} {held} marked={marked(game)} {mark} />
               {:else if drawn.has(key)}
-                <BoxTile {game} box={section.box} {focused} {held} marked={marked(game)} {mark} />
+                {#if settings.compactShelves}
+                  <div class="stand" style:transform={aside(key)}>
+                    <BoxTile {game} box={section.box} {focused} shelved faced={faced(key)} {held} marked={marked(game)} {mark} />
+                  </div>
+                {:else}
+                  <BoxTile {game} box={section.box} {focused} framed {held} marked={marked(game)} {mark} />
+                {/if}
               {/if}
             </div>
           {/each}
@@ -390,6 +410,25 @@
   .boxed {
     width: calc(var(--cover-height) * var(--box-width));
     height: calc(var(--cover-height) * var(--box-height));
+  }
+
+  /* Spines side by side, with room at the end of each row for the one that faces you. */
+  .grid.compact {
+    --cover-height: 28vh;
+    --room: 1.6vh;
+    --opening: calc(var(--cover-height) * (var(--box-width) - var(--box-depth)) + var(--room));
+    column-gap: 0.2vh;
+    padding-right: var(--opening);
+  }
+
+  .compact .boxed {
+    width: calc(var(--cover-height) * var(--box-depth));
+  }
+
+  .stand {
+    display: flex;
+    flex: none;
+    transition: transform var(--motion-glide) var(--ease-glide);
   }
 
   /* The carried game rides above the others: they pass underneath. */

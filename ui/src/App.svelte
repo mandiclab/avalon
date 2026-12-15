@@ -105,7 +105,7 @@
   const wornThemes = $derived([
     ...new Set(
       shelves
-        .filter((shelf) => shelf.games.length > 0 && (shelf.pinned || (settings.libraryThemes && !shelf.hidden)))
+        .filter((shelf) => shelf.games.length > 0 && (shelf.pinned || (settings.libraryBoxes && !shelf.hidden)))
         .flatMap((shelf) => shelfTheme(shelf.theme) ?? []),
     ),
   ]);
@@ -311,7 +311,7 @@
         style: "shelf" as const,
         movable: true,
         pinned: shelf.pinned,
-        box: settings.libraryThemes ? (shelfTheme(shelf.theme)?.case ?? null) : null,
+        box: settings.libraryBoxes ? (shelfTheme(shelf.theme)?.case ?? null) : null,
         games: shelf.games.flatMap((id) => byId.get(id) ?? []),
       })),
       {
@@ -730,7 +730,7 @@
   function shelfOptionsFor(id: string | null): MenuOption[] {
     const shelf = shelves.find((shelf) => shelf.id === id);
     if (!shelf) return [];
-    const theme = shelf.pinned || settings.libraryThemes ? [themeOption(shelf)] : [];
+    const theme = shelf.pinned || settings.libraryBoxes ? [themeOption(shelf)] : [];
     if (view !== "library") return theme;
     return [
       ...theme,

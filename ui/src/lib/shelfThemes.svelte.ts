@@ -10,6 +10,8 @@ export interface Case {
   depth: number;
   /** Its height on the shelf, 1 being that of a plain cover. */
   size: number;
+  /** How far its corners are rounded where it opens, away from the spine. */
+  round: number;
   /** The colour it is moulded in (CSS): seen where no picture covers it. */
   plastic: string;
   /** Where the game's cover lies on the front: left, top, width, height. */
@@ -68,6 +70,7 @@ const CASES: ShelfTheme = {
     height: 190,
     depth: 15,
     size: 1,
+    round: 2,
     plastic: "#101114",
     art: [2, 2, 125, 186],
     front: null,
@@ -94,6 +97,9 @@ export const shelfThemes = (): ShelfTheme[] => [CASES, ...Object.values(brought)
 /** The theme with this id; null (plain covers) for none, or one whose addon is off. */
 export const shelfTheme = (id: string | null): ShelfTheme | null =>
   id === null ? null : (shelfThemes().find((theme) => theme.id === id) ?? null);
+
+/** A case's depth, what is seen of it standing spine out, as the same share. */
+export const caseDepth = (box: Case): number => (box.size * box.depth) / box.height;
 
 /** A case's width on the shelf, as a share of a plain cover's height. */
 export const caseWidth = (box: Case): number => (box.size * box.width) / box.height;
