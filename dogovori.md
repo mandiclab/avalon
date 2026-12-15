@@ -418,6 +418,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     red skroz ode, dole desno ostane samo uputstvo **B Back** (Vuk, 2026-12-10).
     Tastatura: strelice, Q/E okretanje, R/F naginjanje, +/-; strelica dole vraća dok red viri. Imena i
     sati se vide tek kad se približi. Pri izlasku se okret vrati kraćim putem.
+  - Svemir se vidi i kreće čim se avalon otvori, i kad prozor još nema fokus (bez klika ili
+    tastera); avalon pri prvom otvaranju sam uzme fokus. Odmara samo kad se iz avalona
+    izađe u nešto drugo (igra, drugi prozor) (Vuk, 2026-12-15).
   - Paljenje avalona: svemir je tu od prvog trenutka, preko celog ekrana: dok se crno diže
     i ime se pojavljuje, svemir se prigušeno (oko 45%) vidi iza imena, da nema praznog
     čekanja. Kad ime ode, svemir se nežno upali do punog sjaja (1,6 s, mek početak i kraj),

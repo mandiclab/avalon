@@ -192,6 +192,8 @@ export class Space {
   /** The view drawn while waking and going away: the camera's, blended with the close-up on the most played game. */
 
   private awake = false;
+  /** Something else has the front (a game, another window): avalon was left once it was running. */
+  private left = false;
   private frameId = 0;
   private last = 0;
   /** Nothing is steered or settling: the loop may go at the calm rate. */
@@ -218,8 +220,8 @@ export class Space {
     this.resize();
     window.addEventListener("resize", this.resize);
     document.addEventListener("visibilitychange", this.wake);
-    window.addEventListener("focus", this.wake);
-    window.addEventListener("blur", this.wake);
+    window.addEventListener("focus", this.onFocus);
+    window.addEventListener("blur", this.onBlur);
   }
 
   /** The games changed: bodies glide to their new places, new ones fade in. */
@@ -288,6 +290,9 @@ export class Space {
     this.powered = true;
     this.power = power;
     this.calm = false;
+    // Waking and going away are always seen, whatever has the front.
+    if (power !== "on") this.left = false;
+    this.wake();
   }
 
   /** The game being started (it glows stronger), or null. */
@@ -307,14 +312,27 @@ export class Space {
     this.stopPalettes();
     window.removeEventListener("resize", this.resize);
     document.removeEventListener("visibilitychange", this.wake);
-    window.removeEventListener("focus", this.wake);
-    window.removeEventListener("blur", this.wake);
+    window.removeEventListener("focus", this.onFocus);
+    window.removeEventListener("blur", this.onBlur);
     this.renderer?.destroy();
   }
 
+  // Only leaving a running avalon rests the scene. Never having had the focus
+  // does not: avalon can open on screen without it (Windows gives it on the
+  // first click or key), and the scene must be there all the same.
+  private readonly onFocus = () => {
+    this.left = false;
+    this.wake();
+  };
+
+  private readonly onBlur = () => {
+    this.left = this.power === "on";
+    this.wake();
+  };
+
   /** Runs the loop while the scene can be seen; stops it otherwise. */
   private readonly wake = () => {
-    const run = this.awake && document.visibilityState === "visible" && document.hasFocus();
+    const run = this.awake && document.visibilityState === "visible" && !this.left;
     if (run && !this.frameId) {
       this.last = performance.now();
       this.frameId = requestAnimationFrame(this.tick);

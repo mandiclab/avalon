@@ -11,12 +11,15 @@ mod remote_images;
 mod store;
 mod system;
 
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicBool, Ordering},
+};
 
 use avalon_core::{Catalog, Library};
 use avalon_steam::SteamSource;
 use remote_images::RemoteImages;
-use tauri::Manager;
+use tauri::{Manager, webview::PageLoadEvent};
 
 /// Shared state behind every command.
 pub struct AppState {
@@ -93,6 +96,20 @@ fn main() {
                 });
             },
         )
+        .on_page_load(|webview, page| {
+            // avalon opens ready for the controller: once its page is up, its
+            // window gets the front and the page in it the focus. Without it the
+            // page hears nothing until it is clicked. Only the first time, never
+            // when the page is loaded again.
+            static FOCUSED: AtomicBool = AtomicBool::new(false);
+            if webview.label() == "main"
+                && page.event() == PageLoadEvent::Finished
+                && !FOCUSED.swap(true, Ordering::Relaxed)
+            {
+                let _ = webview.window().set_focus();
+                let _ = webview.set_focus();
+            }
+        })
         .setup(|app| {
             let mut catalog = Catalog::new();
             if let Some(steam) = SteamSource::discover() {
