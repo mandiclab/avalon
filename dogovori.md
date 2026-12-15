@@ -108,7 +108,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   (`steam://open/bigpicture`, pa `steam://store`). Prijava, kupovina, wishlist i instalacija su
   Steamovi. Kad se Big Picture pojavi, avalon se sakrije; kad se Big Picture zatvori, avalon se
   sam vrati napred. Ako se Big Picture ne pojavi za 25 s, avalon ostaje gde je (Vuk, 2026-12-14).
-- Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), **Store** (kesa sa zaobljenom drškom: kad se izabere, kvadrat se pojavi u dršci i upadne u kesu, a kesa se malo ugne; Vuk, 2026-12-14), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Addoni
+- Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), **Store** (kesa sa zaobljenom drškom; Vuk, 2026-12-14), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Addoni
   nemaju svoju pločicu ni traku u View meniju: imaju svoju kategoriju (tab) **Addons** u
   Settings, sa slagalicom, a u njoj je sam addon manager; levo sa prekidača ili **B** vraća na
   kategorije (Vuk, 2026-12-14).
@@ -167,6 +167,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Settings: kvadratići na klizačima odu na nova mesta. Library: gornja dva
   kvadrata zamene mesta (levi podignut preko desnog), pa donja dva. Home: kućica se iscrta
   jednom linijom. +: plus se ponovo nacrta iz sredine, prvo uspravna linija pa poprečna, kao kuća na Home (Vuk, 2026-12-10).
+  Store: drška se kao na šarki polako preklopi ka tebi i legne na prednju stranu kese, pa kesa
+  stoji otvorena dok je kursor na njoj; kad ode, drška odmah krene nazad i meko se uspravi.
+  Pomera se samo linija same ikonice, ništa ne ulazi u nju i ništa ne poskakuje (Vuk,
+  2026-12-15: ikonica ostaje, prva animacija sa kvadratom koji upada u kesu je izbačena).
   Naslovi ekrana se ne animiraju. Library kasnije može da zavisi od broja igara i sati.
 - **Settings:** podešavanja jedno ispod drugog u dugim pravougaonicima kao addoni (ime, opis,
   pill prekidač desno), a levo je tanka ikonica svakog podešavanja (Vibration: kontroler pravih

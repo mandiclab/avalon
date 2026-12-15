@@ -17,10 +17,11 @@
   //   home:     the house is drawn in one line
   //   add:      the plus is drawn again, from its middle out: the upright
   //             line, then the crossing one
-  //   store:    a square drops into the bag, which gives a little under it
+  //   store:    the bag's handle folds over and lies down on its front, which
+  //             leaves the bag open
+  import BagHandle from "./BagHandle.svelte";
+
   let { place, active = false }: { place: Place; active?: boolean } = $props();
-  const uid = $props.id();
-  const clip = `store-mouth-${uid}`;
 </script>
 
 <svg class="place {place}" class:active viewBox="0 0 24 24" aria-hidden="true">
@@ -29,17 +30,9 @@
          (up and right), its holes bite in (down and left). -->
     <path d="M4 6.8h3.9a2.6 2.6 0 0 1 5.2 0H17v3.9a2.6 2.6 0 0 1 0 5.2v3.9h-3.9a2.6 2.6 0 0 0-5.2 0H4v-3.9a2.6 2.6 0 0 0 0-5.2z" />
   {:else if place === "store"}
-    <!-- A shopping bag with a square handle. Chosen, a square (a game, as in
-         the Library's icon) drops into it and the bag gives a little under it.
-         The square appears in the handle's loop and is only seen above the mouth. -->
-    <defs>
-      <clipPath id="{clip}"><rect x="0" y="-12" width="24" height="21" /></clipPath>
-    </defs>
-    <g clip-path="url(#{clip})"><rect class="item" x="10" y="4.5" width="4" height="4" /></g>
-    <g class="bag">
-      <path d="M4 9h16l-1.5 12h-13z" />
-      <path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" />
-    </g>
+    <!-- A shopping bag, its round handle hinged on the mouth. -->
+    <path d="M4 9h16l-1.5 12h-13z" />
+    <BagHandle {active} />
   {:else if place === "friends"}
     <!-- Two people, one a step behind the other. -->
     <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.5a3.5 3.5 0 0 1 0 6.3M18 14.3c2 .7 3.5 2.8 3.5 5.7" />
@@ -176,43 +169,6 @@
     }
     to {
       stroke-dashoffset: 0;
-    }
-  }
-
-  /* Store: at rest the square waits inside the bag, out of sight. Chosen, it
-     comes in above the mouth, stays a moment, then drops in; the bag gives a
-     little as it lands and comes back. */
-  .item {
-    opacity: 0;
-  }
-
-  .active .item {
-    animation: drop-in 1000ms var(--ease-in-out) 120ms both;
-  }
-
-  .active .bag {
-    animation: give 500ms var(--ease-in-out) 760ms both;
-  }
-
-  @keyframes drop-in {
-    from {
-      opacity: 0;
-      transform: translateY(-1px);
-    }
-    30%,
-    50% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(5px);
-    }
-  }
-
-  @keyframes give {
-    40% {
-      transform: translateY(0.8px);
     }
   }
 
