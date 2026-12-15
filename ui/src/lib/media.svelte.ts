@@ -122,7 +122,7 @@ function take(source: Source) {
   media.corner = true;
   tagCache.clear();
   // The player's volume, which the source plays at.
-  source.send({ action: "volume", level: settings.player });
+  source.send({ action: "volume", level: loudness() });
 }
 
 let cueing = 0;
@@ -144,10 +144,19 @@ export function command(command: Command): void {
   media.source.send(command);
 }
 
+/** How loud the source plays: the player's volume, under the total one. */
+const loudness = () => settings.player * settings.volume;
+
 /** Sets the player's volume (0 to 1) and tells the source. */
 export function setVolume(level: number): void {
   setSetting("player", level);
-  command({ action: "volume", level });
+  command({ action: "volume", level: loudness() });
+}
+
+/** Sets the volume of everything avalon plays (0 to 1), the source's music too. */
+export function setTotalVolume(level: number): void {
+  setSetting("volume", level);
+  command({ action: "volume", level: loudness() });
 }
 
 /** Seconds into the song now (it moves on while playing). */

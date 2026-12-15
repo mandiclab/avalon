@@ -192,11 +192,11 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Settings:** podešavanja jedno ispod drugog u dugim pravougaonicima kao addoni (ime, opis,
   pill prekidač desno), a levo je tanka ikonica svakog podešavanja (Vibration: kontroler pravih
   proporcija, sa dve drške, D-padom i dva dugmeta, i po jedan luk sa svake strane kao da
-  vibrira). Gore/dole bira, **A** pali i gasi, **B** nazad. **Sounds** i **Ambient music** nemaju
+  vibrira). Gore/dole bira, **A** pali i gasi, **B** nazad. **Total volume**, **Sounds** i **Ambient music** nemaju
   prekidač nego jačinu: tanka traka i procenat, levo/desno menja po 10% (0% je ugašeno,
   početno 70%, što je jačina za koju su zvuci napravljeni). Čuvaju se na računaru. Settings ide i u Steam verziju.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
-  (slušalice: Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, 24-hour clock), **Controls**
+  (slušalice: Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, 24-hour clock), **Controls**
   (D-pad: Vibration, Invert rotation), **System** (čip: Hidden games), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz
@@ -383,6 +383,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   kroz omote igara i na strani igre, kad god ne svira druga muzika. Kad addon pusti svoju, ambijent se
   nežno povuče, a vrati se kad ona stane (Vuk, 2026-12-15).
 - Sve se utiša dok igra radi ili kad avalon nije u prvom planu.
+- **Total volume** (Vuk, 2026-12-15): prvi red u Settings > Audio, jačina svega što avalon pušta zajedno
+  (zvukovi, ambijent i muzika iz plejera); ostale jačine su ispod nje. Početno 100%. Jačinu igara ne dira.
 - **Vibracije:** uz svaki zvuk kontroler koji je poslednji korišćen diskretno zavibrira,
   kratko i lagano, različito za svaku radnju (najjače pri pokretanju igre). Prekidač
   zavibrira kad kuglica stigne. Nema vibracija dok se koristi tastatura ili avalon nije

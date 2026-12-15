@@ -5,7 +5,7 @@
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { api } from "./lib/api";
-  import { cue, powerUp, setAmbient, setVolumes } from "./lib/audio";
+  import { cue, powerUp, setAmbient, setMasterVolume, setVolumes } from "./lib/audio";
   import { watchDownloads } from "./lib/downloads.svelte";
   import { onContinue, onMedia, onMenu, startInput } from "./lib/input";
   import { command, heard, media } from "./lib/media.svelte";
@@ -149,6 +149,7 @@
     const change = setTimeout(() => (stage.covered = glass), glass ? duration.screen : duration.element);
     return () => clearTimeout(change);
   });
+  $effect(() => setMasterVolume(settings.volume));
   $effect(() => setVolumes(settings.sounds / DESIGNED_VOLUME, settings.ambient / DESIGNED_VOLUME));
   $effect(() => {
     stage.starting = starting?.id ?? null;

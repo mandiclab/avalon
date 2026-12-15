@@ -16,6 +16,8 @@ const REVERB_SECONDS = 3.2;
 /** How fast the master leaves and returns when avalon loses or gets focus (time constants, s). */
 const AWAY_FADE = 0.15;
 const BACK_FADE = 0.45;
+/** How fast it follows the user's volume. */
+const STEP_FADE = 0.03;
 
 export interface Engine {
   ctx: AudioContext;
@@ -66,8 +68,8 @@ export function audioEngine(): Engine {
   return engine;
 }
 
-// The user's volumes as gains (1: the level the sounds were made for).
-const volumes = { sfx: 1, ambient: 1 };
+// The user's volumes as gains (1: the level the sounds were made for); `all` is over both.
+const volumes = { all: 1, sfx: 1, ambient: 1 };
 
 /** Sets the interface sounds' and the ambient's gain (1: as designed). */
 export function setVolumes(sfx: number, ambient: number): void {
@@ -77,6 +79,12 @@ export function setVolumes(sfx: number, ambient: number): void {
   const now = engine.ctx.currentTime;
   engine.sfx.gain.setTargetAtTime(sfx, now, 0.03);
   engine.ambient.gain.setTargetAtTime(ambient, now, 0.08);
+}
+
+/** Sets the volume of everything avalon plays (1: whole). */
+export function setMasterVolume(all: number): void {
+  volumes.all = all;
+  applyMaster(STEP_FADE);
 }
 
 /** Everything fades to silence over `seconds` (leaving avalon). */
@@ -97,7 +105,7 @@ export function powerUp(): void {
 function applyMaster(timeConstant: number) {
   if (!engine) return;
   const { ctx } = engine;
-  const target = present && !poweredDown ? MASTER_LEVEL : 0;
+  const target = present && !poweredDown ? MASTER_LEVEL * volumes.all : 0;
   master.gain.cancelScheduledValues(ctx.currentTime);
   master.gain.setTargetAtTime(target, ctx.currentTime, timeConstant);
 }

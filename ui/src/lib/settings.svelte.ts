@@ -4,6 +4,8 @@
 import { isThemeId, type ThemeId } from "./themes";
 
 export interface Settings {
+  /** Volume of everything avalon plays, over the ones below; 0 to 1 in tenths. */
+  volume: number;
   /** Volume of the interface sounds (moving, choosing, menus, startup and
       shutdown), 0 to 1 in tenths; 0 is silent. */
   sounds: number;
@@ -28,7 +30,7 @@ export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
 const PLAYER_VOLUME = 0.3;
 
-const DEFAULTS: Settings = { sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, friends: false, theme: "avalon" };
+const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, friends: false, theme: "avalon" };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());

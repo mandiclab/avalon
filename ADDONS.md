@@ -107,8 +107,9 @@ await avalon.media.playing({ file, title, game, position, duration, playing: tru
 // new song. Start the new song then (and let the old one fade out meanwhile),
 // so what is heard follows what is seen; until it starts the player shows it
 // as playing.
-// { action: "volume", level } (0 to 1) is the player's volume: sent when the
-// addon starts filling the player and each time it changes; play at it.
+// { action: "volume", level } (0 to 1) is the player's volume, avalon's total
+// volume counted in: sent when the addon starts filling the player and each
+// time it changes; play at it.
 avalon.on("media", (asked) => { ... });
 
 // Hides (false) or shows again (true) the small player in the corner, for an

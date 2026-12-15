@@ -17,7 +17,7 @@
   import { api } from "../api";
   import { refreshFriends } from "../friends.svelte";
   import { onAction, type Action } from "../input";
-  import { media, setVolume } from "../media.svelte";
+  import { media, setTotalVolume, setVolume } from "../media.svelte";
   import { duration } from "../motion";
   import { setSetting, settings, type Settings } from "../settings.svelte";
   import { THEMES } from "../themes";
@@ -137,6 +137,13 @@
   ];
 
   const audioRows: Row[] = [
+    {
+      volume: "volume",
+      name: "Total volume",
+      description: "Everything avalon plays, together",
+      // A dial: its mark, and the scale around it.
+      icon: "M12 7a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 13l3-3.6M4.2 17.5A9 9 0 1 1 19.8 17.5",
+    },
     {
       volume: "sounds",
       name: "Sounds",
@@ -342,11 +349,12 @@
     const next = Math.round(clamp(settings[key] + step * VOLUME_STEP, 1) * 10) / 10;
     if (next === settings[key]) return cue("bump");
     if (key === "player") setVolume(next);
+    else if (key === "volume") setTotalVolume(next);
     else setSetting(key, next);
     // A sound at the new level answers the step (music is heard as it changes).
     cue(null);
     // After the new volume has reached the audio engine.
-    if (key === "sounds") setTimeout(() => play("move"));
+    if (key === "sounds" || key === "volume") setTimeout(() => play("move"));
   }
 
   function stepTheme(step: number) {
