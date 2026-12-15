@@ -12,6 +12,7 @@
   import type { ArtworkKind, Game, GameId, Manage, Playing, Profile, Shelf } from "./lib/types";
   import { duration, viewSwap } from "./lib/motion";
   import Ambient from "./lib/components/Ambient.svelte";
+  import CaseOpening from "./lib/components/CaseOpening.svelte";
   import Boot from "./lib/components/Boot.svelte";
   import PowerOff from "./lib/components/PowerOff.svelte";
   import Starting from "./lib/components/Starting.svelte";
@@ -51,6 +52,8 @@
   let launchingId = $state<string | null>(null);
   // A game starting: only the scene shows until the game comes up in front...
   let starting = $state<Game | null>(null);
+  // Its box opening meanwhile, if it was started from a shelf of boxes.
+  let opening = $state.raw<{ box: Case; from: DOMRect } | null>(null);
   // ...and then it is being played, avalon behind it, until it closes.
   let playing = $state(false);
   // The game running behind avalon (the overlay's Go to avalon leaves it there), if one is.
@@ -594,6 +597,9 @@
       run(() => api.launchGame(game.id));
       return;
     }
+    // From a shelf of boxes: its box is opened and the disc taken out meanwhile.
+    const stands = page?.box?.disc && document.querySelector(".page .cover");
+    opening = page?.box && stands ? { box: page.box, from: stands.getBoundingClientRect() } : null;
     starting = game;
     run(async () => {
       try {
@@ -1037,6 +1043,9 @@
 {/if}
 
 {#if starting}
+  {#if opening}
+    <CaseOpening game={starting} {...opening} onDone={() => (opening = null)} />
+  {/if}
   <Starting onCancel={stopWaiting} />
 {/if}
 

@@ -256,6 +256,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **Pozadina teme** zameni sliku igre dok je kursor na igrama tog shelfa, a ime teme stoji desno iznad reda.
     Na strani igre je slika igre, kao i uvek. Meni, slova i sve ostalo ostaju avalonovi.
   - Strana igre otvorena sa tog shelfa ima istu kutiju umesto omota.
+  - **Otvaranje kutije:** Play na igri sa takvog shelfa: kutija dođe na sredinu, otvori se, disk
+    (nacrtan kodom od slike i loga igre, bez skenova) izađe i zavrti se, kutija nestane, pa disk legne i ode.
+    Oko 3,8 s, dok piše "starting game"; igra se za to vreme već pali, ništa je ne čeka.
   - Na ekranu se crtaju samo kutije koje se vide. Prva kutija svake teme se pripremi dok se avalon pali, da prvi ulazak na shelf ne zasekne.
 - Kad igra nestane ispod kursora (Remove from home na redu, Hide u Library), kursor ide na
   sledeću igru, a ako je bila poslednja, na prethodnu (ne na prvu).
