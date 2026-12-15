@@ -116,8 +116,8 @@ await avalon.media.corner(false);
 While a song plays avalon's own ambient music stays quiet. One addon fills the
 player at a time: the last one to speak.
 
-The page is never on screen, so `requestAnimationFrame` does not run in it:
-use timers (`setInterval`) for anything that changes over time, such as fading
+The page is never seen: do not count on `requestAnimationFrame` in it, use
+timers (`setInterval`) for anything that changes over time, such as fading
 a sound.
 
 ## Installing

@@ -1,4 +1,4 @@
-// Runs the switched-on addons. Each one lives in its own hidden, sandboxed
+// Runs the switched-on addons. Each one lives in its own unseen, sandboxed
 // frame (no access to avalon or the disk) and talks to avalon only through
 // messages, which `addon-api.js` wraps as `window.avalon` inside the frame.
 
@@ -33,7 +33,11 @@ const momentary = new Set(["media"]);
 /** Starts the switched-on addons; returns a function that stops them all. */
 export function startAddons(): () => void {
   container = document.createElement("div");
-  container.hidden = true;
+  // Unseen, but within the screen: the browser lets the timers of a frame that
+  // is not displayed, clipped away or off the screen run only once a second,
+  // which turns an addon's fades into jumps and starts its songs late.
+  container.style.cssText = "position: fixed; top: 0; left: 0; opacity: 0; pointer-events: none";
+  container.inert = true;
   document.body.append(container);
 
   window.addEventListener("message", answer);
@@ -82,6 +86,7 @@ function start(addon: Addon) {
   // Scripts only: a unique origin, no access to avalon, its storage or Tauri.
   frame.sandbox.add("allow-scripts");
   frame.allow = "autoplay";
+  frame.style.cssText = "position: absolute; top: 0; left: 0; width: 1px; height: 1px; border: 0";
   frame.src = addonUrl(addon.id);
   container.append(frame);
   const events = new Set<string>();

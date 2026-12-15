@@ -328,6 +328,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Pill se blago utisne dok kuglica klizi preko i na pola puta se malo izduži; prekidač se
   pali uporedo sa kretanjem. Bez zastajanja, bez prstena.
 - Pill prekidač je jedini zaobljen element u avalonu (izuzetak od pravila oštrih ivica).
+- Addon radi u nevidljivom prozorčetu od jednog piksela unutar ekrana, nikad sakrivenom: sakrivenom
+  browser pušta tajmere samo jednom u sekundi, pa muzika skače umesto da se stiša, a pesme kasne
+  (popravljeno: Vuk, 2026-12-15). Addon sme i da čita bajtove svojih fajlova.
 - Svaki addon radi zatvoren (sandbox): ne može da dira avalon, disk ni internet, samo
   svoje fajlove. Sa avalonom priča preko API-ja: koja je igra izabrana, da li je avalon
   u prvom planu, spisak fajlova u svom folderu.

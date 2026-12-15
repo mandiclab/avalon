@@ -80,7 +80,9 @@ fn page(addons: &Addons, id: &str) -> Response<Vec<u8>> {
 const RANGE_CHUNK: u64 = 4 * 1024 * 1024;
 
 /// Serves a file, or just the part asked for (audio and video players ask in
-/// ranges); only that part is read from disk.
+/// ranges); only that part is read from disk. The sandbox has an origin of its
+/// own, so without `Access-Control-Allow-Origin` it could play a song but not
+/// read its bytes (the page's policy still keeps it to its own folder).
 fn serve(request: &Request<Vec<u8>>, path: &Path) -> io::Result<Response<Vec<u8>>> {
     let mut file = File::open(path)?;
     let len = file.metadata()?.len();
@@ -95,6 +97,7 @@ fn serve(request: &Request<Vec<u8>>, path: &Path) -> io::Result<Response<Vec<u8>
         return Ok(Response::builder()
             .header(header::CONTENT_TYPE, kind)
             .header(header::ACCEPT_RANGES, "bytes")
+            .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
             .header(header::CACHE_CONTROL, "no-cache")
             .body(bytes)
             .expect("static response parts are valid"));
@@ -113,6 +116,7 @@ fn serve(request: &Request<Vec<u8>>, path: &Path) -> io::Result<Response<Vec<u8>
         .status(StatusCode::PARTIAL_CONTENT)
         .header(header::CONTENT_TYPE, kind)
         .header(header::ACCEPT_RANGES, "bytes")
+        .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
         .header(header::CONTENT_RANGE, format!("bytes {start}-{end}/{len}"))
         .body(bytes)
         .expect("static response parts are valid"))
