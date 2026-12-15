@@ -5,6 +5,7 @@
   import { duration } from "../motion";
   import { stage } from "../stage.svelte";
   import type { Game } from "../types";
+  import { played } from "../versions";
   import FallbackImage from "./FallbackImage.svelte";
   import Tile from "./Tile.svelte";
 
@@ -20,7 +21,7 @@
 
   let { game, focused = false, marked = false, held = false, pulsing = false }: Props = $props();
 
-  const progress = $derived(downloads[game.id]);
+  const progress = $derived(downloads[played(game).id]);
 </script>
 
 <!-- Every game in its full colours, installed or not (its own page says which). -->

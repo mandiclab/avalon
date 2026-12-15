@@ -40,6 +40,7 @@
   import { caseWidth, type Case } from "../shelfThemes.svelte";
   import { stage } from "../stage.svelte";
   import type { Achievement, Game, GameDetails, PatchNotes, StorePage } from "../types";
+  import { played } from "../versions";
 
   // A game's own page, in two levels. The first is what you need to play: the
   // game's art, its cover grown out of where it was chosen, its logo, Play
@@ -215,18 +216,23 @@
   });
 
   const everPlayed = $derived(game.lastPlayed !== null || (game.playtime ?? 0) > 0);
-  const progress = $derived(downloads[game.id]);
+  /** What Play starts: the game, or one merged into it. */
+  const version = $derived(played(game));
+  const progress = $derived(downloads[version.id]);
   const status = $derived.by(() => {
     if (running !== null) return ["Running", `${lasting(now - running)} this session`];
     if (progress !== undefined) return [`Downloading ${Math.round(progress * 100)}%`];
-    if (!game.installed) return ["Not installed", "Opens Steam to install"];
+    const other = version.id === game.id ? "" : `Plays ${version.title}`;
+    if (!version.installed) return ["Not installed", "Opens Steam to install", other].filter(Boolean);
     return [
+      other,
       game.lastPlayed ? `Last played ${ago(game.lastPlayed)}` : everPlayed ? "Played before" : "Not played yet",
-      known.details?.cloud ? "Saved to Steam Cloud" : "",
+      // The cloud is known of this game, not of the one played in its place.
+      known.details?.cloud && !other ? "Saved to Steam Cloud" : "",
     ].filter(Boolean);
   });
 
-  const play = $derived(running !== null ? "Resume" : game.installed ? "Play" : "Install");
+  const play = $derived(running !== null ? "Resume" : version.installed ? "Play" : "Install");
 
   /** What the lower part will hold, in order. */
   const rows = $derived.by(() => {
@@ -336,7 +342,7 @@
           <!-- Play: white, a solid triangle beside the word. Not installed: Install. -->
           <div class="play" class:chosen={!onMenu && !deep} role="button" aria-label={play}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              {#if game.installed}
+              {#if version.installed}
                 <path class="solid" d="M8 5l11 7-11 7z" />
               {:else}
                 <path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v4.5h15v-4.5" />

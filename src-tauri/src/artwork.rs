@@ -193,6 +193,8 @@ mod tests {
             recent: None,
             achievements: None,
             merged: Vec::new(),
+            versions: Vec::new(),
+            plays: None,
             installed: true,
         }
     }

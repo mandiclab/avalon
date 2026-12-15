@@ -5,6 +5,7 @@
   import { duration, easing } from "../motion";
   import type { Case } from "../shelfThemes.svelte";
   import type { Game } from "../types";
+  import { played } from "../versions";
   import FallbackImage from "./FallbackImage.svelte";
   import GameDisc from "./GameDisc.svelte";
 
@@ -30,7 +31,7 @@
 
   let { game, box, chosen = false, outlined = false, pulsing = false, opens = false }: Props = $props();
 
-  const progress = $derived(downloads[game.id]);
+  const progress = $derived(downloads[played(game).id]);
 
   /** The last cover stays under the new one until that has fully come. */
   const beneath = (_node: Element) => ({ duration: duration.element });

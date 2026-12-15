@@ -181,8 +181,23 @@ pub struct Game {
     /// are the furthest along of them all.
     #[serde(default)]
     pub merged: Vec<GameId>,
+    /// What can be started in its name: the game itself, then those merged
+    /// into it. Empty when nothing is.
+    #[serde(default)]
+    pub versions: Vec<Version>,
+    /// The one of `versions` the user chose to play; the game itself when none.
+    #[serde(default)]
+    pub plays: Option<GameId>,
     /// Ready to play. Owned games that are not installed are still listed, so
     /// they can be installed from the launcher.
+    pub installed: bool,
+}
+
+/// One of the copies of a game merged into one (an original, its remaster).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Version {
+    pub id: GameId,
+    pub title: String,
     pub installed: bool,
 }
 

@@ -63,6 +63,8 @@ export const api = {
   reorderLibrary: (ids: GameId[]) => invoke<Game[]>("reorder_library", { ids }),
   mergeStats: (main: GameId, other: GameId) => invoke<Game[]>("merge_stats", { main, other }),
   unmergeStats: (main: GameId) => invoke<Game[]>("unmerge_stats", { main }),
+  /** Play on `main` starts `version`: a game merged into it, or itself. */
+  setPlayedVersion: (main: GameId, version: GameId) => invoke<Game[]>("set_played_version", { main, version }),
   /** Starts a game or, if it is not installed, opens Steam's install dialog. */
   launchGame: (id: GameId) => invoke<void>("launch_game", { id }),
   /** Starts an installed game with avalon in front until it runs (src-tauri/src/play.rs). */

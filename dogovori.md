@@ -218,6 +218,11 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   glavnoj igri se saberu sati, a achievementi se uzmu od one koja je dalje stigla. Ime,
   slike i sve ostalo ostaju glavnoj igri. Ako je nešto spojeno, tu je i **Unmerge stats**.
   Spajanja se čuvaju u `library.json`.
+- **Version to play** (Vuk, 2026-12-15): na igri u koju je nešto spojeno, opcije (na redu, u Library i na strani igre)
+  imaju **Version to play**: spisak spojenih igara sa štiklom na onoj koju **Play** pokreće. Početno je to ona sama.
+  Tako se vidi original (Mafia II), a Play otvori Definitive Edition. Sve što se vidi ostaje od originala; Play / Install,
+  skidanje, Verify i Uninstall važe za izabranu verziju, a ispod dugmeta piše "Plays Mafia II: Definitive Edition".
+  Važi i kad je druga verzija sakrivena. Unmerge vraća na staro.
 - Kućica: krov bez vrata, krov viri sa strane preko zidova; iste tanke linije kao ostale ikonice.
   Pri otvaranju kursor stoji na pločici Home.
 - **Library** je sinhronizovana sa Steam kolekcijama (shelfovi): čitaju se sa diska

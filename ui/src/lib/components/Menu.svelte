@@ -171,7 +171,8 @@
     align-items: center;
     justify-content: center;
     gap: 1.4vh;
-    width: 48vh;
+    /* All as wide as the widest of them (a game's whole name fits). */
+    min-width: 48vh;
     white-space: nowrap;
     padding: 1.8vh 3vh;
     background: var(--accent);

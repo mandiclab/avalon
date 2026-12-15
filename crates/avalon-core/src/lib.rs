@@ -15,7 +15,7 @@ pub use catalog::Catalog;
 pub use error::{Error, Result};
 pub use game::{
     Achievement, Achievements, Artwork, Controller, Download, Game, GameDetails, GameId, Image,
-    Manage, PatchNotes, Profile, Screenshot, Shelf, StorePage,
+    Manage, PatchNotes, Profile, Screenshot, Shelf, StorePage, Version,
 };
 pub use library::{ArrangedShelf, Library};
 pub use source::GameSource;

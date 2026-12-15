@@ -203,6 +203,17 @@ pub fn unmerge_stats(state: State<'_, AppState>, main: GameId) -> CommandResult<
     resolved_library(&state)
 }
 
+/// Play on `main` starts `version`: a game merged into it, or itself.
+#[tauri::command(async)]
+pub fn set_played_version(
+    state: State<'_, AppState>,
+    main: GameId,
+    version: GameId,
+) -> CommandResult<Vec<Game>> {
+    lock(&state).set_played(&main, version)?;
+    resolved_library(&state)
+}
+
 #[tauri::command(async)]
 pub fn launch_game(state: State<'_, AppState>, id: GameId) -> CommandResult<()> {
     Ok(state.catalog.launch(&id)?)

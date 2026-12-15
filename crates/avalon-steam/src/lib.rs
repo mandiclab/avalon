@@ -167,6 +167,8 @@ impl GameSource for SteamSource {
             recent: playtime.get(&app_id).map(|played| played.recent),
             achievements: achievements.get(&app_id).copied(),
             merged: Vec::new(),
+            versions: Vec::new(),
+            plays: None,
             installed,
         };
 

@@ -58,6 +58,7 @@ macro_rules! handler {
             commands::reorder_library,
             commands::merge_stats,
             commands::unmerge_stats,
+            commands::set_played_version,
             commands::launch_game,
             commands::downloads,
             friends::steam_key_saved,

@@ -6,7 +6,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Achievements, Error, Game, GameId, Result, Shelf};
+use crate::{Achievements, Error, Game, GameId, Result, Shelf, Version};
 
 /// The user's own arrangement, persisted as JSON: the games on the home screen,
 /// merged stats, hidden games, and how the sources' shelves are laid out.
@@ -15,6 +15,8 @@ pub struct Library {
     games: Vec<GameId>,
     /// Games whose stats were merged into another: main game -> merged games.
     merges: BTreeMap<GameId, Vec<GameId>>,
+    /// Main game -> the game merged into it that Play starts in its place.
+    plays: BTreeMap<GameId, GameId>,
     /// Games the user hid: shown nowhere until restored in Settings.
     hidden: Vec<GameId>,
     shelves: ShelfLayout,
@@ -71,6 +73,8 @@ struct LibraryFile {
     games: Vec<GameId>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     merges: BTreeMap<GameId, Vec<GameId>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    plays: BTreeMap<GameId, GameId>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     hidden: Vec<GameId>,
     #[serde(default, skip_serializing_if = "ShelfLayout::is_empty")]
@@ -89,6 +93,7 @@ impl Library {
                 version: FORMAT_VERSION,
                 games: Vec::new(),
                 merges: BTreeMap::new(),
+                plays: BTreeMap::new(),
                 hidden: Vec::new(),
                 shelves: ShelfLayout::default(),
             },
@@ -98,6 +103,7 @@ impl Library {
             path,
             games: file.games,
             merges: file.merges,
+            plays: file.plays,
             hidden: file.hidden,
             shelves: file.shelves,
         })
@@ -290,12 +296,29 @@ impl Library {
             }
         }
         self.merges.retain(|_, merged| !merged.is_empty());
+        self.forget_parted();
         self.save()
+    }
+
+    /// Play on `main` starts `version`: one of the games merged into it, or
+    /// `main` itself.
+    pub fn set_played(&mut self, main: &GameId, version: GameId) -> Result<()> {
+        self.plays.insert(main.clone(), version);
+        self.forget_parted();
+        self.save()
+    }
+
+    /// Drops choices of what to play whose game is not (or no longer) merged there.
+    fn forget_parted(&mut self) {
+        let merges = &self.merges;
+        self.plays
+            .retain(|main, version| merges.get(main).is_some_and(|m| m.contains(version)));
     }
 
     /// Gives `main` back its own stats only.
     pub fn unmerge(&mut self, main: &GameId) -> Result<()> {
         if self.merges.remove(main).is_some() {
+            self.forget_parted();
             self.save()?;
         }
         Ok(())
@@ -303,7 +326,8 @@ impl Library {
 
     /// `games` with merged stats applied: a main game's hours are the sum of
     /// its own and its merged games', its achievements the furthest along of
-    /// them, its last session the latest. Everything else stays its own.
+    /// them, its last session the latest; Play can start any of them.
+    /// Everything else stays its own.
     pub fn with_merges(&self, games: Vec<Game>) -> Vec<Game> {
         if self.merges.is_empty() {
             return games;
@@ -319,13 +343,21 @@ impl Library {
                 let Some(merged) = self.merges.get(&game.id) else {
                     return game;
                 };
+                game.versions = vec![version(&game)];
                 for other in merged.iter().filter_map(|id| own.get(id)) {
+                    game.versions.push(version(other));
                     game.playtime = sum(game.playtime, other.playtime);
                     game.recent = sum(game.recent, other.recent);
                     game.achievements = further(game.achievements, other.achievements);
                     game.last_played = game.last_played.max(other.last_played);
                 }
                 game.merged = merged.clone();
+                // One that is no longer owned cannot be played.
+                game.plays = self
+                    .plays
+                    .get(&game.id)
+                    .filter(|id| own.contains_key(id))
+                    .cloned();
                 game
             })
             .collect()
@@ -356,6 +388,7 @@ impl Library {
             version: FORMAT_VERSION,
             games: self.games.clone(),
             merges: self.merges.clone(),
+            plays: self.plays.clone(),
             hidden: self.hidden.clone(),
             shelves: self.shelves.clone(),
         };
@@ -363,6 +396,14 @@ impl Library {
         let tmp = self.path.with_extension("json.tmp");
         fs::write(&tmp, json).map_err(|e| Error::io(&tmp, e))?;
         fs::rename(&tmp, &self.path).map_err(|e| Error::io(&self.path, e))
+    }
+}
+
+fn version(game: &Game) -> Version {
+    Version {
+        id: game.id.clone(),
+        title: game.title.clone(),
+        installed: game.installed,
     }
 }
 
@@ -402,6 +443,8 @@ mod tests {
             recent: None,
             achievements: None,
             merged: Vec::new(),
+            versions: Vec::new(),
+            plays: None,
             installed: true,
         }
     }
@@ -532,11 +575,24 @@ mod tests {
             })
         );
         assert_eq!(main.merged, [id("old")]);
+        assert_eq!(main.versions.len(), 2);
+        assert_eq!(main.plays, None);
 
+        // Play starts the other one, until it is itself again or they part.
         let mut library = library;
+        library.set_played(&id("remaster"), id("old")).unwrap();
+        let mut library = Library::load(&path).unwrap();
+        let [main] = library.resolve(available()).try_into().unwrap();
+        assert_eq!(main.plays, Some(id("old")));
+        library.set_played(&id("remaster"), id("remaster")).unwrap();
+        assert!(library.plays.is_empty());
+        library.set_played(&id("remaster"), id("old")).unwrap();
+
         library.unmerge(&id("remaster")).unwrap();
         let [main] = library.resolve(available()).try_into().unwrap();
         assert_eq!(main.playtime, Some(60));
+        assert_eq!(main.plays, None);
+        assert!(library.plays.is_empty());
 
         fs::remove_dir_all(dir).unwrap();
     }

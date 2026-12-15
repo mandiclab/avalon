@@ -33,6 +33,7 @@
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { stage, type Power } from "./lib/stage.svelte";
   import { perfectGames, totalHours } from "./lib/stats";
+  import { played } from "./lib/versions";
 
   type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "friends";
 
@@ -78,6 +79,8 @@
   let shelfMenu = $state<Shelf | null>(null);
   // The shelf whose theme is being chosen, if any.
   let themeMenu = $state<Shelf | null>(null);
+  // The merged game whose version to play is being chosen, if any.
+  let versionMenu = $state<Game | null>(null);
   let shelfEditor = $state<ReturnType<typeof ShelfEditor>>();
   // The views that can carry a game when options > Move is chosen.
   let homeView = $state<ReturnType<typeof Home>>();
@@ -137,7 +140,11 @@
   // It wakes only once a closing menu has faded away, or the scene starting up
   // again under the fade would make the menu linger; going away, it starts
   // going out at once.
-  const covering = $derived(menuOpen || gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || dark);
+  /** A menu of something chosen is open (a game's, a shelf's). */
+  const optionsOpen = $derived(
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null,
+  );
+  const covering = $derived(menuOpen || optionsOpen || dark);
   // Every screen but Home has frosted glass in front of the scene, so what is
   // being set or looked for reads clearly. Behind the glass the scene rests
   // too, once the glass has fully frosted over. Going away, the glass clears
@@ -195,13 +202,13 @@
     window.addEventListener("blur", onBlur);
     const stopInput = startInput();
     const stopMenu = onMenu(() => {
-      if (power !== "on" || gameMenu || pageMenu || themeMenu || starting) return;
+      if (power !== "on" || optionsOpen || starting) return;
       cue(menuOpen ? "menuClose" : "menuOpen");
       menuOpen = !menuOpen;
     });
     // View opens its menu wherever you are, and closes it.
     const stopMedia = onMedia(() => {
-      if (power !== "on" || starting || menuOpen || gameMenu || pageMenu || shelfMenu || themeMenu) return;
+      if (power !== "on" || starting || menuOpen || optionsOpen) return;
       cue(viewMenu ? "menuClose" : "menuOpen");
       viewMenu = !viewMenu;
     });
@@ -503,13 +510,14 @@
     ...(runs(game)
       ? [{ label: quitting ? "Are you sure?" : "Quit game", icon: ICONS.quit, run: quitGame }]
       : []),
+    ...versionOption(game),
     { label: "Change artwork", icon: ICONS.artwork, run: () => (pageMenu = "artwork") },
     ...(page?.movable ? [{ label: "Move", icon: ICONS.move, run: () => leavePage(() => startMove(game)) }] : []),
     { label: "Hide game", icon: ICONS.hide, run: () => leavePage(() => hide(game)) },
     ...(game.id.startsWith("steam:")
       ? [
           { label: "Properties in Steam", icon: ICONS.properties, run: () => manage(game, "properties") },
-          ...(game.installed
+          ...(played(game).installed
             ? [
                 { label: "Verify files", icon: ICONS.verify, run: () => manage(game, "verify") },
                 { label: "Uninstall", icon: ICONS.uninstall, run: () => manage(game, "uninstall") },
@@ -551,7 +559,7 @@
 
   function manage(game: Game, action: Manage) {
     pageMenu = null;
-    run(() => api.manageGame(game.id, action));
+    run(() => api.manageGame(played(game).id, action));
   }
 
   function quitGame() {
@@ -595,10 +603,11 @@
       run(() => api.resumeGame());
       return;
     }
-    if (!game.installed) {
+    const version = played(game);
+    if (!version.installed) {
       launchingId = game.id;
       setTimeout(() => (launchingId = null), INSTALL_FEEDBACK_MS);
-      run(() => api.launchGame(game.id));
+      run(() => api.launchGame(version.id));
       return;
     }
     // From a shelf of boxes: its box is opened and the disc taken out meanwhile.
@@ -607,7 +616,7 @@
     starting = game;
     run(async () => {
       try {
-        await api.startGame(game.id);
+        await api.startGame(version.id);
       } catch (cause) {
         starting = null;
         throw cause;
@@ -628,6 +637,7 @@
     power: POWER,
     merge: "M6 3v6l6 6v6M18 3v6l-6 6",
     unmerge: "M12 3v6l-6 6v6M12 9l6 6v6",
+    play: "M7 4.5l11.5 7.5L7 19.5z",
     move: "M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4",
     hide: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4",
     remove: "M5 12h14",
@@ -684,6 +694,7 @@
             : { label: "Add to home", icon: ICONS.add, run: () => addToHome(game) },
           { label: "Hide game", icon: ICONS.hide, run: () => hide(game) },
         ]),
+    ...versionOption(game),
     ...shelfOptionsFor(gameMenuSection),
     ...(view === "library" ? [{ label: "Edit shelves", icon: ICONS.shelves, run: editShelves }] : []),
     { label: "Merge stats", icon: ICONS.merge, run: () => startMerge(game) },
@@ -707,6 +718,39 @@
         },
       },
     ];
+  }
+
+  /** On a game others are merged into: which of them Play starts. */
+  const versionOption = (game: Game): MenuOption[] =>
+    game.versions.length > 1
+      ? [
+          {
+            label: "Version to play",
+            icon: ICONS.play,
+            run: () => {
+              gameMenu = null;
+              pageMenu = null;
+              versionMenu = game;
+            },
+          },
+        ]
+      : [];
+
+  /** Its versions by name, the one played ticked. */
+  const versionOptions = (game: Game): MenuOption[] =>
+    game.versions.map((version) => ({
+      label: version.title,
+      icon: version.id === played(game).id ? ICONS.verify : ICONS.play,
+      run: () => playVersion(game, version.id),
+    }));
+
+  function playVersion(game: Game, version: GameId) {
+    cue("add");
+    versionMenu = null;
+    run(async () => {
+      library = await api.setPlayedVersion(game.id, version);
+      allGames = await api.allGames();
+    });
   }
 
   // Merge stats: the same game owned twice (an original and its remaster). The
@@ -744,7 +788,7 @@
     gameMenu = null;
     run(async () => {
       library = await api.unmergeStats(game.id);
-      if (view !== "home") allGames = await api.allGames();
+      allGames = await api.allGames();
     });
   }
 
@@ -763,6 +807,7 @@
     viewMenu = false;
     gameMenu = null;
     pageMenu = null;
+    versionMenu = null;
     power = next;
   }
 
@@ -863,7 +908,7 @@
         bind:focusKey={libraryFocus}
         title={adding ? "Add games" : "Library"}
         summary={librarySummary}
-        status={(game) => (game.installed ? "Installed" : "Not installed")}
+        status={(game) => (played(game).installed ? "Installed" : "Not installed")}
         marked={(game) => libraryIds.has(game.id)}
         hints={(game) => [
           {
@@ -1024,6 +1069,18 @@
     onClose={() => {
       cue("menuClose");
       themeMenu = null;
+    }}
+  />
+{/if}
+
+{#if versionMenu}
+  <Menu
+    title="Play starts"
+    options={versionOptions(versionMenu)}
+    start={versionMenu.versions.findIndex((version) => version.id === (versionMenu && played(versionMenu).id))}
+    onClose={() => {
+      cue("menuClose");
+      versionMenu = null;
     }}
   />
 {/if}

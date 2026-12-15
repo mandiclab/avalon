@@ -34,7 +34,18 @@ export interface Game {
   /** Games whose stats were merged into this one: its hours include theirs, its
       achievements are the furthest along of them all. */
   merged: GameId[];
+  /** What can be started in its name: itself, then the merged ones; empty when none are. */
+  versions: Version[];
+  /** The one of them the user chose to play; null: itself (see lib/versions.ts). */
+  plays: GameId | null;
   /** Owned but not installed games are listed too; launching one installs it. */
+  installed: boolean;
+}
+
+/** One of the copies of a game merged into one (an original, its remaster). */
+export interface Version {
+  id: GameId;
+  title: string;
   installed: boolean;
 }
 
