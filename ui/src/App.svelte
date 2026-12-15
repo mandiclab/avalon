@@ -145,11 +145,15 @@
   $effect(() => {
     stage.starting = starting?.id ?? null;
   });
+  // avalon is in front. Away, the ambient waits too: coming back, an addon's
+  // music carries on at once, with no burst of the ambient before it.
+  let front = $state(true);
+  // The ambient plays wherever no other music does, among the games too.
   $effect(() =>
     setAmbient(
       settings.ambient > 0 &&
         power === "on" &&
-        stage.game === null &&
+        front &&
         launchingId === null &&
         !starting &&
         !playing &&
@@ -170,11 +174,14 @@
     run(async () => (shelves = await api.shelves()));
     run(async () => (hiddenGames = await api.hiddenGames()));
     const onFocus = () => {
+      front = true;
       refresh();
       readRunning();
     };
     readRunning();
+    const onBlur = () => (front = false);
     window.addEventListener("focus", onFocus);
+    window.addEventListener("blur", onBlur);
     const stopInput = startInput();
     const stopMenu = onMenu(() => {
       if (power !== "on" || gameMenu || pageMenu || starting) return;
@@ -236,6 +243,7 @@
       stopMedia();
       stopContinue();
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener("blur", onBlur);
       stopInput();
     };
   });

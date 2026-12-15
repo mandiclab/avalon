@@ -151,7 +151,7 @@
         {
           volume: "ambient",
           name: "Ambient music",
-          description: "The theme's quiet music, while no game is chosen",
+          description: "The theme's quiet music, while nothing else plays",
           icon: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
         },
       ],

@@ -358,8 +358,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   dubok zvuk (dah vazduha i topla kvinta), bez zvonaca. Zvonca su samo za A i B unutar ekrana.
 - Zvuk imaju: pomeranje kursora, A, B, otvaranje i zatvaranje menija, prekidač,
   dodavanje i uklanjanje igre, pokretanje igre, udarac u kraj reda, paljenje i gašenje.
-- **Ambijent:** spora, tiha podloga napravljena kodom, deo avalon teme. Svira dok se vidi
-  tema, utiša se kad se izabere igra (tada je prostor za muziku addona).
+- **Ambijent:** spora, tiha podloga napravljena kodom, deo avalon teme. Svira svuda, i dok se ide
+  kroz omote igara i na strani igre, kad god ne svira druga muzika. Kad addon pusti svoju, ambijent se
+  nežno povuče, a vrati se kad ona stane (Vuk, 2026-12-15).
 - Sve se utiša dok igra radi ili kad avalon nije u prvom planu.
 - **Vibracije:** uz svaki zvuk kontroler koji je poslednji korišćen diskretno zavibrira,
   kratko i lagano, različito za svaku radnju (najjače pri pokretanju igre). Prekidač

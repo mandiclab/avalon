@@ -1,7 +1,7 @@
 // The theme's ambient: a slow, quiet bed of sound made in code, part of the
 // avalon theme. Soft chords drift from one to the next under a breathing
-// filter, with an occasional far-away bell. It plays while the theme is in
-// view and fades out when a game's art covers it (room for an addon's music).
+// filter, with an occasional far-away bell. It plays everywhere in avalon,
+// the theme in view or a game's art, and fades out for any other music.
 // Agreed in dogovori.md ("Zvuk").
 
 import { audioEngine } from "./engine";
@@ -11,7 +11,7 @@ import { note } from "./synth";
 const LEVEL = 0.55;
 /** How long it takes to come in and go out (time constants, s). */
 const FADE_IN = 2.2;
-const FADE_OUT = 0.9;
+const FADE_OUT = 0.6;
 
 // Emaj9, C#m11, Amaj9, Bsus2: open voicings, no thirds stacked low (MIDI notes).
 const CHORDS = [
