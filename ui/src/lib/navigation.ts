@@ -1,49 +1,50 @@
 import type { Direction } from "./input";
 
+/** Centre and size of something in the layout. */
+export interface Place {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 /**
- * Spatial navigation: the element a press of `direction` should move to,
- * based on where things are on screen rather than on list order.
+ * Spatial navigation: which of `places` a press of `direction` should move to
+ * from `origin`, based on where things are on screen rather than on list order.
  *
  * Vertical moves go to the nearest row, then the horizontally closest item in it.
  * Horizontal moves stay within the current row.
- *
- * Positions come from layout, not from the rendered box, so a focused tile that
- * is scaled up by an animation still counts as sitting in its own row.
  */
-export function nextInDirection(
-  from: HTMLElement,
-  candidates: Iterable<HTMLElement>,
-  direction: Direction,
-): HTMLElement | null {
-  const origin = layoutBox(from);
+export function nextInDirection<P extends Place>(origin: P, places: Iterable<P>, direction: Direction): P | null {
   const vertical = direction === "up" || direction === "down";
   const sign = direction === "down" || direction === "right" ? 1 : -1;
   const lineTolerance = (vertical ? origin.height : origin.width) / 2;
 
-  const options: { element: HTMLElement; along: number; across: number }[] = [];
-  for (const element of candidates) {
-    if (element === from) continue;
-    const box = layoutBox(element);
-    const along = (vertical ? box.y - origin.y : box.x - origin.x) * sign;
-    const across = Math.abs(vertical ? box.x - origin.x : box.y - origin.y);
+  const options: { place: P; along: number; across: number }[] = [];
+  for (const place of places) {
+    const along = (vertical ? place.y - origin.y : place.x - origin.x) * sign;
+    const across = Math.abs(vertical ? place.x - origin.x : place.y - origin.y);
     if (along <= 1) continue;
     if (!vertical && across > origin.height / 2) continue;
-    options.push({ element, along, across });
+    options.push({ place, along, across });
   }
   if (options.length === 0) return null;
 
   const nearestLine = Math.min(...options.map((option) => option.along));
   return options
     .filter((option) => option.along <= nearestLine + lineTolerance)
-    .reduce((best, option) => (option.across < best.across ? option : best)).element;
+    .reduce((best, option) => (option.across < best.across ? option : best)).place;
 }
 
-/** Center and size of `element` in document layout, ignoring CSS transforms. */
-/** Centre and size of `element` from layout (offsets), ignoring transforms and scrolling. */
-export function layoutBox(element: HTMLElement) {
+/**
+ * Where `element` is within `root` (an ancestor that is positioned), from layout
+ * alone: transforms do not count, so a focused tile scaled up by an animation
+ * still sits in its own row, and neither does how far `root` is scrolled.
+ */
+export function placeIn(root: HTMLElement, element: HTMLElement): Place {
   let x = 0;
   let y = 0;
-  for (let node: HTMLElement | null = element; node; node = node.offsetParent as HTMLElement | null) {
+  for (let node: HTMLElement | null = element; node && node !== root; node = node.offsetParent as HTMLElement | null) {
     x += node.offsetLeft;
     y += node.offsetTop;
   }

@@ -6,6 +6,7 @@
   import type { Case } from "../shelfThemes.svelte";
   import type { Game } from "../types";
   import { played } from "../versions";
+  import Badge from "./Badge.svelte";
   import FallbackImage from "./FallbackImage.svelte";
   import GameDisc from "./GameDisc.svelte";
   import PlaceIcon from "./PlaceIcon.svelte";
@@ -29,9 +30,12 @@
     pulsing?: boolean;
     /** It can be opened: what is inside is drawn too. */
     opens?: boolean;
+    /** The sign in the corner of its front, and which (Badge). */
+    marked?: boolean;
+    mark?: "home" | "tick";
   }
 
-  let { game, box, chosen = false, outlined = false, pulsing = false, opens = false }: Props = $props();
+  let { game, box, chosen = false, outlined = false, pulsing = false, opens = false, marked = false, mark = "home" }: Props = $props();
 
   const progress = $derived(game ? downloads[played(game).id] : undefined);
 
@@ -171,6 +175,7 @@
         </div>
         {#if box.front}<img src={box.front} alt="" />{/if}
         <div class="sheen"></div>
+        <Badge on={marked} {mark} />
         <!-- While Steam downloads the game: a thin white line along the bottom, as on a plain cover. -->
         {#if progress !== undefined}
           <div class="download" style:transform="scaleX({progress})" transition:fade={{ duration: duration.element }}></div>

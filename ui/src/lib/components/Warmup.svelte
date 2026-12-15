@@ -7,13 +7,14 @@
   // prepares how to draw it), which would be seen as a hitch on the first step
   // down to its shelf. So one of each kind in use is drawn while avalon wakes,
   // behind the black of its boot screen, too faint to be seen.
-  let { shelves }: { shelves: { theme: ShelfTheme | null; games: Game[] }[] } = $props();
+  // `game` is any game: its cover is what is drawn.
+  let { themes, game }: { themes: ShelfTheme[]; game: Game | null } = $props();
 
-  const kinds = $derived([...new Map(shelves.flatMap(({ theme, games }) => (theme?.case ? [[theme.id, { theme, box: theme.case, game: games[0] }]] : []))).values()]);
+  const kinds = $derived(themes.flatMap((theme) => (theme.case ? [{ theme, box: theme.case }] : [])));
 </script>
 
 <div class="warmup" aria-hidden="true">
-  {#each kinds as { theme, box, game } (theme.id)}
+  {#each kinds as { theme, box } (theme.id)}
     <GameCase {game} {box} outlined />
     <GameCase {game} {box} chosen opens />
     {#if theme.mark}<img src={theme.mark} alt="" />{/if}

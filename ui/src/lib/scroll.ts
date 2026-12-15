@@ -1,43 +1,57 @@
-import { layoutBox } from "./navigation";
-
 // How quickly the view catches up with focus: the remaining distance halves
 // about every 70 ms. Short enough to feel connected to the button, long enough
 // to glide instead of jump.
 const HALF_LIFE_MS = 70;
+/** After this many halvings what is left is less than a pixel of a whole screen. */
+const HALVINGS = 12;
+const DURATION_MS = HALF_LIFE_MS * HALVINGS;
+/** How much of the way is behind it, `elapsed` ms after it set off. */
+const covered = (elapsed: number) => Math.min((1 - 2 ** (-elapsed / HALF_LIFE_MS)) / (1 - 2 ** -HALVINGS), 1);
+/** The same curve for the compositor, drawn through points 12 ms apart. */
+const POINTS = Math.round(DURATION_MS / 12);
+const EASING = `linear(${Array.from({ length: POINTS + 1 }, (_, i) => covered((i / POINTS) * DURATION_MS).toFixed(4)).join(", ")})`;
+
+export interface Glider {
+  /** Glides until `top` (px down the sheet) is at the top of the screen; the first time it is simply there. */
+  to: (top: number) => void;
+  stop: () => void;
+}
 
 /**
- * Keeps the focused item centred in `scroller` with a continuous glide. Unlike
- * repeated `scrollIntoView({ behavior: "smooth" })`, a new target while moving
- * does not restart the motion, so fast or held presses scroll as one smooth move.
+ * Scrolls `sheet` (a tall element with `will-change: transform`) with one
+ * continuous glide: a new target while moving carries on from where it is, so
+ * fast or held presses scroll as one smooth move.
+ *
+ * The compositor moves it, not the page: whatever avalon is busy with, the
+ * scroll never waits for it, and nothing is laid out or painted on the way.
  */
-export function centreFollower(scroller: HTMLElement): { follow: (item: HTMLElement) => void; stop: () => void } {
-  let target = scroller.scrollTop;
-  let position = target;
-  let frame = 0;
-  let last = 0;
+export function glide(sheet: HTMLElement): Glider {
+  let from = 0;
+  let target: number | null = null;
+  let animation: Animation | undefined;
 
-  const step = (now: number) => {
-    const elapsed = last ? now - last : 16;
-    last = now;
-    position += (target - position) * (1 - 2 ** (-elapsed / HALF_LIFE_MS));
-    if (Math.abs(target - position) < 0.5) position = target;
-    scroller.scrollTop = position;
-    frame = position === target ? 0 : requestAnimationFrame(step);
+  const position = () => {
+    if (target === null) return 0;
+    const elapsed = animation?.playState === "running" ? Number(animation.currentTime ?? 0) : DURATION_MS;
+    return from + (target - from) * covered(elapsed);
   };
 
   return {
-    follow(item) {
-      // The item's centre in the scroller's content, independent of the current scroll.
-      const scrollerTop = layoutBox(scroller).y - scroller.offsetHeight / 2;
-      const centre = layoutBox(item).y - scrollerTop;
-      const max = scroller.scrollHeight - scroller.clientHeight;
-      target = Math.min(Math.max(centre - scroller.clientHeight / 2, 0), max);
-      if (!frame) {
-        position = scroller.scrollTop;
-        last = 0;
-        frame = requestAnimationFrame(step);
-      }
+    to(top) {
+      const next = Math.round(top);
+      if (next === target) return;
+      from = target === null ? next : position();
+      target = next;
+      animation?.cancel();
+      sheet.style.transform = `translateY(${-next}px)`;
+      if (from === next) return;
+      animation = sheet.animate([{ transform: `translateY(${-from}px)` }, { transform: `translateY(${-next}px)` }], {
+        duration: DURATION_MS,
+        easing: EASING,
+      });
+      // It set off now, not whenever its first frame is ready: no pause between two.
+      animation.startTime = document.timeline.currentTime;
     },
-    stop: () => cancelAnimationFrame(frame),
+    stop: () => animation?.cancel(),
   };
 }

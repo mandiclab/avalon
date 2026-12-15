@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import type { Case } from "../shelfThemes.svelte";
   import type { Game } from "../types";
 
   /** A group of covers under one heading. */
@@ -13,11 +14,14 @@
     movable?: boolean;
     /** A shelf pinned to Home: a house beside its name. */
     pinned?: boolean;
+    /** What its games stand in (the shelf's theme); plain covers without one. */
+    box?: Case | null;
   }
 </script>
 
 <script lang="ts">
   import { flip } from "svelte/animate";
+  import BoxTile from "../components/BoxTile.svelte";
   import Cover from "../components/Cover.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
   import PlaceIcon from "../components/PlaceIcon.svelte";
@@ -25,8 +29,9 @@
   import { cue } from "../audio";
   import { onAction, type Action } from "../input";
   import { glide } from "../motion";
-  import { nextInDirection } from "../navigation";
-  import { centreFollower } from "../scroll";
+  import { nextInDirection, placeIn, type Place } from "../navigation";
+  import { glide as glideSheet, type Glider } from "../scroll";
+  import { caseWidth } from "../shelfThemes.svelte";
 
   // Games as a grid of covers: A to Z under big letters (Hidden games, Merge
   // stats), or in sections (the Library, A plays or installs, shelves first).
@@ -49,7 +54,6 @@
     mark?: "home" | "tick";
     onConfirm: (game: Game, section: GridSection) => void;
     onBack: () => void;
-    /** The options button on a game; `movable` when its section can be rearranged. */
     /** The options button on a game: with whether its section can be rearranged, and the section's key. */
     onOptions?: (game: Game, movable: boolean, section: string) => void;
     /** A game was moved within its section: the section's new order. */
@@ -110,18 +114,39 @@
     if (entry && focusKey !== null && focusKey !== entry.key) focusKey = entry.key;
   });
 
-  let list: HTMLElement;
-  const items = () => [...list.querySelectorAll<HTMLElement>("[data-key]")];
-
-  // The grid glides after focus; created once the scroller exists.
-  let follower: ReturnType<typeof centreFollower> | undefined;
+  // Where every cover is, in the order of `entries`: read once whenever they
+  // change (or the screen does), not on every press.
+  type Spot = Place & { key: string };
+  let sheet: HTMLElement;
+  let spots = $state.raw<Spot[]>([]);
+  let sheetHeight = $state(0);
+  let screenWidth = $state(window.innerWidth);
+  let screenHeight = $state(window.innerHeight);
   $effect(() => {
-    follower ??= centreFollower(list);
-    void entries.length;
-    const item = items()[index];
-    if (item) follower.follow(item);
+    void entries;
+    void screenWidth;
+    void screenHeight;
+    spots = [...sheet.querySelectorAll<HTMLElement>("[data-key]")].map((slot) => ({ ...placeIn(sheet, slot), key: slot.dataset.key! }));
+    sheetHeight = sheet.offsetHeight;
   });
-  $effect(() => () => follower?.stop());
+
+  // The focused cover stands in the middle of the screen, but for the first and last ones.
+  const spot = $derived(spots[index]);
+  const top = $derived(spot ? Math.max(Math.min(spot.y - screenHeight / 2, sheetHeight - screenHeight), 0) : 0);
+  let glider: Glider | undefined;
+  $effect(() => {
+    if (!spot) return;
+    glider ??= glideSheet(sheet);
+    glider.to(top);
+  });
+  $effect(() => () => glider?.stop());
+
+  // Boxes are several pictures each, so only those on the screen, and the rows
+  // just above and below it, are drawn.
+  const NEAR_SCREENS = 1.1;
+  const drawn = $derived(
+    new Set(spots.filter(({ y }) => Math.abs(y - top - screenHeight / 2) < screenHeight * NEAR_SCREENS).map(({ key }) => key)),
+  );
 
   $effect(() => onAction(handle));
 
@@ -157,10 +182,8 @@
       case "next":
         break;
       default: {
-        const all = items();
-        const current = all[index];
-        const next = current && nextInDirection(current, all, action);
-        if (next) focusKey = next.dataset.key ?? null;
+        const next = spot && nextInDirection(spot, spots, action);
+        if (next) focusKey = next.key;
         else cue("bump");
       }
     }
@@ -180,8 +203,7 @@
         let to = from;
         if (action === "left" || action === "right") to += action === "left" ? -1 : 1;
         else {
-          const all = items();
-          const target = nextInDirection(all[index], all, action)?.dataset.key;
+          const target = spot && nextInDirection(spot, spots, action)?.key;
           to = held.games.findIndex((other) => `${held.key}/${other.id}` === target);
         }
         if (to < 0 || to >= held.games.length || to === from) return cue("bump");
@@ -219,6 +241,8 @@
   ) as Hint[];
 </script>
 
+<svelte:window bind:innerWidth={screenWidth} bind:innerHeight={screenHeight} />
+
 <!-- Fixed above the scroller, which fades covers out beneath it. -->
 <header>
   <div>
@@ -231,51 +255,62 @@
   </div>
 </header>
 
-<main class="grid-view" bind:this={list}>
-  {#each sections as section (section.key)}
-    <section>
-      <h2 class={section.style}>
-        {section.heading}
-        {#if section.pinned}
-          <!-- Pinned to Home: the Home tile's house, as a line, beside the name. -->
-          <span class="pinned" aria-label="Pinned to home"><PlaceIcon place="home" /></span>
-        {/if}
-      </h2>
-      <div class="grid">
-        {#each section.games as game (game.id)}
-          {@const key = `${section.key}/${game.id}`}
-          <div
-            class="slot"
-            class:carried={carrying !== null && entry?.key === key}
-            data-key={key}
-            animate:flip={glide}
-          >
-            <Cover
-              {game}
-              focused={entry?.key === key}
-              held={carrying !== null && entry?.key === key}
-              marked={marked(game)}
-              {mark}
-            />
-          </div>
-        {/each}
-      </div>
-    </section>
-  {:else}
-    <p class="empty">No games found.</p>
-  {/each}
+<main class="grid-view">
+  <div class="sheet" bind:this={sheet}>
+    {#each sections as section (section.key)}
+      <section>
+        <h2 class={section.style}>
+          {section.heading}
+          {#if section.pinned}
+            <!-- Pinned to Home: the Home tile's house, as a line, beside the name. -->
+            <span class="pinned" aria-label="Pinned to home"><PlaceIcon place="home" /></span>
+          {/if}
+        </h2>
+        <div class="grid" class:boxes={section.box} style:--box-width={section.box && caseWidth(section.box)} style:--box-height={section.box?.size}>
+          {#each section.games as game (game.id)}
+            {@const key = `${section.key}/${game.id}`}
+            {@const focused = entry?.key === key}
+            {@const held = carrying !== null && focused}
+            <div
+              class="slot"
+              class:boxed={section.box}
+              class:carried={held}
+              data-key={key}
+              animate:flip={glide}
+            >
+              {#if !section.box}
+                <Cover {game} {focused} {held} marked={marked(game)} {mark} />
+              {:else if drawn.has(key)}
+                <BoxTile {game} box={section.box} {focused} {held} marked={marked(game)} {mark} />
+              {/if}
+            </div>
+          {/each}
+        </div>
+      </section>
+    {:else}
+      <p class="empty">No games found.</p>
+    {/each}
+  </div>
 </main>
 
 <style>
   .grid-view {
     position: fixed;
     inset: 0;
-    padding: 17vh var(--edge) 10vh;
-    overflow-y: auto;
-    scrollbar-width: none;
+    overflow: hidden;
     /* Covers scrolling up fade out before they reach the header, so the theme
        shows through instead of a solid band. */
     mask-image: linear-gradient(transparent 14vh, #000 21vh);
+  }
+
+  /* All of the covers: it slides up under the header (lib/scroll.ts). */
+  .sheet {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 17vh var(--edge) 10vh;
+    will-change: transform;
   }
 
   header {
@@ -343,8 +378,18 @@
     padding: 1.2vh 0;
   }
 
+  /* Boxes come nearer as they turn: clear of the name above them. */
+  .grid.boxes {
+    padding-top: 2.2vh;
+  }
+
   .slot {
     display: flex;
+  }
+
+  .boxed {
+    width: calc(var(--cover-height) * var(--box-width));
+    height: calc(var(--cover-height) * var(--box-height));
   }
 
   /* The carried game rides above the others: they pass underneath. */

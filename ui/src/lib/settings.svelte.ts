@@ -23,6 +23,8 @@ export interface Settings {
   friends: boolean;
   /** The + at the end of each shelf pinned on Home. */
   addCards: boolean;
+  /** Shelves in the Library stand in their theme's boxes too. */
+  libraryThemes: boolean;
   /** The colours of avalon's theme (themes.ts). */
   theme: ThemeId;
 }
@@ -32,7 +34,7 @@ export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
 const PLAYER_VOLUME = 0.3;
 
-const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, friends: false, addCards: true, theme: "avalon" };
+const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, friends: false, addCards: true, libraryThemes: false, theme: "avalon" };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());

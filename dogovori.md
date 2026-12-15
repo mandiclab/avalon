@@ -58,7 +58,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   tanka bela crta pri dnu omota pokazuje koliko je skinuto. Kad se skine, crta nestane, a
   igra postane instalirana.
 - Skrolovanje u Library je jedno neprekidno klizanje koje prati kursor, i kad se brzo ide
-  gore-dole.
+  gore-dole. Klizi sama grafička kartica (pomera se ceo list, ništa se ne crta ponovo), pa ne čeka ostatak avalona
+  (2026-12-15).
 - U Library gore stoji ime izabrane igre i njen status: "Installed" ili "Not installed".
 - **A** na neinstaliranoj igri na početnom ekranu otvara Steamov prozor za instalaciju.
 - **Pokretanje igre (kao na konzoli):** **A** na instaliranoj igri (sa reda ili iz Library):
@@ -273,6 +274,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **Otvaranje kutije:** Play na igri sa takvog shelfa: kutija dođe na sredinu, otvori se, disk
     (nacrtan kodom od slike i loga igre, bez skenova) izađe i zavrti se, kutija nestane, pa disk legne i ode.
     Oko 3,8 s, dok piše "starting game"; igra se za to vreme već pali, ništa je ne čeka.
+  - **I u Library** (Vuk, 2026-12-15), po izboru: Settings > Shelves > **Themes in the Library** (početno ugašeno). Shelf sa
+    temom i u Library stoji u svojim kutijama, sa kućicom ili štiklom u uglu kutije; pozadine teme tu nema, jer je
+    na ekranu više shelfova odjednom. Dok je upaljeno, temu može da dobije i shelf koji nije pinovan.
   - Na ekranu se crtaju samo kutije koje se vide. Prva kutija svake teme se pripremi dok se avalon pali, da prvi ulazak na shelf ne zasekne.
 - Kad igra nestane ispod kursora (Remove from home na redu, Hide u Library), kursor ide na
   sledeću igru, a ako je bila poslednja, na prethodnu (ne na prvu).

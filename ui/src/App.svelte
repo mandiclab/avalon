@@ -99,6 +99,14 @@
       }))
       .filter((shelf) => shelf.games.length > 0),
   );
+  /** The shelf themes to be seen: on Home, and in the Library if the user likes. */
+  const wornThemes = $derived([
+    ...new Set(
+      shelves
+        .filter((shelf) => shelf.games.length > 0 && (shelf.pinned || (settings.libraryThemes && !shelf.hidden)))
+        .flatMap((shelf) => shelfTheme(shelf.theme) ?? []),
+    ),
+  ]);
   let hiddenGames = $state<Game[]>([]);
   let profile = $state<Profile | null>(null);
   // The profile has been read (there may be none): the greeting knows the name.
@@ -301,6 +309,7 @@
         style: "shelf" as const,
         movable: true,
         pinned: shelf.pinned,
+        box: settings.libraryThemes ? (shelfTheme(shelf.theme)?.case ?? null) : null,
         games: shelf.games.flatMap((id) => byId.get(id) ?? []),
       })),
       {
@@ -346,7 +355,7 @@
     themeOption(shelf),
   ];
 
-  /** How the shelf looks on Home: opens its choice of themes. */
+  /** How the shelf looks (on Home, and in the Library if the user likes): opens its choice of themes. */
   const themeOption = (shelf: Shelf): MenuOption => ({
     label: "Shelf theme",
     icon: ICONS.theme,
@@ -715,11 +724,11 @@
     ...(game.merged.length > 0 ? [{ label: "Unmerge stats", icon: ICONS.unmerge, run: () => unmerge(game) }] : []),
   ];
 
-  /** On a game of a shelf: pin that shelf to Home (or unpin it) right away, in the Library; its theme, once pinned. */
+  /** On a game of a shelf: pin that shelf to Home (or unpin it) right away, in the Library; its theme, where it shows. */
   function shelfOptionsFor(id: string | null): MenuOption[] {
     const shelf = shelves.find((shelf) => shelf.id === id);
     if (!shelf) return [];
-    const theme = shelf.pinned ? [themeOption(shelf)] : [];
+    const theme = shelf.pinned || settings.libraryThemes ? [themeOption(shelf)] : [];
     if (view !== "library") return theme;
     return [
       ...theme,
@@ -937,7 +946,7 @@
         onConfirm={(game, section) => {
           if (addingShelf) toggleOnShelf(addingShelf, game);
           else if (adding) toggleHome(game);
-          else openPage(game, section.games, section.key, section.movable ?? false);
+          else openPage(game, section.games, section.key, section.movable ?? false, section.box);
         }}
         onOptions={(game, movable, section) => openGameMenu(game, movable, false, section)}
         onMoved={(section, games) => moveOnShelf(section.key, games)}
@@ -1132,7 +1141,7 @@
 {/if}
 
 {#if power === "booting" || power === "waking"}
-  <Warmup shelves={pinnedShelves} />
+  <Warmup themes={wornThemes} game={allGames[0] ?? null} />
   <Boot ready={loaded && profileRead} name={profile?.name ?? null} onLeave={() => (power = "waking")} onDone={() => power === "waking" && (power = "on")} />
 {/if}
 

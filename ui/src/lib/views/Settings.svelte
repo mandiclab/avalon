@@ -210,6 +210,13 @@
           description: "A + at the end of each shelf on Home, to put games on it right there",
           icon: "M6 3h12v18H6zM12 8.5v7M8.5 12h7",
         },
+        {
+          key: "libraryThemes",
+          name: "Themes in the Library",
+          description: "Shelves with a theme stand in its boxes in the Library too",
+          // A box seen from its side: a spine and a front.
+          icon: "M9 4.5l9.5 -1.5v18L9 19.5zM9 4.5L5.5 3v18L9 19.5",
+        },
       ],
     },
     {

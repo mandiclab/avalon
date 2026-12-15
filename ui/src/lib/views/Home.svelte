@@ -5,7 +5,7 @@
   import { cue } from "../audio";
   import Backdrop from "../components/Backdrop.svelte";
   import Cover from "../components/Cover.svelte";
-  import GameCase from "../components/GameCase.svelte";
+  import BoxTile from "../components/BoxTile.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
   import ShelfScene from "../components/ShelfScene.svelte";
   import PlaceIcon from "../components/PlaceIcon.svelte";
@@ -523,9 +523,7 @@
                   {#if !box}
                     <Cover {game} {focused} held={editing && focused} pulsing={game.id === launchingId} />
                   {:else if boxDrawn(k + 1, i, caseWidth(box))}
-                    <div class="tile box" class:focused class:held={editing && focused} class:away={focused && stage.page === game.id} data-game={game.id}>
-                      <GameCase {game} {box} chosen={focused} outlined={focused} pulsing={game.id === launchingId} />
-                    </div>
+                    <BoxTile {game} {box} {focused} held={editing && focused} pulsing={game.id === launchingId} />
                   {/if}
                 </div>
               {/each}
@@ -539,9 +537,7 @@
                 {:else}
                   <div class="slot boxed" style:--box-width={caseWidth(box)}>
                     {#if boxDrawn(k + 1, pin.games.length, caseWidth(box))}
-                      <div class="tile box" class:focused aria-label="Add to {pin.name}">
-                        <GameCase game={null} {box} chosen={focused} outlined={focused} />
-                      </div>
+                      <BoxTile game={null} {box} {focused} label="Add to {pin.name}" />
                     {/if}
                   </div>
                 {/if}
@@ -727,25 +723,6 @@
     align-items: flex-end;
     width: calc(var(--cover-height) * var(--box-width));
     height: var(--cover-height);
-  }
-
-  .box {
-    transform-origin: center bottom;
-    transition: transform var(--motion-glide) var(--ease-glide);
-  }
-
-  .box.focused {
-    position: relative;
-    z-index: 1;
-    transform: scale(1.09);
-  }
-
-  .box.held {
-    transform: translateY(-2.5%) scale(1.09);
-  }
-
-  .box.away {
-    visibility: hidden;
   }
 
   /* The shelf's theme names it, across from the game's title. */
