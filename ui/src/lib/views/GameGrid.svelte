@@ -300,7 +300,7 @@
                     <BoxTile {game} box={section.box} {focused} shelved faced={faced(key)} {held} marked={marked(game)} {mark} />
                   </div>
                 {:else}
-                  <BoxTile {game} box={section.box} {focused} framed {held} marked={marked(game)} {mark} />
+                  <BoxTile {game} box={section.box} {focused} {held} marked={marked(game)} {mark} />
                 {/if}
               {/if}
             </div>

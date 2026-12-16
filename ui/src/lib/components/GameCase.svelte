@@ -30,8 +30,6 @@
     shelved?: boolean;
     /** The front is drawn. One that is far from being chosen does without, while only its spine shows. */
     faced?: boolean;
-    /** A white line round the front: the cursor is on it. */
-    outlined?: boolean;
     /** Steam is opening its install dialog. */
     pulsing?: boolean;
     /** It can be opened: what is inside is drawn too. */
@@ -41,7 +39,7 @@
     mark?: "home" | "tick";
   }
 
-  let { game, box, chosen = false, shelved = false, faced = true, outlined = false, pulsing = false, opens = false, marked = false, mark = "home" }: Props = $props();
+  let { game, box, chosen = false, shelved = false, faced = true, pulsing = false, opens = false, marked = false, mark = "home" }: Props = $props();
 
   const progress = $derived(game ? downloads[played(game).id] : undefined);
 
@@ -162,7 +160,7 @@
 
     <div class="lid" bind:this={lid}>
       {#if faced}
-      <div class="side front" class:outlined>
+      <div class="side front">
         <div
           class="art"
           class:pulsing
@@ -385,21 +383,6 @@
     to {
       opacity: 0.45;
     }
-  }
-
-  /* The cursor. Inside the edge, so it turns with the front as one picture. */
-  .front::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: inset 0 0 0 0.35vh var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  .front.outlined::after {
-    opacity: 1;
   }
 
   /* Where it stands. */

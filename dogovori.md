@@ -285,13 +285,13 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     imenom igre na hrptu. Ostale teme donose addoni (`shelfThemes` u `addon.json`, vidi ADDONS.md); tema
     je samo opis i slike, crta je avalon. Kad se addon ugasi, shelf se vrati na Covers, a svoju temu
     dobije nazad kad se addon upali.
-  - **Kutije** su prave 3D kutije, visine i širine kao prave. Izabrana se samo okrene ka tebi (18 stepeni): ne uvećava
-    se, nema beli okvir i odsjaj ne klizi (Vuk, 2026-12-15: "neću hover kada se skroluje kroz igrice u temama").
+  - **Kutije** su prave 3D kutije, visine i širine kao prave. Izabrana se okrene ka tebi (18 stepeni) i, kad kutije stoje
+    nakrivljene, cela se uveća (1,12x); među hrptovima se samo okrene. Beli okvir nema nigde, ni u Library, i odsjaj ne
+    klizi (Vuk, 2026-12-16).
   - **Compact shelves** (Vuk, 2026-12-15; Settings > Shelves, početno upaljeno): kutije stoje jedna do druge kao na pravoj
     polici, vide se samo hrptovi, a izabrana se okrene i vidi se cela; one posle nje se sklone u stranu. Kursor ide duž
     police, a polica klizi tek kad ne staje na ekran. Važi i na Home i u Library, samo za shelfove sa temom koja ima kutije.
-    Ugašeno: kutije stoje nakrivljene (34 stepena, vidi se i hrbat i prednja strana), a u Library izabrana tada ima beli
-    okvir, jer se inače ne bi videlo gde je kursor.
+    Ugašeno: kutije stoje nakrivljene (34 stepena, vidi se i hrbat i prednja strana).
     Predugačko ime na hrptu se napiše sitnije, kao na pravom, a tema sama bira slova i veličinu (Vuk, 2026-12-15).
   - **Pozadina teme zna za shelf:** dobije za svaku igru sa tog shelfa broj sati i da li je perfect, i na kojoj je kursor
     (ne i koja je igra), pa može da ih prikaže. Zna **samo za svoj shelf** (Vuk, 2026-12-16): dok se prelazi na drugi i
