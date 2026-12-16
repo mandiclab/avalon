@@ -142,8 +142,9 @@
   });
   $effect(() => () => glider?.stop());
 
-  // Boxes are several pictures each, so only those on the screen, and the rows
-  // just above and below it, are drawn.
+  // Only the games on the screen, and the rows just above and below it, are
+  // drawn; the rest are empty places. So the Library opens as quickly with a
+  // thousand games as with fifty.
   const NEAR_SCREENS = 1.1;
   const drawn = $derived(
     new Set(spots.filter(({ y }) => Math.abs(y - top - screenHeight / 2) < screenHeight * NEAR_SCREENS).map(({ key }) => key)),
@@ -292,10 +293,10 @@
               data-key={key}
               animate:flip={glide}
             >
-              {#if !section.box}
-                <Cover {game} {focused} {held} marked={marked(game)} {mark} />
-              {:else if drawn.has(key)}
-                {#if settings.compactShelves}
+              {#if drawn.has(key)}
+                {#if !section.box}
+                  <Cover {game} {focused} {held} marked={marked(game)} {mark} />
+                {:else if settings.compactShelves}
                   <div class="stand" style:transform={aside(key)}>
                     <BoxTile {game} box={section.box} {focused} shelved faced={faced(key)} {held} marked={marked(game)} {mark} />
                   </div>
@@ -403,8 +404,11 @@
     padding-top: 2.2vh;
   }
 
+  /* As large as its cover, drawn or not. */
   .slot {
     display: flex;
+    width: calc(var(--cover-height) * 2 / 3);
+    height: var(--cover-height);
   }
 
   .boxed {
