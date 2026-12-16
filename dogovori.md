@@ -429,7 +429,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Ambijent:** spora, tiha podloga napravljena kodom, deo avalon teme. Svira svuda, i dok se ide
   kroz omote igara i na strani igre, kad god ne svira druga muzika. Kad addon pusti svoju, ambijent se
   nežno povuče, a vrati se kad ona stane (Vuk, 2026-12-15).
-- Sve se utiša dok igra radi ili kad avalon nije u prvom planu.
+- Sve se utiša dok igra radi ili kad avalon nije u prvom planu. Muzika (ambijent i plejer) se povuče već čim igra krene da
+  se pali, a vrati se kad avalon opet dođe napred (Vuk, 2026-12-16). avalon to zna sam, ne oslanja se na to šta mu Windows
+  javi o fokusu.
 - **Total volume** (Vuk, 2026-12-15): prvi red u Settings > Audio, jačina svega što avalon pušta zajedno
   (zvukovi, ambijent i muzika iz plejera); ostale jačine su ispod nje. Početno 100%. Jačinu igara ne dira.
 - **Vibracije:** uz svaki zvuk kontroler koji je poslednji korišćen diskretno zavibrira,

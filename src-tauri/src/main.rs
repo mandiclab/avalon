@@ -6,6 +6,7 @@ mod addons;
 mod artwork;
 mod commands;
 mod friends;
+mod front;
 mod manual;
 mod overlay;
 mod play;

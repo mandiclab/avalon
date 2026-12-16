@@ -110,13 +110,26 @@ function applyMaster(timeConstant: number) {
   master.gain.setTargetAtTime(target, ctx.currentTime, timeConstant);
 }
 
+/** avalon has stepped aside for a game: nothing sounds, whatever the window says of itself. */
+let aside = false;
+export function setAside(value: boolean): void {
+  aside = value;
+  updatePresence();
+}
+
+let updatePresence = () => {};
+
 function watchPresence() {
-  const update = (next: boolean) => {
+  let front = present;
+  const update = (now: boolean) => {
+    front = now;
+    const next = front && !aside;
     if (next === present) return;
     present = next;
     if (present) void engine?.ctx.resume();
     applyMaster(present ? BACK_FADE : AWAY_FADE);
   };
+  updatePresence = () => update(front);
   window.addEventListener("blur", () => update(false));
   window.addEventListener("focus", () => update(true));
   document.addEventListener("visibilitychange", () => update(!document.hidden && document.hasFocus()));

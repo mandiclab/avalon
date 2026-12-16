@@ -11,7 +11,10 @@ use tauri::{
     AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, window::Color,
 };
 
-use crate::play::{self, Playing};
+use crate::{
+    front,
+    play::{self, Playing},
+};
 
 const LABEL: &str = "overlay";
 
@@ -85,8 +88,6 @@ pub fn overlay_close(app: AppHandle) {
 pub fn overlay_to_avalon(app: AppHandle) {
     hide(&app);
     if let Some(main) = app.get_webview_window("main") {
-        let _ = main.show();
-        let _ = main.unminimize();
-        let _ = main.set_focus();
+        front::come_back(&main);
     }
 }

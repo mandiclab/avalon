@@ -5,7 +5,7 @@
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { api } from "./lib/api";
-  import { cue, powerUp, setAmbient, setMasterVolume, setVolumes } from "./lib/audio";
+  import { cue, powerUp, setAmbient, setAside, setMasterVolume, setVolumes } from "./lib/audio";
   import { watchDownloads } from "./lib/downloads.svelte";
   import { onContinue, onMedia, onMenu, startInput } from "./lib/input";
   import { command, heard, media } from "./lib/media.svelte";
@@ -181,6 +181,12 @@
   // avalon is in front. Away, the ambient waits too: coming back, an addon's
   // music carries on at once, with no burst of the ambient before it.
   let front = $state(true);
+  // avalon has stepped aside for a game or the store.
+  let aside = $state(false);
+  $effect(() => {
+    stage.quiet = aside || starting !== null;
+  });
+  $effect(() => setAside(aside));
   // The ambient plays wherever no other music does, among the games too.
   $effect(() =>
     setAmbient(
@@ -188,7 +194,7 @@
         power === "on" &&
         front &&
         launchingId === null &&
-        !starting &&
+        !stage.quiet &&
         !playing &&
         !heard(media.now),
     ),
@@ -257,6 +263,7 @@
     // The game has come up in front: avalon is behind it, home again, for
     // when the game closes and avalon comes back.
     const gameEvents = [
+      listen<boolean>("aside", ({ payload }) => (aside = payload)),
       listen("game-running", () => {
         starting = null;
         playing = true;

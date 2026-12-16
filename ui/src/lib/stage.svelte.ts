@@ -40,6 +40,8 @@ export const stage = $state<{
   page: string | null;
   /** The game starting, if one is: only the scene shows (and its game glows stronger). */
   starting: string | null;
+  /** A game is starting, or avalon has stepped aside for it (or for the store): no music plays. */
+  quiet: boolean;
   /** Something covers the whole scene (a menu, a screen behind glass, the black at the end): it may rest. */
   covered: boolean;
   /** The scene of the chosen shelf's theme (a page's URL), over avalon's own; null for none. */
@@ -53,4 +55,4 @@ export const stage = $state<{
   resting: boolean;
   /** The scene lights up as avalon wakes and goes out as it goes away. */
   power: Power;
-}>({ shelf: null, exploring: false, game: null, focus: null, page: null, starting: null, covered: false, scene: null, sceneGames: null, sceneShows: false, resting: false, power: "booting" });
+}>({ shelf: null, exploring: false, game: null, focus: null, page: null, starting: null, quiet: false, covered: false, scene: null, sceneGames: null, sceneShows: false, resting: false, power: "booting" });

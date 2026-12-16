@@ -58,7 +58,8 @@ avalon through `window.avalon`:
 // and on every change.
 avalon.on("game", (game) => { ... });
 
-// true while avalon is in front, false while a game or another program is.
+// true while avalon is in front, false while a game or another program is,
+// and from the moment a game is started.
 // Called right away and on every change.
 avalon.on("active", (active) => { ... });
 

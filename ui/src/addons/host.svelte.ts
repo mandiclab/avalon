@@ -23,7 +23,10 @@ const running = new Map<string, Running>();
 let themed: string[] = [];
 
 let container: HTMLElement | null = null;
-let active = document.hasFocus();
+let front = document.hasFocus();
+/** avalon is in front and no game is starting or played: an addon may play. */
+const isActive = () => front && !stage.quiet;
+let active = isActive();
 
 /** Events an addon can listen to, and their current value for that addon. */
 const current: Record<string, (addon: Running) => unknown> = {
@@ -45,14 +48,18 @@ export function startAddons(): () => void {
   document.body.append(container);
 
   window.addEventListener("message", answer);
-  const onFocus = () => setActive(true);
-  const onBlur = () => setActive(false);
+  const onFocus = () => setFront(true);
+  const onBlur = () => setFront(false);
   window.addEventListener("focus", onFocus);
   window.addEventListener("blur", onBlur);
   const stopWatching = $effect.root(() => {
     $effect(() => {
       void stage.game;
       send("game");
+    });
+    $effect(() => {
+      void stage.quiet;
+      updateActive();
     });
   });
 
@@ -137,8 +144,14 @@ function stop(id: string) {
   media.withdraw(id);
 }
 
-function setActive(value: boolean) {
-  active = value;
+function setFront(value: boolean) {
+  front = value;
+  updateActive();
+}
+
+function updateActive() {
+  if (active === isActive()) return;
+  active = isActive();
   send("active");
 }
 

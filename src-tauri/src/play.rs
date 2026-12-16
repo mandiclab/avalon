@@ -20,6 +20,7 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use crate::{
     AppState,
     commands::{CommandError, CommandResult},
+    front,
 };
 
 /// How often the store is asked whether the game runs yet, while starting...
@@ -67,7 +68,7 @@ pub fn resume_game(window: WebviewWindow) {
         return;
     }
     back_to_game();
-    let _ = window.hide();
+    front::step_aside(&window);
 }
 
 /// Asks the game being played to close, as its window's X does: it may still
@@ -162,7 +163,7 @@ fn watch(
     if let Some(game) = game {
         windows::bring_forward(game);
     }
-    let _ = window.hide();
+    front::step_aside(&window);
     let since = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |time| time.as_secs());
@@ -193,9 +194,7 @@ fn watch(
     // decides for itself).
     *PLAYING.lock().unwrap_or_else(|e| e.into_inner()) = None;
     crate::overlay::hide(&app);
-    let _ = window.show();
-    let _ = window.unminimize();
-    let _ = window.set_focus();
+    front::come_back(&window);
     if current() {
         let _ = app.emit("game-closed", &id);
     }

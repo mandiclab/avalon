@@ -10,7 +10,10 @@ use std::{
 
 use tauri::{AppHandle, Emitter, WebviewWindow};
 
-use crate::commands::{CommandError, CommandResult};
+use crate::{
+    commands::{CommandError, CommandResult},
+    front,
+};
 
 /// Big Picture is waited for this long to come up before avalon gives up hiding.
 const OPEN_WAIT: Duration = Duration::from_secs(25);
@@ -36,13 +39,11 @@ fn watch(app: AppHandle, window: WebviewWindow) {
     }
     thread::sleep(SETTLE);
     let _ = open::that_detached("steam://store");
-    let _ = window.hide();
+    front::step_aside(&window);
     while big_picture::is_open() {
         thread::sleep(POLL);
     }
-    let _ = window.show();
-    let _ = window.unminimize();
-    let _ = window.set_focus();
+    front::come_back(&window);
     let _ = app.emit("store-closed", ());
 }
 
