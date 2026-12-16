@@ -1,15 +1,20 @@
 # avalon
 
-A console-style game launcher for the TV: a fullscreen library you drive with a gamepad.
+A console-style launcher for your Steam games: a fullscreen library for the TV that you drive with a gamepad.
 
-## Requirements
+## Install (Windows)
+
+Download the newest installer from [Releases](https://github.com/mandiclab/avalon/releases) and run it.
+avalon finds the games of the Steam installed on the computer by itself. It is a beta: expect bugs and changes.
+
+## Build it yourself
+
+You need:
 
 - [Rust](https://rustup.rs) (stable)
 - [Node.js](https://nodejs.org) LTS
 - Platform prerequisites for [Tauri 2](https://v2.tauri.app/start/prerequisites/)
   (on Windows: Microsoft C++ Build Tools and WebView2)
-
-## Run
 
 ```sh
 npm install
@@ -21,15 +26,27 @@ npm run build   # release build and installer
 
 | Gamepad | Keyboard   | Action                |
 | ------- | ---------- | --------------------- |
-| D-pad / left stick | Arrows | Move          |
-| A       | Enter      | Launch / add / remove |
-| B       | Esc        | Back                  |
+| D-pad / left stick | Arrows | Move |
+| A       | Enter      | Open, start, choose |
+| B       | Esc        | Back |
+| Menu    | Tab        | Options of what is chosen |
+| View    | M          | View menu: Home, Library, Settings |
+| LB / RB | Page Up / Page Down | Previous / next |
+| RT held | Shift held | Carry a game or a shelf |
+| X       | Space      | Pause the music |
+| Y       | C          | Keep the music playing |
+| Xbox button | Home   | System menu; over a game (Xbox button only), avalon's overlay |
+
+## Addons
+
+Addons are made and installed as plain folders: see [ADDONS.md](ADDONS.md).
 
 ## Structure
 
 ```
 crates/avalon-core    Source-agnostic model: Game, GameSource, Catalog, Library
 crates/avalon-steam   Steam source: library folders, manifests, artwork, launching
+crates/avalon-addons  Installed addons and their files
 src-tauri             Desktop shell: window and the commands the UI calls
 ui                    Svelte interface: input, navigation, views
 ```
