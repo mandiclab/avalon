@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { api, imageSources } from "../api";
@@ -15,7 +16,7 @@
   // first time.
   let { game, onClose }: { game: Game; onClose: () => void } = $props();
 
-  let canvas: HTMLCanvasElement;
+  let canvas = $state<HTMLCanvasElement>();
   let book: Book | null = null;
   let shown = $state(false);
   let failed = $state(false);
@@ -25,29 +26,48 @@
   let places = $state(0);
   let close = $state(false);
 
+  /** Opened anew when the graphics card has dropped the picture (a driver starting again, the computer waking). */
+  let opening = $state(0);
+
+  // The game is read again whenever avalon comes back to the front; what is
+  // being read stays open all the same.
+  const { id, merged, artwork } = untrack(() => game);
+
   $effect(() => {
+    void opening;
+    if (!canvas) return;
+    const paper = canvas;
     let gone = false;
     const open = async () => {
-      const files = await api.manualFiles([game.id, ...game.merged], (done) => (come = done));
+      const files = await api.manualFiles([id, ...merged], (done) => (come = done));
       // Read with the rest of the reader only when a manual is.
       const [{ openManual }, { Book }] = await Promise.all([import("../manual/files"), import("../manual/book")]);
-      const manual = await openManual(imageSources(files), imageSources(game.artwork.cover)[0] ?? null);
+      const manual = await openManual(imageSources(files), imageSources(artwork.cover)[0] ?? null);
       if (gone) return manual.close();
-      book = new Book(canvas, manual);
+      book = new Book(paper, manual, untrack(() => at));
       places = book.last + 1;
       await book.ready;
       shown = !gone;
     };
     open().catch((cause) => {
+      if (gone) return;
       console.warn("the manual cannot be opened", cause);
       failed = true;
     });
+    const lost = () => {
+      if (gone) return;
+      shown = close = false;
+      opening += 1;
+    };
+    paper.addEventListener("webglcontextlost", lost);
     const resize = () => book?.resize();
     window.addEventListener("resize", resize);
     return () => {
       gone = true;
       window.removeEventListener("resize", resize);
+      paper.removeEventListener("webglcontextlost", lost);
       book?.destroy();
+      book = null;
     };
   });
 
@@ -103,7 +123,8 @@
 </script>
 
 <div class="reader" class:shown transition:fade={soft}>
-  <canvas bind:this={canvas}></canvas>
+  <!-- A new one each time: a canvas whose picture was dropped is of no more use. -->
+  {#key opening}<canvas bind:this={canvas}></canvas>{/key}
   {#if failed}
     <p class="note" in:fade={soft}>This manual could not be opened</p>
   {:else if !shown}

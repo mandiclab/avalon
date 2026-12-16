@@ -142,6 +142,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
       više listova može da leti odjednom kad se brzo lista. Dole levo piše "6 / 40".
     - **A** (Look closer) uveća dvaput, strana se ponovo iscrta da slova budu oštra, strelice ili
       stick pomeraju pogled, LB/RB lista i uvećano; **B** vraća celu stranu, pa zatvara.
+    - Ostaje otvoreno na istoj strani i kad se iz avalona izađe pa vrati (Vuk, 2026-12-16).
     - Dve strane skenirane zajedno se podele na pola, pa korice, unutrašnjost i zadnja strana budu
       na svom mestu. Ako je prva strana prazna, na koricama je omot igre.
     - Uputstvo je sa javne Steamove strane (`store.steampowered.com/manual/<broj igre>`), bez ključa i

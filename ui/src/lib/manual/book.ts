@@ -217,6 +217,8 @@ export class Book {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly manual: Manual,
+    /** What it is open at from the start. */
+    at = 0,
   ) {
     const gl = canvas.getContext("webgl2", { antialias: true, premultipliedAlpha: true, alpha: true });
     if (!gl) throw new Error("WebGL2 is not available");
@@ -233,7 +235,8 @@ export class Book {
     const { faces } = manual;
     // A sheet with nothing after it stays where it is.
     this.last = Math.floor(faces.length / 2);
-    this.sheets = Array.from({ length: Math.ceil(faces.length / 2) }, () => new Follower(0, TURN, FLAT));
+    this.sheets = Array.from({ length: Math.ceil(faces.length / 2) }, (_, sheet) => new Follower(sheet < at ? 1 : 0, TURN, FLAT));
+    this.turned = at;
     this.resize();
   }
 
