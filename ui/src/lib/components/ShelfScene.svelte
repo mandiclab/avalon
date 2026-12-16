@@ -69,12 +69,11 @@
     for (const src of loaded) frames[src]?.contentWindow?.postMessage({ type: "scene", shown: awake && stack.includes(src) }, "*");
   });
 
-  // The one asked for knows the shelf's games, and where the cursor is among them.
+  // A scene knows the games of its own shelf, and where the cursor is among them. On its way out it keeps them.
   $effect(() => {
-    const top = stack[stack.length - 1];
-    if (!top || !loaded.includes(top) || wanted !== top) return;
-    const { games, chosen } = stage.sceneGames;
-    frames[top]?.contentWindow?.postMessage({ type: "games", games: $state.snapshot(games), chosen }, "*");
+    if (!stage.sceneGames || !loaded.includes(stage.sceneGames.scene)) return;
+    const { scene, games, chosen } = stage.sceneGames;
+    frames[scene]?.contentWindow?.postMessage({ type: "games", games: $state.snapshot(games), chosen }, "*");
   });
 
   /** Pages that went (their shelf was unpinned, their addon switched off) are made anew if they come back. */

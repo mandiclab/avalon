@@ -275,7 +275,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     okvir, jer se inače ne bi videlo gde je kursor.
     Predugačko ime na hrptu se napiše sitnije, kao na pravom, a tema sama bira slova i veličinu (Vuk, 2026-12-15).
   - **Pozadina teme zna za shelf:** dobije za svaku igru sa tog shelfa broj sati i da li je perfect, i na kojoj je kursor
-    (ne i koja je igra), pa može da je prikaže i prati kursor.
+    (ne i koja je igra), pa može da ih prikaže. Zna **samo za svoj shelf** (Vuk, 2026-12-16): dok se prelazi na drugi i
+    ona bledi, ostaje joj ono što je imala, nikad igre shelfa na koji se prešlo.
   - **Pozadina teme** zameni sliku igre dok je kursor na igrama tog shelfa, a ime teme stoji desno iznad reda.
     Na strani igre je slika igre, kao i uvek. Meni, slova i sve ostalo ostaju avalonovi.
   - Strana igre otvorena sa tog shelfa ima istu kutiju umesto omota.

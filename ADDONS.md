@@ -164,11 +164,12 @@ Only `id` and `name` are needed.
   with `{ type: "scene", shown }`: draw only while `shown`. Unlike `main.js` it
   is seen, so `requestAnimationFrame` works. It may run in avalon's own
   process: never hold it up (wait for shaders without asking for them).
-  It is also told of the shelf, each time that or the cursor changes:
+  It is also told of its shelf, each time that or the cursor changes:
   `{ type: "games", games: [{ hours, perfect }], chosen }`: for each game, in
   the shelf's order, the hours played and whether all its achievements are
   unlocked (never which game it is); `chosen` is the place of the one the
-  cursor is on, -1 for none.
+  cursor is on, -1 for none. A scene on its way out keeps its own shelf's
+  games; it is never told of the next one's.
 - `art`: how strongly the chosen game's own art shows over the scene, 0 to 1
   (1 unless given).
 - `case`: the box; plain covers without it. Every length is in millimetres.

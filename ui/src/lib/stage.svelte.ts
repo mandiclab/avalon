@@ -44,12 +44,13 @@ export const stage = $state<{
   covered: boolean;
   /** The scene of the chosen shelf's theme (a page's URL), over avalon's own; null for none. */
   scene: string | null;
-  /** The games on that shelf, in order, for a scene that shows them, and which one the cursor is on (-1: none). */
-  sceneGames: { games: SceneGame[]; chosen: number };
+  /** For a scene that shows them: the games of the shelf it stands behind, in order, and which one the cursor is on
+      (-1: none). They keep the scene they are for, so one on its way out is never told of the next shelf. */
+  sceneGames: { scene: string; games: SceneGame[]; chosen: number } | null;
   /** That scene is there (or coming in): it covers avalon's own. */
   sceneShows: boolean;
   /** Nothing of avalon's theme is seen: it is covered, or a game's art or a shelf's scene is whole in front of it. */
   resting: boolean;
   /** The scene lights up as avalon wakes and goes out as it goes away. */
   power: Power;
-}>({ shelf: null, exploring: false, game: null, focus: null, page: null, starting: null, covered: false, scene: null, sceneGames: { games: [], chosen: -1 }, sceneShows: false, resting: false, power: "booting" });
+}>({ shelf: null, exploring: false, game: null, focus: null, page: null, starting: null, covered: false, scene: null, sceneGames: null, sceneShows: false, resting: false, power: "booting" });

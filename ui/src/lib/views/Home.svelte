@@ -262,20 +262,34 @@
     const covers = (Math.min(shown, FIRST_GAME) * 2) / 3 + games * gameWidth;
     return `translateX(calc(${-covers} * var(--cover-height) - ${shown} * var(--gap)))`;
   });
+  /** The shelf whose scene is behind: the shown one, but for the moment after a step to another. */
+  let sceneShelf = $state<string | null>(null);
   let sceneTheme = $state.raw<ShelfTheme | null>(null);
   $effect(() => {
     const next = amongGames && !exploring ? theme : null;
-    const timer = setTimeout(() => (sceneTheme = next), BACKDROP_DELAY_MS);
+    const shelf = next && pinnedShelf ? pinnedShelf.id : null;
+    const timer = setTimeout(() => {
+      sceneTheme = next;
+      sceneShelf = shelf;
+    }, BACKDROP_DELAY_MS);
     return () => clearTimeout(timer);
   });
   $effect(() => {
     stage.scene = sceneTheme?.scene ?? null;
     return () => (stage.scene = null);
   });
-  // What the scene can show of the shelf: each game's hours, the perfect ones, the chosen one.
-  const sceneGames = $derived(sceneTheme ? lane.map((game) => ({ hours: (game.playtime ?? 0) / 60, perfect: isPerfect(game) })) : []);
+  // What the scene can show of its own shelf, never of the one the cursor has since gone to: each game's hours,
+  // the perfect ones, the chosen one.
+  const sceneGames = $derived.by(() => {
+    const shelf = pinned.find((pin) => pin.id === sceneShelf);
+    if (!shelf) return null;
+    const own = shelf.id === pinnedShelf?.id ? lane : shelf.games;
+    return own.map((game) => ({ hours: (game.playtime ?? 0) / 60, perfect: isPerfect(game) }));
+  });
   $effect(() => {
-    stage.sceneGames = { games: sceneGames, chosen: focusedGame ? position - FIRST_GAME : -1 };
+    if (!sceneTheme?.scene || !sceneGames) return;
+    const here = sceneShelf === pinnedShelf?.id && focusedGame;
+    stage.sceneGames = { scene: sceneTheme.scene, games: sceneGames, chosen: here ? position - FIRST_GAME : -1 };
   });
   const artShows = $derived(paged || !sceneTheme?.scene ? 1 : sceneTheme.art);
 
