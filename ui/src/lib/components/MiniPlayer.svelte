@@ -164,7 +164,9 @@
 
   .title,
   .artist {
-    overflow: hidden;
+    /* Room for the shadow: cut at the letters, it ends in a hard box. */
+    overflow: clip;
+    overflow-clip-margin: 3vh;
     white-space: nowrap;
     text-overflow: ellipsis;
   }

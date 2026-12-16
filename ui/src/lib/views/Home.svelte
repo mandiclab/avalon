@@ -739,11 +739,14 @@
   }
 
   .title {
+    min-width: 0;
     margin: 0;
     font-size: 3.4vh;
     font-weight: 600;
     white-space: nowrap;
-    overflow: hidden;
+    /* Room for the shadow: cut at the letters, it ends in a hard box. */
+    overflow: clip;
+    overflow-clip-margin: 3vh;
     text-overflow: ellipsis;
   }
 

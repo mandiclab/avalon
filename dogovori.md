@@ -375,7 +375,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Naše rečenice** ("welcome back", "see you soon", "shutting down", "starting game") su
   uvek malim slovima, u jednom redu, ista slova (tanka, razmaknuta); ime ide posle zareza
   kakvo jeste. Iza teksta nema ni senke ni blura (Vuk nije hteo tamno iza teksta), samo
-  tanka senka slova.
+  tanka senka slova, koja se meko gubi na sve strane, bez odsečene ivice (Vuk, 2026-12-16).
 - **Gašenje:** meni nestane, scena se polako zatamni, na sredini piše **"see you soon, Ime"**
   ili "shutting down" uz tihi zvuk gašenja. Traje najmanje 2 s. Isto i za X / Alt+F4.
 - Igre na početnom ekranu su u redosledu koji korisnik namesti; nova igra ide na kraj.
