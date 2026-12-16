@@ -95,7 +95,7 @@ impl RemoteImages {
 }
 
 /// Stable, filesystem-safe name: FNV-1a hash of the URL plus its extension.
-fn cache_file_name(url: &str) -> String {
+pub fn cache_file_name(url: &str) -> String {
     let hash = url.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
         (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
     });

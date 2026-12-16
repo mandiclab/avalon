@@ -67,6 +67,19 @@ pub fn fetch(url: &str) -> Option<String> {
     agent.get(url).call().ok()?.body_mut().read_to_string().ok()
 }
 
+/// Where a public address of Steam's sends on to, without following it there.
+pub fn redirect(url: &str) -> Option<String> {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(TIMEOUT))
+        .max_redirects(0)
+        .max_redirects_will_error(false)
+        .build()
+        .into();
+    let answer = agent.get(url).call().ok()?;
+    let to = answer.headers().get("location")?.to_str().ok()?;
+    Some(to.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

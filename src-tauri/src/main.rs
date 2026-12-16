@@ -6,6 +6,7 @@ mod addons;
 mod artwork;
 mod commands;
 mod friends;
+mod manual;
 mod overlay;
 mod play;
 mod remote_images;
@@ -20,6 +21,7 @@ use std::sync::{
 use artwork::CustomArt;
 use avalon_core::{Catalog, Library};
 use avalon_steam::SteamSource;
+use manual::Manuals;
 use remote_images::RemoteImages;
 use tauri::{Manager, webview::PageLoadEvent};
 
@@ -53,6 +55,10 @@ macro_rules! handler {
             commands::manage_game,
             artwork::artwork_choose,
             artwork::artwork_reset,
+            manual::manual,
+            manual::manual_files,
+            manual::manual_choose,
+            manual::manual_remove,
             commands::library,
             commands::add_game,
             commands::remove_game,
@@ -135,13 +141,21 @@ fn main() {
             let art = CustomArt::new(paths.app_data_dir()?.join("artwork"));
             let images = RemoteImages::new(paths.app_cache_dir()?.join("images"));
 
-            // The UI may only read local images from the sources' artwork and
-            // screenshot folders, and the user's own art.
+            let manuals = Manuals::new(
+                paths.app_data_dir()?.join("manuals"),
+                paths.app_cache_dir()?.join("manuals"),
+            );
+
+            // The UI may only read local files from the sources' artwork and
+            // screenshot folders, the user's own art and the manuals.
             let scope = app.asset_protocol_scope();
             for dir in catalog.artwork_dirs() {
                 scope.allow_directory(&dir, true)?;
             }
             scope.allow_directory(art.dir(), true)?;
+            for dir in manuals.dirs() {
+                scope.allow_directory(dir, true)?;
+            }
 
             app.manage(AppState {
                 catalog,
@@ -149,6 +163,7 @@ fn main() {
                 art,
             });
             app.manage(Arc::new(images));
+            app.manage(manuals);
             app.manage(friends::FriendsCache::default());
             overlay::setup(app.handle())?;
             system::watch_guide_button(app.handle().clone());

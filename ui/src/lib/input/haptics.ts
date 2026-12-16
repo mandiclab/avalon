@@ -32,6 +32,7 @@ const TOUCHES: Partial<Record<Sound, Touch>> = {
   // Picking up and putting down: soft and a little longer, felt more than heard.
   pickup: { strong: 0, weak: 0.1, ms: 70 },
   drop: { strong: 0.1, weak: 0.06, ms: 70 },
+  page: { strong: 0, weak: 0.08, ms: 60, delay: 60 },
   launch: { strong: 0.22, weak: 0.18, ms: 220 },
   // With the startup bells.
   startup: { strong: 0.1, weak: 0.1, ms: 300, delay: 1300 },

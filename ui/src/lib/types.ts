@@ -93,6 +93,11 @@ export interface PatchNotes {
   text: string;
 }
 
+/** A game's manual: the user's own, or the one it has on Steam. */
+export interface Manual {
+  own: boolean;
+}
+
 /** Something about a game that Steam does, in its own windows. */
 export type Manage = "properties" | "verify" | "uninstall";
 

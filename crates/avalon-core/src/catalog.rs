@@ -94,6 +94,11 @@ impl Catalog {
         Ok(self.source(id.source())?.patch_notes(id))
     }
 
+    /// The address of the game's manual, if its source has one.
+    pub fn manual(&self, id: &GameId) -> Result<Option<String>> {
+        Ok(self.source(id.source())?.manual(id))
+    }
+
     /// The player of the first source that has one signed in.
     pub fn profile(&self) -> Option<Profile> {
         self.sources.iter().find_map(|source| source.profile())

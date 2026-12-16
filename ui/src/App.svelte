@@ -9,7 +9,7 @@
   import { watchDownloads } from "./lib/downloads.svelte";
   import { onContinue, onMedia, onMenu, startInput } from "./lib/input";
   import { command, heard, media } from "./lib/media.svelte";
-  import type { ArtworkKind, Game, GameId, Manage, Playing, Profile, Shelf } from "./lib/types";
+  import type { ArtworkKind, Game, GameId, Manage, Manual, Playing, Profile, Shelf } from "./lib/types";
   import { duration, viewSwap } from "./lib/motion";
   import Ambient from "./lib/components/Ambient.svelte";
   import CaseOpening from "./lib/components/CaseOpening.svelte";
@@ -72,8 +72,8 @@
   let gameMenuSection: string | null = null;
   // The game in the open options menu is on a shelf pinned under the home row: it has the Library's options.
   let gameMenuOnShelf = false;
-  // The options open on a game's page: its own menu, or the one under Change artwork.
-  let pageMenu = $state<"main" | "artwork" | null>(null);
+  // The options open on a game's page: its own menu, or the one under Change artwork or Manual.
+  let pageMenu = $state<"main" | "artwork" | "manual" | null>(null);
   // Quit game asked once: the same option now asks to be sure.
   let quitting = $state(false);
   // The shelf whose options are open (Shelves: Move, Pin to home), if any.
@@ -483,6 +483,8 @@
   }
   let page = $state<Page | null>(null);
   let pageLevel = $state<PageLevel>("page");
+  /** The manual of the page's game, if it has one. */
+  let pageManual = $state<Manual | null>(null);
   /** The page's game as it is now (played, installed, given other art since it opened). */
   const pageGame = $derived(page && (gamesById.get(page.game.id) ?? page.game));
   // Something to do once the page has closed and its cover is back in the row.
@@ -528,7 +530,7 @@
 
   function closePageMenu() {
     cue("menuClose");
-    pageMenu = pageMenu === "artwork" ? "main" : null;
+    pageMenu = pageMenu === "main" ? null : "main";
   }
 
   const pageOptions = (game: Game): MenuOption[] => [
@@ -537,6 +539,9 @@
       : []),
     ...versionOption(game),
     { label: "Change artwork", icon: ICONS.artwork, run: () => (pageMenu = "artwork") },
+    pageManual
+      ? { label: "Manual", icon: ICONS.manual, run: () => (pageMenu = "manual") }
+      : { label: "Add a manual", icon: ICONS.manual, run: () => chooseManual(game) },
     ...(page?.movable ? [{ label: "Move", icon: ICONS.move, run: () => leavePage(() => startMove(game)) }] : []),
     { label: "Hide game", icon: ICONS.hide, run: () => leavePage(() => hide(game)) },
     ...(game.id.startsWith("steam:")
@@ -558,6 +563,36 @@
     { label: "Logo", icon: ICONS.logo, run: () => changeArtwork(game, "logo") },
     ...(game.artwork.custom ? [{ label: "Use Steam's own", icon: ICONS.reset, run: () => resetArtwork(game) }] : []),
   ];
+
+  const manualOptions = (game: Game): MenuOption[] => [
+    { label: "Read", icon: ICONS.manual, run: readManual },
+    { label: "Choose your own", icon: ICONS.choose, run: () => chooseManual(game) },
+    ...(pageManual?.own ? [{ label: "Remove your own", icon: ICONS.remove, run: () => removeManual(game) }] : []),
+  ];
+
+  function readManual() {
+    pageMenu = null;
+    pageLevel = "manual";
+  }
+
+  // A PDF or pictures from this computer; what was picked opens right away.
+  function chooseManual(game: Game) {
+    pageMenu = null;
+    run(async () => {
+      if (!(await api.manualChoose(game.id))) return;
+      await refresh();
+      if (page?.game.id === game.id && !page.closing) pageLevel = "manual";
+    });
+  }
+
+  function removeManual(game: Game) {
+    cue("remove");
+    pageMenu = null;
+    run(async () => {
+      await api.manualRemove([game.id, ...game.merged]);
+      await refresh();
+    });
+  }
 
   /** The page goes first: what is done to the game is then seen in its row. */
   function leavePage(then: () => void) {
@@ -674,6 +709,9 @@
     // A picture: a hill and the sun.
     artwork: "M3 5h18v14H3zM3 16l5.5-5.5L16 18M14 15l3-3 4 4M15.5 8.5h.01",
     cover: "M6 3h12v18H6zM6 15l4-4 8 8",
+    // An open booklet.
+    manual: "M12 6.5L4 4.5v13l8 2 8-2v-13zM12 6.5v13",
+    choose: "M3 5.5h6l2 2.5h10v11H3z",
     logo: "M4 6h16M12 6v13",
     reset: "M4 5v5h5M4.5 10a8 8 0 1 1-.5 4",
     // A box seen from its corner.
@@ -1037,6 +1075,7 @@
       running={running && runs(pageGame) ? running.since : null}
       steps={page.row.length > 1}
       bind:level={pageLevel}
+      bind:manual={pageManual}
       onPlay={launch}
       onOptions={openPageMenu}
       onStep={stepPage}
@@ -1058,7 +1097,7 @@
         perfect={ownedLoaded ? perfectGames(allGames) : null}
         hours={ownedLoaded ? totalHours(allGames) : null}
         ready={power === "on"}
-        hidden={stage.exploring || pageLevel === "screenshot"}
+        hidden={stage.exploring || pageLevel === "screenshot" || pageLevel === "manual"}
       />
     </div>
   </div>
@@ -1132,8 +1171,8 @@
 
 {#if pageMenu && pageGame}
   <Menu
-    title={pageMenu === "artwork" ? "Change artwork" : pageGame.title}
-    options={pageMenu === "artwork" ? artworkOptions(pageGame) : pageOptions(pageGame)}
+    title={{ main: pageGame.title, artwork: "Change artwork", manual: "Manual" }[pageMenu]}
+    options={{ main: pageOptions, artwork: artworkOptions, manual: manualOptions }[pageMenu](pageGame)}
     onClose={closePageMenu}
   />
 {/if}

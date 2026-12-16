@@ -116,7 +116,7 @@ impl CustomArt {
 }
 
 /// A game's folder: its id, without the colon files cannot have in their name.
-fn folder_name(id: &GameId) -> String {
+pub fn folder_name(id: &GameId) -> String {
     id.as_str()
         .chars()
         .map(|c| {

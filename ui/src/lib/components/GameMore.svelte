@@ -13,7 +13,7 @@
   import { onAction, type Action } from "../input";
   import { duration } from "../motion";
   import { settings } from "../settings.svelte";
-  import type { Achievement, Friend, Game, GameDetails, PatchNotes, Screenshot, StorePage } from "../types";
+  import type { Achievement, Friend, Game, GameDetails, Manual, PatchNotes, Screenshot, StorePage } from "../types";
   import type { PageLevel } from "../views/GamePage.svelte";
   import AchievementMenu from "./AchievementMenu.svelte";
   import FallbackImage from "./FallbackImage.svelte";
@@ -23,10 +23,10 @@
   import Strip from "./Strip.svelte";
 
   // The second level of a game's page, over its frosted art: a row each for
-  // its achievements, the player's screenshots, what the game is, and (with
-  // Steam friends on) the friends in it now. Up and down go between the rows,
+  // its achievements, the player's screenshots, its manual, what the game is,
+  // and (with Steam friends on) the friends in it now. Up and down go between the rows,
   // left and right within one; up from the first, or B, goes back to Play.
-  type Row = "achievements" | "screenshots" | "about" | "friends";
+  type Row = "achievements" | "screenshots" | "manual" | "about" | "friends";
 
   interface Props {
     game: Game;
@@ -36,12 +36,13 @@
     details: GameDetails | null;
     store: StorePage | null;
     notes: PatchNotes | null;
+    manual: Manual | null;
     level: PageLevel;
   }
 
-  let { game, rows: own, achievements, details, store, notes, level = $bindable() }: Props = $props();
+  let { game, rows: own, achievements, details, store, notes, manual, level = $bindable() }: Props = $props();
 
-  const shown = $derived(level !== "page");
+  const shown = $derived(level === "more" || level === "screenshot");
 
   /** The friends in this very game now. */
   const playing = $derived(
@@ -104,6 +105,7 @@
         break;
       case "confirm":
         if (active === "screenshots") level = "screenshot";
+        else if (active === "manual") level = "manual";
         else if (active === "about" && notes) reading = true;
         else cue("bump");
         break;
@@ -121,7 +123,7 @@
   }
 
   function step(by: 1 | -1) {
-    if (active === "about") return cue("bump");
+    if (active === "about" || active === "manual") return cue("bump");
     const count = { achievements: badges, screenshots: shots, friends: playing }[active].length;
     const next = at[active] + by;
     if (next < 0 || next >= count) return cue("bump");
@@ -166,7 +168,7 @@
     { button: "confirm", label: "Choose" },
     { button: "back", label: "Close" },
   ] : [
-    ...(active === "screenshots" ? [{ button: "confirm" as const, label: "Open" }] : []),
+    ...(active === "screenshots" || active === "manual" ? [{ button: "confirm" as const, label: "Open" }] : []),
     ...(active === "about" && notes ? [{ button: "confirm" as const, label: "Patch notes" }] : []),
     ...(active === "achievements" ? [{ button: "options" as const, label: "Show and sort" }] : []),
     { button: "back", label: "Back" },
@@ -241,6 +243,13 @@
             {:else if name === "screenshots"}
               <h2>Screenshots<em>{shots.length}</em></h2>
               <Strip items={shots} key={(s) => s.image.value} at={at.screenshots} item={shot} />
+            {:else if name === "manual"}
+              <h2>Manual<em>{manual?.own ? "Your own" : "From Steam"}</em></h2>
+              <!-- The booklet, closed, in the game's cover: it lifts its cover when chosen. -->
+              <div class="booklet" class:focused={shown && active === "manual"}>
+                <div class="sheets"></div>
+                <div class="front"><FallbackImage sources={imageSources(game.artwork.cover)} alt="" /></div>
+              </div>
             {:else if name === "about"}
               <h2>About</h2>
               <div class="about" class:focused={shown && active === "about"}>
@@ -419,6 +428,7 @@
   .badge::before,
   .shot::before,
   .friend::before,
+  .booklet::before,
   .about::before {
     content: "";
     position: absolute;
@@ -433,6 +443,7 @@
   .badge.focused,
   .shot.focused,
   .friend.focused,
+  .booklet.focused,
   .about.focused {
     z-index: 1;
   }
@@ -440,6 +451,7 @@
   .badge.focused::before,
   .shot.focused::before,
   .friend.focused::before,
+  .booklet.focused::before,
   .about.focused::before {
     opacity: 1;
   }
@@ -497,6 +509,38 @@
 
   .shot.focused {
     transform: scale(1.04);
+  }
+
+  .booklet {
+    position: relative;
+    width: 10vh;
+    height: 14vh;
+    perspective: 60vh;
+  }
+
+  .sheets,
+  .front {
+    position: absolute;
+    inset: 0;
+  }
+
+  .sheets {
+    background: linear-gradient(to right, rgb(150 148 142), rgb(240 238 232) 14%);
+  }
+
+  .front {
+    overflow: hidden;
+    background: rgb(20 22 26);
+    transform-origin: 0 50%;
+    transition: transform var(--motion-level) var(--ease-page);
+  }
+
+  .booklet.focused .front {
+    transform: rotateY(-24deg);
+  }
+
+  .front :global(img) {
+    object-fit: cover;
   }
 
   .about {

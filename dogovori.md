@@ -126,16 +126,31 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     brojem), desno **Sort by** (Newest, Rarest, Most common, A to Z); A bira i red se odmah promeni, a
     meni ostaje dok se ne zatvori sa B; izbor važi i na drugim igrama dok je avalon upaljen, a pored
     broja piše šta se gleda (Vuk, 2026-12-15)), **Screenshots** (tvoje Steam slike; A otvara
-    sliku preko celog ekrana, levo/desno dalje), **About** (kratak opis, Developer, Released,
+    sliku preko celog ekrana, levo/desno dalje), **Manual** (uputstvo igre, opisano niže), **About** (kratak opis, Developer, Released,
     Controller, On disk, Updated, Patch notes; A otvara tekst poslednjeg patcha) i, samo ako su
     Steam prijatelji uključeni i neko je baš u toj igri, **Friends**. Prazan red se ne prikazuje.
     Gore/dole menja red, levo/desno ide kroz njega, gore sa prvog ili **B** vraća na prvi nivo.
   - **Opcije na strani:** Quit game (samo dok igra radi, pita "Are you sure?", pa zatvori igru kao X na
-    prozoru), Change artwork, Move (na redu i na shelfu u Library), Hide game, Properties in Steam,
+    prozoru), Change artwork, Manual (ili "Add a manual" ako ga igra nema), Move (na redu i na shelfu u Library), Hide game, Properties in Steam,
     Verify files, Uninstall (poslednja tri otvaraju Steam). Za Move i Hide se strana prvo zatvori.
   - **Change artwork:** Cover, Background ili Logo sa ovog računara. avalon pravi svoju kopiju
     (`artwork` u njegovom folderu), važi svuda u avalonu, a Steamove slike se ne diraju. "Use Steam's
     own" vraća Steamove.
+  - **Manual** (Vuk, 2026-12-16: da se uputstvo igre čita u avalonu i lista kao sveska): knjižica sa
+    omotom igre u drugom nivou; A je otvori preko zamagljene pozadine, bez sata i profila.
+    - Levo/desno lista **list po list**: papir se savija kao pravi, sa senkom i debljinom listova, a
+      više listova može da leti odjednom kad se brzo lista. Dole levo piše "6 / 40".
+    - **A** (Look closer) uveća dvaput, strana se ponovo iscrta da slova budu oštra, strelice ili
+      stick pomeraju pogled, LB/RB lista i uvećano; **B** vraća celu stranu, pa zatvara.
+    - Dve strane skenirane zajedno se podele na pola, pa korice, unutrašnjost i zadnja strana budu
+      na svom mestu. Ako je prva strana prazna, na koricama je omot igre.
+    - Uputstvo je sa javne Steamove strane (`store.steampowered.com/manual/<broj igre>`), bez ključa i
+      prijave. Imaju ga uglavnom starije igre. Skine se kad se prvi put otvori i ostaje na disku.
+      Važi i uputstvo starije verzije spojene sa igrom (GTA San Andreas za Definitive Edition).
+    - **Svoje uputstvo:** opcije > Manual > "Choose your own", jedan PDF ili slike strana (redom po
+      imenu). avalon pravi svoju kopiju (`manuals` u njegovom folderu) i ono ide ispred Steamovog;
+      "Remove your own" ga skloni.
+    - PDF čita pdf.js (Mozilla, Apache 2.0), u svojim nitima, da listanje nikad ne čeka na njega.
   - **Odakle su podaci:** sati, dve nedelje, achievementi, slike ekrana, veličina i cloud sa diska
     (Steamovi fajlovi); opis, godina, žanr, kontroler i patch notes sa javnih Steamovih strana, bez
     ključa i prijave, i čuvaju se na disku. Bez interneta se prikaže ono što postoji.
@@ -405,7 +420,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Ulazak u ekran (Library, Settings, Addons) i izlazak iz njega imaju svoj mek,
   dubok zvuk (dah vazduha i topla kvinta), bez zvonaca. Zvonca su samo za A i B unutar ekrana.
 - Zvuk imaju: pomeranje kursora, A, B, otvaranje i zatvaranje menija, prekidač,
-  dodavanje i uklanjanje igre, pokretanje igre, udarac u kraj reda, paljenje i gašenje.
+  dodavanje i uklanjanje igre, pokretanje igre, udarac u kraj reda, okretanje lista uputstva,
+  paljenje i gašenje.
 - **Ambijent:** spora, tiha podloga napravljena kodom, deo avalon teme. Svira svuda, i dok se ide
   kroz omote igara i na strani igre, kad god ne svira druga muzika. Kad addon pusti svoju, ambijent se
   nežno povuče, a vrati se kad ona stane (Vuk, 2026-12-15).
@@ -555,6 +571,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | Ekran     | 320 ms   | brz početak, nežan kraj | Ulazak u ekran i izlazak (Library, Settings...), staklo; ekran koji odlazi nestaje za pola tog vremena, da ne ostane kao duh preko novog |
 | Strana igre | 420 ms | kreće odmah, mekano se smiri | Omot raste iz reda na stranu i pozadina se zatamni; ostali omoti odu za 280 ms, a logo, Play, brojke i dugmad dođu od 140. ms, svako 40 ms za prethodnim. Nazad isto unazad, za petinu brže |
 | Drugi nivo | 480 ms | kreće odmah, mekano se smiri | Pozadina strane igre se zamagli, omot ode u ugao, redovi se podignu; nazad za petinu brže |
+| List uputstva | oko 1 s | kreće odmah, mekano legne | Okretanje lista uputstva; sledeći može da krene pre nego što prethodni legne |
 | Element   | 280 ms   | brz početak, nežan kraj | Izbor igre, skrol reda, naslov            |
 | Klizanje  | 450 ms   | odlučan početak, mekano sletanje (quart) | Pomeranje igre u redu i susedi koji se sklanjaju |
 | Pritisak  | 380 ms   | odlučan početak, mekano vraćanje | Dodavanje i uklanjanje igre |

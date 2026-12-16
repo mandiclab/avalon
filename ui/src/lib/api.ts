@@ -1,6 +1,6 @@
 // Typed access to the Rust commands (src-tauri/src/commands.rs).
 
-import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import type {
   Achievement,
   ArtworkKind,
@@ -11,6 +11,7 @@ import type {
   GameId,
   Image,
   Manage,
+  Manual,
   PatchNotes,
   Playing,
   Profile,
@@ -59,6 +60,15 @@ export const api = {
   artworkChoose: (id: GameId, kind: ArtworkKind) => invoke<boolean>("artwork_choose", { id, kind }),
   /** Back to Steam's own art. */
   artworkReset: (id: GameId) => invoke<void>("artwork_reset", { id }),
+  /** The manual of a game (`ids`: it and the ones merged into it); null when it has none. */
+  manual: (ids: GameId[]) => invoke<Manual | null>("manual", { ids }),
+  /** Its files on this computer: one PDF, or a picture a page. Downloaded first if need be (`progress`, 0 to 1). */
+  manualFiles: (ids: GameId[], progress: (done: number) => void) =>
+    invoke<Image[]>("manual_files", { ids, progress: new Channel<number>(progress) }),
+  /** Asks for a PDF or pictures from this computer for the game's manual; false when none was picked. */
+  manualChoose: (id: GameId) => invoke<boolean>("manual_choose", { id }),
+  /** Removes the user's own: back to Steam's, if it has one. */
+  manualRemove: (ids: GameId[]) => invoke<void>("manual_remove", { ids }),
   achievements: (ids: GameId[]) => invoke<Achievement[]>("achievements", { ids }),
   addGame: (id: GameId) => invoke<Game[]>("add_game", { id }),
   removeGame: (id: GameId) => invoke<Game[]>("remove_game", { id }),

@@ -1,6 +1,6 @@
 <script lang="ts" module>
-  /** What of a game's page is open: the page itself, the part under it, or a screenshot over it all. */
-  export type PageLevel = "page" | "more" | "screenshot";
+  /** What of a game's page is open: the page itself, the part under it, or a screenshot or its manual over it all. */
+  export type PageLevel = "page" | "more" | "screenshot" | "manual";
 
   /**
    * Where a chosen game's cover rests on the home row, in px: closing, the
@@ -31,6 +31,7 @@
   import GameMore from "../components/GameMore.svelte";
   import GameStats from "../components/GameStats.svelte";
   import Hints from "../components/Hints.svelte";
+  import ManualReader from "../components/ManualReader.svelte";
   import TrimmedImage from "../components/TrimmedImage.svelte";
   import { downloads } from "../downloads.svelte";
   import { ago, lasting } from "../format";
@@ -39,7 +40,7 @@
   import { duration, easing } from "../motion";
   import { caseWidth, type Case } from "../shelfThemes.svelte";
   import { stage } from "../stage.svelte";
-  import type { Achievement, Game, GameDetails, PatchNotes, StorePage } from "../types";
+  import type { Achievement, Game, GameDetails, Manual, PatchNotes, StorePage } from "../types";
   import { played } from "../versions";
 
   // A game's own page, in two levels. The first is what you need to play: the
@@ -65,6 +66,8 @@
     /** There are other games in its row. */
     steps: boolean;
     level?: PageLevel;
+    /** The game's manual, once it is known to have one. */
+    manual?: Manual | null;
     onPlay: (game: Game) => void;
     onOptions: () => void;
     /** To the next (1) or the previous (-1) game of the row; false at its end. */
@@ -84,6 +87,7 @@
     running,
     steps,
     level = $bindable("page"),
+    manual = $bindable(null),
     onPlay,
     onOptions,
     onStep,
@@ -92,6 +96,12 @@
   }: Props = $props();
 
   const deep = $derived(level !== "page");
+
+  /** What the manual was opened over, to go back to. */
+  let beneathManual: PageLevel = "more";
+  $effect.pre(() => {
+    if (level !== "manual") beneathManual = level;
+  });
 
   let cover: HTMLElement;
   /** The cover's size (its box's, if it has one), as shares of a plain cover's height. */
@@ -171,10 +181,11 @@
     details: GameDetails | null;
     store: StorePage | null;
     notes: PatchNotes | null;
+    manual: Manual | null;
     /** Read (the line under the logo can be written whole). */
     ready: boolean;
   }
-  const nothing = (id: string): Known => ({ id, achievements: [], details: null, store: null, notes: null, ready: false });
+  const nothing = (id: string): Known => ({ id, achievements: [], details: null, store: null, notes: null, manual: null, ready: false });
   // svelte-ignore state_referenced_locally
   let known = $state.raw<Known>(nothing(game.id));
   $effect.pre(() => {
@@ -190,11 +201,16 @@
     const quietly = <T,>(asked: Promise<T>, then: (answer: T) => void) => asked.then(then).catch(() => {});
     quietly(api.achievements([id, ...merged]), (list) => put({ achievements: inOrder(list) }));
     quietly(api.patchNotes(id), (notes) => put({ notes }));
+    quietly(api.manual([id, ...merged]), (manual) => put({ manual }));
     Promise.all([
       quietly(api.gameDetails(id), (details) => put({ details })),
       quietly(api.storePage(id), (store) => put({ store })),
     ]).then(() => put({ ready: true }));
     return () => (current = false);
+  });
+
+  $effect(() => {
+    manual = known.manual;
   });
 
   /** The studio, the year it came out, the kind of game it is. */
@@ -241,10 +257,11 @@
     return [
       ...(achievements.length > 0 ? ["achievements" as const] : []),
       ...(details?.screenshots.length ? ["screenshots" as const] : []),
+      ...(known.manual ? ["manual" as const] : []),
       ...(about ? ["about" as const] : []),
     ];
   });
-  const ROW_NAMES = { achievements: "Achievements", screenshots: "Screenshots", about: "About" };
+  const ROW_NAMES = { achievements: "Achievements", screenshots: "Screenshots", manual: "Manual", about: "About" };
 
   /** The cursor is on the options button, not on Play. */
   let onMenu = $state(false);
@@ -293,6 +310,7 @@
   class="page"
   class:closing
   class:deep
+  class:manual={level === "manual"}
   class:settled
   style:--cover-width="{COVER_VH * size.width}vh"
   style:--cover-tall="{COVER_VH * size.height}vh"
@@ -389,9 +407,14 @@
         details={known.details}
         store={known.store}
         notes={known.notes}
+        manual={known.manual}
         bind:level
       />
     {/key}
+  {/if}
+
+  {#if level === "manual"}
+    <ManualReader {game} onClose={() => (level = beneathManual)} />
   {/if}
 </div>
 
@@ -467,6 +490,15 @@
   .deep .cover {
     transform: translateY(calc(var(--cover-tall) - 86.5vh)) scale(0.25);
     transition-duration: var(--motion-level);
+  }
+
+  /* The booklet has the screen to itself. */
+  .cover {
+    transition-property: transform, opacity;
+  }
+
+  .manual .cover {
+    opacity: 0;
   }
 
   .closing .cover::after {

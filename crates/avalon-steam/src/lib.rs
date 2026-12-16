@@ -29,6 +29,7 @@ mod details;
 pub mod friends;
 mod locate;
 mod manifest;
+mod manual;
 mod playtime;
 mod rarity;
 mod screenshots;
@@ -276,6 +277,10 @@ impl GameSource for SteamSource {
 
     fn patch_notes(&self, id: &GameId) -> Option<PatchNotes> {
         store::patch_notes(&self.cache, app_id(id).ok()?)
+    }
+
+    fn manual(&self, id: &GameId) -> Option<String> {
+        manual::address(&self.cache, app_id(id).ok()?)
     }
 
     fn achievement_list(&self, id: &GameId) -> Option<Vec<Achievement>> {

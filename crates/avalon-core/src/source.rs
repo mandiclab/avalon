@@ -69,6 +69,12 @@ pub trait GameSource: Send + Sync {
         None
     }
 
+    /// The address of the game's manual (a PDF or a picture), open to everyone.
+    /// May be slow (it can ask the network).
+    fn manual(&self, _id: &GameId) -> Option<String> {
+        None
+    }
+
     /// Who is signed in to this source, if anyone.
     fn profile(&self) -> Option<Profile> {
         None

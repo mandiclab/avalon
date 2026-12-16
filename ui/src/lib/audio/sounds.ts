@@ -70,6 +70,16 @@ const RECIPES = {
     },
   ],
 
+  /** A sheet of a manual turned over: paper brushing past, then laid down softly. */
+  page: [
+    0.9,
+    (ctx, out) => {
+      breath(ctx, out, { type: "bandpass", from: 1500, to: 4200, attack: 0.12, decay: 0.2, gain: 0.05, q: 0.7 });
+      breath(ctx, out, { type: "bandpass", at: 0.22, from: 2600, to: 700, attack: 0.1, decay: 0.28, gain: 0.04, q: 0.6 });
+      tone(ctx, out, { freq: 150, glideTo: 95, at: 0.36, attack: 0.02, decay: 0.14, gain: 0.03 });
+    },
+  ],
+
   /** The system menu opening: air rising and a quiet chord. */
   menuOpen: [
     1.3,
