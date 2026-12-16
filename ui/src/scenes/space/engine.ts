@@ -142,6 +142,8 @@ interface Live {
   vz: number;
   /** A wanderer has its place in the sky (it gets one the first time it moves). */
   placed: boolean;
+  /** Its place among the wanderers, from the left. */
+  rank: number;
   /** A wanderer fades out past the edge of the screen and comes back in at the other (0 to 1). */
   edge: number;
   x: number;
@@ -168,6 +170,11 @@ export class Space {
   private readonly renderer: Renderer | null;
   private readonly labels: Labels;
   private lives: Live[] = [];
+  /** The wanderers from left to right, and the bodies they go round (those with others circling them, and on their own). */
+  private wanderers: Live[] = [];
+  private obstacles: Live[] = [];
+  /** The largest wanderer's radius. */
+  private widest = 0;
   private orbits: Orbit[] = [];
   private halfWidth = 2;
   private halfDepth = 2;
@@ -220,6 +227,7 @@ export class Space {
   /** ...and how strongly it shows. */
   private alphas = new Float32Array(0);
   private readonly order: number[] = [];
+  private readonly near: Live[] = [];
 
   constructor(
     sky: HTMLCanvasElement,
@@ -259,12 +267,16 @@ export class Space {
         vx: old?.vx ?? 0,
         vz: old?.vz ?? 0,
         placed: old !== undefined,
+        rank: 0,
         edge: old?.edge ?? 1,
         x: old?.x ?? body.x,
         z: old?.z ?? body.z,
         radius: wanders ? body.radius : (old?.radius ?? body.radius),
       };
     });
+    this.wanderers = this.lives.filter(({ body }) => body.tier === -1);
+    this.obstacles = this.lives.filter(({ body }) => body.tier !== -1 && body.reach > 0);
+    this.widest = Math.max(0, ...this.wanderers.map((live) => live.radius));
     this.orbits = system.orbits;
     this.halfWidth = system.halfWidth;
     this.halfDepth = system.halfDepth;
@@ -637,6 +649,7 @@ export class Space {
     let changing = false;
     const fade = dt / FADE_S;
     const blend = 1 - Math.exp(-dt / (FADE_S / 3));
+    this.rankWanderers();
     // Parents come before the bodies circling them, so each goes round where its parent is now.
     for (const live of this.lives) {
       const { body } = live;
@@ -693,6 +706,32 @@ export class Space {
     return changing;
   }
 
+  /** Puts the wanderers in order from left to right (they hardly change places from frame to frame). */
+  private rankWanderers() {
+    const all = this.wanderers;
+    for (let i = 0; i < all.length; i++) {
+      const live = all[i];
+      let at = i;
+      for (; at > 0 && all[at - 1].x > live.x; at--) {
+        all[at] = all[at - 1];
+        all[at].rank = at;
+      }
+      all[at] = live;
+      live.rank = at;
+    }
+  }
+
+  /** What a wanderer at `live` could come near: the bodies of the system, and the wanderers no further across than
+      `reach`. Looking only there keeps a library of a thousand games as light as a small one. */
+  private around(live: Live, reach: number): Live[] {
+    const { near, wanderers } = this;
+    near.length = 0;
+    for (const obstacle of this.obstacles) near.push(obstacle);
+    for (let i = live.rank - 1; i >= 0 && live.x - wanderers[i].x < reach; i--) near.push(wanderers[i]);
+    for (let i = live.rank + 1; i < wanderers.length && wanderers[i].x - live.x < reach; i++) near.push(wanderers[i]);
+    return near;
+  }
+
   /**
    * Moves a wanderer on: straight on its own heading, outside the system,
    * bending softly round it and round the other wanderers so it never comes
@@ -746,13 +785,13 @@ export class Space {
     // the way that goes into it fades out as it comes near, so it slides
     // along its edge, and closer than it keeps it is eased back out.
     let { x, z } = live;
-    for (const other of this.lives) {
-      if (other === live || (other.body.tier !== -1 && other.body.reach <= 0)) continue;
+    const others = this.around(live, this.widest + body.radius + gap + sight);
+    for (const other of others) {
       const reach = keepOff(other);
       const clear = reach + gap;
       let dx = x - other.x;
       let dz = z - other.z;
-      // Most are far off: passed by before anything is worked out (every wanderer looks at every body, each frame).
+      // Most are still far off: passed by before anything is worked out.
       const seen = clear + sight;
       if (dx * dx + dz * dz >= seen * seen) continue;
       let distance = Math.hypot(dx, dz);
@@ -798,8 +837,7 @@ export class Space {
     let vz = live.vz + (wantZ - live.vz) * follow;
     // Inside the room it keeps, the way in slows to nothing at the edge, so
     // it never gets there, however late it turned.
-    for (const other of this.lives) {
-      if (other === live || (other.body.tier !== -1 && other.body.reach <= 0)) continue;
+    for (const other of others) {
       const reach = keepOff(other);
       const dx = x - other.x;
       const dz = z - other.z;
