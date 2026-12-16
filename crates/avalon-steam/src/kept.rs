@@ -85,7 +85,7 @@ mod tests {
         fs::write(&path, "three").unwrap();
         assert_eq!(text().as_deref(), Some("three"));
 
-        fs::remove_file(path).unwrap();
+        fs::remove_file(&path).unwrap();
         assert_eq!(text(), None);
     }
 }

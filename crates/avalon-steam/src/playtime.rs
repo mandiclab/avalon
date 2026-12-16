@@ -117,7 +117,7 @@ mod tests {
             r#""10" { "Playtime" "30" } "80" { "Playtime" "7" "Playtime2wks" "7" "LastPlayed" "99999999999" }"#,
         );
 
-        let played = read(&root);
+        let played = read(&root, &Kept::default());
         // Not opened for longer than two weeks: what Steam left standing does not count.
         assert_eq!(
             played[&10],
