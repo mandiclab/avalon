@@ -7,6 +7,7 @@ mod artwork;
 mod commands;
 mod friends;
 mod front;
+mod game_window;
 mod manual;
 mod overlay;
 mod play;

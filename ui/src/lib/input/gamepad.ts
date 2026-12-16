@@ -1,4 +1,5 @@
 import type { Input } from "./actions";
+import { stage } from "../stage.svelte";
 import { emit, isDirection } from "./actions";
 import { padFamily, usedDevice } from "./device.svelte";
 import { usedPad } from "./haptics";
@@ -55,7 +56,8 @@ export function startGamepad(): () => void {
     // While a game (or anything else) has focus, presses are not for us. Anything
     // still held when we regain focus must be released first, so the button that
     // quit a game can never launch it again.
-    const active = document.hasFocus();
+    // A game that is starting has the focus before it is seen; B still stops waiting.
+    const active = document.hasFocus() || (stage.starting !== null && !document.hidden);
     // The same when steering ends: the stick still tilted does not step on.
     const stoppedSteering = wasSteering && !steering();
     wasSteering = steering();

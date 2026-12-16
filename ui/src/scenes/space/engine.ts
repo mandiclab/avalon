@@ -299,6 +299,7 @@ export class Space {
   setStarting(id: string | null): void {
     this.starting = id;
     this.calm = false;
+    this.wake();
   }
 
   /** Whether the scene can be seen at all (nothing covers it); it rests otherwise. */
@@ -332,7 +333,9 @@ export class Space {
 
   /** Runs the loop while the scene can be seen; stops it otherwise. */
   private readonly wake = () => {
-    const run = this.awake && document.visibilityState === "visible" && !this.left;
+    // A game starting takes the focus long before it can be seen: avalon is
+    // still what is on screen, and goes on until it is hidden.
+    const run = this.awake && document.visibilityState === "visible" && (!this.left || this.starting !== null);
     if (run && !this.frameId) {
       this.last = performance.now();
       this.frameId = requestAnimationFrame(this.tick);

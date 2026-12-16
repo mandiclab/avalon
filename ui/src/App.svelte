@@ -54,6 +54,7 @@
   let launchingId = $state<string | null>(null);
   // A game starting: only the scene shows until the game comes up in front...
   let starting = $state<Game | null>(null);
+  let lastStarted: Game | null = null;
   // Its box opening meanwhile, if it was started from a shelf of boxes.
   let opening = $state.raw<{ box: Case; from: DOMRect } | null>(null);
   // ...and then it is being played, avalon behind it, until it closes.
@@ -269,7 +270,13 @@
         playing = true;
         readRunning();
       }),
+      // Its launcher has closed and the game itself is coming.
+      listen<string>("game-starting", () => {
+        playing = false;
+        starting = lastStarted;
+      }),
       listen("game-closed", () => {
+        starting = null;
         playing = false;
         running = null;
       }),
@@ -680,7 +687,7 @@
     // From a shelf of boxes: its box is opened and the disc taken out meanwhile.
     const stands = page?.box?.disc && document.querySelector(".page .cover");
     opening = page?.box && stands ? { box: page.box, from: stands.getBoundingClientRect() } : null;
-    starting = game;
+    starting = lastStarted = game;
     run(async () => {
       try {
         await api.startGame(version.id);

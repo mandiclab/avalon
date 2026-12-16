@@ -68,10 +68,13 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   od svih ostalih (široka meka svetlost u njenoj boji). Uz to sija i "svetionik": svetlost
   merena na ekranu (do petine visine ekrana), pa se i najmanja planeta jasno vidi; polako
   diše dok igra kreće.
-  avalon stoji ispred svega (i Steamovih prozora tipa "Launching...") dok Steam ne javi da
-  igra radi (`RunningAppID` u registru) i dok se ne pojavi prozor igre (novi prozor koji nije
-  Steamov; ako se ne nađe za 30 s posle toga, svejedno). Tada avalon da prozoru igre fokus i
-  **sakrije se** (sakriven ne troši ništa). Nema vremenskog ograničenja: čeka koliko god igra
+  avalon stoji ispred svega (i Steamovih prozora tipa "Launching..." i launchera igre) i živi (animacija ne staje) dok se u
+  prozoru igre stvarno nešto ne vidi: prozor preko celog ekrana koji odgovara i u kom je slika, a ne jedna boja. Dok je crn ili
+  zamrznut, čeka se (ako odgovara a slika se ne vidi spolja, najviše 8 s). Manji prozor (igra u prozoru, ili launcher
+  na kom treba nešto kliknuti) se pusti napred tek ako stoji 10 s a ništa veće ne dođe. Ako se launcher zatvori a igra
+  tek dolazi, opet piše "starting game". Ako se za 30 s ne nađe nikakav prozor, avalon se svejedno skloni; ako
+  Steam javi da ništa više ne radi, vrati se na početni ekran. Kad je igra tu, avalon joj da fokus i **sakrije se** (sakriven
+  ne troši ništa) (Vuk, 2026-12-16). Nema vremenskog ograničenja: čeka koliko god igra
   treba. Kad se igra ugasi, avalon se sam vrati napred, na početni ekran. **B** dok piše
   "starting game" prestaje da čeka ispred svega, ali avalon i dalje prati igru: ako se ipak
   upali, skloni se, i vrati se kad se ugasi (Vuk, 2026-12-14).
