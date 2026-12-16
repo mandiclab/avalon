@@ -40,6 +40,9 @@ const REPEAT_INTERVAL_MS = 110;
     with the frames: asking for a frame has the whole page gone through again
     for each, 165 times a second on a fast screen, also when nothing moves. */
 const POLL_MS = 6;
+/** With no pad, or with something else in front, this is often enough: a pad that comes, and avalon coming back, are
+    told of at once. */
+const REST_POLL_MS = 250;
 
 /** Polls connected gamepads and emits actions on press, with repeat for held directions. */
 export function startGamepad(): () => void {
@@ -49,6 +52,15 @@ export function startGamepad(): () => void {
   let grabbed = false;
   let wasSteering = false;
   let wasActive = true;
+
+  let timer = 0;
+  let every = 0;
+  const pollEvery = (ms: number) => {
+    if (ms === every) return;
+    every = ms;
+    clearInterval(timer);
+    timer = window.setInterval(poll, ms);
+  };
 
   const poll = () => {
     const now = performance.now();
@@ -89,11 +101,21 @@ export function startGamepad(): () => void {
       emit("drop");
     }
     grabbing = grabbed;
+    pollEvery(active && connected ? POLL_MS : REST_POLL_MS);
   };
 
-  const timer = setInterval(poll, POLL_MS);
-  return () => clearInterval(timer);
+  poll();
+  window.addEventListener("focus", poll);
+  window.addEventListener("gamepadconnected", poll);
+  return () => {
+    clearInterval(timer);
+    window.removeEventListener("focus", poll);
+    window.removeEventListener("gamepadconnected", poll);
+  };
 }
+
+// Whether there is any pad at all.
+let connected = false;
 
 // Whether the trigger is holding something (it lets go at a lighter pull).
 let grabbing = false;
@@ -112,8 +134,10 @@ function heldInputs(): Set<Input> {
   const freeDpad = steers && !page && !steered();
   const holds = holdingPage();
   const cross = { x: 0, y: 0 };
+  connected = false;
   for (const pad of navigator.getGamepads()) {
     if (!pad) continue;
+    connected = true;
     const before = held.size;
     for (const [index, action] of BUTTON_ACTIONS) {
       // While steering, the D-pad is no action (but those up and down).

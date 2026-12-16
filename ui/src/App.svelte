@@ -30,7 +30,7 @@
   import GamePage, { type PageLevel } from "./lib/views/GamePage.svelte";
   import Settings from "./lib/views/Settings.svelte";
   import Friends from "./lib/views/Friends.svelte";
-  import { followFriends } from "./lib/friends.svelte";
+  import { followFriends, forgetFriends } from "./lib/friends.svelte";
   import { DESIGNED_VOLUME, settings } from "./lib/settings.svelte";
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { stage, type Power } from "./lib/stage.svelte";
@@ -273,8 +273,6 @@
       import("./addons/host.svelte").then((host) => {
         stopAddons = host.startAddons();
       });
-    // A finished download makes the game installed.
-    const stopDownloads = watchDownloads(refresh);
     // The game has come up in front: avalon is behind it, home again, for
     // when the game closes and avalon comes back.
     const gameEvents = [
@@ -299,7 +297,6 @@
       gameEvents.forEach((stop) => stop.then((unlisten) => unlisten()));
       closing.then((stop) => stop());
       stopAddons();
-      stopDownloads();
       stopMenu();
       stopMedia();
       stopContinue();
@@ -918,9 +915,15 @@
     }
   }
 
-  // Friends turned on: asked of Steam now and then, for the top bar and their screen.
+  // Friends turned on: asked of Steam now and then, for the top bar and their screen. While avalon is away nobody is
+  // looking: they and the downloads wait, and are asked for at once when it is back.
   $effect(() => {
-    if (settings.friends) return followFriends();
+    if (!settings.friends) forgetFriends();
+    else if (!stage.away) return followFriends();
+  });
+  // A finished download makes the game installed.
+  $effect(() => {
+    if (!stage.away) return watchDownloads(refresh);
   });
 
   /** Steam's store, in Steam's own Big Picture: avalon steps aside until it closes. */

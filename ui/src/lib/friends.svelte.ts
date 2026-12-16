@@ -20,15 +20,17 @@ export async function refreshFriends(): Promise<void> {
   }
 }
 
-/** Keeps them fresh until the returned function is called; then they are forgotten. */
+/** Keeps them fresh until the returned function is called. */
 export function followFriends(): () => void {
   refreshFriends();
   const timer = setInterval(refreshFriends, EVERY_MS);
-  return () => {
-    clearInterval(timer);
-    friends.list = null;
-    friends.error = null;
-  };
+  return () => clearInterval(timer);
+}
+
+/** They were turned off: nothing is kept of them. */
+export function forgetFriends(): void {
+  friends.list = null;
+  friends.error = null;
 }
 
 /** Those online (in a game or not). */
