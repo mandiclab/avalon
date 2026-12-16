@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use tauri::{AppHandle, Emitter, WebviewWindow};
+use tauri::WebviewWindow;
 
 use crate::{
     commands::{CommandError, CommandResult},
@@ -22,14 +22,14 @@ const POLL: Duration = Duration::from_millis(400);
 const SETTLE: Duration = Duration::from_millis(1500);
 
 #[tauri::command]
-pub fn open_store(app: AppHandle, window: WebviewWindow) -> CommandResult<()> {
+pub fn open_store(window: WebviewWindow) -> CommandResult<()> {
     open::that_detached("steam://open/bigpicture")
         .map_err(|e| CommandError::from(format!("could not open Steam: {e}")))?;
-    thread::spawn(move || watch(app, window));
+    thread::spawn(move || watch(window));
     Ok(())
 }
 
-fn watch(app: AppHandle, window: WebviewWindow) {
+fn watch(window: WebviewWindow) {
     let since = Instant::now();
     while !big_picture::is_open() {
         if since.elapsed() > OPEN_WAIT {
@@ -44,7 +44,6 @@ fn watch(app: AppHandle, window: WebviewWindow) {
         thread::sleep(POLL);
     }
     front::come_back(&window);
-    let _ = app.emit("store-closed", ());
 }
 
 /// Whether Steam's Big Picture window is up, by its title.
