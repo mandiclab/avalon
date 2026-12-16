@@ -73,11 +73,22 @@ export class Labels {
   private readonly pictures = new Map<string, HTMLCanvasElement>();
   /** Width of each name (the wider of its two lines), CSS px. */
   private readonly widths = new Map<string, number>();
-  /** Something is on the canvas. */
   private painted = false;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.context = canvas.getContext("2d")!;
+    this.paint(false);
+  }
+
+  /** Any name is on screen, or fading. */
+  get showing(): boolean {
+    return this.painted;
+  }
+
+  /** Something is on the canvas or nothing is: empty it is not drawn at all, as it is as large as the screen. */
+  private paint(painted: boolean) {
+    this.painted = painted;
+    this.canvas.style.visibility = painted ? "" : "hidden";
   }
 
   resize(width: number, height: number, dpr: number): void {
@@ -88,14 +99,15 @@ export class Labels {
     this.canvas.height = Math.round(height * dpr);
     this.pictures.clear();
     this.widths.clear();
-    this.painted = true;
+    // At its new size it is empty.
+    this.paint(false);
   }
 
   /**
    * Places the names of `labels` and draws them. `visible` (0 to 1) shows or
-   * hides them all. Returns whether any name is still on screen or fading.
+   * hides them all.
    */
-  update(labels: Label[], visible: number, band: Band, discs: Disc[], dt: number): boolean {
+  update(labels: Label[], visible: number, band: Band, discs: Disc[], dt: number): void {
     const margin = MARGIN_VH * (this.height / 100);
     const taken: Box[] = [];
     const obstacles = discs.filter((disc) => disc.r >= OBSTACLE_PX);
@@ -131,7 +143,7 @@ export class Labels {
       if (entry.alpha <= 0 && !entry.placed) this.shown.delete(id);
     }
 
-    if (this.shown.size === 0 && !this.painted) return false;
+    if (this.shown.size === 0 && !this.painted) return;
     const context = this.context;
     const pad = this.pad();
     context.setTransform(1, 0, 0, 1, 0, 0);
@@ -147,8 +159,7 @@ export class Labels {
       );
     }
     context.globalAlpha = 1;
-    this.painted = this.shown.size > 0;
-    return this.painted;
+    if (this.painted !== this.shown.size > 0) this.paint(this.shown.size > 0);
   }
 
   /** Where the name of `label` would be on `side` of its body. */

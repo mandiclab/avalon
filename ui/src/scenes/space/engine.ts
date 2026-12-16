@@ -10,6 +10,7 @@
 
 import { cubicInOut, cubicOut } from "svelte/easing";
 import { steer } from "../../lib/input";
+import { BEAT_MS } from "../../lib/drift";
 import { duration } from "../../lib/motion";
 import { settings } from "../../lib/settings.svelte";
 import type { Power } from "../../lib/stage.svelte";
@@ -71,8 +72,13 @@ const START_GLOW_S = 0.9;
 /** Its beacon breathes slowly, once in this long (s), never fainter than this share of its full light. */
 const BEACON_BREATH_S = 2.6;
 const BEACON_LOW = 0.6;
-/** While nothing is steered or settling, a frame at most this often (ms): about 60 a second. */
-const CALM_FRAME_MS = 12;
+/** While nothing is steered or settling the scene keeps the beat of everything calm (drift.ts), sixty a second, so it
+    and the theme's lights take one drawing of the screen together. Only a screen with less than this between its frames
+    (ms), this many times, is fast enough for that; any other draws every frame of its own. */
+const FAST_SCREEN_MS = 13;
+const SURELY_FAST = 10;
+/** A beat's frame is asked for this long before it (ms), as timers are not exact. */
+const EARLY_MS = 3;
 /** Longest step of time in one frame (s), so a pause never makes things jump. */
 const MAX_STEP_S = 0.1;
 
@@ -189,13 +195,17 @@ export class Space {
   private starting: string | null = null;
   /** How far the stars have come out (0 to 1). */
   private stars = 0;
-  /** The view drawn while waking and going away: the camera's, blended with the close-up on the most played game. */
 
   private awake = false;
   /** Something else has the front (a game, another window): avalon was left once it was running. */
   private left = false;
   private frameId = 0;
+  /** Waiting for the next beat (calm); 0 when not. */
+  private waitId = 0;
   private last = 0;
+  /** When the screen last had a frame for us, and how many came as fast as only a fast screen's do. */
+  private lastFrame = 0;
+  private quickFrames = 0;
   /** Nothing is steered or settling: the loop may go at the calm rate. */
   private calm = false;
 
@@ -265,11 +275,11 @@ export class Space {
       (game, palette) => {
         const live = this.lives.find((other) => other.body.game.id === game.id);
         if (live) live.target = palette;
-        this.calm = false;
+        this.stir();
       },
     );
     this.frame();
-    this.calm = false;
+    this.stir();
   }
 
   setLayout(layout: Layout): void {
@@ -280,7 +290,7 @@ export class Space {
     this.shelfMove = from !== null && layout.shelfTop !== null && from !== layout.shelfTop ? { from, elapsed: 0 } : null;
     this.frame();
     if (entering) Object.assign(this.aim, { cx: 0, cz: 0, zoom: this.fit, turn: 0, tilt: ELEVATION });
-    this.calm = false;
+    this.stir();
   }
 
   /** Where avalon is: the scene lights up as it wakes and goes out as it goes away. */
@@ -289,7 +299,7 @@ export class Space {
     if (!this.powered && power === "on") this.lit = this.stars = 1;
     this.powered = true;
     this.power = power;
-    this.calm = false;
+    this.stir();
     // Waking and going away are always seen, whatever has the front.
     if (power !== "on") this.left = false;
     this.wake();
@@ -298,7 +308,7 @@ export class Space {
   /** The game being started (it glows stronger), or null. */
   setStarting(id: string | null): void {
     this.starting = id;
-    this.calm = false;
+    this.stir();
     this.wake();
   }
 
@@ -309,7 +319,7 @@ export class Space {
   }
 
   destroy(): void {
-    cancelAnimationFrame(this.frameId);
+    this.stop();
     this.stopPalettes();
     window.removeEventListener("resize", this.resize);
     document.removeEventListener("visibilitychange", this.wake);
@@ -336,16 +346,34 @@ export class Space {
     // A game starting takes the focus long before it can be seen: avalon is
     // still what is on screen, and goes on until it is hidden.
     const run = this.awake && document.visibilityState === "visible" && (!this.left || this.starting !== null);
-    if (run && !this.frameId) {
+    if (run && !this.frameId && !this.waitId) {
       this.last = performance.now();
-      this.frameId = requestAnimationFrame(this.tick);
-    } else if (!run && this.frameId) {
-      cancelAnimationFrame(this.frameId);
-      this.frameId = 0;
-    }
+      this.next();
+    } else if (!run) this.stop();
   };
 
+  private readonly next = () => {
+    this.waitId = 0;
+    this.frameId = requestAnimationFrame(this.tick);
+  };
+
+  private stop() {
+    cancelAnimationFrame(this.frameId);
+    clearTimeout(this.waitId);
+    this.frameId = this.waitId = 0;
+  }
+
+  /** Something is about to move: no waiting for the beat. */
+  private stir() {
+    this.calm = false;
+    if (!this.waitId) return;
+    clearTimeout(this.waitId);
+    this.next();
+  }
+
   private readonly resize = () => {
+    // Maybe on another screen now.
+    this.quickFrames = 0;
     const dpr = window.devicePixelRatio || 1;
     this.width = window.innerWidth;
     this.height = window.innerHeight;
@@ -353,9 +381,9 @@ export class Space {
     this.labels.resize(this.width, this.height, dpr);
     this.frame();
     Object.assign(this.camera, this.aim);
-    this.calm = false;
+    this.stir();
     // Drawn at once, so the canvas is never blank at its new size.
-    if (this.frameId) this.draw(0);
+    if (this.frameId || this.waitId) this.draw(0);
   };
 
   /** The top of the row as the scene follows it (CSS px), or null when there is none. */
@@ -409,11 +437,23 @@ export class Space {
   }
 
   private readonly tick = (now: number) => {
-    this.frameId = requestAnimationFrame(this.tick);
+    if (now - this.lastFrame < FAST_SCREEN_MS) this.quickFrames++;
+    else if (this.quickFrames < SURELY_FAST) this.quickFrames = 0;
+    this.lastFrame = now;
+    const fast = this.quickFrames >= SURELY_FAST;
     const elapsed = now - this.last;
-    if (this.calm && elapsed < CALM_FRAME_MS) return;
+    if (this.calm && fast && Math.floor(now / BEAT_MS) === Math.floor(this.last / BEAT_MS)) {
+      this.next();
+      return;
+    }
     this.last = now;
     this.draw(Math.min(elapsed / 1000, MAX_STEP_S));
+    // Calm, nothing at all runs until just before the next beat.
+    const wait = (Math.floor(now / BEAT_MS) + 1) * BEAT_MS - EARLY_MS - performance.now();
+    if (this.calm && fast && wait > 1) {
+      this.frameId = 0;
+      this.waitId = window.setTimeout(this.next, wait);
+    } else this.next();
   };
 
   /** The beacon of a game starting (0 to 1): it comes up with the stronger glow and breathes slowly. */
@@ -452,6 +492,10 @@ export class Space {
     const screen = this.screen;
     const order = this.order;
     order.length = 0;
+    // Names only show while exploring, zoomed in; otherwise nothing is made ready for them.
+    const visible =
+      this.layout.exploring && this.lit >= 1 ? smoothstep(NAMES_FROM, NAMES_FULL, Math.exp(view.zoom - this.fit)) : 0;
+    const names = visible > 0 || this.labels.showing;
     const labels: Label[] = [];
     const discs: Disc[] = [];
     for (let i = 0; i < count; i++) {
@@ -472,6 +516,7 @@ export class Space {
       if (x + room < 0 || x - room > this.width || y + room < 0 || y - room > this.height) continue;
       screen.set([x, y, r, (deep * cos) / depthRange], i * 4);
       order.push(i);
+      if (!names) continue;
       discs.push({ x, y, r });
       labels.push({ id: live.body.game.id, title: live.body.game.title, line: live.body.line, x, y, r, priority: live.radius });
     }
@@ -514,15 +559,15 @@ export class Space {
       orbitCount,
     });
 
-    const visible =
-      this.layout.exploring && this.lit >= 1 ? smoothstep(NAMES_FROM, NAMES_FULL, Math.exp(this.camera.zoom - this.fit)) : 0;
-    const band = {
-      top: this.height * NAMES_TOP,
-      bottom: (this.shelfLine() ?? this.height * NO_ROW) - this.height * ABOVE_ROW,
-    };
-    const naming = this.labels.update(labels, visible, band, discs, dt);
+    if (names) {
+      const band = {
+        top: this.height * NAMES_TOP,
+        bottom: (this.shelfLine() ?? this.height * NO_ROW) - this.height * ABOVE_ROW,
+      };
+      this.labels.update(labels, visible, band, discs, dt);
+    }
 
-    this.calm = !this.layout.exploring && !settling && !changing && !naming && !lighting;
+    this.calm = !this.layout.exploring && !settling && !changing && !this.labels.showing && !lighting;
   }
 
   /** Brings the light toward where avalon is. Returns whether it is still changing. */
@@ -707,8 +752,10 @@ export class Space {
       const clear = reach + gap;
       let dx = x - other.x;
       let dz = z - other.z;
+      // Most are far off: passed by before anything is worked out (every wanderer looks at every body, each frame).
+      const seen = clear + sight;
+      if (dx * dx + dz * dz >= seen * seen) continue;
       let distance = Math.hypot(dx, dz);
-      if (distance >= clear + sight) continue;
       if (distance < 1e-6) [dx, dz, distance] = [1, 0, 1];
       const [nx, nz] = [dx / distance, dz / distance];
       // Never inside it.
@@ -720,7 +767,7 @@ export class Space {
       let rz = wantZ - other.vz;
       const into = -(rx * nx + rz * nz);
       if (into > 0) {
-        const near = smoothstep(clear + sight, clear, distance);
+        const near = smoothstep(seen, clear, distance);
         rx += nx * into * near;
         rz += nz * into * near;
         // Headed straight at it: round the side it is already going.
@@ -756,8 +803,9 @@ export class Space {
       const reach = keepOff(other);
       const dx = x - other.x;
       const dz = z - other.z;
+      if (dx * dx + dz * dz >= (reach + gap) * (reach + gap)) continue;
       const distance = Math.hypot(dx, dz);
-      if (distance >= reach + gap || distance < 1e-6) continue;
+      if (distance < 1e-6) continue;
       const [nx, nz] = [dx / distance, dz / distance];
       const into = -((vx - other.vx) * nx + (vz - other.vz) * nz);
       if (into <= 0) continue;
@@ -804,7 +852,6 @@ function clamp(value: number, limit: number): number {
   return Math.min(Math.max(value, -limit), limit);
 }
 
-/** How strongly a body glows: by its hours, more while its game starts. */
 /** A body's turn on its own axis (radians a second, negative: the other way round). */
 function spinOf(body: Body): number {
   const size = Math.min(Math.max(body.radius, 0), 1);
@@ -813,6 +860,7 @@ function spinOf(body: Body): number {
   return pace * own * (random(body.seed, 41) < SPIN_BACKWARDS ? -1 : 1);
 }
 
+/** How strongly a body glows: by its hours, more while its game starts. */
 function glowOf(live: Live): number {
   return live.body.glow + START_GLOW * smoothstep(0, 1, live.boost);
 }
