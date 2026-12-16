@@ -140,8 +140,11 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     omotom igre u drugom nivou; A je otvori preko zamagljene pozadine, bez sata i profila.
     - Levo/desno lista **list po list**: papir se savija kao pravi, sa senkom i debljinom listova, a
       više listova može da leti odjednom kad se brzo lista. Dole levo piše "6 / 40".
-    - **A** (Look closer) uveća dvaput, strana se ponovo iscrta da slova budu oštra, strelice ili
-      stick pomeraju pogled, LB/RB lista i uvećano; **B** vraća celu stranu, pa zatvara.
+      Levi analog vuče list kao ruka: s desna na levo dolazi sledeća strana. D-pad i strelice
+      pokazuju kuda se ide: desno je sledeća (Vuk, 2026-12-16).
+    - **A** (Look closer) uveća dvaput, strana se ponovo iscrta da slova budu oštra, levi
+      analog (i D-pad i strelice) slobodno vozi pogled, malo nagnut sporije, LB/RB lista i uvećano. Na
+      ivici se oseti jedan mek udarac, i ponovo tek kad se od nje odmakne (Vuk, 2026-12-16); **B** vraća celu stranu, pa zatvara.
     - Ostaje otvoreno na istoj strani i kad se iz avalona izađe pa vrati (Vuk, 2026-12-16).
     - Dve strane skenirane zajedno se podele na pola, pa korice, unutrašnjost i zadnja strana budu
       na svom mestu. Ako je prva strana prazna, na koricama je omot igre.

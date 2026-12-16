@@ -367,7 +367,7 @@
   $effect(() => onAction(handle));
   $effect(() => {
     if (!exploring) return;
-    const release = takeSteering(() => (roaming = true));
+    const release = takeSteering("scene", () => (roaming = true));
     return () => {
       release();
       roaming = false;

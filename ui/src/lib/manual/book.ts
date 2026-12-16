@@ -13,14 +13,19 @@ const MIDDLE = 0.46;
 const WIDTH = 0.94;
 /** How much bigger it is looked at closely. */
 const CLOSE = 2;
-/** One press moves the look by this share of the screen's height. */
-const STEP = 0.34;
+/** A stick pushed all the way moves the look by this much of the screen's height a second. */
+const DRIVE = 1.15;
+/** The look lies at an edge this near to it, and has left it this far off (shares of the screen's height). */
+const AT_EDGE = 0.006;
+const OFF_EDGE = 0.05;
 /** Left free round the booklet when looking at its edge (share of the screen's height). */
 const MARGIN = 0.07;
 
 /** How quickly a sheet follows the hand, and the look the stick (1/s, critically damped: no bounce). */
 const TURN = 4.2;
 const LOOK = 9;
+/** The same while the stick moves it: close to the hand, only its start and stop are soft. */
+const DRIVEN = 18;
 /** A sheet this close to lying flat lies flat. */
 const FLAT = 0.0006;
 /** A page drawn late comes in over this long (s). */
@@ -151,7 +156,8 @@ class Follower {
   private speed = 0;
   constructor(
     at: number,
-    private readonly rate: number,
+    /** How quickly it follows. */
+    public rate: number,
     private readonly near: number,
   ) {
     this.at = this.to = at;
@@ -205,6 +211,10 @@ export class Book {
   private readonly lookX = new Follower(0, LOOK, 0.05);
   private readonly lookY = new Follower(0, LOOK, 0.05);
   private readonly pictures = new Map<number, Picture>();
+  /** How the stick moves the look, -1 to 1. */
+  private drive = { x: 0, y: 0 };
+  /** The edge the look lies at, left or above (-1) or right or below (1), and how far it can go. */
+  private readonly edges = { x: { side: 0, least: 0, most: 0 }, y: { side: 0, least: 0, most: 0 } };
   private drawing = false;
   /** What a page not drawn yet looks like: the colour of those around it. */
   private paper: [number, number, number] = [0.93, 0.92, 0.9];
@@ -217,6 +227,8 @@ export class Book {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly manual: Manual,
+    /** The look was driven against the booklet's edge: once, until it has left it. */
+    private readonly onEdge: () => void,
     /** What it is open at from the start. */
     at = 0,
   ) {
@@ -280,15 +292,36 @@ export class Book {
     this.wake();
   }
 
-  /** Looks further by a step, when looking closely; false at the booklet's edge. */
-  move(x: -1 | 0 | 1, y: -1 | 0 | 1): boolean {
-    const [fromX, fromY] = [this.lookX.to, this.lookY.to];
-    const step = (this.view.height * STEP) / CLOSE;
-    this.lookX.to += x * step;
-    this.lookY.to += y * step;
-    this.look();
+  /** Moves the look, when looking closely, for as long as `x` and `y` (-1 to 1) are not 0. */
+  steer(x: number, y: number) {
+    const still = x === 0 && y === 0;
+    if (still && !this.driven) return;
+    this.drive = { x, y };
+    if (still) this.look();
+    else this.lookX.rate = this.lookY.rate = DRIVEN;
     this.wake();
-    return Math.abs(this.lookX.to - fromX) + Math.abs(this.lookY.to - fromY) > 1;
+  }
+
+  private get driven() {
+    return this.drive.x !== 0 || this.drive.y !== 0;
+  }
+
+  /** Feels for the edges: one that is reached by driving is told of. */
+  private feelEdges() {
+    const { height } = this.view;
+    for (const axis of ["x", "y"] as const) {
+      const edge = this.edges[axis];
+      const { at } = axis === "x" ? this.lookX : this.lookY;
+      if (edge.most - edge.least < 1) continue;
+      const [before, after] = [at - edge.least, edge.most - at];
+      if (edge.side !== 0) {
+        if ((edge.side < 0 ? before : after) < height * OFF_EDGE) continue;
+        edge.side = 0;
+      }
+      if (Math.min(before, after) > height * AT_EDGE) continue;
+      edge.side = before < after ? -1 : 1;
+      if (this.drive[axis] * edge.side > 0) this.onEdge();
+    }
   }
 
   destroy() {
@@ -321,6 +354,7 @@ export class Book {
   }
 
   private lookAtStart(left: boolean) {
+    this.lookX.rate = this.lookY.rate = LOOK;
     this.lookX.to = left ? -Infinity : Infinity;
     this.lookY.to = -Infinity;
     this.look();
@@ -328,22 +362,26 @@ export class Book {
 
   /** Keeps the look on the booklet. */
   private look(now = false) {
+    const whole = (at: number) => (this.driven ? at : Math.round(at));
     const { width, height } = this.view;
     const spine = Math.floor(width / 2) + this.spineAt((sheet) => this.sheets[sheet].to);
     const [left, right] = this.extent();
     const top = Math.round(height * MIDDLE - this.page.height / 2);
     const zoom = this.close ? CLOSE : 1;
-    const within = (at: number, from: number, to: number, room: number) => {
+    const within = (axis: "x" | "y", at: number, from: number, to: number, room: number) => {
       const half = room / zoom / 2;
       const margin = (height * MARGIN) / zoom;
-      const [least, most] = [from - margin + half, to + margin - half];
-      return least > most ? (from + to) / 2 : Math.min(Math.max(at, least), most);
+      let [least, most] = [from - margin + half, to + margin - half];
+      if (least > most) least = most = (from + to) / 2;
+      Object.assign(this.edges[axis], { least, most });
+      return Math.min(Math.max(at, least), most);
     };
     if (this.close) {
-      this.lookX.to = Math.round(within(this.lookX.to, spine + left, spine + right, width));
+      this.lookX.to = whole(within("x", this.lookX.to, spine + left, spine + right, width));
       // The line with the page's number and the buttons stays free below.
-      this.lookY.to = Math.round(within(this.lookY.to, top, top + this.page.height + (height * MARGIN) / zoom, height));
+      this.lookY.to = whole(within("y", this.lookY.to, top, top + this.page.height + (height * MARGIN) / zoom, height));
     } else {
+      this.lookX.rate = this.lookY.rate = LOOK;
       this.lookX.to = width / 2;
       this.lookY.to = height / 2;
     }
@@ -440,11 +478,19 @@ export class Book {
   private readonly tick = (now: number) => {
     const dt = Math.min(Math.max(now - this.then, 0) / 1000, 1 / 30);
     this.then = now;
+    const driving = this.close && this.driven;
+    if (driving) {
+      const step = ((this.view.height * DRIVE) / CLOSE) * dt;
+      this.lookX.to += this.drive.x * step;
+      this.lookY.to += this.drive.y * step;
+      this.look();
+    }
     const moving = [...this.sheets, this.zoom, this.lookX, this.lookY];
     for (const follower of moving) follower.step(dt);
+    if (this.close) this.feelEdges();
     const coming = this.paint();
     this.frame = 0;
-    if (coming || moving.some((follower) => !follower.resting)) this.frame = requestAnimationFrame(this.tick);
+    if (coming || driving || moving.some((follower) => !follower.resting)) this.frame = requestAnimationFrame(this.tick);
   };
 
   /** Draws it as it is now; true while a page is still coming in. */

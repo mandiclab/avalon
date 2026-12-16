@@ -4,14 +4,15 @@
   import { fade } from "svelte/transition";
   import { api, imageSources } from "../api";
   import { cue } from "../audio";
-  import { onAction, type Action } from "../input";
+  import { dragWithStick, onAction, steer, takeSteering, type Action } from "../input";
   import type { Book } from "../manual/book";
   import { duration } from "../motion";
   import type { Game } from "../types";
   import Hints from "./Hints.svelte";
 
   // A game's manual over the whole screen, as the booklet it was: left and
-  // right turn its sheets, A looks closely (then the arrows look around and the
+  // right turn its sheets (the stick drags them: pushed left, the next one
+  // comes), A looks closely (then the stick moves the page freely and the
   // bumpers turn the sheets), B closes. One that is on Steam is downloaded the
   // first time.
   let { game, onClose }: { game: Game; onClose: () => void } = $props();
@@ -44,7 +45,7 @@
       const [{ openManual }, { Book }] = await Promise.all([import("../manual/files"), import("../manual/book")]);
       const manual = await openManual(imageSources(files), imageSources(artwork.cover)[0] ?? null);
       if (gone) return manual.close();
-      book = new Book(paper, manual, untrack(() => at));
+      book = new Book(paper, manual, () => cue("bump"), untrack(() => at));
       places = book.last + 1;
       await book.ready;
       shown = !gone;
@@ -73,8 +74,23 @@
 
   // Subscribed last, so the page underneath gets nothing while this is open.
   $effect(() => onAction(handle));
+  $effect(() => dragWithStick());
 
-  const WAYS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] } as const;
+  /** How often the stick is asked, while it moves the page (ms): as often as it is read. */
+  const STEER_MS = 6;
+  $effect(() => {
+    if (!close) return;
+    const release = takeSteering("page");
+    const timer = setInterval(() => {
+      const { x, y } = steer();
+      book?.steer(x, y);
+    }, STEER_MS);
+    return () => {
+      clearInterval(timer);
+      book?.steer(0, 0);
+      release();
+    };
+  });
 
   function handle(action: Action) {
     if (action === "back") {
@@ -85,19 +101,12 @@
     if (!book || !shown) return cue("bump");
     switch (action) {
       case "left":
-      case "right":
-      case "up":
-      case "down": {
-        const [x, y] = WAYS[action];
-        if (close) {
-          if (!book.move(x, y)) cue("bump");
-        } else if (x) turn(x);
-        else cue("bump");
-        break;
-      }
       case "previous":
+        turn(-1);
+        break;
+      case "right":
       case "next":
-        turn(action === "next" ? 1 : -1);
+        turn(1);
         break;
       case "confirm":
         look(!close);
@@ -107,8 +116,18 @@
     }
   }
 
+  /** Held on at the last page, it is felt once, not over and over. */
+  const HELD_MS = 500;
+  let ended = -Infinity;
+
   function turn(by: 1 | -1) {
-    if (!book?.turn(by)) return cue("bump");
+    if (!book?.turn(by)) {
+      const now = performance.now();
+      cue(now - ended > HELD_MS ? "bump" : null);
+      ended = now;
+      return;
+    }
+    ended = -Infinity;
     at = book.turned;
     cue("page");
   }

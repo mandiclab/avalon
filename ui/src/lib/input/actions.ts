@@ -27,6 +27,11 @@ type Handler = (action: Action) => void;
 // to input meant for the view that replaced it. Same for future overlays.
 const handlers: Handler[] = [];
 
+/** Who gets the actions now: changes when something opens over it. */
+export function listener(): Handler | undefined {
+  return handlers.at(-1);
+}
+
 /** Subscribes to actions; returns the unsubscribe function. */
 export function onAction(handler: Handler): () => void {
   handlers.push(handler);

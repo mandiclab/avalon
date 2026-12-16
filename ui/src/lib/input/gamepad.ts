@@ -2,7 +2,7 @@ import type { Input } from "./actions";
 import { emit, isDirection } from "./actions";
 import { padFamily, usedDevice } from "./device.svelte";
 import { usedPad } from "./haptics";
-import { padSteer, steered, steering } from "./steer";
+import { padSteer, steered, steering, steeringPage, stickDrags } from "./steer";
 
 // Button indices of the W3C "standard" gamepad layout (Xbox naming).
 const BUTTON_ACTIONS: ReadonlyArray<[number, Input]> = [
@@ -29,6 +29,7 @@ const GRAB_LET_GO = 0.25;
 /** The right stick's axes. */
 const RIGHT_STICK_X = 2;
 const RIGHT_STICK_Y = 3;
+const [DPAD_UP, DPAD_DOWN, DPAD_LEFT, DPAD_RIGHT] = [12, 13, 14, 15];
 
 const STICK_THRESHOLD = 0.5;
 const REPEAT_DELAY_MS = 400;
@@ -105,12 +106,14 @@ function heldInputs(): Set<Input> {
   let turnX = 0;
   let turnY = 0;
   // Until something is steered, up and down on the D-pad are still actions.
-  const freeDpad = steers && !steered();
+  const page = steeringPage();
+  const freeDpad = steers && !page && !steered();
+  const drags = stickDrags();
   for (const pad of navigator.getGamepads()) {
     if (!pad) continue;
     const before = held.size;
     for (const [index, action] of BUTTON_ACTIONS) {
-      // While steering, the D-pad does nothing (but those up and down).
+      // While steering, the D-pad is no action (but those up and down).
       if (steers && isDirection(action) && !(freeDpad && (action === "up" || action === "down"))) continue;
       if (pad.buttons[index]?.pressed) held.add(action);
     }
@@ -121,19 +124,23 @@ function heldInputs(): Set<Input> {
     let inUse = false;
     if (steers) {
       // The pad tilted or pulled furthest steers.
-      const tilt = Math.hypot(stickX, stickY);
+      const pressed = (index: number) => (page && pad.buttons[index]?.pressed ? 1 : 0);
+      const dpadX = pressed(DPAD_RIGHT) - pressed(DPAD_LEFT);
+      const dpadY = pressed(DPAD_DOWN) - pressed(DPAD_UP);
+      const [leanX, leanY] = dpadX || dpadY ? [dpadX, dpadY] : [stickX, stickY];
+      const tilt = Math.hypot(leanX, leanY);
       const rightX = pad.axes[RIGHT_STICK_X] ?? 0;
       const rightY = pad.axes[RIGHT_STICK_Y] ?? 0;
       const leftTrigger = pad.buttons[LEFT_TRIGGER]?.value ?? 0;
       const rightTrigger = pad.buttons[RIGHT_TRIGGER]?.value ?? 0;
-      if (tilt > Math.hypot(x, y)) [x, y] = [stickX, stickY];
+      if (tilt > Math.hypot(x, y)) [x, y] = [leanX, leanY];
       left = Math.max(left, leftTrigger);
       right = Math.max(right, rightTrigger);
       if (Math.hypot(rightX, rightY) > Math.hypot(turnX, turnY)) [turnX, turnY] = [rightX, rightY];
       inUse = Math.max(tilt, Math.hypot(rightX, rightY), leftTrigger, rightTrigger) > STICK_THRESHOLD;
     } else {
-      if (stickX <= -STICK_THRESHOLD) held.add("left");
-      if (stickX >= STICK_THRESHOLD) held.add("right");
+      if (stickX <= -STICK_THRESHOLD) held.add(drags ? "right" : "left");
+      if (stickX >= STICK_THRESHOLD) held.add(drags ? "left" : "right");
       if (stickY <= -STICK_THRESHOLD) held.add("up");
       if (stickY >= STICK_THRESHOLD) held.add("down");
     }
