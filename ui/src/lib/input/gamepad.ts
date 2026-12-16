@@ -3,7 +3,7 @@ import { stage } from "../stage.svelte";
 import { emit, isDirection } from "./actions";
 import { padFamily, usedDevice } from "./device.svelte";
 import { usedPad } from "./haptics";
-import { padSteer, steered, steering, steeringPage, stickDrags } from "./steer";
+import { holdingPage, padCross, padPull, padSteer, steered, steering, steeringPage } from "./steer";
 
 // Button indices of the W3C "standard" gamepad layout (Xbox naming).
 const BUTTON_ACTIONS: ReadonlyArray<[number, Input]> = [
@@ -110,7 +110,8 @@ function heldInputs(): Set<Input> {
   // Until something is steered, up and down on the D-pad are still actions.
   const page = steeringPage();
   const freeDpad = steers && !page && !steered();
-  const drags = stickDrags();
+  const holds = holdingPage();
+  const cross = { x: 0, y: 0 };
   for (const pad of navigator.getGamepads()) {
     if (!pad) continue;
     const before = held.size;
@@ -119,30 +120,30 @@ function heldInputs(): Set<Input> {
       if (steers && isDirection(action) && !(freeDpad && (action === "up" || action === "down"))) continue;
       if (pad.buttons[index]?.pressed) held.add(action);
     }
-    // While steering, the triggers zoom instead.
-    const pull = pad.buttons[RIGHT_TRIGGER]?.value ?? 0;
-    if (!steers && pull > (grabbing ? GRAB_LET_GO : GRAB_PULL)) held.add("grab");
+    // While steering, and on a page that is held, the triggers zoom instead.
+    const leftTrigger = pad.buttons[LEFT_TRIGGER]?.value ?? 0;
+    const rightTrigger = pad.buttons[RIGHT_TRIGGER]?.value ?? 0;
+    if (steers || holds) {
+      left = Math.max(left, leftTrigger);
+      right = Math.max(right, rightTrigger);
+    } else if (rightTrigger > (grabbing ? GRAB_LET_GO : GRAB_PULL)) held.add("grab");
     const [stickX = 0, stickY = 0] = pad.axes;
-    let inUse = false;
+    let inUse = (steers || holds) && Math.max(leftTrigger, rightTrigger) > STICK_THRESHOLD;
     if (steers) {
       // The pad tilted or pulled furthest steers.
       const pressed = (index: number) => (page && pad.buttons[index]?.pressed ? 1 : 0);
-      const dpadX = pressed(DPAD_RIGHT) - pressed(DPAD_LEFT);
-      const dpadY = pressed(DPAD_DOWN) - pressed(DPAD_UP);
-      const [leanX, leanY] = dpadX || dpadY ? [dpadX, dpadY] : [stickX, stickY];
-      const tilt = Math.hypot(leanX, leanY);
+      const crossX = pressed(DPAD_RIGHT) - pressed(DPAD_LEFT);
+      const crossY = pressed(DPAD_DOWN) - pressed(DPAD_UP);
+      if (crossX || crossY) Object.assign(cross, { x: crossX, y: crossY });
+      const tilt = Math.hypot(stickX, stickY);
       const rightX = pad.axes[RIGHT_STICK_X] ?? 0;
       const rightY = pad.axes[RIGHT_STICK_Y] ?? 0;
-      const leftTrigger = pad.buttons[LEFT_TRIGGER]?.value ?? 0;
-      const rightTrigger = pad.buttons[RIGHT_TRIGGER]?.value ?? 0;
-      if (tilt > Math.hypot(x, y)) [x, y] = [leanX, leanY];
-      left = Math.max(left, leftTrigger);
-      right = Math.max(right, rightTrigger);
+      if (tilt > Math.hypot(x, y)) [x, y] = [stickX, stickY];
       if (Math.hypot(rightX, rightY) > Math.hypot(turnX, turnY)) [turnX, turnY] = [rightX, rightY];
-      inUse = Math.max(tilt, Math.hypot(rightX, rightY), leftTrigger, rightTrigger) > STICK_THRESHOLD;
+      inUse ||= Math.max(tilt, Math.hypot(rightX, rightY), Math.hypot(crossX, crossY)) > STICK_THRESHOLD;
     } else {
-      if (stickX <= -STICK_THRESHOLD) held.add(drags ? "right" : "left");
-      if (stickX >= STICK_THRESHOLD) held.add(drags ? "left" : "right");
+      if (stickX <= -STICK_THRESHOLD) held.add(holds ? "right" : "left");
+      if (stickX >= STICK_THRESHOLD) held.add(holds ? "left" : "right");
       if (stickY <= -STICK_THRESHOLD) held.add("up");
       if (stickY >= STICK_THRESHOLD) held.add("down");
     }
@@ -151,6 +152,10 @@ function heldInputs(): Set<Input> {
       usedPad(pad.index);
     }
   }
-  if (steers) padSteer(x, y, left, right, turnX, turnY);
+  if (steers) {
+    padSteer(x, y, left, right, turnX, turnY);
+    padCross(cross.x, cross.y);
+  }
+  if (holds) padPull(left, right);
   return held;
 }

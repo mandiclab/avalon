@@ -11,8 +11,13 @@ const HEIGHT = 0.8;
 const MIDDLE = 0.46;
 /** The most of the screen's width an open booklet takes. */
 const WIDTH = 0.94;
-/** How much bigger it is looked at closely. */
+/** How much bigger it is looked at closely, and the most it can be zoomed. */
 const CLOSE = 2;
+const CLOSEST = 3;
+/** A trigger pulled all the way makes it this many times (as a power of e) bigger or smaller a second. */
+const ZOOMING = 1.1;
+/** Let go this near to its whole size, it is whole. */
+const WHOLE = 1.06;
 /** A stick pushed all the way moves the look by this much of the screen's height a second. */
 const DRIVE = 1.15;
 /** The look lies at an edge this near to it, and has left it this far off (shares of the screen's height). */
@@ -32,6 +37,8 @@ const FLAT = 0.0006;
 const COMING = 0.2;
 /** Sheets kept drawn on each side of the open ones. */
 const KEPT = 3;
+/** How much of a picture is handed to the graphics card in one frame (px). */
+const STRIP = 600_000;
 const MAX_SHADOWS = 4;
 
 const VS = `#version 300 es
@@ -213,6 +220,10 @@ export class Book {
   private readonly pictures = new Map<number, Picture>();
   /** How the stick moves the look, -1 to 1. */
   private drive = { x: 0, y: 0 };
+  /** How the triggers zoom, -1 to 1. */
+  private pull = 0;
+  /** Where the player has put the look. It stays there while pages turn and the zoom changes, as far as there is something to see. */
+  private place = { x: 0, y: 0 };
   /** The edge the look lies at, left or above (-1) or right or below (1), and how far it can go. */
   private readonly edges = { x: { side: 0, least: 0, most: 0 }, y: { side: 0, least: 0, most: 0 } };
   private drawing = false;
@@ -229,6 +240,8 @@ export class Book {
     private readonly manual: Manual,
     /** The look was driven against the booklet's edge: once, until it has left it. */
     private readonly onEdge: () => void,
+    /** Zoomed in from the whole booklet, or back out to it. */
+    private readonly onClose: (close: boolean) => void,
     /** What it is open at from the start. */
     at = 0,
   ) {
@@ -276,7 +289,10 @@ export class Book {
     if (next < 0 || next > this.last) return false;
     this.sheets[by === 1 ? this.turned : next].to = by === 1 ? 1 : 0;
     this.turned = next;
-    if (this.close) this.lookAtStart(by === 1 || next === 0);
+    if (this.close) {
+      this.lookX.rate = this.lookY.rate = LOOK;
+      this.look();
+    }
     void this.drawPages();
     this.wake();
     return true;
@@ -285,9 +301,11 @@ export class Book {
   /** Looks closely, from the start of the left page, or at the whole booklet again. */
   lookCloser(close: boolean) {
     this.close = close;
+    this.zoom.rate = this.lookX.rate = this.lookY.rate = LOOK;
     this.zoom.to = close ? CLOSE : 1;
-    if (close) this.lookAtStart(true);
-    else this.look();
+    if (close) this.place = { x: -Infinity, y: -Infinity };
+    this.look();
+    if (close) this.place = { x: this.lookX.to, y: this.lookY.to };
     void this.drawPages();
     this.wake();
   }
@@ -302,12 +320,39 @@ export class Book {
     this.wake();
   }
 
+  /** Zooms for as long as `pull` (-1 to 1) is not 0, from the whole booklet on and back to it. */
+  zoomBy(pull: number) {
+    if (pull === this.pull) return;
+    const wasStill = this.pull === 0;
+    this.pull = pull;
+    if (wasStill) {
+      this.zoom.rate = this.lookX.rate = this.lookY.rate = DRIVEN;
+      if (!this.close) this.place = { x: this.view.width / 2, y: this.view.height / 2 };
+    }
+    if (pull === 0) {
+      if (this.zoom.to < WHOLE) this.zoomTo(1);
+      this.look();
+      void this.drawPages();
+    }
+    this.wake();
+  }
+
+  private zoomTo(zoom: number) {
+    this.zoom.to = Math.min(Math.max(zoom, 1), CLOSEST);
+    const close = this.zoom.to > 1;
+    if (close === this.close) return;
+    this.close = close;
+    this.onClose(close);
+  }
+
   private get driven() {
     return this.drive.x !== 0 || this.drive.y !== 0;
   }
 
   /** Feels for the edges: one that is reached by driving is told of. */
   private feelEdges() {
+    // The edges move while it is zoomed.
+    if (this.pull !== 0) return;
     const { height } = this.view;
     for (const axis of ["x", "y"] as const) {
       const edge = this.edges[axis];
@@ -353,21 +398,14 @@ export class Book {
     return half * (turned(0) - 1) + half * closed;
   }
 
-  private lookAtStart(left: boolean) {
-    this.lookX.rate = this.lookY.rate = LOOK;
-    this.lookX.to = left ? -Infinity : Infinity;
-    this.lookY.to = -Infinity;
-    this.look();
-  }
-
-  /** Keeps the look on the booklet. */
+  /** Looks where the player has put the look, but always at the booklet. */
   private look(now = false) {
-    const whole = (at: number) => (this.driven ? at : Math.round(at));
+    const whole = (at: number) => (this.driven || this.pull !== 0 ? at : Math.round(at));
     const { width, height } = this.view;
     const spine = Math.floor(width / 2) + this.spineAt((sheet) => this.sheets[sheet].to);
     const [left, right] = this.extent();
     const top = Math.round(height * MIDDLE - this.page.height / 2);
-    const zoom = this.close ? CLOSE : 1;
+    const zoom = this.zoom.to;
     const within = (axis: "x" | "y", at: number, from: number, to: number, room: number) => {
       const half = room / zoom / 2;
       const margin = (height * MARGIN) / zoom;
@@ -377,11 +415,10 @@ export class Book {
       return Math.min(Math.max(at, least), most);
     };
     if (this.close) {
-      this.lookX.to = whole(within("x", this.lookX.to, spine + left, spine + right, width));
+      this.lookX.to = whole(within("x", this.place.x, spine + left, spine + right, width));
       // The line with the page's number and the buttons stays free below.
-      this.lookY.to = whole(within("y", this.lookY.to, top, top + this.page.height + (height * MARGIN) / zoom, height));
+      this.lookY.to = whole(within("y", this.place.y, top, top + this.page.height + (height * MARGIN) / zoom, height));
     } else {
-      this.lookX.rate = this.lookY.rate = LOOK;
       this.lookX.to = width / 2;
       this.lookY.to = height / 2;
     }
@@ -413,7 +450,9 @@ export class Book {
           picture = await createImageBitmap(new ImageData(new Uint8ClampedArray([255, 255, 255, 255]), 1, 1));
         }
         if (this.gone) return;
-        this.keep(side, picture, height);
+        const texture = await this.upload(picture);
+        if (!texture) return;
+        this.keep(side, texture, height);
         this.wake();
         if (this.open().every((side) => this.pictures.has(side) || !this.manual.faces[side])) this.readyNow();
       }
@@ -424,13 +463,14 @@ export class Book {
 
   /** Resolves once the sheets and the look are about where they are going. */
   private async calm() {
-    const stirring = () => [...this.sheets, this.zoom].some(({ at, to }) => Math.abs(at - to) > 0.02);
+    const stirring = () => this.pull !== 0 || [...this.sheets, this.zoom].some(({ at, to }) => Math.abs(at - to) > 0.02);
     while (stirring() && !this.gone) await new Promise((resolve) => setTimeout(resolve, 40));
   }
 
   private heightOf(side: number): number {
     const closely = this.close && this.open().includes(side);
-    return this.page.height * (closely ? CLOSE : 1);
+    // Drawn for the size it is seen at, in whole steps.
+    return this.page.height * (closely ? Math.ceil(this.zoom.to - 0.01) : 1);
   }
 
   /** The next side to draw, if any is missing. */
@@ -445,11 +485,23 @@ export class Book {
     return missing ?? null;
   }
 
-  private keep(side: number, bitmap: ImageBitmap, height: number) {
+  /** Hands a picture to the graphics card, a strip a frame: a big one at once would be felt. */
+  private async upload(bitmap: ImageBitmap): Promise<WebGLTexture | null> {
     const { gl } = this;
+    const { width, height } = bitmap;
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+    gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(width, height))) + 1, gl.RGBA8, width, height);
+    const rows = Math.max(Math.floor(STRIP / width), 1);
+    for (let top = 0; top < height; top += rows) {
+      const strip = await createImageBitmap(bitmap, 0, top, width, Math.min(rows, height - top));
+      if (top > 0) await new Promise(requestAnimationFrame);
+      if (this.gone) return null;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, top, gl.RGBA, gl.UNSIGNED_BYTE, strip);
+      strip.close();
+    }
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -457,13 +509,19 @@ export class Book {
     if (this.sharpness) gl.texParameterf(gl.TEXTURE_2D, this.sharpness.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     this.paper = colourOf(bitmap);
     bitmap.close();
+    return texture;
+  }
 
+  private keep(side: number, texture: WebGLTexture, height: number) {
+    const { gl } = this;
     const before = this.pictures.get(side);
     if (before) gl.deleteTexture(before.texture);
     // Drawn again, sharper: it is simply there.
     this.pictures.set(side, { texture, height, since: before ? -Infinity : performance.now() / 1000 });
-    for (const [other, { texture }] of this.pictures) {
-      if (Math.abs(other / 2 - this.turned) <= KEPT + 1) continue;
+    for (const [other, { texture, height }] of this.pictures) {
+      const away = Math.abs(other / 2 - this.turned);
+      // One drawn for a close look is big: only those at hand are kept.
+      if (away <= (height > this.page.height ? 1.5 : KEPT + 1)) continue;
       gl.deleteTexture(texture);
       this.pictures.delete(other);
     }
@@ -480,17 +538,20 @@ export class Book {
     this.then = now;
     const driving = this.close && this.driven;
     if (driving) {
-      const step = ((this.view.height * DRIVE) / CLOSE) * dt;
-      this.lookX.to += this.drive.x * step;
-      this.lookY.to += this.drive.y * step;
-      this.look();
+      const step = ((this.view.height * DRIVE) / this.zoom.at) * dt;
+      const { x, y } = this.drive;
+      if (x !== 0) this.place.x = this.lookX.to + x * step;
+      if (y !== 0) this.place.y = this.lookY.to + y * step;
     }
+    const zooming = this.pull !== 0;
+    if (zooming) this.zoomTo(this.zoom.to * Math.exp(this.pull * ZOOMING * dt));
+    if (driving || zooming) this.look();
     const moving = [...this.sheets, this.zoom, this.lookX, this.lookY];
     for (const follower of moving) follower.step(dt);
     if (this.close) this.feelEdges();
     const coming = this.paint();
     this.frame = 0;
-    if (coming || driving || moving.some((follower) => !follower.resting)) this.frame = requestAnimationFrame(this.tick);
+    if (coming || driving || zooming || moving.some((follower) => !follower.resting)) this.frame = requestAnimationFrame(this.tick);
   };
 
   /** Draws it as it is now; true while a page is still coming in. */

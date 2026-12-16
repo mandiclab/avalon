@@ -1,7 +1,7 @@
 import type { Input } from "./actions";
 import { emit, isDirection } from "./actions";
 import { usedDevice } from "./device.svelte";
-import { keySteer, releaseKeys, steering } from "./steer";
+import { holdingPage, keySteer, releaseKeys, steering } from "./steer";
 
 const KEY_ACTIONS: Record<string, Input> = {
   ArrowUp: "up",
@@ -32,7 +32,7 @@ export function startKeyboard(): () => void {
   };
   const onKeyDown = (event: KeyboardEvent) => {
     // While steering, the arrows move and + / - zoom instead.
-    if (steering() && keySteer(event, true)) {
+    if ((steering() || holdingPage()) && keySteer(event, true)) {
       event.preventDefault();
       usedDevice("keyboard");
       return;

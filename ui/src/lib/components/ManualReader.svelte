@@ -4,7 +4,7 @@
   import { fade } from "svelte/transition";
   import { api, imageSources } from "../api";
   import { cue } from "../audio";
-  import { dragWithStick, onAction, steer, takeSteering, type Action } from "../input";
+  import { holdPage, onAction, pulled, steer, takeSteering, type Action } from "../input";
   import type { Book } from "../manual/book";
   import { duration } from "../motion";
   import type { Game } from "../types";
@@ -12,8 +12,8 @@
 
   // A game's manual over the whole screen, as the booklet it was: left and
   // right turn its sheets (the stick drags them: pushed left, the next one
-  // comes), A looks closely (then the stick moves the page freely and the
-  // bumpers turn the sheets), B closes. One that is on Steam is downloaded the
+  // comes), A or the right trigger looks closely (then the stick and the D-pad
+  // move the page freely and the bumpers turn the sheets), B closes. One that is on Steam is downloaded the
   // first time.
   let { game, onClose }: { game: Game; onClose: () => void } = $props();
 
@@ -45,7 +45,7 @@
       const [{ openManual }, { Book }] = await Promise.all([import("../manual/files"), import("../manual/book")]);
       const manual = await openManual(imageSources(files), imageSources(artwork.cover)[0] ?? null);
       if (gone) return manual.close();
-      book = new Book(paper, manual, () => cue("bump"), untrack(() => at));
+      book = new Book(paper, manual, () => cue("bump"), (closely) => (close = closely), untrack(() => at));
       places = book.last + 1;
       await book.ready;
       shown = !gone;
@@ -74,22 +74,21 @@
 
   // Subscribed last, so the page underneath gets nothing while this is open.
   $effect(() => onAction(handle));
-  $effect(() => dragWithStick());
+  $effect(() => holdPage());
 
-  /** How often the stick is asked, while it moves the page (ms): as often as it is read. */
+  /** How often the stick and the triggers are asked (ms): as often as they are read. */
   const STEER_MS = 6;
   $effect(() => {
-    if (!close) return;
-    const release = takeSteering("page");
     const timer = setInterval(() => {
+      if (!shown) return;
       const { x, y } = steer();
       book?.steer(x, y);
+      book?.zoomBy(pulled());
     }, STEER_MS);
-    return () => {
-      clearInterval(timer);
-      book?.steer(0, 0);
-      release();
-    };
+    return () => clearInterval(timer);
+  });
+  $effect(() => {
+    if (close) return takeSteering("page");
   });
 
   function handle(action: Action) {
@@ -159,6 +158,7 @@
         ...(shown && !close && places > 1 ? [{ button: "move" as const, label: "Turn" }] : []),
         ...(shown && close ? [{ button: "stick" as const, label: "Look around" }] : []),
         ...(shown && close && places > 1 ? [{ button: "bumpers" as const, label: "Turn" }] : []),
+        ...(shown ? [{ button: "zoom" as const, label: "Zoom" }] : []),
         ...(shown && !close ? [{ button: "confirm" as const, label: "Look closer" }] : []),
         { button: "back", label: close ? "Whole page" : "Back" },
       ]}

@@ -145,9 +145,12 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
       više listova može da leti odjednom kad se brzo lista. Dole levo piše "6 / 40".
       Levi analog vuče list kao ruka: s desna na levo dolazi sledeća strana. D-pad i strelice
       pokazuju kuda se ide: desno je sledeća (Vuk, 2026-12-16).
-    - **A** (Look closer) uveća dvaput, strana se ponovo iscrta da slova budu oštra, levi
-      analog (i D-pad i strelice) slobodno vozi pogled, malo nagnut sporije, LB/RB lista i uvećano. Na
-      ivici se oseti jedan mek udarac, i ponovo tek kad se od nje odmakne (Vuk, 2026-12-16); **B** vraća celu stranu, pa zatvara.
+    - **A** (Look closer) uveća dvaput. **RT** uvećava i **LT** umanjuje postepeno, od cele sveske do tri puta
+      (tastatura: + i -); LT do kraja vraća celu svesku. Strana se ponovo iscrta da slova budu oštra.
+    - Uvećano: levi analog slobodno vozi pogled, malo nagnut sporije. D-pad (i strelice) radi isto: tap pomeri
+      malo, držanje klizi bez prestanka. LB/RB lista i uvećano, a **pogled ostaje gde je bio** (Vuk, 2026-12-16).
+      Na ivici se oseti jedan mek udarac, i ponovo tek kad se od nje odmakne; **B** vraća celu stranu, pa zatvara.
+    - Zvuk okretanja lista je jedan šum papira, ne dva (Vuk, 2026-12-16).
     - Ostaje otvoreno na istoj strani i kad se iz avalona izađe pa vrati (Vuk, 2026-12-16).
     - Dve strane skenirane zajedno se podele na pola, pa korice, unutrašnjost i zadnja strana budu
       na svom mestu. Ako je prva strana prazna, na koricama je omot igre.
