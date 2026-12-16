@@ -12,6 +12,8 @@ const LEVEL = 0.55;
 /** How long it takes to come in and go out (time constants, s). */
 const FADE_IN = 2.2;
 const FADE_OUT = 0.6;
+/** Faded out for this long (ms), it can no longer be heard: the whole bed goes, so silence costs the processor nothing. */
+const GONE_MS = FADE_OUT * 8 * 1000;
 
 // Emaj9, C#m11, Amaj9, Bsus2: open voicings, no thirds stacked low (MIDI notes).
 const CHORDS = [
@@ -35,27 +37,41 @@ const FILTER_HZ = 750;
 const FILTER_SWING_HZ = 300;
 const FILTER_BREATH_HZ = 0.04;
 
-let level: GainNode | null = null;
-let running = false;
+/** The bed as it plays: what it is made of, and what it does next. */
+interface Bed {
+  level: GainNode;
+  stop: () => void;
+}
+let bed: Bed | null = null;
 let active = false;
+let going = 0;
+/** It has played before: coming back it is at once what it was, not a first chord slowly coming in. */
+let played = false;
 
 /** Turns the ambient on or off (it fades either way). */
 export function setAmbient(on: boolean): void {
   if (on === active) return;
   active = on;
-  if (on) start();
-  if (!level) return;
+  clearTimeout(going);
+  if (on) bed ??= start();
+  if (!bed) return;
+  const { gain } = bed.level;
   const { ctx } = audioEngine();
-  level.gain.cancelScheduledValues(ctx.currentTime);
-  level.gain.setTargetAtTime(on ? LEVEL : 0, ctx.currentTime, on ? FADE_IN : FADE_OUT);
+  gain.cancelScheduledValues(ctx.currentTime);
+  gain.setTargetAtTime(on ? LEVEL : 0, ctx.currentTime, on ? FADE_IN : FADE_OUT);
+  if (on) return;
+  going = window.setTimeout(() => {
+    bed?.stop();
+    bed = null;
+  }, GONE_MS);
 }
 
-function start() {
-  if (running) return;
-  running = true;
+let chord = 0;
+
+function start(): Bed {
   const { ctx, ambient } = audioEngine();
 
-  level = ctx.createGain();
+  const level = ctx.createGain();
   level.gain.value = 0;
   level.connect(ambient);
 
@@ -71,26 +87,39 @@ function start() {
   breath.connect(swing).connect(filter.frequency);
   breath.start();
 
-  let chord = 0;
-  const nextChord = () => {
-    playChord(ctx, filter, CHORDS[chord], ctx.currentTime + 0.05);
+  const voices = new Set<OscillatorNode>();
+  let chordTimer = 0;
+  let bellTimer = 0;
+  /** The next chord comes in over the one before it; `since`: how long ago it began (s). */
+  const nextChord = (since = 0) => {
+    playChord(ctx, filter, CHORDS[chord], ctx.currentTime + 0.05 - since, voices);
     chord = (chord + 1) % CHORDS.length;
-    later(nextChord, (CHORD_SECONDS - CROSSFADE) * 1000);
+    chordTimer = window.setTimeout(nextChord, (CHORD_SECONDS - CROSSFADE - since) * 1000);
   };
-  nextChord();
+  nextChord(played ? Math.min(CROSSFADE, ctx.currentTime) : 0);
+  played = true;
 
   const nextBell = () => {
-    if (active) playBell(ctx, level!, ctx.currentTime + 0.05);
+    if (active) playBell(ctx, level, ctx.currentTime + 0.05);
     const [min, max] = BELL_GAP;
-    later(nextBell, (min + Math.random() * (max - min)) * 1000);
+    bellTimer = window.setTimeout(nextBell, (min + Math.random() * (max - min)) * 1000);
   };
-  later(nextBell, BELL_GAP[0] * 1000);
+  bellTimer = window.setTimeout(nextBell, BELL_GAP[0] * 1000);
+
+  return {
+    level,
+    stop: () => {
+      clearTimeout(chordTimer);
+      clearTimeout(bellTimer);
+      voices.forEach((voice) => voice.stop());
+      breath.onended = () => level.disconnect();
+      breath.stop();
+    },
+  };
 }
 
-// The bed runs for as long as avalon does; it is only ever faded, never stopped.
-const later = (run: () => void, ms: number) => window.setTimeout(run, ms);
-
-function playChord(ctx: AudioContext, out: AudioNode, notes: number[], at: number) {
+/** Plays a chord from `at`; `voices` holds what still sounds of it. */
+function playChord(ctx: AudioContext, out: AudioNode, notes: number[], at: number, voices: Set<OscillatorNode>) {
   const end = at + CHORD_SECONDS;
   notes.forEach((midi, i) => {
     const envelope = ctx.createGain();
@@ -114,6 +143,8 @@ function playChord(ctx: AudioContext, out: AudioNode, notes: number[], at: numbe
       osc.connect(envelope);
       osc.start(at);
       osc.stop(end + 0.05);
+      voices.add(osc);
+      osc.onended = () => voices.delete(osc);
     }
   });
 }

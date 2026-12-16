@@ -16,6 +16,8 @@ const REVERB_SECONDS = 3.2;
 /** How fast the master leaves and returns when avalon loses or gets focus (time constants, s). */
 const AWAY_FADE = 0.15;
 const BACK_FADE = 0.45;
+/** Away for this long (ms), the fade is over and the sound itself rests: silence takes the processor's time too. */
+const REST_MS = 2000;
 /** How fast it follows the user's volume. */
 const STEP_FADE = 0.03;
 
@@ -118,6 +120,7 @@ export function setAside(value: boolean): void {
 }
 
 let updatePresence = () => {};
+let resting = 0;
 
 function watchPresence() {
   let front = present;
@@ -126,7 +129,9 @@ function watchPresence() {
     const next = front && !aside;
     if (next === present) return;
     present = next;
+    clearTimeout(resting);
     if (present) void engine?.ctx.resume();
+    else resting = window.setTimeout(() => void engine?.ctx.suspend(), REST_MS);
     applyMaster(present ? BACK_FADE : AWAY_FADE);
   };
   updatePresence = () => update(front);
