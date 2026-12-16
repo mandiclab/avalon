@@ -612,11 +612,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
   providnost (rade na grafičkoj), a nova pozadina se prvo potpuno učita pa tek
   onda kreće prelaz.
 - **Da sve bude lagano** (Vuk, 2026-12-15: "sve maksimalno lagano i optimizovano, to je vrlo bitno"):
-  - Na elementu koji se pomera ne sme da se animira ništa osim pomeranja i providnosti, ni okvir: jedna boja koja se
-    menja skine celu animaciju sa grafičke. Zato beli okvir izabrane igre dolazi providnošću.
-  - Kontroler se čita tajmerom, ne sa svakim kadrom, pa avalon miruje kad ništa ne diraš.
-  - Promenljive u CSS-u se ne menjaju na redu igara pri svakom koraku (preračunao bi se ceo red).
-  - Tema (svetla i scena) miruje kad je ništa ne pokazuje: iza stakla, menija, slike igre ili pozadine shelfa.
+  pravila su u odeljku **Pravila optimizacije**.
 - **Svemir kao sunčev sistem** (Vuk, 2026-12-10): najigranija igra je sunce u centru; igre sa
   stotinama sati su planete, svaka na svojoj orbiti (orbite zbijene, planete raspoređene zlatnim
   uglom i kruže zajedno da se nikad ne sudare); igre sa desetinama sati su njihovi meseci, a
@@ -630,3 +626,37 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
   Brzina po pravilu kao kod pravih planeta: velike sporo, male brže (od jednog kruga za
   ~100 s do ~13 s), svaka malo brža ili sporija od onoga što joj veličina kaže, a poneka
   (oko 15%) se vrti na drugu stranu, kao Venera (Vuk, 2026-12-10).
+
+## Pravila optimizacije
+
+avalon treba da radi lako i na slabom računaru, za nekog ko igra samo stare igre (Vuk, 2026-12-16).
+Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponašanje.
+
+**Crtanje**
+- Animiraju se samo pomeranje, veličina i providnost. Na elementu koji se pomera ne animira se ništa drugo, ni boja
+  okvira: jedna boja koja se menja skine celu animaciju sa grafičke. Zato beli okvir izabrane igre dolazi providnošću.
+- Što se ne vidi, ne crta se: tema iza slike igre ili pozadine shelfa je sakrivena, a iza stakla i menija miruje.
+- Sporo kretanje koje nikad ne staje (pan slike, svetla teme) ide kroz `drift` (`lib/drift.ts`), a svemir prati isti
+  takt: 60 koraka u sekundi, i na ekranu od 165 Hz. Nikad beskonačna CSS animacija preko celog ekrana.
+- Nema prelaza koji traju minutima (`transition: 60s`): dok traju, ceo ekran se crta iz početka.
+- Platno ili sloj veličine ekrana postoji samo dok na njemu ima nečega.
+- Dugačke liste crtaju samo ono što je na ekranu i red-dva oko njega. Proba se i sa 700 igara.
+- Promenljive u CSS-u se ne menjaju na redu igara pri svakom koraku (preračunao bi se ceo red).
+- Ono što se prvi put crta, a grafička to dugo sprema (kutije, staklo), spremi se dok se avalon pali (`Warmup.svelte`).
+
+**Mirovanje**
+- Kad ništa ne diraš, ne radi ništa osim onog što se vidi da se kreće.
+- Kad je avalon iza igre ili sakriven (`stage.away`), staje sve: animacije, zvuk, preuzimanja, prijatelji. Po povratku
+  se odmah pita iz početka. Svaki novi tajmer mora da poštuje to i da se ugasi kad njegov ekran ode.
+- Kontroler se čita tajmerom, ne sa svakim kadrom: često samo dok je povezan i avalon je ispred.
+- Tišina ne troši procesor: zvuk koji se ne čuje se gasi, ne samo stišava.
+
+**Podaci**
+- Fajl se čita ponovo samo ako se promenio (`Kept` u `avalon-steam`); folder se izlista jednom, ne pita se za svaki fajl.
+- Spiskovi igara su `$state.raw` i prolaze kroz `fresh` (`lib/fresh.ts`): što je isto ostaje isto, pa se ne crta ponovo.
+- Ništa u petlji po kadru ne sme da poredi svaku igru sa svakom.
+
+**Provera**
+- Prvo se izmeri, pa se popravlja, pa se opet izmeri. Popravka bez merljive razlike se ne zadržava.
+- Mereno u 4K na 165 Hz (RX 6600), grafička u mirovanju: igra na Home oko 10 %, stranica igre oko 12 %, svemir oko 18 %.
+  Ako nova stvar ovo primetno podigne, nije gotova.
