@@ -27,6 +27,7 @@ mod cache;
 mod collections;
 mod details;
 pub mod friends;
+mod kept;
 mod locate;
 mod manifest;
 mod manual;
@@ -39,15 +40,19 @@ mod vdf;
 
 use std::{
     collections::{HashMap, HashSet},
-    fs,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
 use avalon_core::{
-    Achievement, Download, Error, Game, GameDetails, GameId, GameSource, Manage, PatchNotes,
+    Achievement, Achievements, Download, Error, Game, GameDetails, GameId, GameSource, Manage, PatchNotes,
     Profile, Result, Shelf, StorePage,
 };
+use appinfo::AppInfo;
 use cache::Cache;
+use kept::Kept;
+use manifest::Manifest;
+use playtime::Played;
 
 const SOURCE_NAME: &str = "steam";
 
@@ -55,6 +60,16 @@ pub struct SteamSource {
     root: PathBuf,
     /// What was read from Steam's public pages.
     cache: Cache,
+    /// What was made of the files the library is read from.
+    read: Read,
+}
+
+#[derive(Default)]
+struct Read {
+    apps: Kept<Arc<HashMap<u32, AppInfo>>>,
+    manifests: Kept<Manifest>,
+    playtime: Kept<Arc<[(u32, Played)]>>,
+    achievements: Kept<Option<Achievements>>,
 }
 
 impl SteamSource {
@@ -68,6 +83,7 @@ impl SteamSource {
         Self {
             root: root.into(),
             cache: Cache::default(),
+            read: Read::default(),
         }
     }
 
@@ -116,18 +132,6 @@ fn app_id(id: &GameId) -> Result<u32> {
         .map_err(|_| Error::InvalidGameId(id.to_string()))
 }
 
-/// App ids that have a folder in the library cache.
-fn cached_app_ids(cache: &Path) -> Vec<u32> {
-    let Ok(entries) = fs::read_dir(cache) else {
-        return Vec::new();
-    };
-    entries
-        .filter_map(|entry| entry.ok())
-        .filter(|entry| entry.path().is_dir())
-        .filter_map(|entry| entry.file_name().to_str()?.parse().ok())
-        .collect()
-}
-
 /// Steam keeps some games twice under one name (GTA III is both 12100 and
 /// 12230) and caches art for both, though only one is the game you have. A copy
 /// that is not installed and was never played goes when another of the same name
@@ -151,17 +155,21 @@ impl GameSource for SteamSource {
     }
 
     fn games(&self) -> Result<Vec<Game>> {
-        let cache = artwork::cache_dir(&self.root);
-        let grid = self.grid_dir();
-        let playtime = playtime::read(&self.root);
-        let achievements = achievements::read(&self.root);
+        let cached = artwork::Cached::list(&self.root);
+        let custom = self.grid_dir().map(artwork::Custom::list);
+        let playtime = playtime::read(&self.root, &self.read.playtime);
+        let achievements = achievements::read(&self.root, &self.read.achievements);
+        let art = |app_id| {
+            let mut artwork = cached.find(app_id);
+            if let Some(custom) = &custom {
+                custom.dress(&mut artwork, app_id);
+            }
+            artwork
+        };
         let game = |app_id: u32, title: String, last_played: Option<u64>, installed| Game {
             id: GameId::new(SOURCE_NAME, &app_id.to_string()),
             title,
-            artwork: match &grid {
-                Some(grid) => artwork::with_custom(artwork::find(&cache, app_id), grid, app_id),
-                None => artwork::find(&cache, app_id),
-            },
+            artwork: art(app_id),
             // The account's own record covers games that are not installed (any more).
             last_played: last_played.max(playtime.get(&app_id).and_then(|played| played.last)),
             playtime: playtime.get(&app_id).map(|played| played.minutes),
@@ -175,13 +183,17 @@ impl GameSource for SteamSource {
 
         // Without a readable app database, only installed apps can be named and
         // the built-in tool list is the only filter.
-        let apps =
-            appinfo::read(&self.root.join("appcache").join("appinfo.vdf")).unwrap_or_default();
-        let is_game = |app_id: u32| apps.get(&app_id).is_none_or(appinfo::AppInfo::is_game);
+        let database = self.root.join("appcache").join("appinfo.vdf");
+        let apps = self
+            .read
+            .apps
+            .get(&database, |path| appinfo::read(path).ok().map(Arc::new))
+            .unwrap_or_default();
+        let is_game = |app_id: u32| apps.get(&app_id).is_none_or(AppInfo::is_game);
 
         let mut games: HashMap<u32, Game> = manifest::library_folders(&self.root)?
             .iter()
-            .flat_map(|folder| manifest::installed_apps(folder))
+            .flat_map(|folder| manifest::installed_apps(folder, &self.read.manifests))
             .filter(|app| !app.is_tool() && is_game(app.app_id))
             .map(|app| {
                 (
@@ -191,7 +203,7 @@ impl GameSource for SteamSource {
             })
             .collect();
 
-        for app_id in cached_app_ids(&cache) {
+        for app_id in cached.app_ids() {
             if let Some(info) = apps.get(&app_id).filter(|info| info.is_game()) {
                 games
                     .entry(app_id)
@@ -229,7 +241,7 @@ impl GameSource for SteamSource {
         };
         folders
             .iter()
-            .flat_map(|folder| manifest::downloads(folder))
+            .flat_map(|folder| manifest::downloads(folder, &self.read.manifests))
             .map(|(app_id, progress)| Download {
                 id: GameId::new(SOURCE_NAME, &app_id.to_string()),
                 progress,

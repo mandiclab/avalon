@@ -6,11 +6,12 @@ use std::{
 };
 
 use avalon_core::Result;
+use keyvalues_parser::Obj;
 
-use crate::vdf;
+use crate::{kept::Kept, vdf};
 
 /// An installed Steam app, as described by its `appmanifest_<appid>.acf`.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct InstalledApp {
     pub app_id: u32,
     pub name: String,
@@ -63,11 +64,20 @@ pub fn library_folders(root: &Path) -> Result<Vec<PathBuf>> {
     Ok(folders)
 }
 
+/// What avalon reads of an app's manifest.
+#[derive(Clone)]
+pub struct Manifest {
+    /// None for apps that are not (yet) fully installed.
+    installed: Option<InstalledApp>,
+    /// The app and how much of it is done, while it downloads.
+    download: Option<(u32, f32)>,
+}
+
 /// Fully installed apps in one `steamapps` folder. Unreadable manifests are skipped:
 /// one broken file must not hide the rest of the library.
-pub fn installed_apps(folder: &Path) -> Vec<InstalledApp> {
-    app_manifests(folder)
-        .filter_map(|path| read_manifest(&path).ok().flatten())
+pub fn installed_apps(folder: &Path, kept: &Kept<Manifest>) -> Vec<InstalledApp> {
+    app_manifests(folder, kept)
+        .filter_map(|manifest| manifest.installed)
         .collect()
 }
 
@@ -101,60 +111,62 @@ pub fn on_disk(root: &Path, app_id: u32) -> Option<OnDisk> {
 /// Apps in one `steamapps` folder that are being downloaded (installed or
 /// updated), with how much is done, from 0 to 1. Steam writes the byte counts
 /// into the manifest while it downloads and then while it stages the files.
-pub fn downloads(folder: &Path) -> Vec<(u32, f32)> {
-    app_manifests(folder)
-        .filter_map(|path| read_download(&path).ok().flatten())
+pub fn downloads(folder: &Path, kept: &Kept<Manifest>) -> Vec<(u32, f32)> {
+    app_manifests(folder, kept)
+        .filter_map(|manifest| manifest.download)
         .collect()
 }
 
-fn app_manifests(folder: &Path) -> impl Iterator<Item = PathBuf> {
+fn app_manifests(folder: &Path, kept: &Kept<Manifest>) -> impl Iterator<Item = Manifest> {
     fs::read_dir(folder)
         .into_iter()
         .flatten()
         .filter_map(|entry| entry.ok())
-        .map(|entry| entry.path())
-        .filter(|path| is_app_manifest(path))
+        .filter(|entry| entry.file_name().to_str().is_some_and(is_app_manifest))
+        .filter_map(|entry| kept.listed(&entry, read_manifest))
 }
 
-/// `Ok(None)` for apps with nothing left to download.
-fn read_download(path: &Path) -> Result<Option<(u32, f32)>> {
+fn is_app_manifest(name: &str) -> bool {
+    name.starts_with("appmanifest_") && name.ends_with(".acf")
+}
+
+fn read_manifest(path: &Path) -> Option<Manifest> {
     vdf::with_file(path, |state| {
-        let bytes = |key| {
-            vdf::str(state, key)
-                .and_then(|value| value.parse::<u64>().ok())
-                .unwrap_or(0)
-        };
-        let total = bytes("BytesToDownload") + bytes("BytesToStage");
-        let done = bytes("BytesDownloaded") + bytes("BytesStaged");
-        if total == 0 || done >= total {
-            return Some(None);
-        }
-        let app_id = vdf::str(state, "appid")?.parse().ok()?;
-        Some(Some((app_id, done as f32 / total as f32)))
+        Some(Manifest {
+            installed: installed(state),
+            download: download(state),
+        })
+    })
+    .ok()
+}
+
+fn installed(state: &Obj) -> Option<InstalledApp> {
+    let flags: u32 = vdf::str(state, "StateFlags")?.parse().ok()?;
+    if flags & STATE_FULLY_INSTALLED == 0 {
+        return None;
+    }
+    Some(InstalledApp {
+        app_id: vdf::str(state, "appid")?.parse().ok()?,
+        name: vdf::str(state, "name")?.to_owned(),
+        last_played: vdf::str(state, "LastPlayed")
+            .and_then(|value| value.parse().ok())
+            .filter(|&timestamp| timestamp > 0),
     })
 }
 
-fn is_app_manifest(path: &Path) -> bool {
-    path.file_name()
-        .and_then(|name| name.to_str())
-        .is_some_and(|name| name.starts_with("appmanifest_") && name.ends_with(".acf"))
-}
-
-/// `Ok(None)` for apps that are not (yet) fully installed.
-fn read_manifest(path: &Path) -> Result<Option<InstalledApp>> {
-    vdf::with_file(path, |state| {
-        let flags: u32 = vdf::str(state, "StateFlags")?.parse().ok()?;
-        if flags & STATE_FULLY_INSTALLED == 0 {
-            return Some(None);
-        }
-        Some(Some(InstalledApp {
-            app_id: vdf::str(state, "appid")?.parse().ok()?,
-            name: vdf::str(state, "name")?.to_owned(),
-            last_played: vdf::str(state, "LastPlayed")
-                .and_then(|value| value.parse().ok())
-                .filter(|&timestamp| timestamp > 0),
-        }))
-    })
+fn download(state: &Obj) -> Option<(u32, f32)> {
+    let bytes = |key| {
+        vdf::str(state, key)
+            .and_then(|value| value.parse::<u64>().ok())
+            .unwrap_or(0)
+    };
+    let total = bytes("BytesToDownload") + bytes("BytesToStage");
+    let done = bytes("BytesDownloaded") + bytes("BytesStaged");
+    if total == 0 || done >= total {
+        return None;
+    }
+    let app_id = vdf::str(state, "appid")?.parse().ok()?;
+    Some((app_id, done as f32 / total as f32))
 }
 
 fn same_dir(a: &Path, b: &Path) -> bool {

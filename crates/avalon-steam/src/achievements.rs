@@ -10,10 +10,12 @@ use std::{collections::HashMap, fs, path::Path};
 use avalon_core::Achievements;
 use serde::Deserialize;
 
+use crate::kept::Kept;
+
 /// Achievements per app id. With several Steam accounts on the computer an app
 /// keeps the account that unlocked the most. Games without achievements and
 /// unreadable files are left out: progress only decorates, it never blocks.
-pub fn read(root: &Path) -> HashMap<u32, Achievements> {
+pub fn read(root: &Path, kept: &Kept<Option<Achievements>>) -> HashMap<u32, Achievements> {
     let mut found: HashMap<u32, Achievements> = HashMap::new();
     let Ok(accounts) = fs::read_dir(root.join("userdata")) else {
         return found;
@@ -23,15 +25,14 @@ pub fn read(root: &Path) -> HashMap<u32, Achievements> {
             continue;
         };
         for file in files.filter_map(|entry| entry.ok()) {
-            let path = file.path();
-            let Some(app_id) = path
+            let Some(app_id) = Path::new(&file.file_name())
                 .file_stem()
                 .and_then(|stem| stem.to_str()?.parse::<u32>().ok())
             else {
                 continue;
             };
-            let Some(progress) = fs::read_to_string(&path).ok().and_then(|text| parse(&text))
-            else {
+            let progress = kept.listed(&file, |path| Some(parse(&fs::read_to_string(path).ok()?)));
+            let Some(progress) = progress.flatten() else {
                 continue;
             };
             found

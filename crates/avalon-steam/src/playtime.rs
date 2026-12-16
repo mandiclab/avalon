@@ -8,12 +8,13 @@ use std::{
     collections::HashMap,
     fs,
     path::Path,
+    sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
 };
 
 use keyvalues_parser::{Obj, Value};
 
-use crate::vdf;
+use crate::{kept::Kept, vdf};
 
 /// How much and how lately a game was played.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -32,7 +33,7 @@ const TWO_WEEKS: u64 = 14 * 24 * 60 * 60;
 /// app keeps the account that played it most, so a game is as bright as its
 /// most played copy. Unreadable files are skipped: playtime only decorates, it
 /// never blocks.
-pub fn read(root: &Path) -> HashMap<u32, Played> {
+pub fn read(root: &Path, kept: &Kept<Arc<[(u32, Played)]>>) -> HashMap<u32, Played> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |time| time.as_secs());
@@ -42,10 +43,13 @@ pub fn read(root: &Path) -> HashMap<u32, Played> {
     };
     for account in accounts.filter_map(|entry| entry.ok()) {
         let path = account.path().join("config").join("localconfig.vdf");
-        let Ok(apps) = vdf::with_file(&path, |store| Some(app_playtimes(store))) else {
+        let apps = kept.get(&path, |path| {
+            vdf::with_file(path, |store| Some(app_playtimes(store).into())).ok()
+        });
+        let Some(apps) = apps else {
             continue;
         };
-        for (app_id, mut played) in apps {
+        for &(app_id, mut played) in apps.iter() {
             // Steam leaves the number standing in a game not opened since.
             if played.last.is_some_and(|last| last + TWO_WEEKS < now) {
                 played.recent = 0;
