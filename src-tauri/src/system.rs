@@ -39,13 +39,18 @@ pub fn shut_down() -> Result<(), CommandError> {
 /// their main button to the UI directly.
 #[cfg(windows)]
 pub fn watch_guide_button(app: AppHandle) {
-    use std::{thread, time::Duration};
+    use std::{
+        thread,
+        time::{Duration, Instant},
+    };
 
     use tauri::Emitter;
 
     const POLL: Duration = Duration::from_millis(16);
+    /// How often a place without a controller is asked whether there is one now. Asking an empty one
+    /// has Windows search for devices: at every poll, four of them cost 5 % of a processor core.
     const IDLE_POLL: Duration = Duration::from_millis(500);
-    const MAX_CONTROLLERS: u32 = 4;
+    const MAX_CONTROLLERS: usize = 4;
     const GUIDE: u16 = 0x0400;
     const CONNECTED: u32 = 0; // ERROR_SUCCESS
 
@@ -75,16 +80,22 @@ pub fn watch_guide_button(app: AppHandle) {
 
     thread::spawn(move || {
         let mut was_down = false;
+        let mut connected = [false; MAX_CONTROLLERS];
+        let mut asked_all: Option<Instant> = None;
         loop {
-            let mut any_connected = false;
+            let ask_all = asked_all.is_none_or(|at| at.elapsed() >= IDLE_POLL);
+            if ask_all {
+                asked_all = Some(Instant::now());
+            }
             let mut down = false;
-            for user in 0..MAX_CONTROLLERS {
+            for (user, connected) in (0u32..).zip(&mut connected) {
+                if !*connected && !ask_all {
+                    continue;
+                }
                 let mut state = State::default();
                 // SAFETY: `state` is a valid, writable XINPUT_STATE-sized buffer.
-                if unsafe { XInputGetStateEx(user, &mut state) } == CONNECTED {
-                    any_connected = true;
-                    down |= state.gamepad.buttons & GUIDE != 0;
-                }
+                *connected = unsafe { XInputGetStateEx(user, &mut state) } == CONNECTED;
+                down |= *connected && state.gamepad.buttons & GUIDE != 0;
             }
             if down && !was_down {
                 // While a game is played the button is the overlay's; otherwise avalon's menu.
@@ -95,7 +106,11 @@ pub fn watch_guide_button(app: AppHandle) {
                 }
             }
             was_down = down;
-            thread::sleep(if any_connected { POLL } else { IDLE_POLL });
+            thread::sleep(if connected.contains(&true) {
+                POLL
+            } else {
+                IDLE_POLL
+            });
         }
     });
 }
