@@ -291,11 +291,11 @@
     transform: translateZ(calc(var(--depth) / -2)) rotateY(-90deg);
   }
 
-  /* The spine lies away from the light. */
+  /* The spine lies away from the light, all but the edge it shares with the front. */
   .shade {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to right, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.16));
+    background: linear-gradient(to right, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.18) 80%, rgb(0 0 0 / 0.04));
     transition: opacity var(--motion-glide) var(--ease-glide);
   }
 
