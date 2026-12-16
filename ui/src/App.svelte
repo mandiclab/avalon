@@ -7,6 +7,7 @@
   import { api } from "./lib/api";
   import { cue, powerUp, setAmbient, setAside, setMasterVolume, setVolumes } from "./lib/audio";
   import { watchDownloads } from "./lib/downloads.svelte";
+  import { fresh } from "./lib/fresh";
   import { onContinue, onMedia, onMenu, startInput } from "./lib/input";
   import { command, heard, media } from "./lib/media.svelte";
   import type { ArtworkKind, Game, GameId, Manage, Manual, Playing, Profile, Shelf } from "./lib/types";
@@ -46,14 +47,14 @@
   // The library and every game you own have been read once: the home screen
   // and the scene can show.
   let loaded = $state(false);
-  let library = $state<Game[]>([]);
-  let allGames = $state<Game[]>([]);
+  let library = $state.raw<Game[]>([]);
+  let allGames = $state.raw<Game[]>([]);
   // Every game you own has been read once (the diamonds can be counted).
   let ownedLoaded = $state(false);
   // An uninstalled game whose Steam install dialog is opening (its cover pulses).
   let launchingId = $state<string | null>(null);
   // A game starting: only the scene shows until the game comes up in front...
-  let starting = $state<Game | null>(null);
+  let starting = $state.raw<Game | null>(null);
   let lastStarted: Game | null = null;
   // Its box opening meanwhile, if it was started from a shelf of boxes.
   let opening = $state.raw<{ box: Case; from: DOMRect } | null>(null);
@@ -66,7 +67,7 @@
   let viewMenu = $state(false);
   const gamesById = $derived(new Map(allGames.map((game) => [game.id, game])));
   // The game whose options are open (the options button on a game), if any.
-  let gameMenu = $state<Game | null>(null);
+  let gameMenu = $state.raw<Game | null>(null);
   // The game in the open options menu sits where it can be moved (a shelf, in the Library or on Home).
   let gameMenuMovable = false;
   // The Library section the game in the options menu was chosen in (a shelf's id), if any.
@@ -78,17 +79,17 @@
   // Quit game asked once: the same option now asks to be sure.
   let quitting = $state(false);
   // The shelf whose options are open (Shelves: Move, Pin to home), if any.
-  let shelfMenu = $state<Shelf | null>(null);
+  let shelfMenu = $state.raw<Shelf | null>(null);
   // The shelf whose theme is being chosen, if any.
-  let themeMenu = $state<Shelf | null>(null);
+  let themeMenu = $state.raw<Shelf | null>(null);
   // The merged game whose version to play is being chosen, if any.
-  let versionMenu = $state<Game | null>(null);
+  let versionMenu = $state.raw<Game | null>(null);
   let shelfEditor = $state<ReturnType<typeof ShelfEditor>>();
   // The views that can carry a game when options > Move is chosen.
   let homeView = $state<ReturnType<typeof Home>>();
   let gridView = $state<ReturnType<typeof GameGrid>>();
   // The Library's shelves (Steam collections) as the user arranged them.
-  let shelves = $state<Shelf[]>([]);
+  let shelves = $state.raw<Shelf[]>([]);
   // The shelves pinned under the home row, with their games, in the shelves' order.
   const pinnedShelves = $derived(
     shelves
@@ -110,7 +111,7 @@
         .flatMap((shelf) => shelfTheme(shelf.theme) ?? []),
     ),
   ]);
-  let hiddenGames = $state<Game[]>([]);
+  let hiddenGames = $state.raw<Game[]>([]);
   let profile = $state<Profile | null>(null);
   // The profile has been read (there may be none): the greeting knows the name.
   let profileRead = $state(false);
@@ -123,7 +124,7 @@
   const addingShelf = $derived(shelves.find((shelf) => shelf.id === adding) ?? null);
 
   // Merging stats: the main game, and the screen to go back to afterwards.
-  let mergeInto = $state<Game | null>(null);
+  let mergeInto = $state.raw<Game | null>(null);
   let mergeFrom: View = "home";
   let error = $state<string | null>(null);
   // Home focus, kept here so coming back from another view lands where you left.
@@ -135,18 +136,25 @@
   /** The games that are already where games are being added. */
   const addedIds = $derived(addingShelf ? new Set(addingShelf.games) : libraryIds);
 
+  // Lists as read from disk: most of the time nothing in them is new, and then
+  // nothing on screen is touched (see fresh.ts).
+  const showLibrary = (games: Game[]) => (library = fresh(library, games));
+  const showAllGames = (games: Game[]) => (allGames = fresh(allGames, games));
+  const showShelves = (arranged: Shelf[]) => (shelves = fresh(shelves, arranged));
+  const showHidden = (games: Game[]) => (hiddenGames = fresh(hiddenGames, games));
+
   // The home row, and every game you own (for the Library, the scene and the
   // diamonds). Both are read again whenever avalon comes back to the front:
   // games may have been installed or removed in Steam meanwhile, and the game
   // just played has new hours and achievements.
   const refresh = () =>
     Promise.all([
-      run(async () => (library = await api.library())),
+      run(async () => showLibrary(await api.library())),
       run(async () => {
-        allGames = await api.allGames();
+        showAllGames(await api.allGames());
         ownedLoaded = true;
       }),
-    ]);
+    ]).then(() => reads++);
 
   // The scene lights up as avalon wakes and goes out as it goes away.
   $effect(() => {
@@ -211,8 +219,8 @@
       }
     });
     // Loaded ahead, so the Library and Hidden games open without waiting.
-    run(async () => (shelves = await api.shelves()));
-    run(async () => (hiddenGames = await api.hiddenGames()));
+    run(async () => showShelves(await api.shelves()));
+    run(async () => showHidden(await api.hiddenGames()));
     const onFocus = () => {
       front = true;
       refresh();
@@ -309,13 +317,14 @@
     libraryFocus = null;
     view = "library";
     run(async () => {
-      [allGames, shelves] = await Promise.all([api.allGames(), api.shelves()]);
+      const [games, arranged] = await Promise.all([api.allGames(), api.shelves()]);
+      showAllGames(games);
+      showShelves(arranged);
     });
   }
 
   // The Library: the shown shelves, then every other game A to Z in one run.
   const librarySections = $derived.by((): GridSection[] => {
-    const byId = new Map(allGames.map((game) => [game.id, game]));
     const shown = shelves.filter((shelf) => !shelf.hidden);
     const onShelf = new Set(shown.flatMap((shelf) => shelf.games));
     return [
@@ -326,7 +335,7 @@
         movable: true,
         pinned: shelf.pinned,
         box: settings.libraryBoxes ? (shelfTheme(shelf.theme)?.case ?? null) : null,
-        games: shelf.games.flatMap((id) => byId.get(id) ?? []),
+        games: shelf.games.flatMap((id) => gamesById.get(id) ?? []),
       })),
       {
         key: "other",
@@ -341,19 +350,19 @@
   function moveOnShelf(id: string, games: Game[]) {
     const ids = games.map((game) => game.id);
     shelves = shelves.map((shelf) => (shelf.id === id ? { ...shelf, games: ids } : shelf));
-    run(async () => (shelves = await api.reorderShelf(id, ids)));
+    run(async () => showShelves(await api.reorderShelf(id, ids)));
   }
 
   function toggleShelf(shelf: Shelf) {
     shelves = shelves.map((other) => (other.id === shelf.id ? { ...other, hidden: !shelf.hidden } : other));
-    run(async () => (shelves = await api.setShelfHidden(shelf.id, !shelf.hidden)));
+    run(async () => showShelves(await api.setShelfHidden(shelf.id, !shelf.hidden)));
   }
 
   function pinShelf(shelf: Shelf) {
     cue(shelf.pinned ? "remove" : "add");
     shelfMenu = null;
     shelves = shelves.map((other) => (other.id === shelf.id ? { ...other, pinned: !shelf.pinned } : other));
-    run(async () => (shelves = await api.setShelfPinned(shelf.id, !shelf.pinned)));
+    run(async () => showShelves(await api.setShelfPinned(shelf.id, !shelf.pinned)));
   }
 
   // Shelves > options > Move: the menu closes and the editor picks the shelf up.
@@ -399,7 +408,7 @@
     cue("add");
     themeMenu = null;
     shelves = shelves.map((other) => (other.id === shelf.id ? { ...other, theme } : other));
-    run(async () => (shelves = await api.setShelfTheme(shelf.id, theme)));
+    run(async () => showShelves(await api.setShelfTheme(shelf.id, theme)));
   }
 
   function reorderShelves(order: Shelf[]) {
@@ -411,7 +420,7 @@
   function openHidden() {
     cue("enter");
     view = "hidden";
-    run(async () => (hiddenGames = await api.hiddenGames()));
+    run(async () => showHidden(await api.hiddenGames()));
   }
 
   // Options > Edit shelves (Library): the shelves, to show, hide and order.
@@ -427,8 +436,8 @@
     allGames = allGames.filter((other) => other.id !== game.id);
     library = library.filter((other) => other.id !== game.id);
     run(async () => {
-      library = await api.hideGame(game.id);
-      shelves = await api.shelves();
+      showLibrary(await api.hideGame(game.id));
+      showShelves(await api.shelves());
     });
   }
 
@@ -436,8 +445,8 @@
     cue("add");
     hiddenGames = hiddenGames.filter((other) => other.id !== game.id);
     run(async () => {
-      hiddenGames = await api.unhideGame(game.id);
-      [library, allGames] = await Promise.all([api.library(), api.allGames()]);
+      showHidden(await api.unhideGame(game.id));
+      await refresh();
     });
   }
 
@@ -445,7 +454,7 @@
     cue("remove");
     gameMenu = null;
     library = library.filter((other) => other.id !== game.id);
-    run(async () => (library = await api.removeGame(game.id)));
+    run(async () => showLibrary(await api.removeGame(game.id)));
   }
 
   // Library > Options > Add to home: the game joins the end of the home row.
@@ -453,7 +462,7 @@
     cue("add");
     gameMenu = null;
     library = [...library, game];
-    run(async () => (library = await api.addGame(game.id)));
+    run(async () => showLibrary(await api.addGame(game.id)));
   }
 
   // Add mode: A toggles the game on the home row, shown at once so the mark
@@ -462,7 +471,7 @@
     const removing = libraryIds.has(game.id);
     cue(removing ? "remove" : "add");
     library = removing ? library.filter((other) => other.id !== game.id) : [...library, game];
-    run(async () => (library = await (removing ? api.removeGame : api.addGame)(game.id)));
+    run(async () => showLibrary(await (removing ? api.removeGame : api.addGame)(game.id)));
   }
 
   // The same for a shelf; in avalon only, its collection in Steam stays as it is.
@@ -471,7 +480,7 @@
     cue(on ? "add" : "remove");
     const games = on ? [...shelf.games, game.id] : shelf.games.filter((id) => id !== game.id);
     shelves = shelves.map((other) => (other.id === shelf.id ? { ...other, games } : other));
-    run(async () => (shelves = await api.putOnShelf(shelf.id, game.id, on)));
+    run(async () => showShelves(await api.putOnShelf(shelf.id, game.id, on)));
   }
 
   function reorder(games: Game[]) {
@@ -496,6 +505,8 @@
     closing: boolean;
   }
   let page = $state<Page | null>(null);
+  /** How many times the games have been read: what an open page knows of its game is read again with them. */
+  let reads = $state(0);
   let pageLevel = $state<PageLevel>("page");
   /** The manual of the page's game, if it has one. */
   let pageManual = $state<Manual | null>(null);
@@ -825,8 +836,8 @@
     cue("add");
     versionMenu = null;
     run(async () => {
-      library = await api.setPlayedVersion(game.id, version);
-      allGames = await api.allGames();
+      showLibrary(await api.setPlayedVersion(game.id, version));
+      showAllGames(await api.allGames());
     });
   }
 
@@ -839,7 +850,7 @@
     mergeFrom = view;
     mergeInto = game;
     await run(async () => {
-      allGames = await api.allGames();
+      showAllGames(await api.allGames());
       view = "merge";
     });
   }
@@ -849,8 +860,8 @@
     if (!main) return;
     cue("add");
     run(async () => {
-      library = await api.mergeStats(main.id, other.id);
-      allGames = await api.allGames();
+      showLibrary(await api.mergeStats(main.id, other.id));
+      showAllGames(await api.allGames());
     });
     endMerge();
   }
@@ -864,8 +875,8 @@
     cue("remove");
     gameMenu = null;
     run(async () => {
-      library = await api.unmergeStats(game.id);
-      allGames = await api.allGames();
+      showLibrary(await api.unmergeStats(game.id));
+      showAllGames(await api.allGames());
     });
   }
 
@@ -1088,6 +1099,7 @@
       pulsing={launchingId === pageGame.id}
       running={running && runs(pageGame) ? running.since : null}
       steps={page.row.length > 1}
+      {reads}
       bind:level={pageLevel}
       bind:manual={pageManual}
       onPlay={launch}

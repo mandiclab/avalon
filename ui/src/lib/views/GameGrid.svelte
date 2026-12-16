@@ -80,7 +80,7 @@
   }: Props = $props();
 
   // While a game is carried (options > Move): its section's order on screen.
-  let carrying = $state<{ key: string; games: Game[] } | null>(null);
+  let carrying = $state.raw<{ key: string; games: Game[] } | null>(null);
   // Carried while the right trigger is held: letting go puts it down.
   let grabbed = false;
 

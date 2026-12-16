@@ -65,6 +65,8 @@
     running: number | null;
     /** There are other games in its row. */
     steps: boolean;
+    /** Counts each time the games are read again. */
+    reads: number;
     level?: PageLevel;
     /** The game's manual, once it is known to have one. */
     manual?: Manual | null;
@@ -86,6 +88,7 @@
     pulsing,
     running,
     steps,
+    reads,
     level = $bindable("page"),
     manual = $bindable(null),
     onPlay,
@@ -148,7 +151,7 @@
   // The art follows the bumpers once they rest, as Home's follows the cursor.
   const STEP_DELAY_MS = 180;
   // svelte-ignore state_referenced_locally
-  let rested = $state(game);
+  let rested = $state.raw(game);
   $effect(() => {
     const now = game;
     if (untrack(() => rested.id) === now.id) {
@@ -193,6 +196,7 @@
     if (untrack(() => known.id) !== id) known = nothing(id);
   });
   $effect(() => {
+    void reads;
     const { id, merged } = rested;
     let current = true;
     const put = (part: Partial<Known>) => {

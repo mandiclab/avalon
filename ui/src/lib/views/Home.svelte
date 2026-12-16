@@ -98,7 +98,7 @@
   // `draft` is the order on screen; it is only saved on A. Held by the right
   // trigger instead, letting go of it puts the game down too. A pinned shelf
   // is the Library's, so it is in the new order there too.
-  let draft = $state<Game[] | null>(null);
+  let draft = $state.raw<Game[] | null>(null);
   let grabbed = false;
   const editing = $derived(draft !== null);
   // Up on the Home tile (or any tile left of it): the row steps down and the theme's scene can be
