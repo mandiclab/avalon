@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/avalon-core", "crates/avalon-steam", "crates/avalon-addons", "src-tauri"]
 
 [workspace.package]
-version = "3.0.0-alpha"
+version = "1.0.0-beta"
 edition = "2024"
 repository = "https://github.com/mandiclab/avalon"
 
