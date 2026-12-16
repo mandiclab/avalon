@@ -648,6 +648,8 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
 - Kad ništa ne diraš, ne radi ništa osim onog što se vidi da se kreće.
 - Kad je avalon iza igre ili sakriven (`stage.away`), staje sve: animacije, zvuk, preuzimanja, prijatelji. Po povratku
   se odmah pita iz početka. Svaki novi tajmer mora da poštuje to i da se ugasi kad njegov ekran ode.
+- Sa prozorom se sakrije i njegova stranica (`front.rs`), inače pregledač i dalje čita kontrolere dok igraš. Iza
+  igre avalon sme da troši najviše oko 1 % jednog jezgra.
 - Kontroler se čita tajmerom, ne sa svakim kadrom: često samo dok je povezan i avalon je ispred.
 - Tišina ne troši procesor: zvuk koji se ne čuje se gasi, ne samo stišava.
 

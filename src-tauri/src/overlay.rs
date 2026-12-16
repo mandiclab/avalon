@@ -43,7 +43,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     if let Some(args) = args {
         builder = builder.additional_browser_args(&args);
     }
-    builder.build()?;
+    front::hide(&builder.build()?);
     Ok(())
 }
 
@@ -57,7 +57,7 @@ pub fn toggle(app: &AppHandle) {
     if overlay.is_visible().unwrap_or(false) {
         overlay_close(app.clone());
     } else {
-        let _ = overlay.show();
+        front::show(&overlay);
         let _ = overlay.set_focus();
         let _ = overlay.emit("overlay-shown", ());
     }
@@ -66,7 +66,7 @@ pub fn toggle(app: &AppHandle) {
 /// Hides it without touching the game (the game has closed).
 pub fn hide(app: &AppHandle) {
     if let Some(overlay) = window(app) {
-        let _ = overlay.hide();
+        front::hide(&overlay);
     }
 }
 
