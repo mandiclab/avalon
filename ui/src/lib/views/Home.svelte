@@ -292,6 +292,11 @@
     stage.sceneGames = { scene: sceneTheme.scene, games: sceneGames, chosen: here ? position - FIRST_GAME : -1 };
   });
   const artShows = $derived(paged || !sceneTheme?.scene ? 1 : sceneTheme.art);
+  let artCovers = $state(false);
+  $effect(() => {
+    stage.artShows = artCovers && artShows === 1;
+    return () => (stage.artShows = false);
+  });
 
   // Boxes are several pictures each, so only those on screen (and a few to
   // come) are drawn, on the shelf shown and the ones next to it.
@@ -491,7 +496,7 @@
 <main class="home">
   <div class="backdrop" style:opacity={artShows}>
     <!-- Art that would not be seen over the scene is not drawn at all. -->
-    <Backdrop game={artShows > 0 ? backdropGame : null} shaded={!exploring} />
+    <Backdrop game={artShows > 0 ? backdropGame : null} shaded={!exploring} oncover={(covers) => (artCovers = covers)} />
   </div>
   <!-- Moving a game: the art steps back and the row rises to the middle, so it is
        clear the games are being arranged, not chosen. -->

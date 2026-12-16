@@ -34,6 +34,8 @@ export const stage = $state<{
   exploring: boolean;
   /** The game chosen on the home row, once its art shows; null otherwise. */
   game: Game | null;
+  /** That art is whole on the screen and hides all that is behind it. */
+  artShows: boolean;
   /** What the cursor is on in the home row right now (a game id or a tile id); null elsewhere. */
   focus: string | null;
   /** The game whose page is open, if one is: its cover is on the page, not in the view. */
@@ -42,6 +44,8 @@ export const stage = $state<{
   starting: string | null;
   /** A game is starting, or avalon has stepped aside for it (or for the store): no music plays. */
   quiet: boolean;
+  /** Nobody sees avalon: it has stepped aside, or its window is hidden or wholly covered. Everything rests. */
+  away: boolean;
   /** Something covers the whole scene (a menu, a screen behind glass, the black at the end): it may rest. */
   covered: boolean;
   /** The scene of the chosen shelf's theme (a page's URL), over avalon's own; null for none. */
@@ -51,8 +55,8 @@ export const stage = $state<{
   sceneGames: { scene: string; games: SceneGame[]; chosen: number } | null;
   /** That scene is there (or coming in): it covers avalon's own. */
   sceneShows: boolean;
-  /** Nothing of avalon's theme is seen: it is covered, or a game's art or a shelf's scene is whole in front of it. */
+  /** Nothing of avalon's theme is seen: avalon is away, the theme is covered, or a game's art or a shelf's scene is whole in front of it. */
   resting: boolean;
   /** The scene lights up as avalon wakes and goes out as it goes away. */
   power: Power;
-}>({ shelf: null, exploring: false, game: null, focus: null, page: null, starting: null, quiet: false, covered: false, scene: null, sceneGames: null, sceneShows: false, resting: false, power: "booting" });
+}>({ shelf: null, exploring: false, game: null, artShows: false, focus: null, page: null, starting: null, quiet: false, away: false, covered: false, scene: null, sceneGames: null, sceneShows: false, resting: false, power: "booting" });

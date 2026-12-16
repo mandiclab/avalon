@@ -2,7 +2,8 @@
   import { fade } from "svelte/transition";
   import { Scene } from "../../scenes";
   import { daylight } from "../daylight.svelte";
-  import { duration } from "../motion";
+  import { drift } from "../drift";
+  import { duration, easing } from "../motion";
   import { settings } from "../settings.svelte";
   import { themeById } from "../themes";
   import { stage } from "../stage.svelte";
@@ -11,25 +12,32 @@
   let { games, owned }: { games: Game[]; owned: Game[] } = $props();
 
   const theme = $derived(themeById(settings.theme));
-  const LIGHTS = ["one", "two", "three"] as const;
+  /** The lights, each on its own way and at its own pace: the main glow, a smaller and fainter one, and one low on the screen. */
+  const LIGHTS = [
+    { from: "translate(-28vw, -22vh) scale(1)", to: "translate(14vw, -6vh) scale(1.15)", pace: 1 },
+    { from: "translate(30vw, -18vh) scale(0.7)", to: "translate(6vw, 10vh) scale(0.85)", pace: 1.3 },
+    { from: "translate(-10vw, 34vh) scale(0.8)", to: "translate(24vw, 26vh) scale(0.95)", pace: 1.6 },
+  ];
+  /** A shelf's scene has come in by then, and drawn itself. */
+  const SCENE_READY_MS = duration.scene + 400;
   /** How much the deepest night darkens the theme. */
   const NIGHT_DEPTH = 0.45;
 
   // A game's art or a shelf's scene covers the whole theme once it has faded in:
-  // all of it rests behind it, and wakes the moment that starts to leave (or a
-  // game starts, or avalon goes away: then the theme shows alone).
+  // behind it nothing of the theme moves or is even drawn, and it is back the
+  // moment that starts to leave (or a game starts, or avalon goes away: then
+  // the theme shows alone).
   let behind = $state(false);
   $effect(() => {
     const alone = stage.starting || stage.power === "exit" || stage.power === "shutdown";
-    if (alone || !(stage.game || stage.sceneShows)) {
-      behind = false;
-      return;
-    }
-    const covered = setTimeout(() => (behind = true), duration.scene);
+    const art = stage.artShows;
+    behind = false;
+    if (alone || !(art || stage.sceneShows)) return;
+    const covered = setTimeout(() => (behind = true), art ? duration.scene : SCENE_READY_MS);
     return () => clearTimeout(covered);
   });
   $effect(() => {
-    stage.resting = stage.covered || behind;
+    stage.resting = stage.covered || behind || stage.away;
   });
 
   // A new theme comes in over the old one, which stays whole beneath it until
@@ -49,7 +57,7 @@
   opacity, so the drift is composited on the GPU and never repaints. A new
   theme only swaps what is inside the lights, so they drift on undisturbed.
 -->
-<div class="ambient" class:resting={stage.resting} aria-hidden="true">
+<div class="ambient" class:behind aria-hidden="true">
   {#key theme}
     <div
       class="field"
@@ -60,8 +68,12 @@
       out:hold
     ></div>
   {/key}
-  {#each LIGHTS as light, i (light)}
-    <div class="light {light}">
+  {#each LIGHTS as { from, to, pace }, i (i)}
+    <!-- Out of sight, or behind glass (which would blur anew with every move), they stay where they are. -->
+    <div
+      class="light"
+      use:drift={{ from, to, duration: duration.ambient * pace, easing: easing.inOut, paused: stage.resting }}
+    >
       {#key theme}
         <div class="glow" style:--light={theme.lights[i]} transition:fade={{ duration: duration.scene }}></div>
       {/key}
@@ -81,6 +93,11 @@
     background: var(--bg);
   }
 
+  /* Covered whole by a game's art or a shelf's scene: not drawn at all, which is half of the graphics card's work. */
+  .behind {
+    visibility: hidden;
+  }
+
   .field,
   .glow,
   .night {
@@ -97,10 +114,10 @@
     background: radial-gradient(closest-side, rgb(var(--light)), transparent 100%);
   }
 
-  /* The night: it deepens and lifts over the hours, never seen to move. */
+  /* The night: it deepens and lifts over the hours, a step a minute too small to see. (A transition over that minute
+     would never end, and keep the whole screen being drawn.) */
   .night {
     background: #000;
-    transition: opacity 60s linear;
   }
 
   .light {
@@ -110,56 +127,5 @@
     left: calc(50% - 45vmax);
     top: calc(50% - 45vmax);
     will-change: transform;
-    animation: var(--motion-ambient) var(--ease-in-out) infinite alternate;
   }
-
-  /* Out of sight, or behind glass, which would blur anew with every move. */
-  .resting .light {
-    animation-play-state: paused;
-  }
-
-  /* The main glow. */
-  .one {
-    animation-name: drift-one;
-  }
-
-  /* Smaller and fainter. */
-  .two {
-    animation-name: drift-two;
-    animation-duration: calc(var(--motion-ambient) * 1.3);
-  }
-
-  /* Low on the screen. */
-  .three {
-    animation-name: drift-three;
-    animation-duration: calc(var(--motion-ambient) * 1.6);
-  }
-
-  @keyframes drift-one {
-    from {
-      transform: translate(-28vw, -22vh) scale(1);
-    }
-    to {
-      transform: translate(14vw, -6vh) scale(1.15);
-    }
-  }
-
-  @keyframes drift-two {
-    from {
-      transform: translate(30vw, -18vh) scale(0.7);
-    }
-    to {
-      transform: translate(6vw, 10vh) scale(0.85);
-    }
-  }
-
-  @keyframes drift-three {
-    from {
-      transform: translate(-10vw, 34vh) scale(0.8);
-    }
-    to {
-      transform: translate(24vw, 26vh) scale(0.95);
-    }
-  }
-
 </style>

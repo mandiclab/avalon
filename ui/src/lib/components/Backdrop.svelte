@@ -1,11 +1,18 @@
 <script lang="ts">
   import { backdropSources, firstDecoded } from "../images";
-  import { backdropSwap } from "../motion";
+  import { drift } from "../drift";
+  import { backdropSwap, duration, easing } from "../motion";
+  import { stage } from "../stage.svelte";
   import type { Game } from "../types";
 
   // shaded: the bottom darkening for the row and title; off while the row has
   // stepped down, so it does not dim the lights and their names.
-  let { game, shaded = true }: { game: Game | null; shaded?: boolean } = $props();
+  // oncover: told whether the art covers the whole screen, so what is behind it need not be drawn.
+  let {
+    game,
+    shaded = true,
+    oncover,
+  }: { game: Game | null; shaded?: boolean; oncover?: (covers: boolean) => void } = $props();
 
   // The art on screen, bottom to top. New art fades in on top while everything
   // beneath stays solid; once it has fully arrived, the layers it covers are
@@ -43,6 +50,7 @@
     if (!src) {
       showing = null;
       layers = [];
+      oncover?.(false);
       return;
     }
     if (src === showing) return;
@@ -51,10 +59,20 @@
     layers = [...kept, { key: ++nextKey, src }];
   }
 
+  /** While a game stays selected its art drifts slowly from left to right and back. */
+  const pan = $derived({
+    from: "scale(1.08) translateX(-3%)",
+    to: "scale(1.08) translateX(3%)",
+    duration: duration.pan,
+    easing: easing.drift,
+    paused: stage.away,
+  });
+
   /** A layer has fully arrived: the ones beneath it are covered and can go. */
   function arrived(key: number) {
     const at = layers.findIndex((layer) => layer.key === key);
     if (at > 0) layers = layers.slice(at);
+    if (at >= 0) oncover?.(true);
   }
 </script>
 
@@ -68,7 +86,7 @@
       out:backdropSwap={{ leaving: true, covered: layers.length > 0 }}
       onintroend={() => arrived(layer.key)}
     >
-      <img class="pan" src={layer.src} alt="" />
+      <img class="pan" use:drift={pan} src={layer.src} alt="" />
     </div>
   {/each}
   <div class="shade" class:off={!shaded}></div>
@@ -93,22 +111,11 @@
     will-change: transform, opacity;
   }
 
-  /* While a game stays selected its art drifts slowly from left to right and back. */
   .pan {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    animation: pan var(--motion-pan) var(--ease-drift) infinite alternate;
     will-change: transform;
-  }
-
-  @keyframes pan {
-    from {
-      transform: scale(1.08) translateX(-3%);
-    }
-    to {
-      transform: scale(1.08) translateX(3%);
-    }
   }
 
   /* Darkens the bottom so the shelf and title stay readable on any art. */

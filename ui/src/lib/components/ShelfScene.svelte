@@ -64,7 +64,7 @@
 
   // Only scenes in view run, and none while something covers them or another window is in front.
   let inFront = $state(document.hasFocus());
-  const awake = $derived(inFront && !stage.covered && stage.page === null);
+  const awake = $derived(inFront && !stage.away && !stage.covered && stage.page === null);
   $effect(() => {
     for (const src of loaded) frames[src]?.contentWindow?.postMessage({ type: "scene", shown: awake && stack.includes(src) }, "*");
   });

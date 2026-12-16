@@ -162,7 +162,9 @@ Only `id` and `name` are needed.
 - `mark`: a picture that names the shelf, shown small above it on the right.
 - `scene`: a page of the addon behind the shelf, sandboxed like `main.js` (its
   scripts must be files, not inline). It gets `message` events from its parent
-  with `{ type: "scene", shown }`: draw only while `shown`. Unlike `main.js` it
+  with `{ type: "scene", shown }`: draw only while `shown`. Paint the whole page:
+  nothing of avalon's own theme is drawn behind it. Slow movement needs no more
+  than 60 frames a second, however fast the screen. Unlike `main.js` the page
   is seen, so `requestAnimationFrame` works. It may run in avalon's own
   process: never hold it up (wait for shaders without asking for them).
   It is also told of its shelf, each time that or the cursor changes:

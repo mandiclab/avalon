@@ -196,6 +196,10 @@
     stage.quiet = aside || starting !== null;
   });
   $effect(() => setAside(aside));
+  let hidden = $state(document.hidden);
+  $effect(() => {
+    stage.away = aside || hidden;
+  });
   // The ambient plays wherever no other music does, among the games too.
   $effect(() =>
     setAmbient(
@@ -230,6 +234,8 @@
     const onBlur = () => (front = false);
     window.addEventListener("focus", onFocus);
     window.addEventListener("blur", onBlur);
+    const onVisible = () => (hidden = document.hidden);
+    document.addEventListener("visibilitychange", onVisible);
     const stopInput = startInput();
     const stopMenu = onMenu(() => {
       if (power !== "on" || optionsOpen || starting) return;
@@ -299,6 +305,7 @@
       stopContinue();
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("blur", onBlur);
+      document.removeEventListener("visibilitychange", onVisible);
       stopInput();
     };
   });
