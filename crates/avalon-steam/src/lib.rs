@@ -5,7 +5,7 @@
 //! - library folders from `steamapps/libraryfolders.vdf`
 //! - installed games from each folder's `appmanifest_<appid>.acf`
 //! - owned games: the client keeps a `appcache/librarycache/<appid>` folder for
-//!   every app in the library, named and typed by `appcache/appinfo.vdf`
+//!   every app in the library, named and typed by the app database there (appinfo.rs)
 //! - artwork from that same cache
 //! - the signed-in account (name, picture) and its collections, as shelves
 //!
@@ -50,7 +50,7 @@ use avalon_core::{
     Achievement, Achievements, Download, Error, Game, GameDetails, GameId, GameSource, Manage, PatchNotes,
     Profile, Result, Shelf, StorePage, Wishlist,
 };
-use appinfo::AppInfo;
+use appinfo::{AppInfo, Apps};
 use cache::Cache;
 use kept::Kept;
 use manifest::Manifest;
@@ -68,7 +68,7 @@ pub struct SteamSource {
 
 #[derive(Default)]
 struct Read {
-    apps: Kept<Arc<HashMap<u32, AppInfo>>>,
+    apps: Kept<Arc<Apps>>,
     manifests: Kept<Manifest>,
     playtime: Kept<Arc<[(u32, Played)]>>,
     achievements: Kept<Option<Achievements>>,
@@ -185,12 +185,7 @@ impl GameSource for SteamSource {
 
         // Without a readable app database, only installed apps can be named and
         // the built-in tool list is the only filter.
-        let database = self.root.join("appcache").join("appinfo.vdf");
-        let apps = self
-            .read
-            .apps
-            .get(&database, |path| appinfo::read(path).ok().map(Arc::new))
-            .unwrap_or_default();
+        let apps = appinfo::read(&self.root.join("appcache"), &self.read.apps);
         let is_game = |app_id: u32| apps.get(&app_id).is_none_or(AppInfo::is_game);
 
         let mut games: HashMap<u32, Game> = manifest::library_folders(&self.root)?

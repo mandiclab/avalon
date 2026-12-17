@@ -39,6 +39,12 @@ impl<T: Clone> Kept<T> {
         self.stamped(&file.path(), file.metadata().ok(), read)
     }
 
+    /// What was made of the file at `path` when it was last read, whatever became of it since.
+    pub fn last(&self, path: &Path) -> Option<T> {
+        let kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        kept.get(path).map(|(_, made)| made.clone())
+    }
+
     fn stamped(
         &self,
         path: &Path,

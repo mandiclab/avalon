@@ -48,7 +48,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   svog poda; kad se skloni, kućica utone pa kvadrat nestane, a omot se nežno utisne i
   vrati, kao pritisnuto dugme.
 - Library prikazuje sve igre koje poseduješ na Steamu, i neinstalirane. Spisak se čita sa
-  diska (Steam keš i `appinfo.vdf`), bez prijave i bez API ključa.
+  diska (Steam keš i `appinfo`, stari i novi oblik), bez prijave i bez API ključa.
   Steam neke igre vodi duplo pod istim imenom (GTA III, Vice City, San Andreas): kopija koja
   nije instalirana i nikad nije igrana ne prikazuje se nigde, ni u Library ni u svemiru (Vuk, 2026-12-15).
   Napomena: na računaru sa više Steam naloga vide se igre sa svih naloga.

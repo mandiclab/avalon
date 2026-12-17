@@ -1,8 +1,9 @@
-//! Reader for `appcache/appinfo.vdf`, the Steam client's binary app database.
+//! Reader for the Steam client's binary app database: `appcache/appinfo.vdf`,
+//! or, since the client of December 2026, the files in `appcache/appinfo/`,
+//! each with some of the apps.
 //!
 //! It holds metadata (name, type, ...) for every app the client knows about,
-//! which is how owned games that are not installed get their names. Only the
-//! two current formats are supported:
+//! which is how owned games that are not installed get their names. The one file:
 //!
 //! ```text
 //! header   magic u32, universe u32, [v29: string table offset i64]
@@ -12,16 +13,35 @@
 //! v29      KeyValues keys are u32 indices into a string table at the end
 //! v28      KeyValues keys are inline NUL-terminated strings
 //! ```
+//!
+//! One of the many (v2a), whose KeyValues keys are indices into its string table:
+//!
+//! ```text
+//! header   magic u32, universe u32, number of this file u32, of files u32,
+//!          apps u32, index size u32, strings u32, strings size u32,
+//!          data size u32, checksum u64
+//! index    for each app [80]: app_id u32, offset u32 and size u32 in the data, ...
+//! strings  NUL-terminated
+//! data     for each app: binary_sha1 [20], binary KeyValues
+//! ```
 
-use std::{collections::HashMap, fs, path::Path};
+use std::{collections::HashMap, fs, path::Path, sync::Arc};
 
-use avalon_core::{Error, Result};
+use crate::kept::Kept;
 
 const MAGIC_V28: u32 = 0x0756_4428;
 const MAGIC_V29: u32 = 0x0756_4429;
+const MAGIC_V2A: u32 = 0x0756_442A;
 
 /// Bytes between an entry's size field and its KeyValues data.
 const ENTRY_HEADER_LEN: usize = 4 + 4 + 8 + 20 + 4 + 20;
+
+/// v2a: an app in the index, and the bytes before its KeyValues data.
+const INDEX_ENTRY_LEN: usize = 80;
+const SHA1_LEN: usize = 20;
+
+/// Apps by their id.
+pub type Apps = HashMap<u32, AppInfo>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppInfo {
@@ -36,15 +56,39 @@ impl AppInfo {
     }
 }
 
-/// Name and type of every app in the database that has both.
-pub fn read(path: &Path) -> Result<HashMap<u32, AppInfo>> {
-    let bytes = fs::read(path).map_err(|e| Error::io(path, e))?;
-    parse(&bytes).ok_or_else(|| Error::parse(path, "unsupported or corrupt appinfo.vdf"))
+/// Name and type of every app in the database under `appcache` that has both;
+/// none when it cannot be read.
+pub fn read(appcache: &Path, kept: &Kept<Arc<Apps>>) -> Arc<Apps> {
+    let parsed = |path: &Path| Some(Arc::new(parse(&fs::read(path).ok()?)?));
+    let mut apps = Apps::new();
+    for file in fs::read_dir(appcache.join("appinfo"))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        // One Steam is just writing is still what it was the last time.
+        let some = kept
+            .listed(&file, parsed)
+            .or_else(|| kept.last(&file.path()));
+        apps.extend(
+            some.iter()
+                .flat_map(|some| some.iter())
+                .map(|(id, info)| (*id, info.clone())),
+        );
+    }
+    if !apps.is_empty() {
+        return Arc::new(apps);
+    }
+    let whole = appcache.join("appinfo.vdf");
+    kept.get(&whole, parsed)
+        .or_else(|| kept.last(&whole))
+        .unwrap_or_default()
 }
 
-fn parse(bytes: &[u8]) -> Option<HashMap<u32, AppInfo>> {
+fn parse(bytes: &[u8]) -> Option<Apps> {
     let mut reader = Reader::new(bytes);
     let keys = match reader.u32()? {
+        MAGIC_V2A => return parse_part(reader),
         MAGIC_V29 => {
             reader.u32()?; // universe
             let table_offset = usize::try_from(reader.i64()?).ok()?;
@@ -67,6 +111,41 @@ fn parse(bytes: &[u8]) -> Option<HashMap<u32, AppInfo>> {
         let entry = reader.take(size)?;
         let mut data = Reader::new(entry.get(ENTRY_HEADER_LEN..)?);
         if let Some(info) = app_info(&mut data, &keys) {
+            apps.insert(app_id, info);
+        }
+    }
+    Some(apps)
+}
+
+/// The rest of a v2a file, after its magic.
+fn parse_part(mut reader: Reader) -> Option<Apps> {
+    reader.take(4 * 3)?; // universe, number of this file, of files
+    let count = reader.u32()? as usize;
+    let index_len = reader.u32()? as usize;
+    reader.u32()?; // number of strings
+    let strings_len = reader.u32()? as usize;
+    let data_len = reader.u32()? as usize;
+    reader.take(8)?; // checksum
+    if index_len != count.checked_mul(INDEX_ENTRY_LEN)? {
+        return None;
+    }
+    let index = reader.take(index_len)?;
+    let mut strings = Reader::new(reader.take(strings_len)?);
+    let mut table = Vec::new();
+    while !strings.bytes.is_empty() {
+        table.push(strings.cstr()?);
+    }
+    let keys = Keys::Table(table);
+    let data = reader.take(data_len)?;
+
+    let mut apps = Apps::new();
+    for entry in index.chunks_exact(INDEX_ENTRY_LEN) {
+        let mut entry = Reader::new(entry);
+        let app_id = entry.u32()?;
+        let offset = entry.u32()? as usize;
+        let size = entry.u32()? as usize;
+        let of_it = data.get(offset..offset.checked_add(size)?)?;
+        if let Some(info) = app_info(&mut Reader::new(of_it.get(SHA1_LEN..)?), &keys) {
             apps.insert(app_id, info);
         }
     }
@@ -261,6 +340,75 @@ mod tests {
         );
         assert!(apps[&10].is_game());
         assert!(!apps[&228980].is_game());
+    }
+
+    /// Builds a v2a file holding the given (app id, name, type) entries.
+    fn v2a(apps: &[(u32, &str, &str)]) -> Vec<u8> {
+        let strings = b"appinfo\0common\0name\0type\0";
+        let (mut index, mut data) = (Vec::new(), Vec::new());
+        for &(app_id, name, kind) in apps {
+            let offset = data.len();
+            data.extend([7; SHA1_LEN]);
+            for key in [0u32, 1] {
+                data.push(TYPE_OBJECT);
+                data.extend(key.to_le_bytes());
+            }
+            for (key, value) in [(2u32, name), (3, kind)] {
+                data.push(TYPE_STRING);
+                data.extend(key.to_le_bytes());
+                data.extend(value.as_bytes());
+                data.push(0);
+            }
+            data.extend([TYPE_END; 3]);
+            for number in [app_id as usize, offset, data.len() - offset] {
+                index.extend((number as u32).to_le_bytes());
+            }
+            index.extend([0; INDEX_ENTRY_LEN - 12]);
+        }
+        let sizes = [apps.len(), index.len(), 4, strings.len(), data.len(), 0, 0];
+        let mut file = Vec::new();
+        for number in [MAGIC_V2A, 1, 0, 256]
+            .into_iter()
+            .chain(sizes.map(|size| size as u32))
+        {
+            file.extend(number.to_le_bytes());
+        }
+        [&file[..], &index, strings, &data].concat()
+    }
+
+    #[test]
+    fn reads_a_database_in_many_files() {
+        let root = std::env::temp_dir().join(format!("avalon-appinfo-{}", std::process::id()));
+        let dir = root.join("appinfo");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(root.join("appinfo.vdf"), v29(&[(1, "Left over", "Game")])).unwrap();
+        let kept = Kept::default();
+        assert_eq!(read(&root, &kept)[&1].name, "Left over");
+
+        fs::write(
+            dir.join("appinfo_00.vdf"),
+            v2a(&[(10, "Counter-Strike", "Game"), (5, "Redist", "Tool")]),
+        )
+        .unwrap();
+        fs::write(
+            dir.join("appinfo_01.vdf"),
+            v2a(&[(70, "Half-Life", "Game")]),
+        )
+        .unwrap();
+        fs::write(dir.join("appinfo_02.vdf"), v2a(&[])).unwrap();
+        let apps = read(&root, &kept);
+        assert_eq!(apps.len(), 3);
+        assert_eq!(apps[&10].name, "Counter-Strike");
+        assert!(apps[&70].is_game() && !apps[&5].is_game());
+
+        // Half written, it is what it was.
+        fs::write(
+            dir.join("appinfo_01.vdf"),
+            &v2a(&[(70, "Half-Life", "Game")])[..60],
+        )
+        .unwrap();
+        assert_eq!(read(&root, &kept), apps);
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
