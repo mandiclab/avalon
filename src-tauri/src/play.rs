@@ -11,7 +11,7 @@ use std::{
         atomic::{AtomicU64, Ordering},
     },
     thread,
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
 
 use avalon_core::GameId;
@@ -20,6 +20,7 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use crate::{
     AppState,
     commands::{CommandError, CommandResult},
+    feed::{self, Feeds},
     front,
     game_window::{self, Found, Search},
 };
@@ -130,14 +131,7 @@ pub fn stop_waiting(window: WebviewWindow) {
 /// Notes what is played now, for the overlay; the time counts from the first.
 fn set_playing(id: &GameId, found: Option<Found>) {
     let mut playing = PLAYING.lock().unwrap_or_else(|e| e.into_inner());
-    let since = playing.as_ref().map_or_else(
-        || {
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map_or(0, |time| time.as_secs())
-        },
-        |playing| playing.since,
-    );
+    let since = playing.as_ref().map_or_else(feed::now, |playing| playing.since);
     *playing = Some(Playing {
         id: id.clone(),
         since,
@@ -200,13 +194,20 @@ fn watch(
         let _ = app.emit("game-running", &id);
 
         let last = played(&id, found, &mut search, &current, &anything_running);
+        let since = playing().map(|playing| playing.since);
 
         // Back, whether the game closed or another start took over (which then
         // decides for itself).
         *PLAYING.lock().unwrap_or_else(|e| e.into_inner()) = None;
         crate::overlay::hide(&app);
         front::come_back(&window);
+        let write_down = || {
+            if let Some(since) = since {
+                app.state::<Feeds>().played(&id, since);
+            }
+        };
         if !current() {
+            write_down();
             return;
         }
         // A small window closed and Steam still says the game runs: that was
@@ -220,6 +221,7 @@ fn watch(
                 continue;
             }
         }
+        write_down();
         if current() {
             let _ = app.emit("game-closed", &id);
         }

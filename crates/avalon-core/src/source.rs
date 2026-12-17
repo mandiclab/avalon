@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use crate::{
     Achievement, Download, Game, GameDetails, GameId, Manage, PatchNotes, Profile, Result, Shelf,
-    StorePage,
+    StorePage, Wishlist,
 };
 
 /// A provider of games: a store client, an emulator collection, an addon.
@@ -51,6 +51,17 @@ pub trait GameSource: Send + Sync {
     /// each, if the source knows them. May be slow (it can ask the network):
     /// only called when a game's page asks for it.
     fn achievement_list(&self, _id: &GameId) -> Option<Vec<Achievement>> {
+        None
+    }
+
+    /// The same without asking the network, so without how rare each is.
+    fn known_achievements(&self, id: &GameId) -> Option<Vec<Achievement>> {
+        self.achievement_list(id)
+    }
+
+    /// The user's wishlist with today's prices. May be slow (it can ask the
+    /// network); none when it cannot be read.
+    fn wishlist(&self) -> Option<Wishlist> {
         None
     }
 

@@ -35,8 +35,7 @@ pub type CommandResult<T> = Result<T, CommandError>;
 /// hidden games are left out.
 #[tauri::command(async)]
 pub fn all_games(state: State<'_, AppState>) -> CommandResult<Vec<Game>> {
-    let games = games(&state)?;
-    Ok(lock(&state).visible(games))
+    visible_games(&state)
 }
 
 /// The games the user hid, sorted by title.
@@ -237,6 +236,12 @@ pub fn launch_game(state: State<'_, AppState>, id: GameId) -> CommandResult<()> 
 #[tauri::command(async)]
 pub fn downloads(state: State<'_, AppState>) -> Vec<Download> {
     state.catalog.downloads()
+}
+
+/// Every owned game that is not hidden, merged stats applied.
+pub fn visible_games(state: &AppState) -> CommandResult<Vec<Game>> {
+    let games = games(state)?;
+    Ok(lock(state).visible(games))
 }
 
 fn resolved_library(state: &AppState) -> CommandResult<Vec<Game>> {

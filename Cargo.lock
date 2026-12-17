@@ -146,6 +146,7 @@ dependencies = [
  "avalon-core",
  "keyvalues-parser",
  "open",
+ "percent-encoding",
  "serde",
  "serde_json",
  "ureq",

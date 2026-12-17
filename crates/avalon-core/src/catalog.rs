@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use crate::{
     Achievement, Download, Error, Game, GameDetails, GameId, GameSource, Manage, PatchNotes,
-    Profile, Result, Shelf, StorePage,
+    Profile, Result, Shelf, StorePage, Wishlist,
 };
 
 /// Every registered [`GameSource`] behind a single interface.
@@ -77,6 +77,19 @@ impl Catalog {
             .source(id.source())?
             .achievement_list(id)
             .unwrap_or_default())
+    }
+
+    /// The same from this computer only: at once, but without how rare each is.
+    pub fn known_achievements(&self, id: &GameId) -> Result<Vec<Achievement>> {
+        Ok(self
+            .source(id.source())?
+            .known_achievements(id)
+            .unwrap_or_default())
+    }
+
+    /// The wishlist of the first source that has one.
+    pub fn wishlist(&self) -> Option<Wishlist> {
+        self.sources.iter().find_map(|source| source.wishlist())
     }
 
     /// More about a game, from its source, if it knows any.

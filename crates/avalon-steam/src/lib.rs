@@ -14,8 +14,9 @@
 //! installed open Steam's install dialog (`steam://install/`).
 //!
 //! A game's page also shows what Steam tells everyone, without a key: how rare
-//! each achievement is, the store page and the latest patch notes. These are
-//! kept on disk; offline and never read, the page simply goes without.
+//! each achievement is, the store page and the latest patch notes; the feed, the
+//! player's wishlist with its prices. These are kept on disk; offline and never
+//! read, avalon simply goes without.
 
 mod account;
 mod achievement_list;
@@ -37,6 +38,7 @@ mod screenshots;
 mod store;
 mod text;
 mod vdf;
+mod wishlist;
 
 use std::{
     collections::{HashMap, HashSet},
@@ -46,7 +48,7 @@ use std::{
 
 use avalon_core::{
     Achievement, Achievements, Download, Error, Game, GameDetails, GameId, GameSource, Manage, PatchNotes,
-    Profile, Result, Shelf, StorePage,
+    Profile, Result, Shelf, StorePage, Wishlist,
 };
 use appinfo::AppInfo;
 use cache::Cache;
@@ -304,6 +306,16 @@ impl GameSource for SteamSource {
             app_id,
             &rarity::of(&self.cache, app_id),
         )
+    }
+
+    fn known_achievements(&self, id: &GameId) -> Option<Vec<Achievement>> {
+        let app_id: u32 = id.key().parse().ok()?;
+        let account = account::Account::current(&self.root)?;
+        achievement_list::read(&self.root, account.account_id(), app_id, &HashMap::new())
+    }
+
+    fn wishlist(&self) -> Option<Wishlist> {
+        wishlist::read(&self.cache, self.steam_id()?)
     }
 }
 

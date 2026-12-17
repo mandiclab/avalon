@@ -151,6 +151,42 @@ pub struct PatchNotes {
     pub text: String,
 }
 
+/// A game on the user's wishlist.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Wished {
+    pub game: GameId,
+    pub title: String,
+    pub artwork: Artwork,
+    /// Its place on the wishlist, from 1, if the user put it in one.
+    pub rank: Option<u32>,
+    /// Unix timestamp (seconds) of when it came or comes out, if it is set.
+    pub released: Option<u64>,
+    /// What it costs, if it can be bought.
+    pub price: Option<Price>,
+}
+
+/// What a game costs now, where the user lives.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Price {
+    /// As the store writes it (`3,49€`), and in hundredths.
+    pub now: String,
+    pub cents: u64,
+    /// What it costs otherwise, and the discount in percent (0: none).
+    pub before: String,
+    pub percent: u32,
+    /// Unix timestamp (seconds) of when the discount ends, if it is known.
+    pub ends: Option<u64>,
+}
+
+/// The games the user wishes for.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Wishlist {
+    /// The country whose prices these are.
+    pub country: String,
+    /// None on it, or it is private: the two look the same from outside.
+    pub games: Vec<Wished>,
+}
+
 /// Something about a game that its source does, in its own windows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

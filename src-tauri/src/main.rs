@@ -5,6 +5,7 @@
 mod addons;
 mod artwork;
 mod commands;
+mod feed;
 mod friends;
 mod front;
 mod game_window;
@@ -72,6 +73,9 @@ macro_rules! handler {
             commands::set_played_version,
             commands::launch_game,
             commands::downloads,
+            feed::feed,
+            feed::feed_renew,
+            feed::feed_saw,
             friends::steam_key_saved,
             friends::steam_key_page,
             friends::steam_key_save,
@@ -172,6 +176,7 @@ fn main() {
             app.manage(Arc::new(images));
             app.manage(manuals);
             app.manage(friends::FriendsCache::default());
+            app.manage(feed::Feeds::open(&paths.app_data_dir()?));
 
             // The screen first, then the window, which opens on it.
             app.manage(Arc::new(Screens::open(
