@@ -13,6 +13,7 @@
     "windows": [
       {
         "title": "avalon",
+        "create": false,
         "fullscreen": true,
         "backgroundColor": "#000000",
         "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required"

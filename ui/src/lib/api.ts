@@ -15,6 +15,7 @@ import type {
   PatchNotes,
   Playing,
   Profile,
+  Screen,
   Shelf,
   StorePage,
 } from "./types";
@@ -90,6 +91,11 @@ export const api = {
   /** Asks that game to close. */
   quitGame: () => invoke<void>("quit_game"),
   downloads: () => invoke<Download[]>("downloads"),
+  /** The screens connected, and the one chosen for avalon (null: the main one). */
+  screens: () => invoke<{ connected: Screen[]; chosen: Screen | null }>("screens"),
+  /** Goes to a screen (null: the main one); kept only once `screenKeep` says so. */
+  screenTry: (screen: Screen | null) => invoke<void>("screen_try", { screen }),
+  screenKeep: () => invoke<void>("screen_keep"),
   exitApp: () => invoke<void>("exit_app"),
   shutDown: () => invoke<void>("shut_down"),
 };

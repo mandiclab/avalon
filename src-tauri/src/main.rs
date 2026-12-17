@@ -12,6 +12,7 @@ mod manual;
 mod overlay;
 mod play;
 mod remote_images;
+mod screens;
 mod store;
 mod system;
 
@@ -25,7 +26,8 @@ use avalon_core::{Catalog, Library};
 use avalon_steam::SteamSource;
 use manual::Manuals;
 use remote_images::RemoteImages;
-use tauri::{Manager, webview::PageLoadEvent};
+use screens::Screens;
+use tauri::{Manager, RunEvent, WebviewWindowBuilder, webview::PageLoadEvent};
 
 /// Shared state behind every command.
 pub struct AppState {
@@ -78,6 +80,9 @@ macro_rules! handler {
             overlay::overlay_playing,
             overlay::overlay_close,
             overlay::overlay_to_avalon,
+            screens::screens,
+            screens::screen_try,
+            screens::screen_keep,
             store::open_store,
             play::start_game,
             play::stop_waiting,
@@ -167,12 +172,26 @@ fn main() {
             app.manage(Arc::new(images));
             app.manage(manuals);
             app.manage(friends::FriendsCache::default());
+
+            // The screen first, then the window, which opens on it.
+            app.manage(Arc::new(Screens::open(
+                app.path().app_config_dir()?.join("screen.json"),
+            )));
+            let window = app.config().app.windows.first().expect("avalon's window");
+            let main = WebviewWindowBuilder::from_config(app.handle(), window)?.build()?;
+            screens::watch(app.handle(), &main);
+
             overlay::setup(app.handle())?;
             system::watch_guide_button(app.handle().clone());
             #[cfg(feature = "addons")]
             addons::setup(app)?;
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("failed to start avalon");
+        .build(tauri::generate_context!())
+        .expect("failed to start avalon")
+        .run(|app, event| {
+            if let RunEvent::Exit = event {
+                app.state::<Arc<Screens>>().close();
+            }
+        });
 }

@@ -19,6 +19,7 @@
   import { onAction, type Action } from "../input";
   import { media, setTotalVolume, setVolume } from "../media.svelte";
   import { duration } from "../motion";
+  import { canChooseScreen, chosenIsThere, readScreens, screenName, screens } from "../screens.svelte";
   import { setSetting, settings, type Settings } from "../settings.svelte";
   import { THEMES } from "../themes";
 
@@ -31,12 +32,14 @@
   interface Props {
     /** Opens the hidden games, where they can be shown again. */
     onHiddenGames: () => void;
+    /** Opens the list of screens avalon can be on. */
+    onScreen: () => void;
     /** Runs a task, showing its error if it fails (the Addons tab). */
     run: (task: () => Promise<unknown>) => Promise<void>;
     onBack: () => void;
   }
 
-  let { onHiddenGames, run, onBack }: Props = $props();
+  let { onHiddenGames, onScreen, run, onBack }: Props = $props();
 
   type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
   // A row flips a setting with its switch, sets a volume, picks the theme or opens a screen of its own.
@@ -168,6 +171,38 @@
     icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M12 6a6 6 0 0 1 6 6",
   };
 
+  const displayRows: Row[] = [
+    {
+      theme: true,
+      name: "Theme",
+      description: "avalon's colours, lighter by day and darker at night",
+      // A sphere half in light, half in shade.
+      icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 7.5h7.6M12 12h9M12 16.5h7.6",
+    },
+    {
+      key: "clock24",
+      name: "24-hour clock",
+      description: "Off: 12-hour clock with AM and PM",
+      icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2",
+    },
+  ];
+  const screenRow: Row = {
+    act: () => onScreen(),
+    label: "Choose",
+    name: "Screen",
+    get description() {
+      if (!screens.chosen) return "Choose a TV and only it is on while avalon runs. Games open on it too";
+      return chosenIsThere()
+        ? "Only this one is on while avalon runs. The others come back when you exit"
+        : "Not connected now, so avalon is on the main screen";
+    },
+    value: () => (screens.chosen ? screenName(screens.chosen) : "Main screen"),
+    // A TV on its two feet.
+    icon: "M3 5h18v12H3zM7.5 17L6 20M16.5 17l1.5 3",
+  };
+  // Screens may have come or gone since the last time.
+  readScreens().catch(() => {});
+
   // Line icons on a 24 grid.
   const categories: Category[] = [
     {
@@ -183,21 +218,10 @@
       name: "Display",
       // A screen on its stand.
       icon: "M3 4.5h18v12H3zM8 20.5h8M12 16.5v4",
-      rows: [
-        {
-          theme: true,
-          name: "Theme",
-          description: "avalon's colours, lighter by day and darker at night",
-          // A sphere half in light, half in shade.
-          icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 7.5h7.6M12 12h9M12 16.5h7.6",
-        },
-        {
-          key: "clock24",
-          name: "24-hour clock",
-          description: "Off: 12-hour clock with AM and PM",
-          icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2",
-        },
-      ],
+      // The screen only where there is another to choose.
+      get rows() {
+        return canChooseScreen() ? [...displayRows, screenRow] : displayRows;
+      },
     },
     {
       name: "Shelves",

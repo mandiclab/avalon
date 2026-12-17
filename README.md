@@ -7,6 +7,11 @@ A console-style launcher for your Steam games: a fullscreen library for the TV t
 Download the newest installer from [Releases](https://github.com/mandiclab/avalon/releases) and run it.
 avalon finds the games of the Steam installed on the computer by itself. It is a beta: expect bugs and changes.
 
+### On a TV
+
+With the TV connected, choose it in Settings > Display > Screen. While avalon runs, only the TV is on and games open on
+it; your other screens come back when you exit. This also avoids the tearing a TV can show when it duplicates a monitor.
+
 ## Build it yourself
 
 You need:

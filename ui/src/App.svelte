@@ -10,8 +10,9 @@
   import { fresh } from "./lib/fresh";
   import { onContinue, onMedia, onMenu, startInput } from "./lib/input";
   import { command, heard, media } from "./lib/media.svelte";
-  import type { ArtworkKind, Game, GameId, Manage, Manual, Playing, Profile, Shelf } from "./lib/types";
+  import type { ArtworkKind, Game, GameId, Manage, Manual, Playing, Profile, Screen, Shelf } from "./lib/types";
   import { duration, viewSwap } from "./lib/motion";
+  import { readScreens, screenName, screens } from "./lib/screens.svelte";
   import Ambient from "./lib/components/Ambient.svelte";
   import CaseOpening from "./lib/components/CaseOpening.svelte";
   import Boot from "./lib/components/Boot.svelte";
@@ -84,6 +85,10 @@
   let themeMenu = $state.raw<Shelf | null>(null);
   // The merged game whose version to play is being chosen, if any.
   let versionMenu = $state.raw<Game | null>(null);
+  // The screen being chosen (Settings > Display), or one gone to, until it is kept.
+  let screenMenu = $state<"choose" | "keep" | null>(null);
+  // It goes back by itself after this many seconds: a screen that shows nothing cannot be answered on.
+  let screenSeconds = $state(0);
   let shelfEditor = $state<ReturnType<typeof ShelfEditor>>();
   // The views that can carry a game when options > Move is chosen.
   let homeView = $state<ReturnType<typeof Home>>();
@@ -166,7 +171,7 @@
   // going out at once.
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
-    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null,
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null,
   );
   const covering = $derived(menuOpen || optionsOpen || dark);
   // Every screen but Home has frosted glass in front of the scene, so what is
@@ -747,6 +752,8 @@
     theme: "M4 6l6-2.5v17L4 18zM10 3.5h10v17H10",
     properties: "M4 7h9M17 7h3M15 4.5v5M4 17h3M11 17h9M9 14.5v5",
     verify: "M4 12.5l5 5L20 6.5",
+    // A TV on its two feet.
+    screen: "M3 5h18v12H3zM7.5 17L6 20M16.5 17l1.5 3",
     uninstall: "M4 6.5h16M9 6.5V4h6v2.5M6.5 6.5V20h11V6.5M10 10v6.5M14 10v6.5",
   };
 
@@ -884,6 +891,59 @@
     });
   }
 
+  // Which screen avalon is on (Settings > Display > Screen).
+  const KEEP_SECONDS = 15;
+
+  async function chooseScreen() {
+    await run(readScreens);
+    cue("menuOpen");
+    screenMenu = "choose";
+  }
+
+  function screenOptions(): MenuOption[] {
+    return [null, ...screens.connected].map((screen) => ({
+      label: screen ? screenName(screen) : "Main screen",
+      icon: ICONS.screen,
+      run: () => goToScreen(screen),
+    }));
+  }
+
+  async function goToScreen(screen: Screen | null) {
+    cue("enter");
+    screenMenu = null;
+    if (screen?.id === screens.chosen?.id) return;
+    await run(async () => {
+      await api.screenTry(screen);
+      // Back on the main one there is nothing to be sure of.
+      if (!screen) return keepScreen();
+      screenSeconds = KEEP_SECONDS;
+      screenMenu = "keep";
+    });
+  }
+
+  async function keepScreen() {
+    screenMenu = null;
+    await run(async () => {
+      await api.screenKeep();
+      await readScreens();
+    });
+  }
+
+  function leaveScreen() {
+    cue("menuClose");
+    screenMenu = null;
+    run(() => api.screenTry(screens.chosen));
+  }
+
+  $effect(() => {
+    if (screenMenu !== "keep") return;
+    const timer = setInterval(() => {
+      screenSeconds -= 1;
+      if (screenSeconds <= 0) leaveScreen();
+    }, 1000);
+    return () => clearInterval(timer);
+  });
+
   /** A game's hours and achievements, for choosing which one to merge. */
   function statsLine(game: Game): string {
     const minutes = game.playtime ?? 0;
@@ -900,6 +960,7 @@
     gameMenu = null;
     pageMenu = null;
     versionMenu = null;
+    screenMenu = null;
     power = next;
   }
 
@@ -1052,6 +1113,7 @@
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <Settings
         onHiddenGames={openHidden}
+        onScreen={chooseScreen}
         {run}
         onBack={() => go("home")}
       />
@@ -1191,6 +1253,34 @@
       cue("menuClose");
       versionMenu = null;
     }}
+  />
+{/if}
+
+{#if screenMenu === "choose"}
+  <Menu
+    title="Screen"
+    options={screenOptions()}
+    start={screens.connected.findIndex((screen) => screen.id === screens.chosen?.id) + 1}
+    onClose={() => {
+      cue("menuClose");
+      screenMenu = null;
+    }}
+  />
+{:else if screenMenu === "keep"}
+  <Menu
+    title="Keep this screen?"
+    options={[
+      {
+        label: "Keep",
+        icon: ICONS.verify,
+        run: () => {
+          cue("add");
+          keepScreen();
+        },
+      },
+      { label: `Go back (${screenSeconds})`, icon: ICONS.reset, run: leaveScreen },
+    ]}
+    onClose={leaveScreen}
   />
 {/if}
 

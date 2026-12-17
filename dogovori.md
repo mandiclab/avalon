@@ -221,8 +221,21 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   vibrira). Gore/dole bira, **A** pali i gasi, **B** nazad. **Total volume**, **Sounds** i **Ambient music** nemaju
   prekidač nego jačinu: tanka traka i procenat, levo/desno menja po 10% (0% je ugašeno,
   početno 70%, što je jačina za koju su zvuci napravljeni). Čuvaju se na računaru. Settings ide i u Steam verziju.
+- **Ekran (TV mod)** (Vuk, 2026-12-17): Settings > Display > **Screen**. Početno je "Main screen": avalon je na glavnom
+  ekranu, a ostali se ne diraju. Kad se izabere drugi (TV, po imenu koje mu je dao proizvođač), dok avalon radi upaljen je **samo
+  taj ekran**, pa se i igre otvaraju na njemu. Razlog: kad TV ponavlja monitor (Duplicate), slika može da se cepa, jer se dva ekrana
+  ne osvežavaju u istom trenutku ni kad su oba na 60 Hz.
+  - **A** na redu otvara spisak povezanih ekrana. Posle izbora pita "Keep this screen?"; bez odgovora se za 15 s vraća sam,
+    za slučaj da se na novom ekranu ništa ne vidi. Red se vidi samo kad ima više od jednog ekrana ili je neki već izabran.
+  - Ekran koji je sam u rasporedu zadržava rezoluciju i Hz koje mu je korisnik dao. Ako je bio duplikat ili ugašen, dobija one
+    za koje je napravljen.
+  - Po izlasku se ekrani vraćaju na raspored koji Windows pamti kao korisnikov; avalonov raspored se nikad ne čuva u
+    Windowsu. Ako se avalon sruši, vraća ih sledeće paljenje avalona ili restart računara.
+  - Ako izabrani ekran nije povezan, avalon je na glavnom. Kad se taj ekran pojavi (TV upaljen kasnije), avalon pređe na njega.
+    Promenu koju korisnik sam napravi (Windows+P) avalon ne ispravlja, samo popuni ekran na kom je.
+  - Radi samo na Windowsu; na ostalim sistemima reda nema.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
-  (slušalice: Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, 24-hour clock), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
+  (slušalice: Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, 24-hour clock, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
   (D-pad: Vibration, Invert rotation), **System** (čip: Hidden games), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz

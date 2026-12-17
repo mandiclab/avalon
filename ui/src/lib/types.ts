@@ -154,6 +154,13 @@ export interface Shelf {
   games: GameId[];
 }
 
+/** A screen connected to the computer. */
+export interface Screen {
+  id: string;
+  /** What its maker calls it. */
+  name: string;
+}
+
 /** The player signed in to the source. */
 export interface Profile {
   name: string;
