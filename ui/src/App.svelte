@@ -9,6 +9,7 @@
   import { watchDownloads } from "./lib/downloads.svelte";
   import { feed, feedIsOld, feedItems, keepFeed, readFeed } from "./lib/feed.svelte";
   import type { FeedLevel } from "./lib/components/Feed.svelte";
+  import { readWishlist, wishLine, wishlist, wishlistSections } from "./lib/wishlist.svelte";
   import { fresh } from "./lib/fresh";
   import { onContinue, onMedia, onMenu, startInput } from "./lib/input";
   import { command, heard, media } from "./lib/media.svelte";
@@ -40,7 +41,7 @@
   import { perfectGames, totalHours } from "./lib/stats";
   import { played } from "./lib/versions";
 
-  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "friends";
+  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "friends" | "wishlist";
 
   let view = $state<View>("home");
   let power = $state<Power>("booting");
@@ -998,7 +999,21 @@
   // The feed under the home row: shown as it was left, then made anew once
   // avalon is up, now and then while it is, and after a game.
   let feedLevel = $state<FeedLevel>("closed");
-  const feedCards = $derived(feedItems(feed.cards, gamesById));
+  const feedCards = $derived(feedItems(feed.cards, gamesById, wishlist.games));
+  let feedAt = $state(0);
+
+  /** The whole wishlist, from the feed's last card or the View menu; back goes where it came from. */
+  function openWishlist() {
+    go("wishlist");
+    readWishlist();
+  }
+  const wishes = $derived(wishlistSections(wishlist.games ?? []));
+  const wishedById = $derived(new Map(wishlist.games?.map((wished) => [wished.game, wished])));
+  const wishlistSummary = $derived.by(() => {
+    const [sales, all] = [wishes[0].games.length, wishedById.size];
+    return all === 0 ? "" : `${all} ${all === 1 ? "game" : "games"}${sales > 0 ? ` · ${sales} on sale` : ""}`;
+  });
+
   const feedOff = $derived(feed.off);
   $effect(() => {
     // Other kinds are to be shown: they may not have been asked for before.
@@ -1029,6 +1044,7 @@
     feedLevel = "closed";
     pageLevel = "page";
     if (to === "library") openLibrary();
+    else if (to === "wishlist" && view !== to) openWishlist();
     else if (view !== to) go(to);
     else cue("leave");
   }
@@ -1088,6 +1104,8 @@
         onStore={openStore}
         feed={feedCards}
         bind:feedLevel
+        bind:cardAt={feedAt}
+        onWishlist={openWishlist}
         owned={gamesById}
         onFeedGame={openFeedGame}
         onOptions={openGameMenu}
@@ -1123,6 +1141,27 @@
         }}
         onOptions={(game, movable, section) => openGameMenu(game, movable, false, section)}
         onMoved={(section, games) => moveOnShelf(section.key, games)}
+        onBack={() => go("home")}
+      />
+    </div>
+  {:else if view === "wishlist"}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <GameGrid
+        sections={wishes}
+        title="Wishlist"
+        summary={wishlistSummary}
+        empty={wishlist.games
+          ? "Steam shows no games on your wishlist. If there are some, set Game details to Public in Steam's privacy settings."
+          : wishlist.failed
+            ? "Your wishlist could not be read. Check the connection."
+            : ""}
+        status={(game) => wishLine(wishedById.get(game.id)!)}
+        sale={(game) => wishedById.get(game.id)?.price ?? null}
+        hints={(game) => [
+          ...(game ? [{ button: "confirm" as const, label: "Open in Steam store" }] : []),
+          { button: "back", label: "Back" },
+        ]}
+        onConfirm={(game) => openStore(game.id)}
         onBack={() => go("home")}
       />
     </div>

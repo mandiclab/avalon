@@ -23,7 +23,7 @@ use crate::{
 const DAY: u64 = 24 * 60 * 60;
 
 /// The most cards shown.
-const MOST: usize = 6;
+const MOST: usize = 11;
 /// A card seen on this many days has been read: it goes.
 const SEEN_DAYS: usize = 3;
 /// What was seen is forgotten after this many days.
@@ -52,6 +52,8 @@ const MILESTONE_DAYS: u64 = 14;
 /// Almost there: this share of a game's achievements, or this few left.
 const ALMOST: f32 = 0.9;
 const FEW_LEFT: u32 = 3;
+/// Games told of at once.
+const MOST_ALMOST: usize = 2;
 /// A game with fewer is done with sooner than it is read about.
 const ENOUGH_ACHIEVEMENTS: u32 = 8;
 
@@ -131,11 +133,11 @@ pub struct PlayedFor {
 /// The kinds the user can turn off, each with how many cards it may have,
 /// in the order they are shown: what runs out first.
 const KINDS: [(&str, usize); 6] = [
-    ("wishlist", 2),
+    ("wishlist", 4),
     ("milestone", 2),
     ("memory", 1),
-    ("almost", 1),
-    ("update", 2),
+    ("almost", MOST_ALMOST),
+    ("update", 3),
     ("week", 1),
 ];
 
@@ -441,9 +443,9 @@ fn day_taken(taken: &str) -> Option<i64> {
     Some(day_number(next()?, next()?, next()?))
 }
 
-/// The game closest to having every achievement. `left` gives those still
+/// The games closest to having every achievement. `left` gives those still
 /// locked, if it can be told which.
-fn almost(games: &[Game], left: impl Fn(&Game) -> Vec<Achievement>) -> Option<Card> {
+fn almost(games: &[Game], left: impl Fn(&Game) -> Vec<Achievement>) -> Vec<Card> {
     let mut close: Vec<(&Game, u32, u32)> = games
         .iter()
         .filter_map(|game| Some((game, game.achievements?)))
@@ -454,7 +456,7 @@ fn almost(games: &[Game], left: impl Fn(&Game) -> Vec<Achievement>) -> Option<Ca
         .map(|(game, a)| (game, a.unlocked, a.total))
         .collect();
     close.sort_by_key(|(game, unlocked, total)| (total - unlocked, Reverse(game.last_played)));
-    close.into_iter().find_map(|(game, unlocked, total)| {
+    let cards = close.into_iter().filter_map(|(game, unlocked, total)| {
         let mut left = left(game);
         if left.is_empty() {
             return None;
@@ -470,7 +472,8 @@ fn almost(games: &[Game], left: impl Fn(&Game) -> Vec<Achievement>) -> Option<Ca
                 left,
             },
         })
-    })
+    });
+    cards.take(MOST_ALMOST).collect()
 }
 
 /// The year that was, in the last days of December; else, early in the week,
@@ -988,9 +991,9 @@ mod tests {
                 achievement("easy", None, Some(40.0)),
             ],
         };
-        let card = almost(&games, left).unwrap();
-        assert_eq!(card.key, "almost-steam:near-47");
-        let News::Almost { left, .. } = card.news else {
+        let cards = almost(&games, left);
+        assert_eq!(keys(&cards), ["almost-steam:near-47"]);
+        let News::Almost { left, .. } = &cards[0].news else {
             panic!()
         };
         assert_eq!(left[0].id, "easy");
@@ -1039,7 +1042,7 @@ mod tests {
     }
 
     #[test]
-    fn shows_six_at_most_and_lets_go_of_what_was_read() {
+    fn shows_a_few_of_each_kind_and_lets_go_of_what_was_read() {
         let path = temp("pick");
         let mut feed = Feed::load(&path);
         let end = CLOCK.now + 30 * DAY;
@@ -1069,12 +1072,21 @@ mod tests {
             update("old", CLOCK.now),
             update("u2", end),
             update("u3", end),
+            update("u4", end),
             sale("s1"),
             sale("s2"),
             sale("s3"),
+            sale("s4"),
+            sale("s5"),
         ];
-        assert_eq!(keys(&feed.today(&[], CLOCK)), ["s1", "s2", "u1", "u2"]);
-        assert_eq!(keys(&feed.today(&["wishlist".into()], CLOCK)), ["u1", "u2"]);
+        assert_eq!(
+            keys(&feed.today(&[], CLOCK)),
+            ["s1", "s2", "s3", "s4", "u1", "u2", "u3"]
+        );
+        assert_eq!(
+            keys(&feed.today(&["wishlist".into()], CLOCK)),
+            ["u1", "u2", "u3"]
+        );
 
         let day = |days: u64| Clock {
             now: CLOCK.now + days * DAY,

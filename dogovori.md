@@ -197,7 +197,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   **Y** (C na tastaturi) bilo gde: muzika nastavlja gde god da odeš; Y opet pauzira, pa
   opet nastavlja. Zakačena muzika se pušta tek kad je pauzirana i izabere se druga igra.
   **View** (M) otvara meni sleva: gore plejer kao widget (omot i ploča, pesma, linija,
-  mala dugmad), ispod trake za brz odlazak (Home, Library, Settings), a ispod njih, malo odvojeno,
+  mala dugmad), ispod trake za brz odlazak (Home, Library, Wishlist, Settings), a ispod njih, malo odvojeno,
   Exit avalon i Shut down computer, isto kao u glavnom meniju (Vuk, 2026-12-10). A na plejeru
   ga uveća u pravi plejer: veća ploča, linija sa vremenima (levo/desno premotava po 10 s),
   prethodna / play-pauza / sledeća sa dugmetom ispod svake (LB, X, RB), sve tri na istoj
@@ -243,8 +243,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   kvadratića u boji teme, levo/desno bira i odmah menja temu. Settings pamti gde je ostao
   (povratak iz Hidden games je na istom redu).
 - Na pločici Home red stoji na svom mestu, pa se ispod njega vidi malo drugog sadržaja.
-  Kad se kreće kroz igre i ostale pločice, red se spusti malo (4vh), jer su tada igre
-  glavne. Gore sa Home red se spusti duboko (24vh) i samo viri.
+  Dok je kursor na Home i pločicama levo od nje, ceo red je manji (70 %) i nizak, pa sa vrhovima feeda zauzima oko
+  trećine ekrana (Vuk, 2026-12-17). Kad se uđe među igre, red priđe bliže i poraste na punu veličinu, jer su tada igre
+  glavne. Gore sa Home red se spusti duboko i samo viri.
 - Dok je otvoren meni (sistemski ili meni igre) ili ekran paljenja/gašenja, scena u pozadini
   miruje, da meni ne kasni. Scena se budi tek kad meni potpuno nestane. Meni se pali i gasi
   istom kratkom animacijom, brzom od prvog kadra: pozadina se zatamni ili razvedri za
@@ -399,10 +400,12 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 
 Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 
-- Dok je kursor na Home kockici, red stoji malo više i dole vire vrhovi kartica. Na ostalim kockicama i igrama feeda
-  nema. Dole sa Home kockice otvara feed na mestu reda, gore ili B vraća na Home kockicu, A otvara karticu.
+- Dok je kursor na Home kockici, ispod reda vire vrhovi kartica. Na ostalim kockicama i igrama feeda nema. Dole sa Home
+  kockice otvara feed, gore iz prvog reda ili B vraća na Home kockicu, A otvara karticu.
+- Feed je grid sa četiri kolone, bez rupa: prva kartica je velika, neke su široke, ostale obične. Skroluje se redovima
+  (Vuk, 2026-12-17).
 - Pozadina prati izabranu karticu, kao što prati igru u redu. Naslov iznad kartica je cela vest u jednoj rečenici.
-- Najviše šest kartica, i samo kad ima šta da se kaže. Ništa se ne izmišlja da bi feed bio pun: kad nema vesti, nema
+- Najviše jedanaest kartica, i samo kad ima šta da se kaže. Ništa se ne izmišlja da bi feed bio pun: kad nema vesti, nema
   feeda, i red stoji kao i pre. Bez reklama, bez preporuka, bez tuđih vesti.
 - Karticu koja je viđena u tri dana više ne pokazuje.
 
@@ -413,11 +416,19 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 - **Milestone**: okrugao broj sati ili svi achievementi, sa igrom kao kuglom iz svemira (iste boje i šare). A te vodi
   do nje u svemiru.
 - **Na današnji dan**: tvoje slike i achievementi iz ranijih godina. A otvara slike tog dana.
-- **Skoro savršeno**: ostalo je još par achievementa. A otvara samo one koji fale, najlakši prvi.
+- **Skoro savršeno** (dve igre najviše): ostalo je još par achievementa. A otvara samo one koji fale, najlakši prvi.
 - **Update**: igra koju igraš je dobila update. A otvara patch notes, LB/RB ide na sledeći.
 - **Tvoja nedelja**: ponedeljkom, koliko si i šta igrao po danima; krajem decembra cela godina.
 
+- **Cela wishlist**: poslednja kartica, vodi na njen ekran.
+
+**Wishlist**
+- Cela tvoja Steam wishlist u avalonu (Vuk, 2026-12-17): iz feeda, ili iz View menija sa bilo kog mesta.
+- Prvo igre na popustu, najveći popust prvi, sa procentom i cenom na omotu. Pa ostale, tvojim redom, pa one koje tek
+  izlaze. Igre koje već imaš se ne pokazuju. A otvara igru u Steam store-u; kupuje se uvek tamo.
+
 **Iza**
+- Prvi put feed se pravi dok se avalon još pali. Posle toga je uvek odmah tu.
 - Dnevnik igranja: avalon od sad piše kad si šta i koliko igrao, samo na ovom računaru. Od njega se prave nedelja i
   godina, pa prve dolaze tek kad se skupi cela nedelja, odnosno godina.
 - Feed se pokaže odmah sa diska, a pravi se iz početka kad se avalon upali, posle igre, posle ponoći i na šest sati.

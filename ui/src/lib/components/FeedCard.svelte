@@ -1,9 +1,10 @@
 <script lang="ts">
   import { imageSources } from "../api";
   import { described } from "../achievements";
-  import { ending, labelOf, type FeedItem } from "../feed.svelte";
-  import { ago, dayOf, lasting } from "../format";
+  import { labelOf, type FeedItem } from "../feed.svelte";
+  import { ago, dayOf, ending, lasting } from "../format";
   import { backdropSources } from "../images";
+  import { settings } from "../settings.svelte";
   import { DIAMOND } from "../shapes";
   import FallbackImage from "./FallbackImage.svelte";
   import Sphere from "./Sphere.svelte";
@@ -12,8 +13,8 @@
   // One card of the feed: its game's art behind, what kind of news it is in
   // the upper left corner and the game's logo in the other (the two that show
   // while the feed only peeks out), and the news itself along the foot, its
-  // one number or word large.
-  let { item, focused }: { item: FeedItem; focused: boolean } = $props();
+  // one number or word large. The larger the card, the larger all of it.
+  let { item, size, focused }: { item: FeedItem; size: "large" | "wide" | "small"; focused: boolean } = $props();
 
   const card = $derived(item.card);
   const game = $derived(item.game);
@@ -35,17 +36,28 @@
   const sum = (bars: number[]) => bars.reduce((all, minutes) => all + minutes, 0);
 </script>
 
-<div class="card" class:focused>
+<div class="card {size}" class:focused>
   <div class="inside">
-    <FallbackImage sources={art} />
+    {#if card.kind === "wishlist"}
+      <!-- The covers of what is wanted most, side by side. -->
+      <div class="covers">
+        {#each card.top.slice(0, size === "wide" ? 6 : 3) as wished (wished.game)}
+          <div><FallbackImage sources={imageSources(wished.artwork.cover)} /></div>
+        {/each}
+      </div>
+    {:else}
+      <FallbackImage sources={art} />
+    {/if}
     <div class="shade"></div>
     <header>
       <span>{labelOf(card)}</span>
-      <div class="logo">
-        <TrimmedImage sources={imageSources(game.artwork.logo)} alt={game.title} stands="top-right" lit>
-          {#snippet fallback()}<span class="name">{game.title}</span>{/snippet}
-        </TrimmedImage>
-      </div>
+      {#if card.kind !== "wishlist"}
+        <div class="logo">
+          <TrimmedImage sources={imageSources(game.artwork.logo)} alt={game.title} stands="top-right" lit>
+            {#snippet fallback()}<span class="name">{game.title}</span>{/snippet}
+          </TrimmedImage>
+        </div>
+      {/if}
     </header>
 
     <div class="news">
@@ -54,7 +66,7 @@
         <div class="off">−{price.percent}%</div>
         <div>
           <b>{price.now}<s>{price.before}</s></b>
-          <p>{price.ends ? ending(price.ends) : "On sale now"}</p>
+          <p>{price.ends ? ending(price.ends, settings.clock24) : "On sale now"}</p>
         </div>
       {:else if card.kind === "release"}
         {@const price = card.wished.price}
@@ -67,7 +79,7 @@
         <div>
           {#if card.hours === null}
             <b class="with-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={DIAMOND} /></svg>100%</b>
-            <p>All {game.achievements?.total ?? ""} achievements · {ago(card.at)}</p>
+            <p>All {game.achievements?.total ?? ""} achievements{size === "small" ? "" : ` · ${ago(card.at)}`}</p>
           {:else}
             <b>{card.hours.toLocaleString("en-US")}<em>h</em></b>
             <p>Reached {ago(card.at)}</p>
@@ -101,12 +113,12 @@
         </svg>
         <div>
           <b>{card.unlocked}<em>/ {card.total}</em></b>
-          <p>Next: {described(card.left[0]).name}{card.left[0].rarity !== null ? ` · ${Math.round(card.left[0].rarity)}% have it` : ""}</p>
+          <p>Next: {described(card.left[0]).name}{card.left[0].rarity !== null && size !== "small" ? ` · ${Math.round(card.left[0].rarity)}% have it` : ""}</p>
         </div>
       {:else if card.kind === "update"}
         <div>
           <b class="words">{card.notes.title}</b>
-          <p>{summary(card.notes.text)}</p>
+          <p class="lines">{summary(card.notes.text)}</p>
         </div>
       {:else if card.kind === "recap"}
         {@const most = Math.max(...card.bars)}
@@ -114,8 +126,13 @@
           {#each card.bars as minutes, i (i)}<i style:height="{4 + 96 * share(minutes, most)}%" class:none={minutes === 0}></i>{/each}
         </div>
         <div>
-          <b>{lasting(sum(card.bars) * 60)}</b>
+          <b class="long">{lasting(sum(card.bars) * 60)}</b>
           <p>Mostly {game.title}</p>
+        </div>
+      {:else if card.kind === "wishlist"}
+        <div>
+          <b>{card.count}<em>{card.count === 1 ? "game" : "games"}</em></b>
+          <p>{card.sales > 0 ? `${card.sales} on sale now` : "None on sale now"}</p>
         </div>
       {/if}
     </div>
@@ -125,19 +142,30 @@
 <style>
   .card {
     position: relative;
-    flex: none;
-    height: var(--card-height);
-    aspect-ratio: 16 / 9;
+    height: 100%;
     background: rgb(20 22 26);
     transform-origin: center bottom;
     will-change: transform;
     transition: transform var(--motion-element) var(--ease-out);
   }
 
+  /* What everything in it is measured in. */
+  .small {
+    --u: 0.82vh;
+  }
+
+  .wide {
+    --u: 0.95vh;
+  }
+
+  .large {
+    --u: 1.45vh;
+  }
+
   /* Chosen as a tile is (Tile.svelte): a little larger, with the white line along its edge. */
   .focused {
     z-index: 1;
-    transform: scale(1.05);
+    transform: scale(1.04);
   }
 
   .card::after {
@@ -171,19 +199,20 @@
 
   header {
     position: absolute;
-    top: 2vh;
-    left: 2.2vh;
-    right: 2.2vh;
+    top: calc(2 * var(--u));
+    left: calc(2.2 * var(--u));
+    right: calc(2.2 * var(--u));
     display: flex;
     justify-content: space-between;
-    font-size: 1.8vh;
+    /* Never too small to read from a sofa. */
+    font-size: max(1.6vh, calc(1.6 * var(--u)));
     font-weight: 600;
   }
 
   .logo {
     position: relative;
-    width: 17vh;
-    height: 5.2vh;
+    width: calc(17 * var(--u));
+    height: calc(5.2 * var(--u));
     text-align: right;
   }
 
@@ -193,12 +222,12 @@
 
   .news {
     position: absolute;
-    left: 2.2vh;
-    right: 2.2vh;
-    bottom: 2vh;
+    left: calc(2.2 * var(--u));
+    right: calc(2.2 * var(--u));
+    bottom: calc(2 * var(--u));
     display: flex;
     align-items: flex-end;
-    gap: 1.8vh;
+    gap: calc(1.8 * var(--u));
     font-variant-numeric: tabular-nums;
   }
 
@@ -209,7 +238,7 @@
 
   b {
     display: block;
-    font-size: 4.6vh;
+    font-size: calc(4.6 * var(--u));
     font-weight: 300;
     line-height: 1;
     white-space: nowrap;
@@ -218,7 +247,7 @@
   /* A title, not a number. */
   .words {
     overflow: hidden;
-    font-size: 2.5vh;
+    font-size: calc(2.5 * var(--u));
     font-weight: 600;
     line-height: 1.25;
     text-overflow: ellipsis;
@@ -226,8 +255,8 @@
 
   em,
   s {
-    margin-left: 0.8vh;
-    font-size: 2.2vh;
+    margin-left: calc(0.8 * var(--u));
+    font-size: calc(2.2 * var(--u));
     font-style: normal;
     font-weight: 500;
   }
@@ -238,8 +267,8 @@
 
   p {
     overflow: hidden;
-    margin: 0.9vh 0 0;
-    font-size: 1.75vh;
+    margin: calc(0.9 * var(--u)) 0 0;
+    font-size: max(1.65vh, calc(1.6 * var(--u)));
     font-weight: 500;
     line-height: 1.3;
     color: rgb(244 244 245 / 0.75);
@@ -247,13 +276,47 @@
     white-space: nowrap;
   }
 
+  /* An update says more where there is room. */
+  .lines {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    white-space: normal;
+  }
+
+  .wide .lines {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .large .lines {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  .long {
+    font-size: calc(3.4 * var(--u));
+  }
+
+  .covers {
+    display: flex;
+    height: 100%;
+  }
+
+  .covers > div {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+
   .off {
     flex: none;
     align-self: stretch;
     display: grid;
     place-items: center;
-    padding: 0 1.4vh;
-    font-size: 3vh;
+    padding: 0 calc(1.4 * var(--u));
+    font-size: calc(3 * var(--u));
     font-weight: 700;
     color: #08090b;
     background: var(--accent);
@@ -261,30 +324,30 @@
 
   .ball {
     flex: none;
-    width: 13vh;
-    height: 13vh;
-    margin: -2vh -1vh -1.6vh -1.6vh;
+    width: calc(13 * var(--u));
+    height: calc(13 * var(--u));
+    margin: calc(-2 * var(--u)) calc(-1 * var(--u)) calc(-1.6 * var(--u)) calc(-1.6 * var(--u));
   }
 
   .with-icon {
     display: flex;
     align-items: center;
-    gap: 1vh;
+    gap: calc(1 * var(--u));
   }
 
   .with-icon svg {
-    width: 3.4vh;
-    height: 3.4vh;
+    width: calc(3.4 * var(--u));
+    height: calc(3.4 * var(--u));
     fill: var(--text);
   }
 
   .print {
     flex: none;
-    width: 17vh;
-    padding: 0.7vh 0.7vh 0;
+    width: calc(17 * var(--u));
+    padding: calc(0.7 * var(--u)) calc(0.7 * var(--u)) 0;
     color: #1a1c20;
     background: #f1efea;
-    box-shadow: 0 0.8vh 2.4vh rgb(0 0 0 / 0.5);
+    box-shadow: 0 calc(0.8 * var(--u)) calc(2.4 * var(--u)) rgb(0 0 0 / 0.5);
     transform: rotate(-2.5deg);
   }
 
@@ -295,22 +358,22 @@
 
   .print span {
     display: block;
-    padding: 0.6vh 0 0.7vh;
-    font-size: 1.3vh;
+    padding: calc(0.6 * var(--u)) 0 calc(0.7 * var(--u));
+    font-size: calc(1.3 * var(--u));
     font-weight: 600;
     text-align: center;
   }
 
   .icon {
     flex: none;
-    width: 8vh;
-    height: 8vh;
+    width: calc(8 * var(--u));
+    height: calc(8 * var(--u));
   }
 
   .ring {
     flex: none;
-    width: 8vh;
-    height: 8vh;
+    width: calc(8 * var(--u));
+    height: calc(8 * var(--u));
     fill: none;
     stroke: var(--text);
     stroke-width: 2.4;
@@ -324,17 +387,17 @@
     flex: none;
     display: flex;
     align-items: flex-end;
-    gap: 0.6vh;
-    height: 8vh;
+    gap: calc(0.6 * var(--u));
+    height: calc(8 * var(--u));
   }
 
   .bars i {
-    width: 1.5vh;
+    width: calc(1.5 * var(--u));
     background: var(--accent);
   }
 
   .bars.year i {
-    width: 0.9vh;
+    width: calc(0.9 * var(--u));
   }
 
   .bars .none {

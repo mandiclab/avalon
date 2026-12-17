@@ -12,6 +12,7 @@
   import { onAction, type Action } from "../input";
   import { textRise } from "../motion";
   import type { Game, GameId } from "../types";
+  import { cardAt, layOut } from "../feedLayout";
   import { finds } from "../../scenes";
   import FeedCard from "./FeedCard.svelte";
   import FrostedArt from "./FrostedArt.svelte";
@@ -21,10 +22,10 @@
   import ScreenshotViewer from "./ScreenshotViewer.svelte";
 
   // The feed under the home row. While the Home tile is chosen the tops of its
-  // cards look in at the foot of the screen; down from there brings them up
-  // into the row's place. The chosen card stays at the left edge and the rest
-  // slide under it, as the row does; up or B goes back to the Home tile. A
-  // opens a card right here, or goes where its news is.
+  // first cards look in at the foot of the screen; down from there brings it up
+  // over the row: a grid of cards, the first one large, that slides up as the
+  // cursor goes down it. Up from its first row, or B, goes back to the Home
+  // tile. A opens a card right here, or goes where its news is.
   interface Props {
     items: FeedItem[];
     /** Every game, for a week that was played in several. */
@@ -44,6 +45,8 @@
     onLeft: (game: Game) => void;
     /** To the game in the theme's scene. */
     onFind: (game: Game) => void;
+    /** To the whole wishlist. */
+    onWishlist: () => void;
   }
 
   let {
@@ -57,6 +60,7 @@
     onGame,
     onLeft,
     onFind,
+    onWishlist,
   }: Props = $props();
 
   const open = $derived(level !== "closed");
@@ -66,10 +70,22 @@
   const updates = $derived(items.flatMap(({ card }, i) => (card.kind === "update" ? [i] : [])));
   let picture = $state(0);
 
+  const spots = $derived(layOut(items.length));
+  const spot = $derived(spots[at]);
+  /** The place of the grid the cursor came to: from a card two rows high it goes on in the row it was in. */
+  let place = $state({ column: 0, row: 0 });
+  const here = $derived(spot && cardAt(spots, place.column, place.row) === at ? place : { column: spot?.column ?? 0, row: spot?.row ?? 0 });
+  /** Rows slid up out of the way: the row before the chosen card's stays in sight. */
+  const slid = $derived.by(() => {
+    if (!open || !spot) return 0;
+    const rows = Math.max(...spots.map(({ row, rows }) => row + rows));
+    return Math.max(0, Math.min(spot.row + spot.rows - 2, rows - 2));
+  });
+
   // Seen once the cursor has rested on it: passing by is not reading.
   const READ_MS = 700;
   $effect(() => {
-    if (!open || !card) return;
+    if (!open || !card || card.kind === "wishlist") return;
     const { key } = card;
     const seen = setTimeout(() => api.feedSaw(key).catch(() => {}), READ_MS);
     return () => clearTimeout(seen);
@@ -83,13 +99,24 @@
   function handle(action: Action) {
     switch (action) {
       case "left":
-      case "right": {
-        const next = at + (action === "left" ? -1 : 1);
-        if (!items[next]) return cue("bump");
+      case "right":
+      case "up":
+      case "down": {
+        if (!spot) return;
+        const { column, row } = here;
+        if (action === "up" && spot.row === 0) return void (level = "closed");
+        const to = {
+          left: { column: spot.column - 1, row },
+          right: { column: spot.column + spot.columns, row },
+          up: { column, row: spot.row - 1 },
+          down: { column, row: spot.row + spot.rows },
+        }[action];
+        const next = cardAt(spots, to.column, to.row);
+        if (next === -1) return cue("bump");
+        place = to;
         at = next;
         break;
       }
-      case "up":
       case "back":
         level = "closed";
         break;
@@ -106,6 +133,8 @@
       case "sale":
       case "release":
         return onStore(card.wished.game);
+      case "wishlist":
+        return onWishlist();
       case "milestone":
         return finds ? onFind(game) : onGame(game);
       case "almost":
@@ -141,6 +170,7 @@
 {/if}
 
 <section class="feed" class:open class:peeking class:paged class:behind={level === "glass"} aria-hidden={!open}>
+  <div class="shade"></div>
   <div class="heading">
     {#key card?.key}
       <h1 in:textRise>{item ? headlineOf(item) : ""}</h1>
@@ -154,10 +184,15 @@
       />
     {/if}
   </div>
-  <div class="cards" style:transform="translateX(calc({open ? -at : 0} * (var(--card-height) * 16 / 9 + var(--gap))))">
-    {#each items as each, i (each.card.key)}
-      <FeedCard item={each} focused={open && i === at} />
-    {/each}
+  <div class="window" class:slid={slid > 0}>
+    <div class="cards" style:transform="translateY(calc({-slid} * (var(--row) + var(--gap))))">
+      {#each items as each, i (each.card.key)}
+        {@const { column, row, columns, rows } = spots[i]}
+        <div class="spot" class:chosen={open && i === at} style:grid-area="{row + 1} / {column + 1} / span {rows} / span {columns}">
+          <FeedCard item={each} size={rows > 1 ? "large" : columns > 1 ? "wide" : "small"} focused={open && i === at} />
+        </div>
+      {/each}
+    </div>
   </div>
 </section>
 
@@ -176,15 +211,17 @@
 
 <style>
   .feed {
-    --card-height: 27vh;
+    /* One row of the grid, and where its first stands while the feed is open:
+       two rows and the top of a third fit under it, the art has the rest. */
+    --row: 21vh;
+    --top: 36vh;
     /* How much of the cards looks in from under the row. */
     --peek: 6vh;
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 6vh;
+    inset: 0;
+    pointer-events: none;
     /* Out of sight under the screen. */
-    transform: translateY(calc(var(--card-height) + 9vh));
+    transform: translateY(calc(100vh - var(--top) + 3vh));
     visibility: hidden;
     transition:
       transform var(--motion-scene) var(--ease-scene),
@@ -202,7 +239,7 @@
   }
 
   .peeking {
-    transform: translateY(calc(var(--card-height) + 6vh - var(--peek)));
+    transform: translateY(calc(100vh - var(--top) - var(--peek)));
   }
 
   .open {
@@ -218,13 +255,30 @@
     transition-timing-function: var(--ease-leave);
   }
 
+  /* Under the heading and the cards the art darkens, so both read on any of it. */
+  .shade {
+    position: absolute;
+    inset: 12vh 0 0;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.5) 18vh, rgb(0 0 0 / 0.6));
+    opacity: 0;
+    transition: opacity var(--motion-scene) var(--ease-scene);
+  }
+
+  .open .shade {
+    opacity: 1;
+  }
+
   /* As the row's own title stands, so the two change places. */
   .heading {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100vh - var(--top) + 3.2vh);
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 4vh;
-    margin: 0 var(--edge) 2.6vh;
+    margin: 0 var(--edge);
     opacity: 0;
     text-shadow: 0 0.2vh 1vh rgb(0 0 0 / 0.6);
     transition: opacity var(--motion-element) var(--ease-out);
@@ -245,11 +299,30 @@
     white-space: nowrap;
   }
 
+  /* Where the grid is seen: rows slid up fade out under the heading. */
+  .window {
+    position: absolute;
+    inset: calc(var(--top) - 2.6vh) 0 0;
+    padding: 2.6vh var(--edge) 0;
+    overflow: hidden;
+  }
+
+  .slid {
+    mask-image: linear-gradient(transparent 1.1vh, #000 2.6vh);
+  }
+
   .cards {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: var(--row);
     gap: var(--gap);
-    padding: 0 var(--edge);
-    transition: transform var(--motion-element) var(--ease-out);
+    will-change: transform;
+    transition: transform var(--motion-scene) var(--ease-scene);
+  }
+
+  /* The chosen card is over its neighbours as it grows. */
+  .chosen {
+    z-index: 1;
   }
 
   /* The game's name over what is read, as on its page. */

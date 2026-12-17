@@ -41,10 +41,14 @@
     feed?: FeedItem[];
     /** What of the feed the player is in. */
     feedLevel?: FeedLevel;
+    /** Its chosen card. */
+    cardAt?: number;
     /** Every game you own, for the feed. */
     owned?: Map<GameId, Game>;
     /** A game of the feed: its page, or (`left`) the achievements left in it. */
     onFeedGame?: (game: Game, left: boolean) => void;
+    /** To the whole wishlist. */
+    onWishlist?: () => void;
     /** The options button on a game. */
     onOptions: (game: Game) => void;
     /** The chosen game's page is open: the row steps down out of sight, its cover stays on the page. */
@@ -91,8 +95,10 @@
     onShelfOptions,
     feed = [],
     feedLevel = $bindable("closed"),
+    cardAt = $bindable(0),
     owned = new Map(),
     onFeedGame,
+    onWishlist,
   }: Props = $props();
 
   // The pinned shelves: lanes of games right of the Home tile, one at a time.
@@ -127,8 +133,8 @@
   // The feed lies under the row: on the Home tile the row stands higher and
   // the tops of its cards look in; down from there they take the row's place.
   // What is new in it waits until the player is out of it.
-  let cards = $state.raw<FeedItem[]>([]);
-  let cardAt = $state(0);
+  // Coming back into it (from the wishlist's screen), it is there from the start.
+  let cards = $state.raw<FeedItem[]>(untrack(() => feed));
   const reading = $derived(feedLevel !== "closed");
   $effect(() => {
     if (!reading) cards = feed;
@@ -412,7 +418,10 @@
     return () => (stage.exploring = false);
   });
 
-  $effect(() => onAction(handle));
+  // In the feed the buttons are the feed's.
+  $effect(() => {
+    if (!reading) return onAction(handle);
+  });
   $effect(() => {
     if (!exploring) return;
     const release = takeSteering("scene", () => (roaming = true));
@@ -691,6 +700,7 @@
       onGame={(game) => onFeedGame?.(game, false)}
       onLeft={(game) => onFeedGame?.(game, true)}
       onFind={find}
+      onWishlist={() => onWishlist?.()}
     />
   {/if}
 

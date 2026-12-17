@@ -1,7 +1,7 @@
 <script lang="ts" module>
   /** The places of the home row that are not games (and the addons, found in
       Settings), each with its line icon. */
-  export type Place = "addons" | "settings" | "library" | "home" | "add" | "friends" | "store";
+  export type Place = "addons" | "settings" | "library" | "home" | "add" | "friends" | "store" | "wishlist";
 </script>
 
 <script lang="ts">
@@ -33,6 +33,10 @@
     <!-- A shopping bag, its round handle hinged on the mouth. -->
     <path d="M4 9h16l-1.5 12h-13z" />
     <BagHandle {active} />
+  {:else if place === "wishlist"}
+    <!-- A price tag, with the hole for its string. -->
+    <path d="M3.5 3.5h8l9 9-8 8-9-9z" />
+    <path d="M7 7h1.8v1.8H7z" />
   {:else if place === "friends"}
     <!-- Two people, one a step behind the other. -->
     <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.5a3.5 3.5 0 0 1 0 6.3M18 14.3c2 .7 3.5 2.8 3.5 5.7" />

@@ -3,13 +3,14 @@
 //! avalon's own folder.
 
 use std::{
+    collections::HashSet,
     fs,
     path::Path,
     sync::{Mutex, MutexGuard, PoisonError},
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use avalon_core::{Card, Clock, Feed, GameId, Journal};
+use avalon_core::{Card, Clock, Feed, GameId, Journal, Wished};
 use serde::Serialize;
 use tauri::State;
 
@@ -85,6 +86,24 @@ pub fn feed_renew(
         lock(&feeds.feed).renew(&state.catalog, &games, journal, &off, clock)?;
     }
     Ok(feeds.today(&off, clock))
+}
+
+/// The whole wishlist, without the games that are the user's by now; None when
+/// it could not be read. May be slow (it can ask the network).
+#[tauri::command(async)]
+pub fn wishlist(state: State<'_, AppState>) -> CommandResult<Option<Vec<Wished>>> {
+    let owned: HashSet<GameId> = state
+        .catalog
+        .games()?
+        .into_iter()
+        .map(|game| game.id)
+        .collect();
+    Ok(state.catalog.wishlist().map(|mut wishlist| {
+        wishlist
+            .games
+            .retain(|wished| !owned.contains(&wished.game));
+        wishlist.games
+    }))
 }
 
 /// A card was under the cursor.

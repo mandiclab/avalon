@@ -4,7 +4,7 @@
   import { downloads } from "../downloads.svelte";
   import { duration } from "../motion";
   import { stage } from "../stage.svelte";
-  import type { Game } from "../types";
+  import type { Game, Wished } from "../types";
   import { played } from "../versions";
   import FallbackImage from "./FallbackImage.svelte";
   import Tile from "./Tile.svelte";
@@ -19,9 +19,11 @@
     /** Picked up to be moved (home edit mode). */
     held?: boolean;
     pulsing?: boolean;
+    /** What it costs today, on the wishlist: shown along its foot while that is less than usual. */
+    sale?: Wished["price"];
   }
 
-  let { game, focused = false, marked = false, mark = "home", held = false, pulsing = false }: Props = $props();
+  let { game, focused = false, marked = false, mark = "home", held = false, pulsing = false, sale = null }: Props = $props();
 
   const progress = $derived(downloads[played(game).id]);
 </script>
@@ -33,6 +35,9 @@
       <span class="title">{game.title}</span>
     {/snippet}
   </FallbackImage>
+  {#if sale && sale.percent > 0}
+    <div class="sale"><b>−{sale.percent}%</b><span>{sale.now}</span></div>
+  {/if}
   <!-- While Steam downloads the game: a thin white line along the bottom. -->
   {#if progress !== undefined}
     <div class="download" transition:fade={{ duration: duration.element }}>
@@ -57,6 +62,32 @@
     transform-origin: left;
     will-change: transform;
     transition: transform var(--motion-scene) var(--ease-scene);
+  }
+
+  .sale {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: stretch;
+    font-size: calc(var(--cover-height) * 0.07);
+    font-weight: 600;
+    line-height: 1.9;
+    font-variant-numeric: tabular-nums;
+    background: rgb(8 9 11 / 0.88);
+  }
+
+  .sale b {
+    padding: 0 0.5em;
+    font-weight: 700;
+    color: #08090b;
+    background: var(--accent);
+  }
+
+  .sale span {
+    flex: 1;
+    text-align: center;
   }
 
   .title {

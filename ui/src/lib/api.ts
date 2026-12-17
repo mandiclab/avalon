@@ -19,6 +19,7 @@ import type {
   Screen,
   Shelf,
   StorePage,
+  Wished,
 } from "./types";
 
 interface Feed {
@@ -53,6 +54,8 @@ export const api = {
   feed: (off: string[]) => invoke<Feed>("feed", { offset: hourOffset(), off }),
   /** Made anew; may take as long as the network does. */
   feedRenew: (off: string[]) => invoke<Feed>("feed_renew", { offset: hourOffset(), off }),
+  /** The whole wishlist, as the player ordered it, without the games they have by now; null when it cannot be read. */
+  wishlist: () => invoke<Wished[] | null>("wishlist"),
   /** A card was under the cursor: seen on three days, it goes. */
   feedSaw: (key: string) => invoke<void>("feed_saw", { offset: hourOffset(), key }),
   /** Whether a Steam Web API key is saved (for friends). */

@@ -76,6 +76,7 @@ macro_rules! handler {
             feed::feed,
             feed::feed_renew,
             feed::feed_saw,
+            feed::wishlist,
             friends::steam_key_saved,
             friends::steam_key_page,
             friends::steam_key_save,

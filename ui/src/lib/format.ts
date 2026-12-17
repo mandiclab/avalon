@@ -32,6 +32,15 @@ export function dayOf(date: Date): string {
   return `${date.getDate()} ${date.toLocaleDateString("en-US", { month: "short" })} ${date.getFullYear()}`;
 }
 
+/** When something ends: "Ends today at 19:00", "Ends tomorrow", "Ends 5 Jan". */
+export function ending(seconds: number, hours24: boolean): string {
+  const end = new Date(seconds * 1000);
+  const days = Math.round((startOfDay(end) - startOfDay(new Date())) / DAY_MS);
+  if (days <= 0) return `Ends today at ${clock(end, hours24)}`;
+  if (days === 1) return "Ends tomorrow";
+  return `Ends ${dayOf(end).replace(/ \d{4}$/, "")}`;
+}
+
 /** How long ago a day was, the way people say it: "today", "3 days ago", then the day itself. */
 export function ago(seconds: number): string {
   const then = new Date(seconds * 1000);

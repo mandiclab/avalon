@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import type { Case } from "../shelfThemes.svelte";
-  import type { Game } from "../types";
+  import type { Game, Wished } from "../types";
 
   /** A group of covers under one heading. */
   export interface GridSection {
@@ -53,6 +53,10 @@
     marked?: (game: Game) => boolean;
     /** What the mark is: the house, or a tick while games are put on a shelf. */
     mark?: "home" | "tick";
+    /** Where they can be bought: what each costs today; those on sale say so on their cover. */
+    sale?: (game: Game) => Wished["price"];
+    /** Said where there are none. */
+    empty?: string;
     onConfirm: (game: Game, section: GridSection) => void;
     onBack: () => void;
     /** The options button on a game: with whether its section can be rearranged, and the section's key. */
@@ -72,6 +76,8 @@
     hints,
     marked = () => false,
     mark = "home",
+    sale = () => null,
+    empty = "No games found.",
     onConfirm,
     onBack,
     onOptions,
@@ -295,7 +301,7 @@
             >
               {#if drawn.has(key)}
                 {#if !section.box}
-                  <Cover {game} {focused} {held} marked={marked(game)} {mark} />
+                  <Cover {game} {focused} {held} marked={marked(game)} {mark} sale={sale(game)} />
                 {:else if settings.compactShelves}
                   <div class="stand" style:transform={aside(key)}>
                     <BoxTile {game} box={section.box} {focused} shelved faced={faced(key)} {held} marked={marked(game)} {mark} />
@@ -309,7 +315,7 @@
         </div>
       </section>
     {:else}
-      <p class="empty">No games found.</p>
+      <p class="empty">{empty}</p>
     {/each}
   </div>
 </main>
