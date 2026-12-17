@@ -15,9 +15,13 @@
   //   library:  two squares swap places, one lifted over the other, like a game
   //             moved on a shelf; then the two below
   //   home:     the house is drawn in one line
+  //   browser:  the globe turns half a turn and comes to rest
+  //   media:    the clapperboard's arm is lifted and comes down
   //   store:    the shop's shutter rolls up, and there stands a game
   //   add:      the empty cover opens out until it is the tile itself
+  import Clapper from "./Clapper.svelte";
   import EmptyCover, { type Reach } from "./EmptyCover.svelte";
+  import Globe from "./Globe.svelte";
   import ShopFront from "./ShopFront.svelte";
 
   interface Props {
@@ -42,11 +46,9 @@
     <path d="M3.5 3.5h8l9 9-8 8-9-9z" />
     <path d="M7 7h1.8v1.8H7z" />
   {:else if place === "browser"}
-    <!-- The globe: its edge, one meridian and the equator. -->
-    <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9s1.3-6.5 3.9-9z" />
+    <Globe {active} />
   {:else if place === "media"}
-    <!-- A screen with a play sign. -->
-    <path d="M2.5 5h19v14h-19zM10 8.8v6.4l5-3.2z" />
+    <Clapper {active} />
   {:else if place === "friends"}
     <!-- Two people, one a step behind the other. -->
     <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.5a3.5 3.5 0 0 1 0 6.3M18 14.3c2 .7 3.5 2.8 3.5 5.7" />

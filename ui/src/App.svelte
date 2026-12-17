@@ -1203,6 +1203,8 @@
         onLibrary={() => openLibrary()}
         onAddGames={(shelf) => openLibrary(shelf ?? HOME_ROW)}
         onSettings={() => go("settings")}
+        onBrowser={() => go("browser")}
+        onMedia={() => go("media")}
         onStore={openStore}
         feed={feedCards}
         bind:feedLevel

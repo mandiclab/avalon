@@ -9,7 +9,7 @@
   import BoxTile from "../components/BoxTile.svelte";
   import Feed, { type FeedLevel } from "../components/Feed.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
-  import PlaceIcon from "../components/PlaceIcon.svelte";
+  import PlaceIcon, { type Place } from "../components/PlaceIcon.svelte";
   import Tile from "../components/Tile.svelte";
   import { markSteered, onAction, takeSteering, type Action } from "../input";
   import type { FeedItem } from "../feed.svelte";
@@ -24,7 +24,7 @@
   interface Props {
     games: Game[];
     launchingId: string | null;
-    /** What has focus: a game id, a tile id (settings, library, home, add), or null for
+    /** What has focus: a game id, a tile id (`LEADING`, `ADD`), or null for
         the home tile, where avalon opens. Bindable so the parent can restore it when coming back. */
     focus?: string | null;
     /** The pinned shelf shown in the row; null for the row's own games. Bindable, for the same. */
@@ -35,6 +35,8 @@
     /** The + at the end: the Library, to put games on the row (null) or on that pinned shelf. */
     onAddGames: (shelf: string | null) => void;
     onSettings: () => void;
+    onBrowser: () => void;
+    onMedia: () => void;
     /** Opens Steam's store, in Steam's Big Picture; on a game's page, if one is given. */
     onStore: (id?: GameId) => void;
     /** The cards of the feed under the row; none: there is no feed. */
@@ -76,6 +78,8 @@
   const ADD = "add";
   const SETTINGS = "settings";
   const STORE = "store";
+  const BROWSER = "browser";
+  const MEDIA = "media";
 
   let {
     games,
@@ -86,6 +90,8 @@
     onLibrary,
     onAddGames,
     onSettings,
+    onBrowser,
+    onMedia,
     onStore,
     onOptions,
     paged = false,
@@ -102,8 +108,7 @@
   }: Props = $props();
 
   // The pinned shelves: lanes of games right of the Home tile, one at a time.
-  // The row itself stays put (Settings, Store, Library and Home never move up
-  // or down): from a game, down brings the next shelf's games up into the
+  // The row itself stays put (the tiles up to Home never move up or down): from a game, down brings the next shelf's games up into the
   // lane and the ones there go up and away; up brings back the one before.
   // The cursor keeps its column. Left from any lane's first game is the Home
   // tile; B on a pinned lane comes back to the row's own games. `level` 0 is
@@ -181,10 +186,12 @@
     return Math.max(0, Math.min(first, slots.length - fit));
   }
 
-  // The row: library tile, home tile, then the games. Focus is kept by
+  // The row: the tiles of the places, then the games. Focus is kept by
   // identity, so it survives games being added, removed or moved.
-  // Settings sits left of the library (addons are found in Settings).
-  const LEADING = [SETTINGS, STORE, LIBRARY, HOME];
+  // What belongs to games stands by them (Home, Library, Store), then what is
+  // there besides games (Media, Browser), and Settings at the very end (the
+  // addons are found there).
+  const LEADING: Place[] = [SETTINGS, BROWSER, MEDIA, STORE, LIBRARY, HOME];
   const slots = $derived([...LEADING, ...lane.map((game) => game.id), ...(pinnedShelf && !settings.addCards ? [] : [ADD])]);
   const FIRST_GAME = LEADING.length;
   // Where focus was last, for when its game leaves the row (Remove from home,
@@ -218,6 +225,8 @@
     [ADD]: "Add games",
     [SETTINGS]: "Settings",
     [STORE]: "Store",
+    [BROWSER]: "Browser",
+    [MEDIA]: "Media",
   };
   const title = $derived(
     focusedGame?.title ??
@@ -507,6 +516,8 @@
         else if (slot === ADD) onAddGames(pinnedShelf?.id ?? null);
         else if (slot === SETTINGS) onSettings();
         else if (slot === STORE) onStore();
+        else if (slot === BROWSER) onBrowser();
+        else if (slot === MEDIA) onMedia();
         else cue("bump");
         break;
       }
@@ -597,18 +608,11 @@
         style:transform={trackPlace}
         bind:this={track}
       >
-        <Tile focused={slots[position] === SETTINGS} dimmed={editing} label="Settings">
-          <span class="icon"><PlaceIcon place="settings" active={showing(SETTINGS)} /></span>
-        </Tile>
-        <Tile focused={slots[position] === STORE} dimmed={editing} label="Store">
-          <span class="icon"><PlaceIcon place="store" active={showing(STORE)} /></span>
-        </Tile>
-        <Tile focused={slots[position] === LIBRARY} dimmed={editing} label="Library">
-          <span class="icon"><PlaceIcon place="library" active={showing(LIBRARY)} /></span>
-        </Tile>
-        <Tile focused={slots[position] === HOME} dimmed={editing} label="Home">
-          <span class="icon"><PlaceIcon place="home" active={showing(HOME)} /></span>
-        </Tile>
+        {#each LEADING as place (place)}
+          <Tile focused={slots[position] === place} dimmed={editing} label={tileTitles[place]}>
+            <span class="icon"><PlaceIcon {place} active={showing(place)} /></span>
+          </Tile>
+        {/each}
         <!-- The lanes: the row's own games (and +), then each pinned shelf's,
              stacked; the one shown stands in the row, those before it have
              gone up and away, the next wait below. On Home and the tiles left of

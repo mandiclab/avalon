@@ -101,7 +101,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   (`steam://open/bigpicture`, pa `steam://store`). Prijava, kupovina, wishlist i instalacija su
   Steamovi. Kad se Big Picture pojavi, avalon se sakrije; kad se Big Picture zatvori, avalon se
   sam vrati napred. Ako se Big Picture ne pojavi za 25 s, avalon ostaje gde je (Vuk, 2026-12-14).
-- Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), **Store** (radnja sa tendom i roletnom), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Addoni
+- Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), **Browser** (globus), **Media** (filmska klapa sa znakom
+  play), **Store** (radnja sa tendom i roletnom), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Uz Home stoji
+  ono što je za igre, pa tek onda Media i Browser, a Settings je skroz na kraju (Vuk, 2026-12-17: levo od Home, redosled je ostavio Claude-u). Addoni
   nemaju svoju pločicu ni traku u View meniju: imaju svoju kategoriju (tab) **Addons** u
   Settings, sa slagalicom, a u njoj je sam addon manager; levo sa prekidača ili **B** vraća na
   kategorije (Vuk, 2026-12-14).
@@ -213,6 +215,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   spoji se sa belim okvirom kursora, pa je cela pločica mesto za novu igru. U kutijama ode preko ivice, jer one nemaju okvir.
   Store (iz početka, Vuk, 2026-12-17: kesa mu se ne sviđa): radnja sa tendom i spuštenom roletnom. Roletna se
   namota pod tendu i radnja je otvorena, a u njoj stoji igra (2:3, kao omot); kad kursor ode, roletna se spusti.
+  Browser: globus se okrene pola kruga, kao gurnut rukom, i polako stane izgledajući isto kao pre (1,9 s). Media: letva klape
+  se podigne i jednom mirno spusti.
   Pomeraju se samo linije same ikonice, uvek iste debljine, ništa ne ulazi u nju i ništa ne poskakuje.
   Naslovi ekrana se ne animiraju. Library kasnije može da zavisi od broja igara i sati.
 - **Settings:** podešavanja jedno ispod drugog u dugim pravougaonicima kao addoni (ime, opis,
@@ -443,8 +447,8 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 
 ## Browser
 
-Svoj browser, da se za YouTube i ostalo ne izlazi iz avalona. Ulaz: View meni > Browser (pločica na Home je poseban
-posao). Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svelte`.
+Svoj browser, da se za YouTube i ostalo ne izlazi iz avalona. Ulaz: pločica Browser na Home ili View meni >
+Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svelte`.
 
 **Pogon**
 - WebView2 (isti na kom radi i avalon) sa pravim uBlock Origin Lite, skinutim sa njihovog GitHub-a i proverenim po
@@ -478,8 +482,8 @@ posao). Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svelt
 
 ## Media
 
-Mali multimedijalni centar: filmovi, serije, muzika i snimci sa računara. Ulaz: View meni > Media (pločica na Home je
-poseban posao). Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/lib/media` i `film`,
+Mali multimedijalni centar: filmovi, serije, muzika i snimci sa računara. Ulaz: pločica Media na Home ili View meni >
+Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/lib/media` i `film`,
 `views/Media.svelte`.
 
 **Biblioteka**
