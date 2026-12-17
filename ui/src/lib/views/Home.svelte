@@ -359,16 +359,19 @@
   // so its lights spread over all the free room. Layout offsets ignore
   // transforms; the row's own shifts are added from the same state that drives them.
   const ROW_EDIT_RAISE_VH = 25;
-  // On the Home tile the row stands at its place, with room below it for what
-  // lies under; among the games it steps down a little, as they are what matters
-  // then. Exploring (up from Home) steps it much further, so only its top peeks out.
-  const ROW_EXPLORE_LOWER_VH = 24;
+  // On the Home tile and those left of it the row is smaller, and low: a third
+  // of the screen with what lies under it, the rest is the theme's. Among the
+  // games it comes nearer, as they are what matters then. Exploring (up from
+  // Home) steps it down further, so only its top peeks out.
+  const ROW_SMALL = 0.7;
+  const ROW_EXPLORE_LOWER_VH = 15;
   const ROW_GAMES_LOWER_VH = 4;
   /** Over the feed: the room its cards' tops take. */
-  const ROW_FEED_RAISE_VH = 8;
+  const ROW_FEED_RAISE_VH = 2;
   const ROW_LOWER_VH = $derived(exploring ? ROW_EXPLORE_LOWER_VH : ROW_GAMES_LOWER_VH);
   /** The cursor is among the games: only then are the pinned shelves after the shown one there, waiting under the screen. */
   const amongGames = $derived(position >= FIRST_GAME);
+  const small = $derived(!editing && !amongGames);
   const lowered = $derived(!editing && (exploring || slots[position] !== HOME));
   const overFeed = $derived(!editing && !lowered && cards.length > 0);
   // Roaming the scene: the row leaves the screen, and the scene has all of it.
@@ -378,6 +381,7 @@
 
   $effect(() => {
     const at = shown;
+    const scale = small ? ROW_SMALL : 1;
     const lift = editing ? ROW_EDIT_RAISE_VH : lowered ? -ROW_LOWER_VH : overFeed ? ROW_FEED_RAISE_VH : 0;
     void roaming;
     void exploring;
@@ -388,10 +392,10 @@
       if (!last) return;
       const step = tiles.length > 1 ? tiles[1].offsetLeft - tiles[0].offsetLeft : 0;
       stage.shelf = {
-        top: roaming ? window.innerHeight : section.offsetTop - (lift * window.innerHeight) / 100,
+        top: roaming ? window.innerHeight : section.offsetTop + section.offsetHeight * (1 - scale) - (lift * window.innerHeight) / 100,
         // Into exploring (and away) the row descends slowly; back it comes at the usual pace.
         motion: exploring ? "descent" : "scene",
-        right: section.offsetLeft + last.offsetLeft + last.offsetWidth - at * step,
+        right: tiles[0].offsetLeft + (last.offsetLeft + last.offsetWidth - at * step - tiles[0].offsetLeft) * scale,
       };
     };
     publish();
@@ -553,6 +557,7 @@
   <!-- On the home tile the row steps far down and only peeks out at the bottom. -->
   <section
     class="bottom"
+    class:small
     class:editing
     class:lowered
     class:exploring
@@ -562,6 +567,7 @@
     class:paged={paged && !reading}
     class:returning
     bind:this={section}
+    style:--small={ROW_SMALL}
     style:--lower="{ROW_LOWER_VH}vh"
     style:--edit-raise="{ROW_EDIT_RAISE_VH}vh"
     style:--gone="{ROW_GONE_VH}vh"
@@ -573,7 +579,7 @@
         <h1 class="title" in:textRise>{title}</h1>
       {/key}
       {#if hints.length > 0}
-        <Hints {hints} />
+        <div class="hints"><Hints {hints} /></div>
       {:else if sceneTheme?.mark}
         {#key sceneTheme.id}
           <img class="mark" src={sceneTheme.mark} alt={sceneTheme.name} in:fade={{ duration: duration.scene }} />
@@ -713,23 +719,34 @@
     left: 0;
     right: 0;
     bottom: 5vh;
+    /* Grows from the foot of its first tile, so that one keeps its place. */
+    transform-origin: var(--edge) 100%;
+    transform: translateY(0) scale(1);
     transition:
       transform var(--motion-scene) var(--ease-scene),
       opacity var(--motion-scene) var(--ease-scene);
   }
 
+  .bottom.small {
+    transform: translateY(0) scale(var(--small));
+  }
+
   .bottom.lowered {
-    transform: translateY(var(--lower));
+    transform: translateY(var(--lower)) scale(1);
+  }
+
+  .bottom.small.lowered {
+    transform: translateY(var(--lower)) scale(var(--small));
   }
 
   /* On the Home tile, with the tops of the feed's cards under it. */
   .bottom.over-feed {
-    transform: translateY(calc(-1 * var(--feed-raise)));
+    transform: translateY(calc(-1 * var(--feed-raise))) scale(var(--small));
   }
 
   /* Down in the feed: the cards come up in its place, and it goes on up, out of their way. */
   .bottom.reading {
-    transform: translateY(calc(-1 * var(--feed-raise) - 22vh));
+    transform: translateY(calc(-1 * var(--feed-raise) - 22vh)) scale(var(--small));
     opacity: 0;
     transition-duration: var(--motion-scene), var(--motion-element);
   }
@@ -740,14 +757,15 @@
     transition-timing-function: var(--ease-descent);
   }
 
-  .bottom.gone {
-    transform: translateY(calc(var(--lower) + var(--gone)));
+  .bottom.gone,
+  .bottom.small.gone {
+    transform: translateY(calc(var(--lower) + var(--gone))) scale(var(--small));
     opacity: 0;
   }
 
   /* A game's page opens: the other covers make way for it. */
   .bottom.paged {
-    transform: translateY(calc(var(--lower) + 3vh));
+    transform: translateY(calc(var(--lower) + 3vh)) scale(1);
     opacity: 0;
     transition-duration: var(--motion-element);
     transition-timing-function: var(--ease-leave);
@@ -760,7 +778,7 @@
 
   .bottom.editing {
     /* From the bottom of the screen to its vertical centre. */
-    transform: translateY(calc(-1 * var(--edit-raise)));
+    transform: translateY(calc(-1 * var(--edit-raise))) scale(1);
   }
 
   .way-back {
@@ -821,6 +839,16 @@
     text-shadow: 0 0.2vh 1vh rgb(0 0 0 / 0.6);
   }
 
+  /* Where the row is smaller its buttons are not: as large as everywhere, at the screen's edge. */
+  .small .heading {
+    width: calc((100vw - 2 * var(--edge)) / var(--small));
+  }
+
+  .small .hints {
+    transform: scale(calc(1 / var(--small)));
+    transform-origin: 100% 100%;
+  }
+
   .title {
     min-width: 0;
     margin: 0;
@@ -837,10 +865,11 @@
     --cover-height: 30vh;
     /* Room for the focused or held tile to grow without being clipped; the
        negative margin keeps the row where it was. */
-    margin-top: -2vh;
-    padding: 5.5vh var(--edge) 1vh;
-    /* Sideways the row is cut at the screen's edges; up and down the lanes
-       can pass (going away above, coming in from below). */
+    margin: -2vh -60vw 0 calc(-1 * var(--edge));
+    padding: 5.5vh 0 1vh calc(2 * var(--edge));
+    /* Sideways the row is cut, out past the screen's edges (it may stand there
+       smaller, and reach them all the same); up and down the lanes can pass
+       (going away above, coming in from below). */
     overflow-x: clip;
   }
 

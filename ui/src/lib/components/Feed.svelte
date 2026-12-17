@@ -178,7 +178,7 @@
   .feed {
     --card-height: 27vh;
     /* How much of the cards looks in from under the row. */
-    --peek: 8.5vh;
+    --peek: 6vh;
     position: absolute;
     left: 0;
     right: 0;
