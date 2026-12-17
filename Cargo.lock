@@ -118,6 +118,7 @@ version = "2.0.0-beta"
 dependencies = [
  "avalon-addons",
  "avalon-core",
+ "avalon-media",
  "avalon-steam",
  "open",
  "percent-encoding",
@@ -137,7 +138,6 @@ dependencies = [
 name = "avalon-addons"
 version = "2.0.0-beta"
 dependencies = [
- "lofty",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -150,6 +150,18 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "avalon-media"
+version = "2.0.0-beta"
+dependencies = [
+ "avalon-core",
+ "lofty",
+ "regex",
+ "serde",
+ "serde_json",
+ "ureq",
 ]
 
 [[package]]

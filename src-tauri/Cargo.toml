@@ -11,6 +11,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 avalon-addons = { workspace = true, optional = true }
 avalon-core.workspace = true
+avalon-media.workspace = true
 avalon-steam.workspace = true
 open = "5"
 percent-encoding = "2"

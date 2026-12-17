@@ -10,7 +10,8 @@ use std::{
     sync::{Mutex, MutexGuard, PoisonError},
 };
 
-use avalon_addons::{Addon, Addons, Tags};
+use avalon_addons::{Addon, Addons};
+use avalon_media::Tags;
 use tauri::{Manager, Runtime, State};
 
 use crate::commands::CommandError;
@@ -128,7 +129,7 @@ pub fn addons_make_folder(
 #[tauri::command(async)]
 pub fn addons_tags(state: State<'_, AddonState>, id: String, file: String) -> CommandResult<Tags> {
     let path = lock(&state).file(&id, &file)?;
-    Ok(avalon_addons::tags::read(&path))
+    Ok(avalon_media::tags::read(&path))
 }
 
 /// Sets one of an addon's settings (from its options menu).

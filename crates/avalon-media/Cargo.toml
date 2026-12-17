@@ -1,0 +1,14 @@
+[package]
+name = "avalon-media"
+description = "The music, films and series on this computer: found, read and told apart"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+
+[dependencies]
+avalon-core.workspace = true
+lofty = "0.26"
+regex = "1"
+serde.workspace = true
+serde_json.workspace = true
+ureq = "3"

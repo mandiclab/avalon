@@ -52,7 +52,7 @@ pub fn respond<'a>(
         return not_found();
     };
     if request.uri().query() == Some("picture") {
-        return match avalon_addons::tags::picture(&path) {
+        return match avalon_media::tags::picture(&path) {
             Some((bytes, kind)) => ok(kind, bytes),
             None => not_found(),
         };
