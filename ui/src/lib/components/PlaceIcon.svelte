@@ -15,12 +15,19 @@
   //   library:  two squares swap places, one lifted over the other, like a game
   //             moved on a shelf; then the two below
   //   home:     the house is drawn in one line
-  //   add:      the plus is drawn again, from its middle out: the upright
-  //             line, then the crossing one
   //   store:    the shop's shutter rolls up, and there stands a game
+  //   add:      the empty cover opens out until it is the tile itself
+  import EmptyCover, { type Reach } from "./EmptyCover.svelte";
   import ShopFront from "./ShopFront.svelte";
 
-  let { place, active = false }: { place: Place; active?: boolean } = $props();
+  interface Props {
+    place: Place;
+    active?: boolean;
+    /** `add` somewhere other than on a tile of the home row: how far its cover opens out. */
+    reach?: Reach;
+  }
+
+  let { place, active = false, reach }: Props = $props();
 </script>
 
 <svg class="place {place}" class:active viewBox="0 0 24 24" aria-hidden="true">
@@ -60,9 +67,7 @@
   {:else if place === "home"}
     <path class="house" pathLength="1" d="M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12" />
   {:else}
-    <!-- Four arms out of the middle, so it can be drawn from there. -->
-    {#each ["M12 12V4", "M12 12v8"] as d (d)}<path class="upright" pathLength="1" {d} />{/each}
-    {#each ["M12 12H4", "M12 12h8"] as d (d)}<path class="crossing" pathLength="1" {d} />{/each}
+    <EmptyCover {active} {reach} />
   {/if}
 </svg>
 
@@ -177,21 +182,5 @@
     to {
       stroke-dashoffset: 0;
     }
-  }
-
-  /* Add games: the plus drawn again from its middle, in lines like the house:
-     the upright arms out both ways, then the crossing ones. Drawn, not
-     scaled, so the lines stay as sharp as they are at rest. */
-  .active .upright,
-  .active .crossing {
-    stroke-dasharray: 1;
-  }
-
-  .active .upright {
-    animation: draw 650ms var(--ease-in-out) 120ms both;
-  }
-
-  .active .crossing {
-    animation: draw 650ms var(--ease-in-out) 320ms both;
   }
 </style>

@@ -209,7 +209,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   čemu služi, i vrati se kad kursor ode.
   Settings: kvadratići na klizačima odu na nova mesta. Library: gornja dva
   kvadrata zamene mesta (levi podignut preko desnog), pa donja dva. Home: kućica se iscrta
-  jednom linijom. +: plus se ponovo nacrta iz sredine, prvo uspravna linija pa poprečna, kao kuća na Home (Vuk, 2026-12-10).
+  jednom linijom. + (iz početka, Vuk, 2026-12-17): prazan omot, 2:3, sa plusom u sredini; otvori se do ivica pločice i
+  spoji se sa belim okvirom kursora, pa je cela pločica mesto za novu igru. U kutijama ode preko ivice, jer one nemaju okvir.
   Store (iz početka, Vuk, 2026-12-17: kesa mu se ne sviđa): radnja sa tendom i spuštenom roletnom. Roletna se
   namota pod tendu i radnja je otvorena, a u njoj stoji igra (2:3, kao omot); kad kursor ode, roletna se spusti.
   Pomeraju se samo linije same ikonice, uvek iste debljine, ništa ne ulazi u nju i ništa ne poskakuje.

@@ -7,6 +7,7 @@
   import type { Game } from "../types";
   import { played } from "../versions";
   import Badge from "./Badge.svelte";
+  import type { Reach } from "./EmptyCover.svelte";
   import FallbackImage from "./FallbackImage.svelte";
   import GameDisc from "./GameDisc.svelte";
   import PlaceIcon from "./PlaceIcon.svelte";
@@ -40,6 +41,16 @@
   }
 
   let { game, box, chosen = false, shelved = false, faced = true, pulsing = false, opens = false, marked = false, mark = "home" }: Props = $props();
+
+  /** The + of an empty box, as a share of --cover-height: as large as on a tile of the home row. */
+  const PLUS_SIZE = 0.227;
+
+  /** Chosen, the empty box's cover opens out past the edges of the picture and
+      is gone: boxes have no white frame. Half the picture, on the icon's grid. */
+  const reach = $derived.by((): Reach => {
+    const grid = 24 / PLUS_SIZE / (box.height / box.size);
+    return [(box.art[2] / 2) * grid + 1, (box.art[3] / 2) * grid + 1];
+  });
 
   const progress = $derived(game ? downloads[played(game).id] : undefined);
 
@@ -132,7 +143,7 @@
       {#if box.title && game}
         <SpineName name={game.title} title={box.title} depth={box.depth} />
       {:else if !game}
-        <span class="add" style:--text={box.title?.ink}><PlaceIcon place="add" active={chosen} /></span>
+        <span class="add" style:--text={box.title?.ink}><PlaceIcon place="add" /></span>
       {/if}
       <div class="shade"></div>
     </div>
@@ -178,7 +189,7 @@
               </div>
             {/key}
           {:else}
-            <div class="picture empty"><PlaceIcon place="add" active={chosen} /></div>
+            <div class="picture empty" style:--plus={PLUS_SIZE}><PlaceIcon place="add" active={chosen} {reach} /></div>
           {/if}
         </div>
         {#if box.front}<img src={box.front} alt="" />{/if}
@@ -336,8 +347,8 @@
   }
 
   .empty :global(svg) {
-    width: calc(var(--cover-height) * 0.227);
-    height: calc(var(--cover-height) * 0.227);
+    width: calc(var(--cover-height) * var(--plus));
+    height: calc(var(--cover-height) * var(--plus));
   }
 
   /* The box's own proportions cut the cover above and below: less above, where the name often is. */
