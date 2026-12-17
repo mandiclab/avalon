@@ -242,10 +242,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   kolone nazad na Home. Podešavanja nove kategorije se blago podignu na mesto. **Theme**: sedam
   kvadratića u boji teme, levo/desno bira i odmah menja temu. Settings pamti gde je ostao
   (povratak iz Hidden games je na istom redu).
-- Na pločici Home red stoji na svom mestu, pa se ispod njega vidi malo drugog sadržaja.
-  Dok je kursor na Home i pločicama levo od nje, ceo red je manji (70 %) i nizak, pa sa vrhovima feeda zauzima oko
-  trećine ekrana (Vuk, 2026-12-17). Kad se uđe među igre, red priđe bliže i poraste na punu veličinu, jer su tada igre
-  glavne. Gore sa Home red se spusti duboko i samo viri.
+- Red je uvek iste veličine, gde god da je kursor, i stoji nisko: oko trećine ekrana (Vuk, 2026-12-17). Na pločici
+  Home stoji tek malo više, koliko treba da ispod njega vire vrhovi kartica feeda. Gore sa Home red se spusti duboko
+  i samo viri.
 - Dok je otvoren meni (sistemski ili meni igre) ili ekran paljenja/gašenja, scena u pozadini
   miruje, da meni ne kasni. Scena se budi tek kad meni potpuno nestane. Meni se pali i gasi
   istom kratkom animacijom, brzom od prvog kadra: pozadina se zatamni ili razvedri za

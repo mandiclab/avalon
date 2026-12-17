@@ -14,7 +14,8 @@
   // the upper left corner and the game's logo in the other (the two that show
   // while the feed only peeks out), and the news itself along the foot, its
   // one number or word large. The larger the card, the larger all of it.
-  let { item, size, focused }: { item: FeedItem; size: "large" | "wide" | "small"; focused: boolean } = $props();
+  // Until the feed is open only its art looks in from under the row.
+  let { item, size, open, focused }: { item: FeedItem; size: "large" | "wide" | "small"; open: boolean; focused: boolean } = $props();
 
   const card = $derived(item.card);
   const game = $derived(item.game);
@@ -36,7 +37,7 @@
   const sum = (bars: number[]) => bars.reduce((all, minutes) => all + minutes, 0);
 </script>
 
-<div class="card {size}" class:focused>
+<div class="card {size}" class:open class:focused>
   <div class="inside">
     {#if card.kind === "wishlist"}
       <!-- The covers of what is wanted most, side by side. -->
@@ -195,6 +196,17 @@
     background:
       linear-gradient(to bottom, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.3) 30%, transparent 50%),
       linear-gradient(to top, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.5) 40%, transparent 75%);
+  }
+
+  .shade,
+  header {
+    opacity: 0;
+    transition: opacity var(--motion-element) var(--ease-out);
+  }
+
+  .open .shade,
+  .open header {
+    opacity: 1;
   }
 
   header {

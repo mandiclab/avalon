@@ -189,7 +189,7 @@
       {#each items as each, i (each.card.key)}
         {@const { column, row, columns, rows } = spots[i]}
         <div class="spot" class:chosen={open && i === at} style:grid-area="{row + 1} / {column + 1} / span {rows} / span {columns}">
-          <FeedCard item={each} size={rows > 1 ? "large" : columns > 1 ? "wide" : "small"} focused={open && i === at} />
+          <FeedCard item={each} size={rows > 1 ? "large" : columns > 1 ? "wide" : "small"} {open} focused={open && i === at} />
         </div>
       {/each}
     </div>
@@ -215,8 +215,8 @@
        two rows and the top of a third fit under it, the art has the rest. */
     --row: 21vh;
     --top: 36vh;
-    /* How much of the cards looks in from under the row. */
-    --peek: 6vh;
+    /* How much of the cards looks in from under the row: their art alone, what they say comes as they open. */
+    --peek: 2.8vh;
     position: absolute;
     inset: 0;
     pointer-events: none;
