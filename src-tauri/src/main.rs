@@ -4,6 +4,7 @@
 #[cfg(feature = "addons")]
 mod addons;
 mod artwork;
+mod browser;
 mod commands;
 mod feed;
 mod friends;
@@ -93,6 +94,20 @@ macro_rules! handler {
             play::stop_waiting,
             play::resume_game,
             play::quit_game,
+            browser::browser_open,
+            browser::browser_asked,
+            browser::browser_begin,
+            browser::browser_layout,
+            browser::browser_visit,
+            browser::browser_go,
+            browser::browser_mouse,
+            browser::browser_key,
+            browser::browser_tell,
+            browser::browser_zoom,
+            browser::browser_answer,
+            browser::browser_end,
+            browser::browser_hide,
+            browser::browser_forget,
             system::exit_app,
             system::shut_down,
             $($extra),*
@@ -177,6 +192,7 @@ fn main() {
             app.manage(Arc::new(images));
             app.manage(manuals);
             app.manage(friends::FriendsCache::default());
+            app.manage(browser::Asked::default());
             app.manage(feed::Feeds::open(&paths.app_data_dir()?));
 
             // The screen first, then the window, which opens on it.

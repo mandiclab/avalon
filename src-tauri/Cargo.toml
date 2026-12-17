@@ -20,6 +20,19 @@ serde_json.workspace = true
 tauri = { version = "2", features = ["protocol-asset"] }
 ureq = "3"
 
+# The browser (src/browser): Windows' own web engine, and uBlock Origin's package.
+[target.'cfg(windows)'.dependencies]
+sha2 = "0.11"
+webview2-com = "0.39"
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Com",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_WindowsAndMessaging",
+] }
+zip = { version = "6", default-features = false, features = ["deflate"] }
+
 [features]
 default = ["addons"]
 # Addons and the addon manager. The Steam edition is built without them

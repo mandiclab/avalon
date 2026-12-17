@@ -1,0 +1,124 @@
+// In every page of the browser: tells avalon what is under its cursor and what
+// is being typed into, and does the few things only the page itself can do.
+// What it says is the page's word and no more: avalon only draws by it.
+(() => {
+  const host = window.chrome?.webview;
+  if (!host) return;
+  const say = (message) => host.postMessage(message);
+
+  const NOT_TYPED = new Set(["button", "checkbox", "color", "file", "hidden", "image", "radio", "range", "reset", "submit"]);
+  const isField = (element) =>
+    !!element &&
+    (element.isContentEditable ||
+      (element.tagName === "TEXTAREA" && !element.readOnly && !element.disabled) ||
+      (element.tagName === "INPUT" && !NOT_TYPED.has(element.type) && !element.readOnly && !element.disabled));
+
+  /** What has the focus, inside web components too. */
+  const focused = () => {
+    let element = document.activeElement;
+    while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
+    return element;
+  };
+
+  // A field chosen by a press calls for the keyboard; one a page focuses by itself does not.
+  const PRESS_MS = 700;
+  let pressed = -Infinity;
+  const tellField = () => {
+    const field = focused();
+    if (isField(field)) say({ kind: "field", lines: field.tagName === "TEXTAREA" || field.isContentEditable });
+  };
+  addEventListener("pointerdown", (event) => event.isTrusted && (pressed = performance.now()), true);
+  addEventListener("click", (event) => event.isTrusted && isField(event.composedPath()[0]?.closest?.("input, textarea, [contenteditable]")) && setTimeout(tellField), true);
+  addEventListener("focusin", () => performance.now() - pressed < PRESS_MS && setTimeout(tellField), true);
+  // Gone to a page within this one (or out of it), the focus is for that one to tell of.
+  const elsewhere = () => !document.hasFocus() || document.activeElement?.tagName === "IFRAME";
+  addEventListener("focusout", () => setTimeout(() => !elsewhere() && !isField(focused()) && say({ kind: "noField" }), 60), true);
+
+  // A list to choose from opens as avalon's own, which a controller can go through.
+  let list = null;
+  addEventListener(
+    "mousedown",
+    (event) => {
+      const select = event.composedPath().find((node) => node.tagName === "SELECT");
+      if (!select || select.multiple || select.size > 1 || select.disabled) return;
+      event.preventDefault();
+      select.focus();
+      list = select;
+      const options = [...select.options].slice(0, 500).map((option) => ({ label: option.label.trim().slice(0, 120), off: option.disabled || !!option.parentElement.disabled }));
+      say({ kind: "list", options, chosen: select.selectedIndex });
+    },
+    true,
+  );
+
+  // The shape of the cursor over what it is on.
+  let shape = "";
+  addEventListener(
+    "mouseover",
+    (event) => {
+      const element = event.composedPath()[0];
+      if (!(element instanceof Element)) return;
+      const cursor = getComputedStyle(element).cursor;
+      const next = isField(element) || cursor === "text" ? "text" : cursor === "pointer" ? "link" : "arrow";
+      if (next !== shape) say({ kind: "cursor", shape: (shape = next) });
+    },
+    { capture: true, passive: true },
+  );
+
+  /** The film or the song that matters: one playing before one that is not, then the biggest. */
+  const media = () => {
+    const size = (element) => element.clientWidth * element.clientHeight;
+    return [...document.querySelectorAll("video, audio")]
+      .filter((element) => element.readyState > 0)
+      .sort((a, b) => a.paused - b.paused || size(b) - size(a))[0];
+  };
+
+  // Its own button first: the player then knows, and keeps its controls over the film.
+  const FILLS = [".ytp-fullscreen-button", "[data-a-target='player-fullscreen-button']", "[data-uia='control-fullscreen-enter']"];
+  /** The film with the controls around it: the largest of what is just as big as the film. */
+  const player = (film) => {
+    let whole = film;
+    for (let around = film.parentElement; around && around !== document.body; around = around.parentElement) {
+      if (Math.abs(around.clientWidth - film.clientWidth) > 8 || Math.abs(around.clientHeight - film.clientHeight) > 8) break;
+      whole = around;
+    }
+    return whole;
+  };
+
+  const tasks = {
+    pick({ index }) {
+      if (!list) return;
+      list.selectedIndex = index;
+      list.dispatchEvent(new Event("input", { bubbles: true }));
+      list.dispatchEvent(new Event("change", { bubbles: true }));
+      list = null;
+    },
+    reveal() {
+      const field = focused();
+      if (isField(field)) field.scrollIntoView({ block: "center" });
+    },
+    fill() {
+      if (document.fullscreenElement) return tasks.shrink();
+      const film = media();
+      if (!(film instanceof HTMLVideoElement) || !film.clientWidth) return;
+      const button = FILLS.map((name) => document.querySelector(name)).find((found) => found?.offsetParent);
+      if (button) button.click();
+      else player(film).requestFullscreen().catch(() => {});
+    },
+    shrink() {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    },
+    toggle() {
+      const playing = media();
+      if (playing?.paused) playing.play().catch(() => {});
+      else playing?.pause();
+    },
+    pause() {
+      for (const playing of document.querySelectorAll("video, audio")) playing.pause();
+    },
+    seek({ by }) {
+      const playing = media();
+      if (playing && Number.isFinite(playing.duration)) playing.currentTime = Math.min(Math.max(playing.currentTime + by, 0), playing.duration);
+    },
+  };
+  host.addEventListener("message", ({ data }) => tasks[data?.task]?.(data));
+})();

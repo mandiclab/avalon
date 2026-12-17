@@ -1,0 +1,50 @@
+//! Where there is no web engine to build on, pages open in the user's own browser.
+
+use std::path::{Path, PathBuf};
+
+use serde_json::Value;
+use tauri::AppHandle;
+
+use super::{Go, Key, Mouse};
+use crate::commands::{CommandError, CommandResult};
+
+/// Opens it outside of avalon; true: there is nothing more to do.
+pub fn elsewhere(url: &str) -> bool {
+    if url.starts_with("https://") || url.starts_with("http://") {
+        let _ = open::that_detached(url);
+    }
+    true
+}
+
+pub fn shield(_dir: &Path) -> Result<PathBuf, String> {
+    Err("not here".to_owned())
+}
+
+pub fn begin(
+    _app: &AppHandle,
+    _dir: &Path,
+    _shield: Option<PathBuf>,
+    _url: &str,
+    _top: i32,
+) -> CommandResult<()> {
+    Err(CommandError::from(
+        "The browser works on Windows only".to_owned(),
+    ))
+}
+
+pub fn go(_to: Go) -> bool {
+    false
+}
+
+pub fn forget(_dir: &Path) -> Result<(), String> {
+    Ok(())
+}
+
+pub fn lay_out(_top: i32, _bottom: i32) {}
+pub fn visit(_url: &str) {}
+pub fn mouse(_mouse: &Mouse) {}
+pub fn key(_key: &Key) {}
+pub fn tell(_task: &Value) {}
+pub fn zoom(_factor: f64) {}
+pub fn answer(_yes: bool) {}
+pub fn end() {}
