@@ -9,7 +9,7 @@
 //   var(--motion-descent), var(--ease-scene), var(--ease-drift), var(--ease-glide), var(--ease-descent),
 //   var(--ease-page), var(--ease-leave).
 
-import { cubicOut, quartOut, quintOut } from "svelte/easing";
+import { cubicInOut, cubicOut, quartOut, quintOut } from "svelte/easing";
 import type { TransitionConfig } from "svelte/transition";
 
 /** Durations in milliseconds. */
@@ -93,6 +93,16 @@ export function applyMotionTokens(root: HTMLElement): void {
 
 /** For `animate:flip` while rearranging; matches `--motion-glide` and `--ease-glide`. */
 export const glide = { duration: duration.glide, easing: quartOut };
+
+/**
+ * The icon of a chosen tile showing what its place is for: it gathers itself,
+ * moves and settles; when the cursor leaves it answers at once and lands
+ * softly. For icons drawn anew for every frame (PlaceIcon).
+ */
+export const living = {
+  show: { duration: 1000, easing: cubicInOut },
+  rest: { duration: 900, easing: quartOut },
+};
 
 const BACKDROP_SHIFT_PERCENT = 2;
 const BACKDROP_ZOOM = 0.03;

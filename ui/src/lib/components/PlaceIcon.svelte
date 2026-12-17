@@ -17,9 +17,8 @@
   //   home:     the house is drawn in one line
   //   add:      the plus is drawn again, from its middle out: the upright
   //             line, then the crossing one
-  //   store:    the bag's handle folds over and lies down on its front, which
-  //             leaves the bag open
-  import BagHandle from "./BagHandle.svelte";
+  //   store:    the shop's shutter rolls up, and there stands a game
+  import ShopFront from "./ShopFront.svelte";
 
   let { place, active = false }: { place: Place; active?: boolean } = $props();
 </script>
@@ -30,9 +29,7 @@
          (up and right), its holes bite in (down and left). -->
     <path d="M4 6.8h3.9a2.6 2.6 0 0 1 5.2 0H17v3.9a2.6 2.6 0 0 1 0 5.2v3.9h-3.9a2.6 2.6 0 0 0-5.2 0H4v-3.9a2.6 2.6 0 0 0 0-5.2z" />
   {:else if place === "store"}
-    <!-- A shopping bag, its round handle hinged on the mouth. -->
-    <path d="M4 9h16l-1.5 12h-13z" />
-    <BagHandle {active} />
+    <ShopFront {active} />
   {:else if place === "wishlist"}
     <!-- A price tag, with the hole for its string. -->
     <path d="M3.5 3.5h8l9 9-8 8-9-9z" />

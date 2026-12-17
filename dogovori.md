@@ -101,7 +101,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   (`steam://open/bigpicture`, pa `steam://store`). Prijava, kupovina, wishlist i instalacija su
   Steamovi. Kad se Big Picture pojavi, avalon se sakrije; kad se Big Picture zatvori, avalon se
   sam vrati napred. Ako se Big Picture ne pojavi za 25 s, avalon ostaje gde je (Vuk, 2026-12-14).
-- Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), **Store** (kesa sa zaobljenom drškom; Vuk, 2026-12-14), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Addoni
+- Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), **Store** (radnja sa tendom i roletnom), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Addoni
   nemaju svoju pločicu ni traku u View meniju: imaju svoju kategoriju (tab) **Addons** u
   Settings, sa slagalicom, a u njoj je sam addon manager; levo sa prekidača ili **B** vraća na
   kategorije (Vuk, 2026-12-14).
@@ -210,10 +210,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Settings: kvadratići na klizačima odu na nova mesta. Library: gornja dva
   kvadrata zamene mesta (levi podignut preko desnog), pa donja dva. Home: kućica se iscrta
   jednom linijom. +: plus se ponovo nacrta iz sredine, prvo uspravna linija pa poprečna, kao kuća na Home (Vuk, 2026-12-10).
-  Store: drška se kao na šarki polako preklopi ka tebi i legne na prednju stranu kese, pa kesa
-  stoji otvorena dok je kursor na njoj; kad ode, drška odmah krene nazad i meko se uspravi.
-  Pomera se samo linija same ikonice, ništa ne ulazi u nju i ništa ne poskakuje (Vuk,
-  2026-12-15: ikonica ostaje, prva animacija sa kvadratom koji upada u kesu je izbačena).
+  Store (iz početka, Vuk, 2026-12-17: kesa mu se ne sviđa): radnja sa tendom i spuštenom roletnom. Roletna se
+  namota pod tendu i radnja je otvorena, a u njoj stoji igra (2:3, kao omot); kad kursor ode, roletna se spusti.
+  Pomeraju se samo linije same ikonice, uvek iste debljine, ništa ne ulazi u nju i ništa ne poskakuje.
   Naslovi ekrana se ne animiraju. Library kasnije može da zavisi od broja igara i sati.
 - **Settings:** podešavanja jedno ispod drugog u dugim pravougaonicima kao addoni (ime, opis,
   pill prekidač desno), a levo je tanka ikonica svakog podešavanja (Vibration: kontroler pravih
@@ -281,8 +280,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   shelf** / **Unpin this shelf**: shelf se odmah pinuje na Home. Pinovan shelf ima pored imena
   kućicu sa pločice Home, samo linija, bez pozadine.
 - **Shelfovi na Home** (Vuk, 2026-12-14): pinovani shelfovi su "trake" igara desno od pločice
-  Home, istim redom kao u Shelves (prazni se ne prikazuju). Red je zaključan: Settings, Store,
-  Library i Home se nikad ne pomeraju gore-dole. Sa igre (ili +) **D-pad dole**: igre koje su bile
+  Home, istim redom kao u Shelves (prazni se ne prikazuju). Red je zaključan: pločice do Home
+  i Home se nikad ne pomeraju gore-dole. Sa igre (ili +) **D-pad dole**: igre koje su bile
   tu odu gore i nestanu, a igre sledećeg shelfa klize gore na njihovo mesto; **gore** vraća
   prethodni. Dok je kursor na Home ili pločicama levo od njega, shelfovi ispod se ne vide (tu će
   kasnije biti vesti); dolaze tek kad se uđe u igre i ide dole (Vuk, 2026-12-15). Kursor ostaje u istoj koloni (na kraćem shelfu na poslednju
@@ -717,6 +716,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | Klizanje  | 450 ms   | odlučan početak, mekano sletanje (quart) | Pomeranje igre u redu i susedi koji se sklanjaju |
 | Pritisak  | 380 ms   | odlučan početak, mekano vraćanje | Dodavanje i uklanjanje igre |
 | Svetlucanje | 4 s    | blag početak i kraj   | Svetlucanje tačaka igara (svaka 0,7x do 1,6x) |
+| Ikonica   | 1000 ms  | lagan početak, lagan kraj | Ikonica izabrane pločice pokaže čemu služi; kad kursor ode, vrati se za 900 ms, odmah i meko |
 | Mikro     | 160 ms   | brz početak, nežan kraj | Boja okvira, zatamnjenje                  |
 | Odsjaj    | 1800 ms  | blag početak i kraj   | Odsjaj preko igre kad se izabere, paljenje tačke nove igre |
 | Pan       | 30 s     | kreće odmah, usporava pred kraj | Spori pomak pozadine levo-desno   |
