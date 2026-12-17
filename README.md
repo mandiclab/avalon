@@ -35,7 +35,7 @@ npm run build   # release build and installer
 | A       | Enter      | Open, start, choose |
 | B       | Esc        | Back |
 | Menu    | Tab        | Options of what is chosen |
-| View    | M          | View menu: Home, Library, Wishlist, Settings |
+| View    | M          | View menu: Home, Library, Browser, Wishlist, Settings |
 | LB / RB | Page Up / Page Down | Previous / next |
 | RT held | Shift held | Carry a game or a shelf |
 | X       | Space      | Pause the music |

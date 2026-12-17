@@ -114,6 +114,10 @@ export const api = {
   /** Goes to a screen (null: the main one); kept only once `screenKeep` says so. */
   screenTry: (screen: Screen | null) => invoke<void>("screen_try", { screen }),
   screenKeep: () => invoke<void>("screen_keep"),
+  /** Opens a web page in avalon's browser (src-tauri/src/browser). */
+  browserOpen: (url: string) => invoke<void>("browser_open", { url }),
+  /** Forgets every page visited, with its cookies and sign-ins. */
+  browserForget: () => invoke<void>("browser_forget"),
   exitApp: () => invoke<void>("exit_app"),
   shutDown: () => invoke<void>("shut_down"),
 };

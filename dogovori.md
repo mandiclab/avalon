@@ -441,6 +441,41 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 - Settings > Feed: ceo feed i svaka vrsta kartice se gase posebno. Ugašen wishlist se i ne pita od Steama.
 - Feed ne zavisi od prijatelja ni od Steam ključa.
 
+## Browser
+
+Svoj browser, da se za YouTube i ostalo ne izlazi iz avalona. Ulaz: View meni > Browser (pločica na Home je poseban
+posao). Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svelte`.
+
+**Pogon**
+- WebView2 (isti na kom radi i avalon) sa pravim uBlock Origin Lite, skinutim sa njihovog GitHub-a i proverenim po
+  otisku. Jednom dnevno se gleda ima li nove verzije; ona se stavi kad se browser sledeći put otvori.
+- Zašto ne Firefox: bio bi tuđ prozor preko avalona, bez naše trake, kursora i tastature. Pun uBlock Origin više ne radi
+  ni u jednom browseru na Chromiumu, a Lite je od istog autora i čisti i reklame na YouTube-u.
+- Dva prozora: dole stranice, preko njih providan prozor avalona sa trakom, kursorom, tastaturom i menijem. Stranica
+  nije deo avalona i ne može da dohvati ništa njegovo.
+- Dok je stranica otvorena avalon iza nje miruje, kao iza igre. Kad se izađe, stranice se gase cele.
+- Profil (prijave, kolačići) je svoj, u podacima avalona (`browser/profile`). Lozinke se ne pamte.
+
+**Početna strana**
+- Pretraga gore, pod njom osam aplikacija: YouTube, YouTube Music, TikTok, Twitch, Netflix, Spotify, Instagram, Reddit.
+- "My sites": šta god se doda iz menija dok je stranica otvorena. Skida se dugmetom opcija.
+- Opcije > "Forget history and sign-ins" briše sve posećeno i sve prijave, posle "Are you sure?".
+
+**Na stranici**
+- LS pomera kursor, A je klik (drži se za prevlačenje), RS skroluje. Krstić su strelice, pa radi u plejerima.
+- X pauza, LB i RB 10 sekundi nazad i napred, pritisak na RS ceo ekran, LT i RT manja i veća stranica.
+- Y pretraga ili adresa, Menu dugme meni. B izlazi iz celog ekrana, pa ide nazad, pa sa prve strane u browser avalona.
+- Stranica je široka kao na 1440 tačaka, da se čita sa kauča. Kursor se skloni kad miruje.
+- Liste (`select`) i pitanja stranice se otvaraju kao avalonovi meniji.
+- Prozor koji otvori link dolazi preko prethodnog i B ga zatvara. Prozor koji niko nije tražio se ne otvara.
+- Stranice nemaju kameru, mikrofon, lokaciju ni obaveštenja, ne skidaju fajlove i ne pokreću druge programe.
+
+**Tastatura**
+- QWERTY sa dva kursora: svaki stik svoj, pritisak na stik (ili okidač sa te strane) kuca njegovo slovo. A kuca
+  onim koji se zadnji pomerio, pa može i jednom rukom.
+- X briše, Y razmak, LB velika slova (dvaput: stalno), RB znakovi, krstić kroz tekst, Menu dugme Enter, B zatvara.
+- Dolazi sama kad se klikne u polje; stranica se skupi iznad nje. Sa pravom tastaturom se ne crta, samo se kuca.
+
 ## Addoni
 
 - avalon ima addone. Addon je folder sa `addon.json` (ime, autor, verzija, opis),

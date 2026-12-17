@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** Where the menu's strips go. */
-  export type Destination = "home" | "library" | "wishlist" | "friends" | "settings";
+  export type Destination = "home" | "library" | "browser" | "wishlist" | "friends" | "settings";
 </script>
 
 <script lang="ts">
@@ -45,6 +45,7 @@
   const PLACES: { to: Destination; place: Destination; name: string }[] = $derived([
     { to: "home", place: "home", name: "Home" },
     { to: "library", place: "library", name: "Library" },
+    { to: "browser", place: "browser", name: "Browser" },
     { to: "wishlist", place: "wishlist", name: "Wishlist" },
     ...(settings.friends ? [{ to: "friends" as const, place: "friends" as const, name: "Friends" }] : []),
     { to: "settings", place: "settings", name: "Settings" },

@@ -27,12 +27,14 @@
   import ShelfScene from "./lib/components/ShelfScene.svelte";
   import Warmup from "./lib/components/Warmup.svelte";
   import ViewMenu, { type Destination } from "./lib/components/ViewMenu.svelte";
+  import { forgetVisited, toggleSite, type Site } from "./lib/browser/sites.svelte";
   import { EXIT, POWER } from "./lib/shapes";
   import TopBar from "./lib/components/TopBar.svelte";
   import GameGrid, { type GridSection } from "./lib/views/GameGrid.svelte";
   import ShelfEditor from "./lib/views/ShelfEditor.svelte";
   import Home from "./lib/views/Home.svelte";
   import GamePage, { type PageLevel } from "./lib/views/GamePage.svelte";
+  import Browser from "./lib/views/Browser.svelte";
   import Settings from "./lib/views/Settings.svelte";
   import Friends from "./lib/views/Friends.svelte";
   import { followFriends, forgetFriends } from "./lib/friends.svelte";
@@ -42,7 +44,7 @@
   import { perfectGames, totalHours } from "./lib/stats";
   import { played } from "./lib/versions";
 
-  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "friends" | "wishlist";
+  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "friends" | "wishlist" | "browser";
 
   let view = $state<View>("home");
   let power = $state<Power>("booting");
@@ -89,6 +91,8 @@
   let themeMenu = $state.raw<Shelf | null>(null);
   /** The menu with the orders of the wishlist. */
   let wishSortMenu = $state(false);
+  /** The options of the browser: of a site put on its page, or (`site` null) its own. `sure`: forgetting was chosen once. */
+  let browserMenu = $state.raw<{ site: Site | null; sure: boolean } | null>(null);
   // The merged game whose version to play is being chosen, if any.
   let versionMenu = $state.raw<Game | null>(null);
   // The screen being chosen (Settings > Display), or one gone to, until it is kept.
@@ -177,7 +181,7 @@
   // going out at once.
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
-    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || wishSortMenu,
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || wishSortMenu || browserMenu !== null,
   );
   const covering = $derived(menuOpen || optionsOpen || dark);
   // Every screen but Home has frosted glass in front of the scene, so what is
@@ -987,6 +991,7 @@
     pageMenu = null;
     versionMenu = null;
     screenMenu = null;
+    browserMenu = null;
     power = next;
   }
 
@@ -1073,6 +1078,32 @@
   function openStore(id?: GameId) {
     cue("enter");
     run(() => api.openStore(id));
+  }
+
+  /** On the browser's page: what can be done with a site put there, and with all that was visited. */
+  const browserOptions = ({ site, sure }: { site: Site | null; sure: boolean }): MenuOption[] => [
+    ...(site ? [{ label: "Remove from my sites", icon: ICONS.remove, run: () => dropSite(site) }] : []),
+    { label: sure ? "Are you sure?" : "Forget history and sign-ins", icon: ICONS.uninstall, run: () => forgetBrowsing(site, sure) },
+  ];
+
+  function dropSite(site: Site) {
+    cue("remove");
+    browserMenu = null;
+    toggleSite(site);
+  }
+
+  function forgetBrowsing(site: Site | null, sure: boolean) {
+    if (!sure) {
+      cue("bump");
+      browserMenu = { site, sure: true };
+      return;
+    }
+    cue("remove");
+    browserMenu = null;
+    run(async () => {
+      await api.browserForget();
+      forgetVisited();
+    });
   }
 
   /** From the View menu straight to one of the main places. */
@@ -1234,6 +1265,14 @@
         onBack={() => go("home")}
       />
     </div>
+  {:else if view === "browser"}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <Browser
+        onOpen={(url) => run(() => api.browserOpen(url))}
+        onOptions={(site) => (browserMenu = { site, sure: false })}
+        onBack={() => go("home")}
+      />
+    </div>
   {:else if view === "friends"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <Friends onBack={() => go("home")} />
@@ -1369,6 +1408,18 @@
     onClose={() => {
       cue("menuClose");
       wishSortMenu = false;
+    }}
+  />
+{/if}
+
+{#if browserMenu}
+  <Menu
+    title={browserMenu.site?.title ?? "Browser"}
+    options={browserOptions(browserMenu)}
+    start={browserMenu.sure ? browserOptions(browserMenu).length - 1 : 0}
+    onClose={() => {
+      cue("menuClose");
+      browserMenu = null;
     }}
   />
 {/if}

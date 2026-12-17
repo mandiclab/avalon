@@ -1,0 +1,641 @@
+<script lang="ts">
+  import { listen } from "@tauri-apps/api/event";
+  import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { onMount } from "svelte";
+  import { cubicOut } from "svelte/easing";
+  import { fade } from "svelte/transition";
+  import { cue, setMasterVolume, setVolumes } from "../audio";
+  import Hints from "../components/Hints.svelte";
+  import Menu, { type MenuOption } from "../components/Menu.svelte";
+  import { clock as clockOf } from "../format";
+  import { curve, input, onAction, onMenu, startInput, STICK_DEAD_ZONE, takePad, type PadButton, type Stick } from "../input";
+  import { duration } from "../motion";
+  import { DESIGNED_VOLUME, settings } from "../settings.svelte";
+  import Address from "./Address.svelte";
+  import Choices from "./Choices.svelte";
+  import Cursor from "./Cursor.svelte";
+  import Keyboard, { KEYBOARD_VH } from "./Keyboard.svelte";
+  import { page, type Choice, type NamedKey, type PageState, type Told } from "./page";
+  import { hostOf, isKept, kept, setZoom, toggleSite, visited } from "./sites.svelte";
+  import SiteIcon from "./SiteIcon.svelte";
+
+  // avalon's window over the web pages (src-tauri/src/browser): the bar on top,
+  // the cursor, the keyboard, the menu; everything between is seen through, down
+  // to the page. It has the focus, and the page feels only what it is sent.
+  //
+  // The left stick moves the cursor and A clicks (held, it drags); the right
+  // stick scrolls; the D-pad is the arrow keys, which go through films and
+  // volumes by themselves. X pauses a film, the bumpers go ten seconds back and
+  // on, the triggers make the page smaller and larger. Y: where to go. B: back,
+  // and from the first page out, to the browser's own. Pressing the right stick
+  // gives a film the whole screen.
+
+  const BAR_VH = 7;
+  /** A page is laid out as wide as this at its usual size: large enough to be read from the couch. */
+  const PAGE_WIDTH = 1440;
+  const ZOOM_STEP = 0.1;
+  const [SMALLEST, LARGEST] = [0.5, 3];
+  const SEEK_S = 10;
+  /** A page slow to finish shows this long after it has its name. */
+  const SHOW_AFTER_MS = 500;
+  /** And one that says nothing at all, after this. */
+  const SHOW_ANYWAY_MS = 8000;
+  const NOTE_MS = 3500;
+  const CURSOR_REST_MS = 3500;
+
+  /** The window covers everything: going in, and going out. */
+  let covered = $state(false);
+  let leaving = $state(false);
+  /** Which opening this is: what is left of an earlier one does nothing. */
+  let opening = 0;
+  let site = $state("");
+  let shown = $state.raw<PageState | null>(null);
+  let shield = $state(true);
+  let addressing = $state(false);
+  /** The keyboard writes into the page. */
+  let typing = $state<{ lines: boolean } | null>(null);
+  let menu = $state(false);
+  let list = $state.raw<{ options: Choice[]; chosen: number } | null>(null);
+  let question = $state.raw<{ message: string; choice: boolean } | null>(null);
+  let note = $state<string | null>(null);
+  let now = $state(Date.now());
+
+  const open_ = $derived(shown !== null);
+  const full = $derived(shown?.fullscreen ?? false);
+  const over = $derived(menu || addressing || list !== null || question !== null || covered);
+
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+  /** The page is given its place in the screen's own pixels. */
+  const pixels = (css: number) => Math.round(css * devicePixelRatio);
+  const barHeight = () => (innerHeight * BAR_VH) / 100;
+
+  // The page has what the bar and the keyboard leave it. The keyboard comes over
+  // the page first and the page makes room then, unseen; going, the other way round.
+  $effect(() => {
+    if (!open_) return;
+    const top = pixels(full ? 0 : barHeight());
+    if (!typing || input.device === "keyboard") {
+      page.layout(top, pixels(innerHeight));
+      return;
+    }
+    const bottom = pixels(innerHeight * (1 - KEYBOARD_VH / 100));
+    const room = setTimeout(async () => {
+      await page.layout(top, bottom);
+      page.tell({ task: "reveal" });
+    }, duration.element);
+    return () => clearTimeout(room);
+  });
+
+  $effect(() => {
+    if (open_) page.zoom((innerWidth / PAGE_WIDTH) * kept.zoom);
+  });
+
+  async function open(url: string) {
+    const mine = ++opening;
+    leaving = false;
+    shown = null;
+    close();
+    site = hostOf(url);
+    covered = true;
+    await wait(duration.screen);
+    if (mine !== opening) return;
+    try {
+      shield = await page.begin(url, pixels(barHeight()));
+    } catch (cause) {
+      note = String(cause);
+      leave();
+      return;
+    }
+    setTimeout(() => mine === opening && (covered = false), SHOW_ANYWAY_MS);
+  }
+
+  function close() {
+    addressing = menu = false;
+    typing = list = question = null;
+  }
+
+  async function leave() {
+    if (leaving) return;
+    leaving = true;
+    const mine = ++opening;
+    cue("leave");
+    close();
+    covered = true;
+    await wait(duration.screen);
+    await page.end();
+    shown = null;
+    covered = false;
+    await wait(duration.screen);
+    // Asked to open another meanwhile: it stays.
+    if (mine === opening) await page.hide();
+  }
+
+  async function back() {
+    if (full) {
+      cue("back");
+      page.tell({ task: "shrink" });
+    } else if (await page.go("back")) cue("back");
+    else leave();
+  }
+
+  $effect(() => {
+    if (!note) return;
+    const gone = setTimeout(() => (note = null), NOTE_MS);
+    return () => clearTimeout(gone);
+  });
+
+  function changePage(state: PageState) {
+    if (leaving || !/^https?:/.test(state.url)) return;
+    const mine = opening;
+    // Another page: what was being written was for the one before.
+    if (shown && shown.url !== state.url && state.loading) typing = list = null;
+    shown = state;
+    if (covered && (state.failed || state.title)) {
+      setTimeout(() => mine === opening && (covered = false), state.loading ? SHOW_AFTER_MS : 0);
+    }
+    if (!state.loading && !state.failed && state.title) visited({ url: state.url, title: state.title, icon: state.icon });
+  }
+
+  function hear(told: Told) {
+    if (told.kind === "cursor") return cursor?.look(told.shape);
+    if (over) return;
+    if (told.kind === "field") typing = { lines: told.lines };
+    else if (told.kind === "noField") typing = null;
+    else {
+      cue("menuOpen");
+      list = { options: told.options, chosen: told.chosen };
+    }
+  }
+
+  function resize(by: number) {
+    const zoom = Math.round((kept.zoom + by) * 10) / 10;
+    if (zoom < SMALLEST || zoom > LARGEST) return cue("bump");
+    cue("move");
+    setZoom(zoom);
+    note = `${Math.round(zoom * 100)}%`;
+  }
+
+  let cursor = $state<ReturnType<typeof Cursor>>();
+
+  const ARROWS: Partial<Record<PadButton, NamedKey>> = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" };
+
+  function press(button: PadButton, again: boolean) {
+    const arrow = ARROWS[button];
+    if (arrow) return page.key(arrow, true);
+    if (again) return;
+    switch (button) {
+      case "a":
+        return cursor?.press();
+      case "b":
+        return void back();
+      case "x":
+        cue("move");
+        return void page.tell({ task: "toggle" });
+      case "y":
+        return write();
+      case "lb":
+      case "rb":
+        cue("move");
+        return void page.tell({ task: "seek", by: button === "lb" ? -SEEK_S : SEEK_S });
+      case "lt":
+      case "rt":
+        return resize(button === "lt" ? -ZOOM_STEP : ZOOM_STEP);
+      case "rightStick":
+        cue("move");
+        return page.fill();
+      case "menu":
+        return openMenu();
+    }
+  }
+
+  function release(button: PadButton) {
+    const arrow = ARROWS[button];
+    if (arrow) page.key(arrow, false);
+    else if (button === "a") cursor?.release();
+  }
+
+  const lean = ({ x, y }: Stick): Stick => {
+    const tilt = Math.hypot(x, y);
+    const scale = tilt < STICK_DEAD_ZONE ? 0 : curve(tilt) / tilt;
+    return { x: x * scale, y: y * scale };
+  };
+
+  /** Keys that are avalon's, or do nothing alone. */
+  const NOT_PASSED = new Set(["Escape", "Tab", "F5", "F11", "Shift", "Control", "Alt", "AltGraph", "Meta"]);
+
+  function key(event: KeyboardEvent, down: boolean): boolean {
+    // avalon's main button, on a keyboard.
+    if (event.key === "Home") return false;
+    const chord = event.ctrlKey || event.altKey;
+    if (down && event.key === "Escape") back();
+    else if (down && event.key === "Tab") openMenu();
+    else if (down && event.key === "F11") page.fill();
+    else if (down && event.key === "F5") page.go("reload");
+    else if (down && event.ctrlKey && event.key.toLowerCase() === "l") write();
+    else if (down && chord && event.key === "ArrowLeft") back();
+    else if (down && chord && event.key === "ArrowRight") page.go("forward");
+    else if (!NOT_PASSED.has(event.key)) page.pass(event, down);
+    return true;
+  }
+
+  // The page has the controller while nothing of avalon's is open over it.
+  // While it is covered, B still leaves.
+  $effect(() => {
+    if (menu || addressing || list || question || typing) return;
+    if (covered) return onAction((action) => (action === "back" ? void leave() : cue(null)));
+    const stops = [
+      onAction(() => {}),
+      takePad({
+        press,
+        release,
+        sticks: (left, right, seconds) => cursor?.steer(lean(left), lean(right), seconds),
+        key,
+      }),
+    ];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
+
+  function openMenu() {
+    cue("menuOpen");
+    menu = true;
+  }
+
+  function write() {
+    cue("menuOpen");
+    addressing = true;
+  }
+
+  const ICONS = {
+    search: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L21 21",
+    reload: "M20 5v5h-5M19.5 10a8 8 0 1 0 .5 4",
+    forward: "M4 12h15M13 6l6 6-6 6",
+    keep: "M12 5v14M5 12h14",
+    drop: "M5 12h14",
+    keyboard: "M2.5 6h19v12h-19zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7.5 14.5h9",
+    full: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
+    size: "M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6",
+    leave: "M5 5l14 14M19 5L5 19",
+    yes: "M4 12.5l5 5L20 6.5",
+  };
+
+  /** From the menu, which closes first. */
+  const then = (task: () => void) => () => {
+    cue("menuClose");
+    menu = false;
+    task();
+  };
+
+  const options = $derived.by((): MenuOption[] => {
+    const here = shown && { url: shown.url, title: shown.title || hostOf(shown.url), icon: shown.icon };
+    const mine = here !== null && isKept(here.url);
+    return [
+      { label: "Search or address", icon: ICONS.search, run: then(() => (addressing = true)) },
+      { label: full ? "Leave full screen" : "Full screen", icon: ICONS.full, run: then(page.fill) },
+      { label: "Keyboard", icon: ICONS.keyboard, run: then(() => (typing = { lines: false })) },
+      { label: "Reload", icon: ICONS.reload, run: then(() => page.go("reload")) },
+      ...(shown?.canGoForward ? [{ label: "Forward", icon: ICONS.forward, run: then(() => page.go("forward")) }] : []),
+      ...(here ? [{ label: mine ? "Remove from my sites" : "Add to my sites", icon: mine ? ICONS.drop : ICONS.keep, run: then(() => toggleSite(here)) }] : []),
+      ...(kept.zoom !== 1 ? [{ label: "Usual size", icon: ICONS.size, run: then(() => setZoom(1)) }] : []),
+      { label: "Close the page", icon: ICONS.leave, run: then(leave) },
+    ];
+  });
+
+  function answer(yes: boolean) {
+    cue(yes ? "confirm" : "menuClose");
+    question = null;
+    page.answer(yes);
+  }
+
+  // A real mouse works too: it moves the same cursor.
+  function move(event: PointerEvent) {
+    if (!over && (event.movementX || event.movementY)) cursor?.put(event.clientX, event.clientY);
+  }
+
+  $effect(() => setMasterVolume(settings.volume));
+  $effect(() => setVolumes(settings.sounds / DESIGNED_VOLUME, 0));
+
+  onMount(() => {
+    // Seen through, down to the page.
+    document.documentElement.style.background = "transparent";
+    document.body.style.background = "transparent";
+    const asked = async () => {
+      const url = await page.asked();
+      if (url) open(url);
+    };
+    const heard = [
+      listen("browser-open", asked),
+      listen<PageState>("browser-page", ({ payload }) => changePage(payload)),
+      listen<Told>("browser-told", ({ payload }) => hear(payload)),
+      listen<boolean>("browser-shield", ({ payload }) => (shield = payload)),
+      listen<{ message: string; choice: boolean }>("browser-question", ({ payload }) => {
+        cue("menuOpen");
+        close();
+        question = payload;
+      }),
+      listen("browser-no-download", () => (note = "Files are not downloaded here")),
+      listen("browser-gone", leave),
+    ];
+    // A window just made was not there to hear it.
+    Promise.all(heard).then(asked);
+    const closing = getCurrentWindow().onCloseRequested((event) => {
+      event.preventDefault();
+      leave();
+    });
+    const stops = [
+      startInput(),
+      onMenu(() => {
+        if (covered || question || addressing || list) return;
+        cue(menu ? "menuClose" : "menuOpen");
+        menu = !menu;
+      }),
+    ];
+    const ticking = setInterval(() => (now = Date.now()), 15_000);
+    return () => {
+      clearInterval(ticking);
+      stops.forEach((stop) => stop());
+      for (const listening of [...heard, closing]) listening.then((stop) => stop());
+    };
+  });
+</script>
+
+<svelte:window
+  onpointermove={move}
+  onpointerdown={(event) => !over && event.button === 0 && cursor?.press()}
+  onpointerup={(event) => event.button === 0 && cursor?.release()}
+  onwheel={(event) => !over && cursor?.scroll(event.deltaX, event.deltaY)}
+/>
+
+{#if shown && !full}
+  <header style:height="{BAR_VH}vh" transition:fade={{ duration: duration.micro }}>
+    <span class="icon"><SiteIcon site={{ url: shown.url, title: shown.title, icon: shown.icon }} /></span>
+    <span class="title">{shown.title || hostOf(shown.url)}</span>
+    {#if shown.url.startsWith("http:")}
+      <span class="host unsafe">Not secure · {hostOf(shown.url)}</span>
+    {:else}
+      <span class="host">{hostOf(shown.url)}</span>
+    {/if}
+    <div class="side">
+      {#if !typing}
+        <Hints
+          hints={[
+            { button: "continue", label: "Search" },
+            { button: "options", label: "Menu" },
+            { button: "back", label: "Back" },
+          ]}
+        />
+      {/if}
+      <!-- uBlock Origin's shield: whole while it is in the pages, struck through if it could not be had. -->
+      <svg class="shield" class:off={!shield} viewBox="0 0 24 24" aria-label={shield ? "uBlock Origin is on" : "uBlock Origin is off"}>
+        <path d="M12 2.5c3 2 5.5 2.8 8.5 3v6c0 5-3.5 8.2-8.5 10-5-1.8-8.5-5-8.5-10v-6c3-.2 5.5-1 8.5-3z" />
+        {#if !shield}<path d="M3 21L21 3" />{/if}
+      </svg>
+      <span class="clock">{clockOf(new Date(now), settings.clock24)}</span>
+    </div>
+    <div class="loading" class:on={shown.loading}></div>
+  </header>
+{/if}
+
+{#if shown?.failed && !shown.loading}
+  <div class="failed" style:top="{BAR_VH}vh" transition:fade={{ duration: duration.element }}>
+    <h2>{hostOf(shown.url)} cannot be reached</h2>
+    <p>Check the address and the connection, then choose Reload in the menu.</p>
+  </div>
+{/if}
+
+<Cursor bind:this={cursor} top={full ? 0 : BAR_VH} hidden={over || typing !== null} rest={CURSOR_REST_MS} />
+
+{#if typing}
+  <Keyboard
+    enter={typing.lines ? "New line" : "Enter"}
+    typist={{
+      type: page.type,
+      erase: () => page.tap("Backspace"),
+      enter: () => page.tap("Enter"),
+      move: (by) => page.tap(by < 0 ? "ArrowLeft" : "ArrowRight"),
+      step: (by) => page.tap(by < 0 ? "ArrowUp" : "ArrowDown"),
+      close: () => (typing = null),
+    }}
+  />
+{/if}
+
+{#if addressing}
+  <Address
+    current={shown?.url}
+    onGo={(url) => {
+      cue("enter");
+      addressing = false;
+      page.visit(url);
+    }}
+    onClose={() => (addressing = false)}
+  />
+{/if}
+
+{#if list}
+  <Choices
+    {...list}
+    onChoose={(index) => {
+      cue("confirm");
+      list = null;
+      page.tell({ task: "pick", index });
+    }}
+    onClose={() => {
+      cue("menuClose");
+      list = null;
+    }}
+  />
+{/if}
+
+{#if menu}
+  <Menu {options} onClose={then(() => {})} />
+{/if}
+
+{#if question}
+  <Menu
+    title={question.message || `${site} asks`}
+    options={[
+      { label: "OK", icon: ICONS.yes, run: () => answer(true) },
+      ...(question.choice ? [{ label: "Cancel", icon: ICONS.leave, run: () => answer(false) }] : []),
+    ]}
+    onClose={() => answer(!question?.choice)}
+  />
+{/if}
+
+{#if note}
+  <p class="note" transition:fade={{ duration: duration.micro }}>{note}</p>
+{/if}
+
+{#if covered}
+  <div class="cover" transition:fade={{ duration: duration.screen, easing: cubicOut }}>
+    {#if !leaving}
+      <span>{site}</span>
+      <div class="line"></div>
+    {/if}
+  </div>
+{/if}
+
+<style>
+  header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: 1.6vh;
+    padding: 0 3vh;
+    background: #090c16;
+  }
+
+  .icon {
+    flex: none;
+    width: 2.8vh;
+    height: 2.8vh;
+    font-size: 2vh;
+  }
+
+  .title {
+    overflow: hidden;
+    font-size: 2vh;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .host {
+    flex: none;
+    font-size: 1.7vh;
+    font-weight: 500;
+    color: var(--text-dim);
+  }
+
+  .unsafe {
+    color: #f0a35a;
+  }
+
+  .side {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2.6vh;
+    margin-left: auto;
+    padding-left: 3vh;
+  }
+
+  .side :global(.hints) {
+    font-size: 1.7vh;
+  }
+
+  .shield {
+    width: 2.6vh;
+    height: 2.6vh;
+    fill: var(--text);
+  }
+
+  .shield.off {
+    fill: none;
+    stroke: var(--danger);
+    stroke-width: 1.8;
+  }
+
+  .clock {
+    font-size: 2vh;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A light going along the bar's lower edge while a page comes. */
+  .loading {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 0.3vh;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity var(--motion-element) var(--ease-out);
+  }
+
+  .loading.on {
+    opacity: 1;
+  }
+
+  .loading::after,
+  .line::after {
+    content: "";
+    display: block;
+    width: 35%;
+    height: 100%;
+    background: linear-gradient(to right, transparent, var(--accent), transparent);
+  }
+
+  .loading.on::after,
+  .line::after {
+    animation: along 1.5s var(--ease-in-out) infinite;
+  }
+
+  @keyframes along {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(290%);
+    }
+  }
+
+  .failed {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    place-content: center;
+    gap: 1.6vh;
+    background: #090c16;
+    text-align: center;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 3.4vh;
+    font-weight: 600;
+  }
+
+  .failed p {
+    margin: 0;
+    font-size: 2vh;
+    font-weight: 500;
+    color: var(--text-dim);
+  }
+
+  .note {
+    position: fixed;
+    bottom: 5vh;
+    left: 50%;
+    margin: 0;
+    padding: 1.4vh 2.6vh;
+    translate: -50% 0;
+    background: rgb(9 12 24 / 0.94);
+    font-size: 2vh;
+    font-weight: 600;
+  }
+
+  .cover {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 3vh;
+    background: radial-gradient(circle at 50% 42%, #18203c, #070911 70%);
+    font-size: 3vh;
+    font-weight: 300;
+    letter-spacing: 0.12em;
+  }
+
+  .line {
+    width: 34vh;
+    height: 0.2vh;
+    overflow: hidden;
+    background: rgb(255 255 255 / 0.12);
+  }
+</style>
