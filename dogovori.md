@@ -101,6 +101,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   (`steam://open/bigpicture`, pa `steam://store`). Prijava, kupovina, wishlist i instalacija su
   Steamovi. Kad se Big Picture pojavi, avalon se sakrije; kad se Big Picture zatvori, avalon se
   sam vrati napred. Ako se Big Picture ne pojavi za 25 s, avalon ostaje gde je (Vuk, 2026-12-14).
+  **X** (Space) na pločici Store otvara wishlist u avalonu, a odmah pored naslova piše "X Wishlist" dok je pločica izabrana.
 - Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), **Browser** (globus), **Media** (filmska klapa sa znakom
   play), **Store** (radnja sa tendom i roletnom), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Uz Home stoji
   ono što je za igre, pa tek onda Media i Browser, a Settings je skroz na kraju (Vuk, 2026-12-17: levo od Home, redosled je ostavio Claude-u). Addoni
@@ -427,7 +428,9 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 - **Cela wishlist**: poslednja kartica, vodi na njen ekran.
 
 **Wishlist**
-- Cela tvoja Steam wishlist u avalonu (Vuk, 2026-12-17): iz feeda, ili iz View menija sa bilo kog mesta.
+- Cela tvoja Steam wishlist u avalonu (Vuk, 2026-12-17). Ima svoje dugme: **X** na pločici Store, jer se sa nje i kupuje;
+  nema svoju pločicu (Vuk: ne preko feeda i ne preko glavnih kartica; mesto je izabrao Claude). I dalje se stiže i iz feeda
+  i iz View menija sa bilo kog mesta. **B** vraća na Home, na pločicu sa koje se otišlo.
 - Na dnu svakog omota piše cena (sa procentom kad je na popustu), ili zašto je nema: Free, Unavailable (Steam je više
   ne prodaje), "EA Play" kad se dobija samo uz pretplatu, ili kad izlazi ("Q1 2027",
   "Coming soon") (Vuk, 2026-12-17). Cena je ona koju Steam pokazuje za samu igru, ne najjeftiniji dodatak uz nju.

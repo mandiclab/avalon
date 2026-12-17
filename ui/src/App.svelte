@@ -1028,7 +1028,7 @@
   const feedCards = $derived(feedItems(feed.cards, gamesById, wishlist.games));
   let feedAt = $state(0);
 
-  /** The whole wishlist, from the feed's last card or the View menu; back goes where it came from. */
+  /** The whole wishlist, from the Store tile, the feed's last card or the View menu; back goes where it came from. */
   function openWishlist() {
     wishFocus = null;
     go("wishlist");

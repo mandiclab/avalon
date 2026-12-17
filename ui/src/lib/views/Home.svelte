@@ -49,7 +49,7 @@
     owned?: Map<GameId, Game>;
     /** A game of the feed: its page, or (`left`) the achievements left in it. */
     onFeedGame?: (game: Game, left: boolean) => void;
-    /** To the whole wishlist. */
+    /** To the whole wishlist, from the feed's last card or with X on the Store tile. */
     onWishlist?: () => void;
     /** The options button on a game. */
     onOptions: (game: Game) => void;
@@ -249,6 +249,8 @@
           ]
         : [],
   );
+  /** What X does on the chosen tile, said right beside its name. */
+  const second: Hint | null = $derived(slots[position] === STORE && hints.length === 0 ? { button: "pause", label: "Wishlist" } : null);
 
   // The background follows focus after a short pause, so scrolling fast
   // through the shelf does not load and animate every hero along the way.
@@ -497,6 +499,10 @@
         if (pinnedShelf) onShelfOptions?.(focusedGame, pinnedShelf.id);
         else onOptions(focusedGame);
         break;
+      case "pause":
+        // X on the Store tile: what the player wishes for there.
+        if (slots[position] === STORE) onWishlist?.();
+        break;
       case "grab":
         if (!focusedGame) return cue("bump");
         move(focusedGame.id);
@@ -593,6 +599,9 @@
       {#key slots[position]}
         <h1 class="title" in:textRise>{title}</h1>
       {/key}
+      {#if second}
+        <div class="second" in:textRise><Hints hints={[second]} /></div>
+      {/if}
       {#if hints.length > 0}
         <Hints {hints} />
       {:else if sceneTheme?.mark}
@@ -846,6 +855,11 @@
     overflow: clip;
     overflow-clip-margin: 3vh;
     text-overflow: ellipsis;
+  }
+
+  /* Beside the name, not across from it like the other hints. */
+  .second {
+    margin-right: auto;
   }
 
   .shelf {

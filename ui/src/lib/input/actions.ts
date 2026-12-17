@@ -8,7 +8,8 @@ export type Direction = "up" | "down" | "left" | "right";
     "grab" / "drop": the right trigger (Shift on a keyboard) pulled and let go,
     to carry what is in focus while it is held.
     "pause": X (Space), "previous" / "next": the bumpers (Page Up / Page Down),
-    for the music player. */
+    for the music player. X is also the second thing to do with what is in
+    focus, where a hint says so (the wishlist, on the Store tile). */
 export type Action = Direction | "confirm" | "back" | "options" | "grab" | "drop" | "pause" | "previous" | "next";
 /** What devices send: the actions, plus three that never reach a view: "menu"
     (the controller's main button, Xbox, PS, ...) for the system menu, "media"
