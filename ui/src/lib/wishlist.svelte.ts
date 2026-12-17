@@ -2,10 +2,13 @@
 // (src-tauri/src/feed.rs): its own screen, and a card of the feed.
 
 import { api } from "./api";
-import { day, ending } from "./format";
+import { day, ending, within } from "./format";
+import { byFirstLetter } from "./grouping";
 import { settings } from "./settings.svelte";
 import type { GridSection } from "./views/GameGrid.svelte";
+import type { CoverTag } from "./components/Cover.svelte";
 import type { Game, Wished } from "./types";
+import type { WishSort } from "./wishSort";
 
 let games = $state.raw<Wished[] | null>(null);
 let failed = $state(false);
@@ -45,22 +48,70 @@ export const asGame = ({ game, title, artwork }: Wished): Game => ({
 
 export const onSale = ({ price }: Wished) => price !== null && price.percent > 0;
 
-/** The wishlist's screen: what costs less today first, then the rest, then what is still to come. */
-export function wishlistSections(games: Wished[]): GridSection[] {
-  const sales = games.filter(onSale).sort((a, b) => b.price!.percent - a.price!.percent);
-  const rest = games.filter((wished) => !onSale(wished));
-  const section = (key: string, heading: string, of: Wished[]): GridSection => ({ key, heading, style: "shelf", games: of.map(asGame) });
-  return [
-    section("sale", "On sale", sales),
-    section("out", "Out now", rest.filter(({ released }) => released !== null)),
-    section("soon", "Coming soon", rest.filter(({ released }) => released === null)),
+/** What it takes to have it today, in hundredths; null when it cannot be had. */
+const cost = ({ price, free }: Wished) => price?.cents ?? (free ? 0 : null);
+
+/** The wishlist's screen in the order chosen. What cannot be bought comes after what can, where that matters. */
+export function wishlistSections(games: Wished[], sort: WishSort): GridSection[] {
+  // A key of its own for each order: another one is there at once, its covers do not fly across the screen.
+  const section = (key: string, heading: string, of: Wished[]): GridSection => ({ key: `${sort} ${key}`, heading, style: "shelf", games: of.map(asGame) });
+  const sold = games.filter((wished) => cost(wished) !== null);
+  const unsold = games.filter((wished) => cost(wished) === null);
+  // The soonest first, then those nobody knows when.
+  const soon = (of: Wished[]) => of.filter((wished) => wished.soon).sort((a, b) => (a.soon!.at ?? Infinity) - (b.soon!.at ?? Infinity) || 0);
+  const gone = unsold.filter((wished) => !wished.soon);
+  const rest = [
+    section("soon", "Coming soon", soon(unsold)),
+    section("within", "With a subscription", gone.filter(({ subscription }) => subscription)),
+    section("gone", "Unavailable", gone.filter(({ subscription }) => !subscription)),
   ];
+  switch (sort) {
+    case "discount":
+      return [
+        section("sale", "On sale", sold.filter(onSale).sort((a, b) => b.price!.percent - a.price!.percent)),
+        section("full", "Full price", sold.filter((wished) => !onSale(wished))),
+        ...rest,
+      ];
+    case "cheapest":
+      return [section("sold", "Lowest price first", sold.sort((a, b) => cost(a)! - cost(b)!)), ...rest];
+    case "dearest":
+      return [section("sold", "Highest price first", sold.sort((a, b) => cost(b)! - cost(a)!)), ...rest];
+    case "newest":
+      return [
+        section("soon", "Coming soon", soon(games)),
+        section("out", "Newest first", games.filter((wished) => !wished.soon).sort((a, b) => (b.released ?? 0) - (a.released ?? 0))),
+      ];
+    case "name":
+      return byFirstLetter([...games].sort((a, b) => a.title.localeCompare(b.title)).map(asGame)).map(({ letter, games }) => ({
+        key: `${sort} ${letter}`,
+        heading: letter,
+        style: "letter",
+        games,
+      }));
+    case "own":
+      return [section("all", "As on Steam", games)];
+  }
 }
 
-/** What a wished game costs, or when it came out, in a line. */
-export function wishLine({ price, released }: Wished): string {
-  if (released === null) return price ? `Coming soon · ${price.now}` : "Coming soon";
-  if (!price) return `Out since ${day(released)}`;
-  if (price.percent === 0) return price.now;
-  return `${price.now} instead of ${price.before}${price.ends ? ` · ${ending(price.ends, settings.clock24)}` : ""}`;
+/** Along the foot of its cover: what it costs, or why it has no price. */
+export function wishTag({ price, free, soon, subscription }: Wished): CoverTag {
+  if (price) return { text: price.now, off: price.percent };
+  if (soon) return { text: expected(soon) ?? "Coming soon" };
+  if (free) return { text: "Free" };
+  return subscription ? { text: subscription } : { text: "Unavailable", dim: true };
+}
+
+const expected = (soon: NonNullable<Wished["soon"]>) => (soon.at === null ? null : within(soon.at, soon.within));
+
+/** The same in a line, with all there is to say of it. */
+export function wishLine({ price, free, soon, released, subscription }: Wished): string {
+  const sale = price !== null && price.percent > 0;
+  const parts = [
+    price ? (sale ? `${price.now} instead of ${price.before}` : price.now) : free && !soon ? "Free" : null,
+    sale && price.ends ? ending(price.ends, settings.clock24) : null,
+    soon ? "Coming soon" : price || free ? null : subscription ? `Only with ${subscription === "Subscription" ? "a subscription" : subscription}` : "Not sold on Steam now",
+    soon && expected(soon),
+    !sale && released !== null ? `Released ${day(released)}` : null,
+  ];
+  return parts.filter(Boolean).join(" · ");
 }

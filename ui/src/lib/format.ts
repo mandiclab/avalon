@@ -32,6 +32,22 @@ export function dayOf(date: Date): string {
   return `${date.getDate()} ${date.toLocaleDateString("en-US", { month: "short" })} ${date.getFullYear()}`;
 }
 
+/** A time to come, only as closely as it is known: "5 Mar 2027", "Mar 2027", "Q1 2027", "2027". */
+export function within(seconds: number, known: "day" | "month" | "quarter" | "year"): string {
+  const date = new Date(seconds * 1000);
+  const year = date.getFullYear();
+  switch (known) {
+    case "day":
+      return dayOf(date);
+    case "month":
+      return `${date.toLocaleDateString("en-US", { month: "short" })} ${year}`;
+    case "quarter":
+      return `Q${Math.floor(date.getMonth() / 3) + 1} ${year}`;
+    case "year":
+      return String(year);
+  }
+}
+
 /** When something ends: "Ends today at 19:00", "Ends tomorrow", "Ends 5 Jan". */
 export function ending(seconds: number, hours24: boolean): string {
   const end = new Date(seconds * 1000);

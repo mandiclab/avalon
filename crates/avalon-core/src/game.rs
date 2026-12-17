@@ -159,10 +159,39 @@ pub struct Wished {
     pub artwork: Artwork,
     /// Its place on the wishlist, from 1, if the user put it in one.
     pub rank: Option<u32>,
-    /// Unix timestamp (seconds) of when it came or comes out, if it is set.
+    /// Unix timestamp (seconds) of when it came out, if it has.
     pub released: Option<u64>,
+    /// It is not out yet.
+    #[serde(default)]
+    pub soon: Option<Soon>,
     /// What it costs, if it can be bought.
     pub price: Option<Price>,
+    /// It costs nothing.
+    #[serde(default)]
+    pub free: bool,
+    /// The subscription it comes with. One with no price that is neither free,
+    /// nor in one, nor still to come is not sold (any more, or where the user lives).
+    #[serde(default)]
+    pub subscription: Option<String>,
+}
+
+/// When a game is to come out, as far as its makers say.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Soon {
+    /// Unix timestamp (seconds) of a day in the time they say; None: they do not.
+    pub at: Option<u64>,
+    pub within: Within,
+}
+
+/// How closely a time to come is known.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Within {
+    #[default]
+    Day,
+    Month,
+    Quarter,
+    Year,
 }
 
 /// What a game costs now, where the user lives.

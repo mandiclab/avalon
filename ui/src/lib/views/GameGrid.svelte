@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import type { Case } from "../shelfThemes.svelte";
-  import type { Game, Wished } from "../types";
+  import type { Game } from "../types";
 
   /** A group of covers under one heading. */
   export interface GridSection {
@@ -22,7 +22,7 @@
 <script lang="ts">
   import { flip } from "svelte/animate";
   import BoxTile from "../components/BoxTile.svelte";
-  import Cover from "../components/Cover.svelte";
+  import Cover, { type CoverTag } from "../components/Cover.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
   import PlaceIcon from "../components/PlaceIcon.svelte";
   import { byFirstLetter } from "../grouping";
@@ -53,8 +53,8 @@
     marked?: (game: Game) => boolean;
     /** What the mark is: the house, or a tick while games are put on a shelf. */
     mark?: "home" | "tick";
-    /** Where they can be bought: what each costs today; those on sale say so on their cover. */
-    sale?: (game: Game) => Wished["price"];
+    /** What is said along the foot of each cover (what it costs, on the wishlist). */
+    tag?: (game: Game) => CoverTag | null;
     /** Said where there are none. */
     empty?: string;
     onConfirm: (game: Game, section: GridSection) => void;
@@ -76,7 +76,7 @@
     hints,
     marked = () => false,
     mark = "home",
-    sale = () => null,
+    tag = () => null,
     empty = "No games found.",
     onConfirm,
     onBack,
@@ -301,7 +301,7 @@
             >
               {#if drawn.has(key)}
                 {#if !section.box}
-                  <Cover {game} {focused} {held} marked={marked(game)} {mark} sale={sale(game)} />
+                  <Cover {game} {focused} {held} marked={marked(game)} {mark} tag={tag(game)} />
                 {:else if settings.compactShelves}
                   <div class="stand" style:transform={aside(key)}>
                     <BoxTile {game} box={section.box} {focused} shelved faced={faced(key)} {held} marked={marked(game)} {mark} />

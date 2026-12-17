@@ -7,7 +7,7 @@
 
 use std::time::Duration;
 
-use avalon_core::{Artwork, GameId, Image, Price, Wished, Wishlist};
+use avalon_core::{Artwork, GameId, Image, Price, Soon, Wished, Wishlist, Within};
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::Deserialize;
 
@@ -25,13 +25,16 @@ const ART: &str = "https://shared.steamstatic.com/store_item_assets/";
 const FRESH: Duration = Duration::from_secs(6 * 60 * 60);
 const COUNTRY_FRESH: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
+/// A subscription in the store, which names it only by its number.
+const EA_PLAY: u32 = 1_289_670;
+
 /// Games asked about at once.
 const AT_ONCE: usize = 50;
 /// Games looked at: the first this many the player would want.
 const MOST: usize = 500;
 
 pub fn read(cache: &Cache, steam_id: u64) -> Option<Wishlist> {
-    cache.get(&format!("wishlist-{steam_id}"), FRESH, || {
+    cache.get(&format!("wished-{steam_id}"), FRESH, || {
         let country = cache.get("country", COUNTRY_FRESH, || {
             parse_country(&cache::fetch(STORE)?)
         })?;
@@ -126,7 +129,12 @@ struct Item {
     #[serde(default)]
     release: Release,
     #[serde(default)]
-    purchase_options: Vec<Offer>,
+    is_free: bool,
+    /// The game itself, at what the store shows for it. The least of all ways
+    /// to pay is not it: there are passes, add-ons and points among them.
+    best_purchase_option: Option<Offer>,
+    #[serde(default)]
+    purchase_options: Vec<Way>,
 }
 
 #[derive(Deserialize, Default)]
@@ -145,13 +153,42 @@ struct Assets {
 struct Release {
     steam_release_date: Option<u64>,
     is_coming_soon: bool,
+    /// How its date is to be written: `date_full`, `date_month`, `date_quarter`,
+    /// `date_year`, or a text without one (`text_tba`, `text_comingsoon`).
+    coming_soon_display: String,
 }
 
-/// One way to buy it.
+impl Release {
+    /// Out: since when; else when it is to be.
+    fn when(&self) -> (Option<u64>, Option<Soon>) {
+        if !self.is_coming_soon {
+            return (self.steam_release_date, None);
+        }
+        let within = match self.coming_soon_display.as_str() {
+            "date_full" => Some(Within::Day),
+            "date_month" => Some(Within::Month),
+            "date_quarter" => Some(Within::Quarter),
+            "date_year" => Some(Within::Year),
+            _ => None,
+        };
+        let soon = within.zip(self.steam_release_date);
+        let soon = soon.map(|(within, at)| Soon {
+            at: Some(at),
+            within,
+        });
+        (None, Some(soon.unwrap_or_default()))
+    }
+}
+
+/// One of the ways to have it.
+#[derive(Deserialize)]
+struct Way {
+    /// The subscription it comes with.
+    free_with_master_sub_appid: Option<u32>,
+}
+
 #[derive(Deserialize)]
 struct Offer {
-    /// Not there for a bundle with other games.
-    packageid: Option<u32>,
     #[serde(default)]
     final_price_in_cents: String,
     #[serde(default)]
@@ -175,16 +212,24 @@ fn parse_items(text: &str, entries: &[Entry]) -> Option<Vec<Wished>> {
         .store_items;
     let wished = items.into_iter().filter_map(|item| {
         let place = entries.iter().find(|entry| entry.appid == item.appid)?;
+        let (released, soon) = item.release.when();
         Some(Wished {
             game: GameId::new(SOURCE_NAME, &item.appid.to_string()),
             title: item.name?,
             artwork: artwork(item.appid, item.assets),
             rank: Some(place.priority).filter(|&place| place > 0),
-            released: item
-                .release
-                .steam_release_date
-                .filter(|_| !item.release.is_coming_soon),
-            price: price(item.purchase_options),
+            released,
+            soon,
+            subscription: item
+                .purchase_options
+                .iter()
+                .find_map(|way| way.free_with_master_sub_appid)
+                .map(|app_id| match app_id {
+                    EA_PLAY => "EA Play".to_owned(),
+                    _ => "Subscription".to_owned(),
+                }),
+            price: item.best_purchase_option.and_then(price),
+            free: item.is_free,
         })
     });
     Some(wished.collect())
@@ -216,26 +261,20 @@ fn artwork(app_id: u32, assets: Assets) -> Artwork {
     }
 }
 
-/// The least it can be had for by itself.
-fn price(offers: Vec<Offer>) -> Option<Price> {
-    offers
-        .into_iter()
-        .filter(|offer| offer.packageid.is_some())
-        .filter_map(|offer| Some((offer.final_price_in_cents.parse().ok()?, offer)))
-        .min_by_key(|(cents, _)| *cents)
-        .map(|(cents, offer)| Price {
-            before: offer
-                .formatted_original_price
-                .unwrap_or_else(|| offer.formatted_final_price.clone()),
-            now: offer.formatted_final_price,
-            cents,
-            percent: offer.discount_pct,
-            ends: offer
-                .active_discounts
-                .iter()
-                .filter_map(|discount| discount.discount_end_date)
-                .min(),
-        })
+fn price(offer: Offer) -> Option<Price> {
+    Some(Price {
+        cents: offer.final_price_in_cents.parse().ok()?,
+        before: offer
+            .formatted_original_price
+            .unwrap_or_else(|| offer.formatted_final_price.clone()),
+        now: offer.formatted_final_price,
+        percent: offer.discount_pct,
+        ends: offer
+            .active_discounts
+            .iter()
+            .filter_map(|discount| discount.discount_end_date)
+            .min(),
+    })
 }
 
 #[cfg(test)]
@@ -265,15 +304,21 @@ mod tests {
         let text = r#"{"response":{"store_items":[
             {"appid":10,"name":"Bully","assets":{"asset_url_format":"steam/apps/10/${FILENAME}?t=1","library_hero":"hero.jpg"},
              "release":{"steam_release_date":7},
-             "purchase_options":[
-               {"bundleid":5,"final_price_in_cents":"100","formatted_final_price":"1€"},
-               {"packageid":6,"final_price_in_cents":"999","formatted_final_price":"9,99€"},
-               {"packageid":7,"final_price_in_cents":"349","formatted_final_price":"3,49€","formatted_original_price":"9,99€",
-                "discount_pct":65,"active_discounts":[{"discount_end_date":90}]}]},
-            {"appid":20,"name":"Later","release":{"steam_release_date":99,"is_coming_soon":true}},
-            {"id":30,"success":15}]}}"#;
-        let wished = parse_items(text, &[entry(10, 1), entry(20, 0), entry(30, 0)]).unwrap();
-        assert_eq!(wished.len(), 2);
+             "best_purchase_option":{"packageid":7,"final_price_in_cents":"349","formatted_final_price":"3,49€",
+                "formatted_original_price":"9,99€","discount_pct":65,"active_discounts":[{"discount_end_date":90}]},
+             "purchase_options":[{"packageid":6,"final_price_in_cents":"0","formatted_final_price":"0,00€","is_free_license":true}]},
+            {"appid":20,"name":"Later","release":{"steam_release_date":99,"is_coming_soon":true,"coming_soon_display":"date_quarter"}},
+            {"id":30,"success":15},
+            {"appid":40,"name":"Some day","release":{"steam_release_date":99,"is_coming_soon":true,"coming_soon_display":"text_tba"}},
+            {"appid":50,"name":"Free","is_free":true,"release":{"steam_release_date":7}},
+            {"appid":60,"name":"Gone","unlisted":true,"release":{"steam_release_date":7}},
+            {"appid":70,"name":"Subscribed","release":{"steam_release_date":7},"purchase_options":[
+               {"packageid":8,"final_price_in_cents":"0","formatted_final_price":"0,00€","free_with_master_sub_appid":1289670},
+               {"packageid":9,"final_price_in_cents":"99","formatted_final_price":"0,99€"}]}]}}"#;
+        let entries =
+            [10, 20, 30, 40, 50, 60, 70].map(|appid| entry(appid, u32::from(appid == 10)));
+        let wished = parse_items(text, &entries).unwrap();
+        assert_eq!(wished.len(), 6);
         assert_eq!(wished[0].rank, Some(1));
         assert_eq!(wished[0].released, Some(7));
         assert_eq!(
@@ -291,5 +336,19 @@ mod tests {
             })
         );
         assert_eq!((wished[1].released, &wished[1].price), (None, &None));
+        let quarter = Soon {
+            at: Some(99),
+            within: Within::Quarter,
+        };
+        assert_eq!(wished[1].soon, Some(quarter));
+        // A date that is not to be shown is none.
+        assert_eq!(wished[2].soon, Some(Soon::default()));
+        assert!(wished[3].free && wished[3].soon.is_none());
+        assert_eq!(
+            (wished[4].free, wished[4].soon, &wished[4].price),
+            (false, None, &None)
+        );
+        assert_eq!(wished[5].price, None);
+        assert_eq!(wished[5].subscription.as_deref(), Some("EA Play"));
     }
 }

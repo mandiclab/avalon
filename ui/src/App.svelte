@@ -9,7 +9,8 @@
   import { watchDownloads } from "./lib/downloads.svelte";
   import { feed, feedIsOld, feedItems, keepFeed, readFeed } from "./lib/feed.svelte";
   import type { FeedLevel } from "./lib/components/Feed.svelte";
-  import { readWishlist, wishLine, wishlist, wishlistSections } from "./lib/wishlist.svelte";
+  import { onSale, readWishlist, wishLine, wishlist, wishlistSections, wishTag } from "./lib/wishlist.svelte";
+  import { WISH_SORTS, WISH_SORT_NAMES, type WishSort } from "./lib/wishSort";
   import { fresh } from "./lib/fresh";
   import { onContinue, onMedia, onMenu, startInput } from "./lib/input";
   import { command, heard, media } from "./lib/media.svelte";
@@ -35,7 +36,7 @@
   import Settings from "./lib/views/Settings.svelte";
   import Friends from "./lib/views/Friends.svelte";
   import { followFriends, forgetFriends } from "./lib/friends.svelte";
-  import { DESIGNED_VOLUME, settings } from "./lib/settings.svelte";
+  import { DESIGNED_VOLUME, setSetting, settings } from "./lib/settings.svelte";
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { stage, type Power } from "./lib/stage.svelte";
   import { perfectGames, totalHours } from "./lib/stats";
@@ -86,6 +87,8 @@
   let shelfMenu = $state.raw<Shelf | null>(null);
   // The shelf whose theme is being chosen, if any.
   let themeMenu = $state.raw<Shelf | null>(null);
+  /** The menu with the orders of the wishlist. */
+  let wishSortMenu = $state(false);
   // The merged game whose version to play is being chosen, if any.
   let versionMenu = $state.raw<Game | null>(null);
   // The screen being chosen (Settings > Display), or one gone to, until it is kept.
@@ -174,7 +177,7 @@
   // going out at once.
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
-    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null,
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || wishSortMenu,
   );
   const covering = $derived(menuOpen || optionsOpen || dark);
   // Every screen but Home has frosted glass in front of the scene, so what is
@@ -768,6 +771,13 @@
     verify: "M4 12.5l5 5L20 6.5",
     // A TV on its two feet.
     screen: "M3 5h18v12H3zM7.5 17L6 20M16.5 17l1.5 3",
+    // The orders of the wishlist: a percent sign, prices going up and down, a calendar, letters, a list.
+    discount: "M18.5 5.5l-13 13M7.5 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M16.5 14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5",
+    cheapest: "M4 19v-4M10 19v-8M16 19V7M21 19V4",
+    dearest: "M4 19V4M9 19V7M15 19v-8M21 19v-4",
+    newest: "M4 6h16v14H4zM4 10.5h16M8 3.5V6M16 3.5V6",
+    name: "M3 18l4.5-12L12 18M4.5 14h6M14.5 6H21l-6.5 12H21",
+    own: "M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01",
     uninstall: "M4 6.5h16M9 6.5V4h6v2.5M6.5 6.5V20h11V6.5M10 10v6.5M14 10v6.5",
   };
 
@@ -1006,14 +1016,33 @@
 
   /** The whole wishlist, from the feed's last card or the View menu; back goes where it came from. */
   function openWishlist() {
+    wishFocus = null;
     go("wishlist");
     readWishlist();
   }
-  const wishes = $derived(wishlistSections(wishlist.games ?? []));
+  const wishes = $derived(wishlistSections(wishlist.games ?? [], settings.wishlistSort));
+  let wishFocus = $state<string | null>(null);
+  const wishSortOptions = (): MenuOption[] =>
+    WISH_SORTS.map((sort) => ({
+      label: WISH_SORT_NAMES[sort],
+      icon: sort === settings.wishlistSort ? ICONS.verify : ICONS[sort],
+      run: () => sortWishes(sort),
+    }));
+
+  /** In another order the screen starts again from its first game. */
+  function sortWishes(sort: WishSort) {
+    cue("add");
+    wishSortMenu = false;
+    if (sort === settings.wishlistSort) return;
+    setSetting("wishlistSort", sort);
+    const first = wishes.find(({ games }) => games.length > 0);
+    wishFocus = first ? `${first.key}/${first.games[0].id}` : null;
+  }
   const wishedById = $derived(new Map(wishlist.games?.map((wished) => [wished.game, wished])));
   const wishlistSummary = $derived.by(() => {
-    const [sales, all] = [wishes[0].games.length, wishedById.size];
-    return all === 0 ? "" : `${all} ${all === 1 ? "game" : "games"}${sales > 0 ? ` · ${sales} on sale` : ""}`;
+    const [sales, all] = [wishlist.games?.filter(onSale).length ?? 0, wishedById.size];
+    const counted = `${all} ${all === 1 ? "game" : "games"}${sales > 0 ? ` · ${sales} on sale` : ""}`;
+    return all === 0 ? "" : `${counted} · ${WISH_SORT_NAMES[settings.wishlistSort]}`;
   });
 
   const feedOff = $derived(feed.off);
@@ -1165,12 +1194,17 @@
             ? "Your wishlist could not be read. Check the connection."
             : ""}
         status={(game) => wishLine(wishedById.get(game.id)!)}
-        sale={(game) => wishedById.get(game.id)?.price ?? null}
+        tag={(game) => wishTag(wishedById.get(game.id)!)}
+        bind:focusKey={wishFocus}
         hints={(game) => [
-          ...(game ? [{ button: "confirm" as const, label: "Open in Steam store" }] : []),
+          ...(game ? [{ button: "confirm" as const, label: "Open in Steam store" }, { button: "options" as const, label: "Sort" }] : []),
           { button: "back", label: "Back" },
         ]}
         onConfirm={(game) => openStore(game.id)}
+        onOptions={() => {
+          cue("menuOpen");
+          wishSortMenu = true;
+        }}
         onBack={() => go("home")}
       />
     </div>
@@ -1323,6 +1357,18 @@
     onClose={() => {
       cue("menuClose");
       themeMenu = null;
+    }}
+  />
+{/if}
+
+{#if wishSortMenu}
+  <Menu
+    title="Sort by"
+    options={wishSortOptions()}
+    start={WISH_SORTS.indexOf(settings.wishlistSort)}
+    onClose={() => {
+      cue("menuClose");
+      wishSortMenu = false;
     }}
   />
 {/if}

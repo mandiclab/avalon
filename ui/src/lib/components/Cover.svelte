@@ -1,10 +1,21 @@
+<script lang="ts" module>
+  /** What is said along the foot of a cover: a game's price, or why it has none. */
+  export interface CoverTag {
+    text: string;
+    /** It costs this many percent less today. */
+    off?: number;
+    /** Said quietly: there is nothing to have. */
+    dim?: boolean;
+  }
+</script>
+
 <script lang="ts">
   import { fade } from "svelte/transition";
   import { imageSources } from "../api";
   import { downloads } from "../downloads.svelte";
   import { duration } from "../motion";
   import { stage } from "../stage.svelte";
-  import type { Game, Wished } from "../types";
+  import type { Game } from "../types";
   import { played } from "../versions";
   import FallbackImage from "./FallbackImage.svelte";
   import Tile from "./Tile.svelte";
@@ -19,11 +30,11 @@
     /** Picked up to be moved (home edit mode). */
     held?: boolean;
     pulsing?: boolean;
-    /** What it costs today, on the wishlist: shown along its foot while that is less than usual. */
-    sale?: Wished["price"];
+    /** On the wishlist. */
+    tag?: CoverTag | null;
   }
 
-  let { game, focused = false, marked = false, mark = "home", held = false, pulsing = false, sale = null }: Props = $props();
+  let { game, focused = false, marked = false, mark = "home", held = false, pulsing = false, tag = null }: Props = $props();
 
   const progress = $derived(downloads[played(game).id]);
 </script>
@@ -35,8 +46,10 @@
       <span class="title">{game.title}</span>
     {/snippet}
   </FallbackImage>
-  {#if sale && sale.percent > 0}
-    <div class="sale"><b>−{sale.percent}%</b><span>{sale.now}</span></div>
+  {#if tag}
+    <div class="tag" class:dim={tag.dim}>
+      {#if tag.off}<b>−{tag.off}%</b>{/if}<span>{tag.text}</span>
+    </div>
   {/if}
   <!-- While Steam downloads the game: a thin white line along the bottom. -->
   {#if progress !== undefined}
@@ -64,7 +77,7 @@
     transition: transform var(--motion-scene) var(--ease-scene);
   }
 
-  .sale {
+  .tag {
     position: absolute;
     left: 0;
     right: 0;
@@ -78,16 +91,20 @@
     background: rgb(8 9 11 / 0.88);
   }
 
-  .sale b {
+  .tag b {
     padding: 0 0.5em;
     font-weight: 700;
     color: #08090b;
     background: var(--accent);
   }
 
-  .sale span {
+  .tag span {
     flex: 1;
     text-align: center;
+  }
+
+  .dim span {
+    color: rgb(244 244 245 / 0.6);
   }
 
   .title {

@@ -2,6 +2,7 @@
 // at startup; everything that depends on one reads it from here.
 
 import { isThemeId, type ThemeId } from "./themes";
+import { isWishSort, type WishSort } from "./wishSort";
 
 export interface Settings {
   /** Volume of everything avalon plays, over the ones below; 0 to 1 in tenths. */
@@ -35,6 +36,8 @@ export interface Settings {
   feedAlmost: boolean;
   feedUpdates: boolean;
   feedWeek: boolean;
+  /** The order of the wishlist's screen (wishlist.svelte.ts). */
+  wishlistSort: WishSort;
   /** The colours of avalon's theme (themes.ts). */
   theme: ThemeId;
 }
@@ -44,7 +47,7 @@ export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
 const PLAYER_VOLUME = 0.3;
 
-const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, friends: false, addCards: true, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, theme: "avalon" };
+const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, friends: false, addCards: true, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, wishlistSort: "discount", theme: "avalon" };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());
@@ -69,6 +72,7 @@ function load(): Settings {
     }
     // A theme that is no longer there falls back to avalon's own.
     if (!isThemeId(loaded.theme)) loaded.theme = DEFAULTS.theme;
+    if (!isWishSort(loaded.wishlistSort)) loaded.wishlistSort = DEFAULTS.wishlistSort;
     // A setting that was removed is forgotten for good.
     if (Object.keys(saved).some((key) => !(key in DEFAULTS))) localStorage.setItem(KEY, JSON.stringify(loaded));
     return loaded;

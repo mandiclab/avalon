@@ -231,7 +231,9 @@ struct Past {
 #[derive(Clone, Default, Serialize, Deserialize)]
 struct Prices {
     country: String,
-    /// Game -> cents, and since when it is watched.
+    /// Game -> cents, and since when it is watched. (Called `lowest` while some
+    /// prices in it were not the game's own.)
+    #[serde(default, rename = "watched")]
     lowest: BTreeMap<GameId, (u64, u64)>,
 }
 
@@ -814,6 +816,9 @@ mod tests {
             artwork: Artwork::default(),
             rank,
             released: Some(5),
+            soon: None,
+            free: false,
+            subscription: None,
             price: Some(Price {
                 now: "5".into(),
                 cents: 500,

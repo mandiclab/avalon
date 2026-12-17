@@ -105,8 +105,14 @@ export interface Wished {
   artwork: Artwork;
   /** Its place there, from 1, if it was put in one. */
   rank: number | null;
-  /** Unix seconds of when it comes or came out, if it is set. */
+  /** Unix seconds of when it came out, if it has. */
   released: number | null;
+  /** Not out yet: a day (Unix seconds) within the time its makers give, if they do. */
+  soon: { at: number | null; within: "day" | "month" | "quarter" | "year" } | null;
+  /** It costs nothing. */
+  free: boolean;
+  /** The subscription it comes with. One with no price that is neither free, nor in one, nor still to come is not sold. */
+  subscription: string | null;
   price: {
     /** As the store writes it ("3,49€"). */
     now: string;

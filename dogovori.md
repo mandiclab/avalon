@@ -424,8 +424,13 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 
 **Wishlist**
 - Cela tvoja Steam wishlist u avalonu (Vuk, 2026-12-17): iz feeda, ili iz View menija sa bilo kog mesta.
-- Prvo igre na popustu, najveći popust prvi, sa procentom i cenom na omotu. Pa ostale, tvojim redom, pa one koje tek
-  izlaze. Igre koje već imaš se ne pokazuju. A otvara igru u Steam store-u; kupuje se uvek tamo.
+- Na dnu svakog omota piše cena (sa procentom kad je na popustu), ili zašto je nema: Free, Unavailable (Steam je više
+  ne prodaje), "EA Play" kad se dobija samo uz pretplatu, ili kad izlazi ("Q1 2027",
+  "Coming soon") (Vuk, 2026-12-17). Cena je ona koju Steam pokazuje za samu igru, ne najjeftiniji dodatak uz nju.
+- Opcije otvaraju **Sort by**: Biggest discount (od početka), Lowest price, Highest price, Newest, A to Z, Your order.
+  Izbor se pamti. Kod cene i popusta igre koje tek izlaze i one koje se ne prodaju idu na kraj, u svoje grupe
+  (Vuk, 2026-12-17).
+- Igre koje već imaš se ne pokazuju. A otvara igru u Steam store-u; kupuje se uvek tamo.
 
 **Iza**
 - Prvi put feed se pravi dok se avalon još pali. Posle toga je uvek odmah tu.
