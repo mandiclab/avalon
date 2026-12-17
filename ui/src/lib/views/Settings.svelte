@@ -251,7 +251,7 @@
     {
       key: "feedWeek",
       name: "Your week",
-      description: "On Mondays the week you had, and in January the year",
+      description: "On Mondays the week you had, and at the end of December the year",
       icon: "M4 20.5h16M6.5 20.5v-6M12 20.5v-15M17.5 20.5v-10",
     },
   ];

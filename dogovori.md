@@ -415,7 +415,7 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 - **Na današnji dan**: tvoje slike i achievementi iz ranijih godina. A otvara slike tog dana.
 - **Skoro savršeno**: ostalo je još par achievementa. A otvara samo one koji fale, najlakši prvi.
 - **Update**: igra koju igraš je dobila update. A otvara patch notes, LB/RB ide na sledeći.
-- **Tvoja nedelja**: ponedeljkom, koliko si i šta igrao po danima; u januaru cela godina.
+- **Tvoja nedelja**: ponedeljkom, koliko si i šta igrao po danima; krajem decembra cela godina.
 
 **Iza**
 - Dnevnik igranja: avalon od sad piše kad si šta i koliko igrao, samo na ovom računaru. Od njega se prave nedelja i
