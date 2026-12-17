@@ -1,7 +1,7 @@
 <script lang="ts" module>
   /** The places of the home row that are not games (and the addons, found in
       Settings), each with its line icon. */
-  export type Place = "addons" | "settings" | "library" | "home" | "add" | "friends" | "store" | "wishlist" | "browser";
+  export type Place = "addons" | "settings" | "library" | "home" | "add" | "friends" | "store" | "wishlist" | "browser" | "media";
 </script>
 
 <script lang="ts">
@@ -40,6 +40,9 @@
   {:else if place === "browser"}
     <!-- The globe: its edge, one meridian and the equator. -->
     <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9s1.3-6.5 3.9-9z" />
+  {:else if place === "media"}
+    <!-- A screen with a play sign. -->
+    <path d="M2.5 5h19v14h-19zM10 8.8v6.4l5-3.2z" />
   {:else if place === "friends"}
     <!-- Two people, one a step behind the other. -->
     <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.5a3.5 3.5 0 0 1 0 6.3M18 14.3c2 .7 3.5 2.8 3.5 5.7" />

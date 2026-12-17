@@ -18,6 +18,7 @@
   import { feed } from "../feed.svelte";
   import { refreshFriends } from "../friends.svelte";
   import { onAction, type Action } from "../input";
+  import { addFolder, folders, removeFolder, type Folder } from "../media/library.svelte";
   import { media, setTotalVolume, setVolume } from "../media.svelte";
   import { duration } from "../motion";
   import { canChooseScreen, chosenIsThere, readScreens, screenName, screens } from "../screens.svelte";
@@ -161,7 +162,7 @@
       icon: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
     },
   ];
-  // The addon that plays music now, under its own name.
+  // What plays music now (an addon, or the user's own songs), under its own name.
   const playerRow: Row = {
     volume: "player",
     get name() {
@@ -256,13 +257,56 @@
     },
   ];
 
+  // The folders Media looks in: each can be left out, and others added.
+  let mediaFolders = $state.raw<Folder[]>([]);
+  const readFolders = async () => (mediaFolders = await folders());
+  readFolders().catch(() => {});
+
+  const addFolderRow = (kind: Folder["kind"], name: string, description: string): Row => ({
+    act: () =>
+      run(async () => {
+        if (await addFolder(kind)) await readFolders();
+      }),
+    label: "Choose",
+    name,
+    description,
+    // A folder with a plus.
+    icon: "M3 5.5h6l2 2.5h10v11H3zM12 10.5v6M9 13.5h6",
+  });
+
+  const mediaRows: Row[] = [
+    {
+      key: "mediaDetails",
+      name: "Details from the internet",
+      description: "Posters, stories and episode names. Only the title of a film or series is asked about",
+      // The globe.
+      icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9s1.3-6.5 3.9-9z",
+    },
+    addFolderRow("videos", "Add a film folder", "Films, series and your own videos in it show in Media"),
+    addFolderRow("music", "Add a music folder", "Songs in it show in Media"),
+  ];
+  const folderRow = (folder: Folder): Row => ({
+    act: () => {
+      cue("remove");
+      run(async () => {
+        await removeFolder(folder);
+        await readFolders();
+        index = Math.min(index, rows.length - 1);
+      });
+    },
+    label: "Remove",
+    name: folder.path,
+    description: `${folder.kind === "music" ? "Music" : "Films, series and videos"}. Remove it and Media no longer looks here; nothing is deleted`,
+    icon: "M3 5.5h6l2 2.5h10v11H3z",
+  });
+
   // Line icons on a 24 grid.
   const categories: Category[] = [
     {
       name: "Audio",
       // Headphones.
       icon: "M4 16v-4a8 8 0 0 1 16 0v4M4 15h3.5v6H4zM16.5 15H20v6h-3.5z",
-      // The player's only while an addon fills it.
+      // The player's only while something fills it.
       get rows() {
         return media.source ? [...audioRows, playerRow] : audioRows;
       },
@@ -274,6 +318,14 @@
       // The screen only where there is another to choose.
       get rows() {
         return canChooseScreen() ? [...displayRows, screenRow] : displayRows;
+      },
+    },
+    {
+      name: "Media",
+      // A screen with a play sign.
+      icon: "M2.5 5h19v14h-19zM10 8.8v6.4l5-3.2z",
+      get rows() {
+        return [...mediaRows, ...mediaFolders.map(folderRow)];
       },
     },
     {
@@ -535,7 +587,7 @@
         </div>
       {:else}
       <ul class="rows" style:--index={index} in:arrive={{ leaving: false }} out:arrive={{ leaving: true }}>
-        {#each rows as row, i (row.name)}
+        {#each rows as row, i (`${i} ${row.name}`)}
           <li class="row" class:focused={inRows && index === i}>
             <div class="plate"></div>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={row.icon} /></svg>

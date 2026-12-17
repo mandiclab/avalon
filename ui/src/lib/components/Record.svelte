@@ -222,6 +222,9 @@
         {:else if game}
           <div class="blurred"><FallbackImage sources={imageSources(game.artwork.hero)} /></div>
           <div class="logo"><TrimmedImage sources={imageSources(game.artwork.logo)} alt={game.title} /></div>
+        {:else if tags}
+          <!-- A song with no picture at all: a plain sleeve with a note. -->
+          <svg class="plain" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l9-2v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM18 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z" /></svg>
         {/if}
       </div>
     {/key}
@@ -325,6 +328,16 @@
   .logo {
     position: absolute;
     inset: 0;
+  }
+
+  .plain {
+    width: 100%;
+    height: 100%;
+    padding: 28%;
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 1;
+    background: linear-gradient(135deg, #1b2340, #0a0d18);
   }
 
   .blurred {

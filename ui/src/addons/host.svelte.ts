@@ -24,8 +24,8 @@ let themed: string[] = [];
 
 let container: HTMLElement | null = null;
 let front = document.hasFocus();
-/** avalon is in front and no game is starting or played: an addon may play. */
-const isActive = () => front && !stage.quiet;
+/** avalon is in front, no game is starting or played and the user's own music is not on: an addon may play. */
+const isActive = () => front && !stage.quiet && !media.media.own;
 let active = isActive();
 
 /** Events an addon can listen to, and their current value for that addon. */
@@ -59,6 +59,7 @@ export function startAddons(): () => void {
     });
     $effect(() => {
       void stage.quiet;
+      void media.media.own;
       updateActive();
     });
   });

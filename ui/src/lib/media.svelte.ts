@@ -1,9 +1,10 @@
 import { CHANGE } from "./changer";
 import { setSetting, settings } from "./settings.svelte";
 
-// avalon's music player. avalon only shows it and passes on what is pressed;
-// the music comes from a source (an addon), which plays it, says what it has
-// for each game and what is playing, and does what the player asks.
+// avalon's music player. It only shows the music and passes on what is pressed;
+// the music comes from a source (an addon, or the user's own songs:
+// media/songs.svelte.ts), which plays it, says what it has for each game and
+// what is playing, and does what the player asks.
 
 /** What a song file says about itself (anything it does not say is left out). */
 export interface Tags {
@@ -62,21 +63,62 @@ export interface Source {
   picture(file: string): string;
 }
 
-export const media = $state<{
+/** What a source has the player show. */
+interface Desk {
   source: Source | null;
   albums: Album[];
   now: NowPlaying | null;
-  /** A skip was asked: the next song is on its way and starts as the needle lands. */
-  cued: boolean;
   /** The small player in the corner is shown: the source may hide it (the View menu's player stays). */
   corner: boolean;
-}>({
+}
+
+interface Media extends Desk {
+  /** A skip was asked: the next song is on its way and starts as the needle lands. */
+  cued: boolean;
+  /** The user's own songs have the player. The other sources are silent meanwhile. */
+  own: boolean;
+  /** There is another source, waiting for them to end. */
+  others: boolean;
+}
+
+export const media = $state<Media>({
   source: null,
   albums: [],
   now: null,
-  cued: false,
   corner: true,
+  cued: false,
+  own: false,
+  others: false,
 });
+
+/** What the other sources say while the user's own songs have the player. */
+let aside: Desk | null = null;
+
+/** The user's own songs take the player. */
+export function hold(): void {
+  aside = { source: media.source, albums: media.albums, now: media.now, corner: media.corner };
+  show({ source: null, albums: [], now: null, corner: true });
+  media.own = true;
+  media.others = aside.source !== null;
+}
+
+/** And give it back as it has become meanwhile. */
+export function release(): void {
+  media.own = false;
+  media.others = false;
+  show(aside ?? { source: null, albums: [], now: null, corner: true });
+  aside = null;
+}
+
+function show(desk: Desk): void {
+  Object.assign(media, desk);
+  media.cued = false;
+  tagCache.clear();
+}
+
+/** The source of the user's own songs. */
+export const OWN = "own";
+const deskOf = (source: { id: string }): Desk => (aside && source.id !== OWN ? aside : media);
 
 /** Playing, or about to: a skip's next song waiting for the needle counts as playing. */
 export function heard(now: NowPlaying | null): boolean {
@@ -85,44 +127,41 @@ export function heard(now: NowPlaying | null): boolean {
 
 /** A source tells what music it has (one source at a time: the last one to speak). */
 export function offer(source: Source, albums: Album[]): void {
-  take(source);
-  media.albums = albums;
+  take(source).albums = albums;
 }
 
 /** A source tells what is playing (null: nothing). */
 export function report(source: Source, now: Omit<NowPlaying, "at"> | null): void {
-  if (now === null && media.source?.id !== source.id) return;
-  take(source);
-  media.now = now && { ...now, at: performance.now() };
-  if (!now?.playing) return;
-  media.cued = false;
+  if (now === null && deskOf(source).source?.id !== source.id) return;
+  const desk = take(source);
+  desk.now = now && { ...now, at: performance.now() };
+  if (now?.playing && desk === media) media.cued = false;
 }
 
 /** A source has gone (its addon stopped): its music with it. */
 export function withdraw(id: string): void {
-  if (media.source?.id !== id) return;
-  media.source = null;
-  media.albums = [];
-  media.now = null;
-  media.cued = false;
-  media.corner = true;
-  tagCache.clear();
+  const desk = deskOf({ id });
+  if (desk.source?.id !== id) return;
+  const nothing: Desk = { source: null, albums: [], now: null, corner: true };
+  if (desk === media) return show(nothing);
+  Object.assign(desk, nothing);
+  media.others = false;
 }
 
 /** A source shows or hides the small player in the corner. */
 export function corner(source: Source, shown: boolean): void {
-  take(source);
-  media.corner = shown;
+  take(source).corner = shown;
 }
 
-function take(source: Source) {
-  if (media.source?.id === source.id) return;
-  media.source = source;
-  media.albums = [];
-  media.corner = true;
-  tagCache.clear();
+function take(source: Source): Desk {
+  const desk = deskOf(source);
+  if (desk.source?.id === source.id) return desk;
+  Object.assign(desk, { source, albums: [], corner: true });
+  if (desk === media) tagCache.clear();
+  else media.others = true;
   // The player's volume, which the source plays at.
   source.send({ action: "volume", level: loudness() });
+  return desk;
 }
 
 let cueing = 0;
@@ -147,16 +186,22 @@ export function command(command: Command): void {
 /** How loud the source plays: the player's volume, under the total one. */
 const loudness = () => settings.player * settings.volume;
 
+/** Every source plays as loud as the player is, the one that waits too. */
+function tellVolume(): void {
+  command({ action: "volume", level: loudness() });
+  aside?.source?.send({ action: "volume", level: loudness() });
+}
+
 /** Sets the player's volume (0 to 1) and tells the source. */
 export function setVolume(level: number): void {
   setSetting("player", level);
-  command({ action: "volume", level: loudness() });
+  tellVolume();
 }
 
 /** Sets the volume of everything avalon plays (0 to 1), the source's music too. */
 export function setTotalVolume(level: number): void {
   setSetting("volume", level);
-  command({ action: "volume", level: loudness() });
+  tellVolume();
 }
 
 /** Seconds into the song now (it moves on while playing). */

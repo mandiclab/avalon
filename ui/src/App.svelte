@@ -35,6 +35,10 @@
   import Home from "./lib/views/Home.svelte";
   import GamePage, { type PageLevel } from "./lib/views/GamePage.svelte";
   import Browser from "./lib/views/Browser.svelte";
+  import Media from "./lib/views/Media.svelte";
+  import { getPlayer, showFilm } from "./lib/media/library.svelte";
+  import { watchSongs } from "./lib/media/songs.svelte";
+  import type { Programme } from "./lib/film/film";
   import Settings from "./lib/views/Settings.svelte";
   import Friends from "./lib/views/Friends.svelte";
   import { followFriends, forgetFriends } from "./lib/friends.svelte";
@@ -44,7 +48,7 @@
   import { perfectGames, totalHours } from "./lib/stats";
   import { played } from "./lib/versions";
 
-  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "friends" | "wishlist" | "browser";
+  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "friends" | "wishlist" | "browser" | "media";
 
   let view = $state<View>("home");
   let power = $state<Power>("booting");
@@ -93,6 +97,8 @@
   let wishSortMenu = $state(false);
   /** The options of the browser: of a site put on its page, or (`site` null) its own. `sure`: forgetting was chosen once. */
   let browserMenu = $state.raw<{ site: Site | null; sure: boolean } | null>(null);
+  /** The options of something in Media. */
+  let mediaMenu = $state.raw<{ title: string; options: MenuOption[] } | null>(null);
   // The merged game whose version to play is being chosen, if any.
   let versionMenu = $state.raw<Game | null>(null);
   // The screen being chosen (Settings > Display), or one gone to, until it is kept.
@@ -181,7 +187,7 @@
   // going out at once.
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
-    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || wishSortMenu || browserMenu !== null,
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
   const covering = $derived(menuOpen || optionsOpen || dark);
   // Every screen but Home has frosted glass in front of the scene, so what is
@@ -252,6 +258,7 @@
     const onVisible = () => (hidden = document.hidden);
     document.addEventListener("visibilitychange", onVisible);
     const stopInput = startInput();
+    const stopSongs = watchSongs();
     const stopMenu = onMenu(() => {
       if (power !== "on" || optionsOpen || starting) return;
       cue(menuOpen ? "menuClose" : "menuOpen");
@@ -320,6 +327,7 @@
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("visibilitychange", onVisible);
       stopInput();
+      stopSongs();
     };
   });
 
@@ -992,6 +1000,7 @@
     versionMenu = null;
     screenMenu = null;
     browserMenu = null;
+    mediaMenu = null;
     power = next;
   }
 
@@ -1103,6 +1112,30 @@
     run(async () => {
       await api.browserForget();
       forgetVisited();
+    });
+  }
+
+  /** Options in Media: whatever is chosen, the menu closes first. */
+  function openMediaMenu(title: string, options: MenuOption[]) {
+    cue("menuOpen");
+    mediaMenu = {
+      title,
+      options: options.map((option) => ({
+        ...option,
+        run: () => {
+          cue("menuClose");
+          mediaMenu = null;
+          option.run();
+        },
+      })),
+    };
+  }
+
+  /** A film over avalon; without VLC, where to get it. */
+  function show(programme: Programme) {
+    run(async () => {
+      if (await showFilm(programme)) return;
+      openMediaMenu("Films play with VLC, which is free and not on this computer", [{ label: "Open videolan.org", icon: ICONS.play, run: () => run(getPlayer) }]);
     });
   }
 
@@ -1273,6 +1306,10 @@
         onBack={() => go("home")}
       />
     </div>
+  {:else if view === "media"}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <Media onShow={show} onMenu={openMediaMenu} covered={mediaMenu !== null} {run} onBack={() => go("home")} />
+    </div>
   {:else if view === "friends"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <Friends onBack={() => go("home")} />
@@ -1420,6 +1457,16 @@
     onClose={() => {
       cue("menuClose");
       browserMenu = null;
+    }}
+  />
+{/if}
+
+{#if mediaMenu}
+  <Menu
+    {...mediaMenu}
+    onClose={() => {
+      cue("menuClose");
+      mediaMenu = null;
     }}
   />
 {/if}

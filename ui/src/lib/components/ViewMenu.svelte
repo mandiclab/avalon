@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** Where the menu's strips go. */
-  export type Destination = "home" | "library" | "browser" | "wishlist" | "friends" | "settings";
+  export type Destination = "home" | "library" | "browser" | "media" | "wishlist" | "friends" | "settings";
 </script>
 
 <script lang="ts">
@@ -46,6 +46,7 @@
     { to: "home", place: "home", name: "Home" },
     { to: "library", place: "library", name: "Library" },
     { to: "browser", place: "browser", name: "Browser" },
+    { to: "media", place: "media", name: "Media" },
     { to: "wishlist", place: "wishlist", name: "Wishlist" },
     ...(settings.friends ? [{ to: "friends" as const, place: "friends" as const, name: "Friends" }] : []),
     { to: "settings", place: "settings", name: "Settings" },
@@ -235,7 +236,7 @@
         </div>
       </div>
     {:else}
-      <p class="nothing">Nothing playing. Choose a game with music on Home.</p>
+      <p class="nothing">Nothing playing. Your own music is in Media.</p>
     {/if}
   </section>
 
@@ -547,7 +548,7 @@
     display: flex;
     align-items: center;
     gap: 1.8vh;
-    height: 6vh;
+    height: 5.4vh;
     padding: 0 2vh;
     font-size: 2.2vh;
     font-weight: 700;

@@ -36,6 +36,8 @@ export interface Settings {
   feedAlmost: boolean;
   feedUpdates: boolean;
   feedWeek: boolean;
+  /** What films and series are about, and their posters, is asked of the internet (media/library.svelte.ts). */
+  mediaDetails: boolean;
   /** The order of the wishlist's screen (wishlist.svelte.ts). */
   wishlistSort: WishSort;
   /** The colours of avalon's theme (themes.ts). */
@@ -47,10 +49,15 @@ export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
 const PLAYER_VOLUME = 0.3;
 
-const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, friends: false, addCards: true, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, wishlistSort: "discount", theme: "avalon" };
+const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, friends: false, addCards: true, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, mediaDetails: true, wishlistSort: "discount", theme: "avalon" };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());
+
+// Changed in another of avalon's windows.
+window.addEventListener("storage", (event) => {
+  if (event.key === KEY) Object.assign(settings, load());
+});
 
 /** Changes one setting and saves them all. */
 export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]): void {

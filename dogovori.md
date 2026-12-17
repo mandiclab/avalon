@@ -476,6 +476,41 @@ posao). Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svelt
 - X briše, Y razmak, LB velika slova (dvaput: stalno), RB znakovi, krstić kroz tekst, Menu dugme Enter, B zatvara.
 - Dolazi sama kad se klikne u polje; stranica se skupi iznad nje. Sa pravom tastaturom se ne crta, samo se kuca.
 
+## Media
+
+Mali multimedijalni centar: filmovi, serije, muzika i snimci sa računara. Ulaz: View meni > Media (pločica na Home je
+poseban posao). Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/lib/media` i `film`,
+`views/Media.svelte`.
+
+**Biblioteka**
+- Gleda u Windows-ove foldere Music i Videos, i u one koji se dodaju (Settings > Media ili opcije na ekranu Media).
+  Avalon nijedan fajl ne menja i ne briše.
+- Film se prepoznaje po imenu sa godinom, serija po oznaci epizode (S01E02, 1x02). Ostali video fajlovi su u Videos, po
+  folderima; mala slika im je ona koju pravi Windows.
+- Posteri, opisi, ocene i imena epizoda dolaze sa Cinemeta, bez ključa i naloga. Pita se samo za naslov filma ili serije,
+  nikad za snimke i muziku. Gasi se u Settings > Media > "Details from the internet".
+- Muzika ide po albumima iz oznaka u fajlovima, sa omotima. Kad ima više albuma, prvi je "All songs".
+
+**Ekran**
+- Četiri police, LB i RB: Films, Series, Music, Videos. Otvara se na prvoj u kojoj nečeg ima, posle tamo gde je ostavljen.
+- "Continue watching" je na vrhu filmova i serija. Pogledano ima kvačicu, započeto traku pri dnu slike.
+- Film i serija imaju svoju stranu sa pozadinom. Serija se otvara na epizodi koja je na redu; LB i RB menjaju sezonu.
+- Opcije: od početka, označi kao gledano ili negledano (i celu sezonu), dodaj folder.
+
+**Film**
+- Pušta ga VLC-ov pogon (libVLC) iz VLC-a koji je već na računaru, pa radi svaki format; avalon ga ne nosi sa sobom. Bez
+  VLC-a izađe pitanje koje vodi na videolan.org.
+- Kao browser: dole prozor sa slikom, preko njega providan prozor avalona. Dok film ide, avalon iza njega miruje.
+- A pauza, levo i desno 10 sekundi, LB i RB minut, gore i dole jačina (svoja, ne menja jačinu avalona), Y titlovi,
+  Menu dugme meni (titlovi i njihovo kašnjenje, jezik, sledeća epizoda, od početka), B izlazi.
+- Titlovi se nađu sami ako su pored filma ili u njemu. Film nastavlja tamo gde je stao, ekran se ne gasi dok ide.
+- Posle epizode ide sledeća za 8 sekundi; A odmah, B izlazi.
+
+**Muzika**
+- Svira u istom plejeru sa pločom kao i muzika addona, i ide dalje svuda po avalonu. X je mešano.
+- Dok svira svoja muzika, addoni ćute. Plejer im se vraća kad se red završi, ili kad je pauzirana a izabere se druga igra.
+- Stane kad krene igra ili film, pa nastavi posle.
+
 ## Addoni
 
 - avalon ima addone. Addon je folder sa `addon.json` (ime, autor, verzija, opis),
