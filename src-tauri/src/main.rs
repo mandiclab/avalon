@@ -7,16 +7,20 @@ mod artwork;
 mod browser;
 mod commands;
 mod feed;
+mod film;
 mod friends;
 mod front;
 mod game_window;
+mod layers;
 mod manual;
+mod media;
 mod overlay;
 mod play;
 mod remote_images;
 mod screens;
 mod store;
 mod system;
+mod thumbnail;
 
 use std::sync::{
     Arc, Mutex,
@@ -108,6 +112,20 @@ macro_rules! handler {
             browser::browser_end,
             browser::browser_hide,
             browser::browser_forget,
+            media::media_library,
+            media::media_look_up,
+            media::media_thumbnail,
+            media::media_folders,
+            media::media_folder_add,
+            media::media_folder_remove,
+            media::media_mark,
+            film::film_open,
+            film::film_asked,
+            film::film_get_player,
+            film::film_begin,
+            film::film_control,
+            film::film_end,
+            film::film_hide,
             system::exit_app,
             system::shut_down,
             $($extra),*
@@ -193,6 +211,8 @@ fn main() {
             app.manage(manuals);
             app.manage(friends::FriendsCache::default());
             app.manage(browser::Asked::default());
+            app.manage(film::Asked::default());
+            app.manage(media::Media::new(app.handle())?);
             app.manage(feed::Feeds::open(&paths.app_data_dir()?));
 
             // The screen first, then the window, which opens on it.

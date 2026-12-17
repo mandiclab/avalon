@@ -13,7 +13,6 @@ use std::{
     cell::RefCell,
     fs,
     path::{Path, PathBuf},
-    sync::OnceLock,
     thread,
     time::Duration,
 };
@@ -24,20 +23,17 @@ use tauri::{AppHandle, Emitter};
 use webview2_com::{Microsoft::Web::WebView2::Win32::*, *};
 use windows::{
     Win32::{
-        Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
-        Graphics::Gdi::{BLACK_BRUSH, GetStockObject, HBRUSH},
-        System::LibraryLoader::GetModuleHandleW,
-        UI::WindowsAndMessaging::{
-            CreateWindowExW, DefWindowProcW, DestroyWindow, GetClientRect, GetWindowRect,
-            RegisterClassW, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowPos, WNDCLASSW,
-            WS_CLIPCHILDREN, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
-        },
+        Foundation::{HWND, RECT},
+        UI::WindowsAndMessaging::{DestroyWindow, GetClientRect},
     },
-    core::{BOOL, HSTRING, Interface, PCWSTR, PWSTR, w},
+    core::{BOOL, HSTRING, Interface, PCWSTR, PWSTR},
 };
 
-use super::{Go, Key, LABEL, Mouse, MouseKind, PageState, over, ublock::Ublock};
-use crate::commands::{CommandError, CommandResult};
+use super::{Go, Key, LABEL, Mouse, MouseKind, PageState, ublock::Ublock};
+use crate::{
+    commands::{CommandError, CommandResult},
+    layers::{Under, make_under},
+};
 
 type Com<T = ()> = windows::core::Result<T>;
 // The engine's own `Result` came in with the rest of it.
@@ -156,31 +152,14 @@ pub fn begin(
 }
 
 fn start(app: &AppHandle, dir: &Path, shield: Option<PathBuf>, url: &str, top: i32) -> Com {
-    let Some(over) = over(app) else { return Ok(()) };
-    let over = HWND(over.hwnd().map_err(|_| windows::core::Error::empty())?.0);
-    let (frame, bottom) = unsafe {
-        let mut rect = RECT::default();
-        GetWindowRect(over, &mut rect)?;
-        let (width, height) = (rect.right - rect.left, rect.bottom - rect.top);
-        let frame = make_frame(&rect)?;
-        SetWindowPos(
-            frame,
-            Some(over),
-            rect.left,
-            rect.top,
-            width,
-            height,
-            SWP_NOACTIVATE | SWP_SHOWWINDOW,
-        )?;
-        (frame, height)
-    };
+    let Under { window, height } = make_under(app, LABEL)?;
     BROWSER.set(Some(Browser {
         app: app.clone(),
-        frame,
+        frame: window,
         engine: None,
         pages: Vec::new(),
         top,
-        bottom,
+        bottom: height,
         zoom: 1.0,
         question: None,
         last_id: 0,
@@ -230,45 +209,6 @@ fn first_page(page: &Page, shield: Option<PathBuf>, url: String) -> Com {
 
 fn profile(dir: &Path) -> PathBuf {
     dir.join("profile")
-}
-
-/// The black window under the pages.
-unsafe fn make_frame(rect: &RECT) -> Com<HWND> {
-    const CLASS: PCWSTR = w!("avalon-browser-pages");
-    static REGISTERED: OnceLock<()> = OnceLock::new();
-
-    unsafe extern "system" fn proc(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-        // SAFETY: passed on just as it came.
-        unsafe { DefWindowProcW(window, message, w, l) }
-    }
-
-    // SAFETY: the class and its name live as long as the program.
-    unsafe {
-        let instance = GetModuleHandleW(None)?.into();
-        REGISTERED.get_or_init(|| {
-            RegisterClassW(&WNDCLASSW {
-                lpfnWndProc: Some(proc),
-                hInstance: instance,
-                hbrBackground: HBRUSH(GetStockObject(BLACK_BRUSH).0),
-                lpszClassName: CLASS,
-                ..Default::default()
-            });
-        });
-        CreateWindowExW(
-            WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-            CLASS,
-            w!("avalon browser pages"),
-            WS_POPUP | WS_CLIPCHILDREN,
-            rect.left,
-            rect.top,
-            rect.right - rect.left,
-            rect.bottom - rect.top,
-            None,
-            None,
-            Some(instance),
-            None,
-        )
-    }
 }
 
 /// Makes a page on top of the others. For a window a page opens itself, `asked`

@@ -1,6 +1,6 @@
 //! The browser: web pages in avalon, for the controller.
 //!
-//! Two windows, one over the other. Under: the pages, in Windows' own web
+//! Two windows, one over the other (`layers.rs`). Under: the pages, in Windows' own web
 //! engine (WebView2, with uBlock Origin Lite in it), in a process and a profile
 //! of their own (`pages.rs`). Nothing of avalon is within their reach: they are
 //! not a part of Tauri, so none of its commands exist for them. Over them: a
@@ -21,18 +21,15 @@ mod ublock;
 
 use std::{
     path::PathBuf,
-    sync::{Mutex, PoisonError, mpsc},
+    sync::{Mutex, PoisonError},
 };
 
 use serde::{Deserialize, Serialize};
-use tauri::{
-    AppHandle, Emitter, Manager, State, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
-    window::Color,
-};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::{
     commands::{CommandError, CommandResult},
-    front,
+    layers,
 };
 
 /// The window over the pages.
@@ -115,20 +112,9 @@ pub fn browser_open(app: AppHandle, asked: State<'_, Asked>, url: String) -> Com
         return Ok(());
     }
     *asked.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(url);
-    bring(&app).map_err(|e| CommandError::from(e.to_string()))
-}
-
-fn bring(app: &AppHandle) -> tauri::Result<()> {
-    let main = main(app)?;
-    let window = match over(app) {
-        Some(window) => window,
-        None => build(app)?,
-    };
-    window.set_position(main.outer_position()?)?;
-    window.set_size(main.outer_size()?)?;
-    front::show(&window);
-    window.set_focus()?;
-    window.emit_to(LABEL, "browser-open", ())
+    layers::bring(&app, LABEL)
+        .and_then(|window| window.emit_to(LABEL, "browser-open", ()))
+        .map_err(|e| CommandError::from(e.to_string()))
 }
 
 /// What the window is to open; asked by it once it hears.
@@ -141,28 +127,6 @@ pub fn browser_asked(asked: State<'_, Asked>) -> Option<String> {
         .take()
 }
 
-fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
-    // WebView2 windows of one app must start their browser the same way.
-    let args = app
-        .config()
-        .app
-        .windows
-        .first()
-        .and_then(|window| window.additional_browser_args.clone())
-        .unwrap_or_default();
-    WebviewWindowBuilder::new(app, LABEL, WebviewUrl::default())
-        .title("avalon browser")
-        .visible(false)
-        .decorations(false)
-        .transparent(true)
-        .background_color(Color(0, 0, 0, 0))
-        .skip_taskbar(true)
-        .shadow(false)
-        .resizable(false)
-        .additional_browser_args(&args)
-        .build()
-}
-
 /// The window covers avalon: the pages come up behind it and avalon rests.
 /// Returns whether uBlock Origin is there for them.
 #[tauri::command(async)]
@@ -171,12 +135,8 @@ pub fn browser_begin(app: AppHandle, url: String, top: i32) -> CommandResult<boo
     let shield = pages::shield(&dir).ok();
     let blocks = shield.is_some();
     let handle = app.clone();
-    on_main(&app, move || pages::begin(&handle, &dir, shield, &url, top))??;
-    if let Ok(main) = main(&app) {
-        let page: &Webview = main.as_ref();
-        let _ = main.emit("aside", true);
-        let _ = page.hide();
-    }
+    layers::on_main(&app, move || pages::begin(&handle, &dir, shield, &url, top))??;
+    layers::rest(&app);
     Ok(blocks)
 }
 
@@ -227,24 +187,15 @@ pub fn browser_answer(yes: bool) {
 /// The window covers the pages again: they go, and avalon wakes behind it.
 #[tauri::command(async)]
 pub fn browser_end(app: AppHandle) -> CommandResult<()> {
-    on_main(&app, pages::end)?;
-    if let Ok(main) = main(&app) {
-        let page: &Webview = main.as_ref();
-        let _ = page.show();
-        let _ = main.emit("aside", false);
-    }
+    layers::on_main(&app, pages::end)?;
+    layers::wake(&app);
     Ok(())
 }
 
 /// The window has faded away: avalon has the front.
 #[tauri::command(async)]
 pub fn browser_hide(app: AppHandle) {
-    if let Ok(main) = main(&app) {
-        let _ = main.set_focus();
-    }
-    if let Some(window) = over(&app) {
-        front::hide(&window);
-    }
+    layers::leave(&app, LABEL);
 }
 
 /// Forgets every page visited, its cookies and sign-ins. Only while no page is open.
@@ -253,33 +204,9 @@ pub fn browser_forget(app: AppHandle) -> CommandResult<()> {
     pages::forget(&folder(&app)?).map_err(CommandError::from)
 }
 
-fn main(app: &AppHandle) -> tauri::Result<WebviewWindow> {
-    app.get_webview_window("main")
-        .ok_or(tauri::Error::WindowNotFound)
-}
-
-fn over(app: &AppHandle) -> Option<WebviewWindow> {
-    app.get_webview_window(LABEL)
-}
-
 fn folder(app: &AppHandle) -> CommandResult<PathBuf> {
     app.path()
         .app_local_data_dir()
         .map(|dir| dir.join("browser"))
         .map_err(|e| CommandError::from(e.to_string()))
-}
-
-/// Has the main thread do it, and waits.
-fn on_main<T: Send + 'static>(
-    app: &AppHandle,
-    task: impl FnOnce() -> T + Send + 'static,
-) -> CommandResult<T> {
-    let (done, result) = mpsc::channel();
-    app.run_on_main_thread(move || {
-        let _ = done.send(task());
-    })
-    .map_err(|e| CommandError::from(e.to_string()))?;
-    result
-        .recv()
-        .map_err(|_| CommandError::from("avalon is closing".to_owned()))
 }
