@@ -207,6 +207,8 @@ export class Space {
   private starting: string | null = null;
   /** The game looked for, while the camera stays with it. */
   private found: string | null = null;
+  /** Where that body was when the camera last went after it. */
+  private foundAt: { x: number; z: number } | null = null;
   /** How far the stars have come out (0 to 1). */
   private stars = 0;
 
@@ -327,6 +329,7 @@ export class Space {
   /** Exploring: goes to a game's body and stays with it until something is steered. */
   setFound(id: string | null): void {
     this.found = id;
+    this.foundAt = null;
     this.stir();
   }
 
@@ -617,6 +620,12 @@ export class Space {
       if (found) {
         Object.assign(aim, { cx: found.x, cz: found.z });
         aim.zoom = Math.log((FOUND_RADIUS * this.height) / found.radius);
+        // It moves on all the while: carried along with it, the camera comes to it exactly, never left behind.
+        if (this.foundAt) {
+          this.camera.cx += found.x - this.foundAt.x;
+          this.camera.cz += found.z - this.foundAt.z;
+        }
+        this.foundAt = { x: found.x, z: found.z };
       }
       aim.zoom = this.clampZoom(aim.zoom + input.zoom * Math.log(ZOOM_SPEED) * dt);
       // As a camera going round: right takes it round to the right, the near side sliding left.
@@ -629,8 +638,9 @@ export class Space {
       const across = (input.x * PAN_SPEED * this.height * dt) / k;
       const deep = -(input.y * PAN_SPEED * this.height * dt) / (k * Math.sin(aim.tilt));
       const [ct, st] = [Math.cos(aim.turn), Math.sin(aim.turn)];
-      aim.cx = clamp(aim.cx + across * ct + deep * st, this.halfWidth);
-      aim.cz = clamp(aim.cz - across * st + deep * ct, this.halfDepth);
+      // No further out than the system, or than a wanderer gone to out there.
+      aim.cx = clamp(aim.cx + across * ct + deep * st, Math.max(this.halfWidth, Math.abs(aim.cx)));
+      aim.cz = clamp(aim.cz - across * st + deep * ct, Math.max(this.halfDepth, Math.abs(aim.cz)));
     }
 
     const camera = this.camera;
@@ -880,13 +890,12 @@ export class Space {
     else if (x < left) x += right - left;
     if (z > far) z -= far - near;
     else if (z < near) z += far - near;
-    live.edge = Math.min(
-      (x - left) / margin,
-      (right - x) / margin,
-      ((z - near) * SIN) / margin,
-      ((far - z) * SIN) / margin,
-      1,
-    );
+    // One gone to is seen wherever it is.
+    const edge =
+      this.found === body.game.id
+        ? 1
+        : Math.min((x - left) / margin, (right - x) / margin, ((z - near) * SIN) / margin, ((far - z) * SIN) / margin, 1);
+    live.edge += Math.min(Math.max(edge - live.edge, -dt / FADE_S), dt / FADE_S);
     live.vx = vx;
     live.vz = vz;
     return [x, z];
