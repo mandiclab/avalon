@@ -3,6 +3,7 @@ import { stage } from "../stage.svelte";
 import { emit, isDirection } from "./actions";
 import { padFamily, usedDevice } from "./device.svelte";
 import { usedPad } from "./haptics";
+import { padOwner, readPads } from "./pad";
 import { holdingPage, padCross, padPull, padSteer, steered, steering, steeringPage } from "./steer";
 
 // Button indices of the W3C "standard" gamepad layout (Xbox naming).
@@ -74,12 +75,20 @@ export function startGamepad(): () => void {
     const stoppedSteering = wasSteering && !steering();
     wasSteering = steering();
 
+    // Someone has the whole controller: no button of it is an action but the main one.
+    const owned = padOwner() !== null;
+    const inHand = readPads(active ? pads() : [], now);
+    if (inHand) {
+      usedDevice(padFamily(inHand));
+      usedPad(inHand.index);
+    }
+
     const usable = active && wasActive;
     wasActive = active;
 
     for (const action of held) {
       const due = nextFire.get(action);
-      if (!usable || (stoppedSteering && due === undefined && isDirection(action))) {
+      if (!usable || (owned && action !== "menu") || (stoppedSteering && due === undefined && isDirection(action))) {
         nextFire.set(action, Infinity);
       } else if (due === undefined) {
         if (action === "grab") grabbed = true;
@@ -120,6 +129,8 @@ let connected = false;
 // Whether the trigger is holding something (it lets go at a lighter pull).
 let grabbing = false;
 
+const pads = () => navigator.getGamepads().filter((pad) => pad !== null);
+
 function heldInputs(): Set<Input> {
   const held = new Set<Input>();
   const steers = steering();
@@ -135,8 +146,7 @@ function heldInputs(): Set<Input> {
   const holds = holdingPage();
   const cross = { x: 0, y: 0 };
   connected = false;
-  for (const pad of navigator.getGamepads()) {
-    if (!pad) continue;
+  for (const pad of pads()) {
     connected = true;
     const before = held.size;
     for (const [index, action] of BUTTON_ACTIONS) {

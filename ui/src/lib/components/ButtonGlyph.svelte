@@ -1,8 +1,8 @@
 <script lang="ts" module>
   /** What a hint asks for: the confirm button, the back button, left/right, the
-      options button, the left stick (moving freely), the right stick (turning)
-      or the triggers (zooming). */
-  export type Button = "confirm" | "back" | "move" | "options" | "stick" | "turn" | "zoom" | "pause" | "bumpers" | "media" | "previous" | "next" | "continue" | "volume";
+      options button, the left stick (moving freely), the right stick (turning),
+      both sticks, or the triggers (zooming). */
+  export type Button = "confirm" | "back" | "move" | "options" | "stick" | "turn" | "zoom" | "pause" | "bumpers" | "media" | "previous" | "next" | "continue" | "volume" | "sticks";
 
   // Each glyph's cut-out needs its own mask id on the page.
   let glyphs = 0;
@@ -53,6 +53,7 @@
     next: [draw("pageDown")],
     continue: [write("C")],
     volume: [draw("up"), draw("down")],
+    sticks: [draw("left"), draw("up"), draw("down"), draw("right")],
   };
 </script>
 
@@ -93,6 +94,19 @@
       <path class="unused" d="M2 8.5h20v7H2z" />
       <path d="M8.5 2h7v6.5h-7zM8.5 15.5h7V22h-7z" />
     {/if}
+  </svg>
+{:else if button === "sticks"}
+  <!-- Both sticks seen from above. -->
+  <svg class="glyph wide" viewBox="0 0 46 24" aria-label="Both sticks">
+    <mask id={mask}>
+      <circle cx="11.5" cy="12" r="11" fill="#fff" />
+      <circle cx="34.5" cy="12" r="11" fill="#fff" />
+      <circle cx="11.5" cy="12" r="7" fill="none" stroke="#000" stroke-width="1.5" />
+      <circle cx="34.5" cy="12" r="7" fill="none" stroke="#000" stroke-width="1.5" />
+      <text class="letter small" x="11.5" y="15.1">L</text>
+      <text class="letter small" x="34.5" y="15.1">R</text>
+    </mask>
+    <rect width="46" height="24" mask="url(#{mask})" />
   </svg>
 {:else if button === "zoom"}
   <!-- Both triggers as seen from the front: the outer top swept round, like the

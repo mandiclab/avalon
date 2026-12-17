@@ -1,0 +1,116 @@
+// The whole controller, button by button, for what is not gone through in
+// steps: a web page under a cursor, the on-screen keyboard. Whoever takes it
+// has it while the actions are theirs, like steering (steer.ts): a menu that
+// opens over it is gone through as ever, and it is theirs again after. Only the
+// main button (Xbox, PS) stays avalon's.
+
+import { listener } from "./actions";
+
+export type PadButton =
+  | "a"
+  | "b"
+  | "x"
+  | "y"
+  | "lb"
+  | "rb"
+  | "lt"
+  | "rt"
+  | "view"
+  | "menu"
+  | "leftStick"
+  | "rightStick"
+  | "up"
+  | "down"
+  | "left"
+  | "right";
+
+export interface Stick {
+  x: number;
+  y: number;
+}
+
+export interface Hands {
+  /** A button went down; `again`: it is held, and fires over and over. */
+  press: (button: PadButton, again: boolean) => void;
+  release?: (button: PadButton) => void;
+  /** Both sticks as they stand, at every reading; `seconds` since the one before. */
+  sticks: (left: Stick, right: Stick, seconds: number) => void;
+  /** A key of the keyboard; true: it was taken, and is no action. */
+  key?: (event: KeyboardEvent, down: boolean) => boolean;
+}
+
+// Indices of the W3C "standard" gamepad layout.
+const BUTTONS: ReadonlyArray<PadButton> = [
+  "a", "b", "x", "y", "lb", "rb", "lt", "rt", "view", "menu", "leftStick", "rightStick", "up", "down", "left", "right",
+];
+const TRIGGER_PULL = 0.4;
+const REPEAT_DELAY_MS = 420;
+const REPEAT_INTERVAL_MS = 70;
+/** A reading that came late (avalon was away) moves nothing far. */
+const LONGEST_STEP_S = 0.05;
+
+const taken: { hands: Hands; by: ReturnType<typeof listener> }[] = [];
+/** When each button held fires again; Infinity: it was held before, and must be let go first. */
+const due = new Map<PadButton, number>();
+let owner: Hands | null = null;
+let last = 0;
+
+/** Takes the controller; returns the function that gives it back. Taken by whoever gets the actions. */
+export function takePad(hands: Hands): () => void {
+  const entry = { hands, by: listener() };
+  taken.push(entry);
+  return () => {
+    const index = taken.indexOf(entry);
+    if (index !== -1) taken.splice(index, 1);
+  };
+}
+
+/** Who has the controller now. */
+export function padOwner(): Hands | null {
+  const by = listener();
+  return taken.findLast((entry) => entry.by === by)?.hands ?? null;
+}
+
+/** From the gamepad poll, at every reading: `pads` are the ones that count (none while avalon is not in front). Returns the pad in use. */
+export function readPads(pads: Gamepad[], now: number): Gamepad | null {
+  const next = padOwner();
+  const held = new Set<PadButton>();
+  let used: Gamepad | null = null;
+  const left = { x: 0, y: 0 };
+  const right = { x: 0, y: 0 };
+  for (const pad of next ? pads : []) {
+    const before = held.size;
+    BUTTONS.forEach((button, index) => {
+      const state = pad.buttons[index];
+      if (button === "lt" || button === "rt" ? (state?.value ?? 0) > TRIGGER_PULL : state?.pressed) held.add(button);
+    });
+    const [lx = 0, ly = 0, rx = 0, ry = 0] = pad.axes;
+    if (Math.hypot(lx, ly) > Math.hypot(left.x, left.y)) Object.assign(left, { x: lx, y: ly });
+    if (Math.hypot(rx, ry) > Math.hypot(right.x, right.y)) Object.assign(right, { x: rx, y: ry });
+    if (held.size > before || Math.max(Math.hypot(lx, ly), Math.hypot(rx, ry)) > 0.5) used = pad;
+  }
+
+  if (next !== owner) {
+    // What is held was pressed for someone else.
+    for (const button of due.keys()) owner?.release?.(button);
+    due.clear();
+    for (const button of held) due.set(button, Infinity);
+    owner = next;
+  }
+  if (!owner) return null;
+  const mine = owner;
+  for (const button of [...due.keys()]) {
+    if (held.has(button)) continue;
+    due.delete(button);
+    mine.release?.(button);
+  }
+  for (const button of held) {
+    const at = due.get(button);
+    if (at !== undefined && now < at) continue;
+    due.set(button, now + (at === undefined ? REPEAT_DELAY_MS : REPEAT_INTERVAL_MS));
+    mine.press(button, at !== undefined);
+  }
+  mine.sticks(left, right, Math.min((now - last) / 1000, LONGEST_STEP_S));
+  last = now;
+  return used;
+}

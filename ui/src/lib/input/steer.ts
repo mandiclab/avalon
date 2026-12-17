@@ -234,7 +234,7 @@ export function markSteered(): void {
 }
 
 /** A tilt past the dead zone, from 0 to 1: small tilts fine, a full tilt fast. */
-function curve(tilt: number): number {
+export function curve(tilt: number): number {
   return Math.min((tilt - STICK_DEAD_ZONE) / (1 - STICK_DEAD_ZONE), 1) ** STICK_CURVE;
 }
 
