@@ -32,6 +32,8 @@ export const stage = $state<{
   shelf: ShelfArea | null;
   /** The row has stepped down so the scene can be explored. */
   exploring: boolean;
+  /** Exploring began by looking for this game: the scene goes to it and stays with it until something is steered. */
+  find: string | null;
   /** The game chosen on the home row, once its art shows; null otherwise. */
   game: Game | null;
   /** That art is whole on the screen and hides all that is behind it. */
@@ -59,4 +61,4 @@ export const stage = $state<{
   resting: boolean;
   /** The scene lights up as avalon wakes and goes out as it goes away. */
   power: Power;
-}>({ shelf: null, exploring: false, game: null, artShows: false, focus: null, page: null, starting: null, quiet: false, away: false, covered: false, scene: null, sceneGames: null, sceneShows: false, resting: false, power: "booting" });
+}>({ shelf: null, exploring: false, find: null, game: null, artShows: false, focus: null, page: null, starting: null, quiet: false, away: false, covered: false, scene: null, sceneGames: null, sceneShows: false, resting: false, power: "booting" });

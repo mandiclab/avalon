@@ -9,4 +9,8 @@ import type { Component } from "svelte";
 import type { Game } from "../lib/types";
 import Space from "./space/Space.svelte";
 
+/** A game can be found in the scene (stage.find): the camera goes to it. */
+export const finds = true;
+export { drawBody } from "./space/portrait";
+
 export const Scene: Component<{ games: Game[]; owned: Game[] }> | null = Space;

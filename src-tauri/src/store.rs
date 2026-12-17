@@ -8,6 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use avalon_core::GameId;
 use tauri::WebviewWindow;
 
 use crate::{
@@ -22,14 +23,18 @@ const POLL: Duration = Duration::from_millis(400);
 const SETTLE: Duration = Duration::from_millis(1500);
 
 #[tauri::command]
-pub fn open_store(window: WebviewWindow) -> CommandResult<()> {
+pub fn open_store(window: WebviewWindow, id: Option<GameId>) -> CommandResult<()> {
+    // Steam's own address for a game's page; anything else opens the store itself.
+    let page = id
+        .filter(|id| id.source() == "steam" && id.key().bytes().all(|b| b.is_ascii_digit()))
+        .map_or_else(String::new, |id| format!("/{}", id.key()));
     open::that_detached("steam://open/bigpicture")
         .map_err(|e| CommandError::from(format!("could not open Steam: {e}")))?;
-    thread::spawn(move || watch(window));
+    thread::spawn(move || watch(window, &format!("steam://store{page}")));
     Ok(())
 }
 
-fn watch(window: WebviewWindow) {
+fn watch(window: WebviewWindow, address: &str) {
     let since = Instant::now();
     while !big_picture::is_open() {
         if since.elapsed() > OPEN_WAIT {
@@ -38,7 +43,7 @@ fn watch(window: WebviewWindow) {
         thread::sleep(POLL);
     }
     thread::sleep(SETTLE);
-    let _ = open::that_detached("steam://store");
+    let _ = open::that_detached(address);
     front::step_aside(&window);
     while big_picture::is_open() {
         thread::sleep(POLL);

@@ -7,6 +7,7 @@
   import FallbackImage from "../components/FallbackImage.svelte";
   import Hints from "../components/Hints.svelte";
   import { inOrder } from "../achievements";
+  import { clock as clockOf } from "../format";
   import { doing, friends, refreshFriends } from "../friends.svelte";
   import { onAction, startInput, type Action } from "../input";
   import { settings } from "../settings.svelte";
@@ -87,12 +88,7 @@
     }
   }
 
-  const clock = $derived.by(() => {
-    const date = new Date(now);
-    const minutes = String(date.getMinutes()).padStart(2, "0");
-    if (settings.clock24) return `${String(date.getHours()).padStart(2, "0")}:${minutes}`;
-    return `${date.getHours() % 12 || 12}:${minutes} ${date.getHours() < 12 ? "AM" : "PM"}`;
-  });
+  const clock = $derived(clockOf(new Date(now), settings.clock24));
 
   const session = $derived.by(() => {
     if (!playing?.since) return null;

@@ -9,8 +9,8 @@
   interface Props {
     sources: string[];
     alt?: string;
-    /** Where it stands in a box it does not fill: its middle, or its lower left corner. */
-    stands?: "middle" | "corner";
+    /** Where it stands in a box it does not fill: its middle, its lower left corner, or its upper right one. */
+    stands?: "middle" | "corner" | "top-right";
     /** It stands on a dark picture: a mostly dark drawing is edged with light, so it can be read. */
     lit?: boolean;
     /** Shown when no candidate loads. */
@@ -49,7 +49,7 @@
 </script>
 
 {#if src}
-  <div class="box" class:corner={stands === "corner"}>
+  <div class="box {stands}">
     {#if drawn}
       <div class="drawn" class:edged={lit && drawn.dark >= MOSTLY_DARK} style:--aspect={drawn.aspect}>
         <img
@@ -86,6 +86,14 @@
 
   .corner .whole {
     object-position: left bottom;
+  }
+
+  .top-right {
+    place-items: start end;
+  }
+
+  .top-right .whole {
+    object-position: right top;
   }
 
   .drawn {

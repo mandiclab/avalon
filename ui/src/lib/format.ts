@@ -9,6 +9,13 @@ export function played(minutes: number): { value: string; unit: string } {
     : { value: Math.round(minutes / 60).toLocaleString("en-US"), unit: "h" };
 }
 
+/** A time of day: "21:40", or "9:40 PM". */
+export function clock(date: Date, hours24: boolean): string {
+  const hours = date.getHours();
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return hours24 ? `${String(hours).padStart(2, "0")}:${minutes}` : `${hours % 12 || 12}:${minutes} ${hours < 12 ? "AM" : "PM"}`;
+}
+
 /** How long something has been going on: "12 min", "1 h 05 min". */
 export function lasting(seconds: number): string {
   const minutes = Math.max(0, Math.floor(seconds / 60));

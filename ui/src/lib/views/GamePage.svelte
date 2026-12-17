@@ -57,6 +57,8 @@
     box: Case | null;
     /** Chosen on Home: its art is already behind the page, and the cover goes back to the row. */
     stay: boolean;
+    /** Chosen in the feed on Home: there is no cover to come from or go back to; `left`: to see the achievements left. */
+    feed?: { left: boolean } | null;
     /** The page is going: the cover flies back and the rest fades. */
     closing: boolean;
     /** Steam is opening the install dialog: the cover pulses. */
@@ -84,6 +86,7 @@
     origin,
     box,
     stay,
+    feed = null,
     closing,
     pulsing,
     running,
@@ -140,7 +143,7 @@
   // moved, or the bumpers gone to another game), or, if that is gone, it fades.
   $effect(() => {
     if (!closing) return;
-    const to = stay ? homeSpot(size) : untrack(origin);
+    const to = feed ? null : stay ? homeSpot(size) : untrack(origin);
     const flight = cover.animate(
       to ? [{ transform: "none" }, { transform: onto(to) }] : [{ opacity: 1 }, { opacity: 0 }],
       { duration: duration.page * 0.8, easing: easing.page, fill: "forwards" },
@@ -412,6 +415,7 @@
         store={known.store}
         notes={known.notes}
         manual={known.manual}
+        left={feed?.left}
         bind:level
       />
     {/key}

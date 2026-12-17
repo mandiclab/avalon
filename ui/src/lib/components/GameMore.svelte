@@ -38,9 +38,11 @@
     notes: PatchNotes | null;
     manual: Manual | null;
     level: PageLevel;
+    /** Opened to see what is left: only the locked achievements, the nearest to reach first. */
+    left?: boolean;
   }
 
-  let { game, rows: own, achievements, details, store, notes, manual, level = $bindable() }: Props = $props();
+  let { left = false, game, rows: own, achievements, details, store, notes, manual, level = $bindable() }: Props = $props();
 
   const shown = $derived(level === "more" || level === "screenshot");
 
@@ -62,7 +64,8 @@
   const counts = $derived({ all: achievements.length, unlocked, locked: achievements.length - unlocked });
   // What was picked in their menu, as far as this game has it: one with
   // nothing locked shows all, and locked ones have no newest.
-  let wanted = $state({ ...remembered });
+  // svelte-ignore state_referenced_locally
+  let wanted = $state(left ? { show: "locked" as Show, sort: "common" as Sort } : { ...remembered });
   const show = $derived<Show>(counts[wanted.show] > 0 ? wanted.show : "all");
   const sort = $derived<Sort>(sortsFor(show).includes(wanted.sort) ? wanted.sort : "common");
   const badges = $derived(inOrder(shownOf(achievements, show), sort));

@@ -395,6 +395,36 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Spisak se čuva u `library.json` u podacima aplikacije.
 - Prikazuju se samo igre: Steam alatke i programi (OBS, Krita, Blender...) se ne prikazuju.
 
+## Feed
+
+Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
+
+- Dok je kursor na Home kockici, red stoji malo više i dole vire vrhovi kartica. Na ostalim kockicama i igrama feeda
+  nema. Dole sa Home kockice otvara feed na mestu reda, gore ili B vraća na Home kockicu, A otvara karticu.
+- Pozadina prati izabranu karticu, kao što prati igru u redu. Naslov iznad kartica je cela vest u jednoj rečenici.
+- Najviše šest kartica, i samo kad ima šta da se kaže. Ništa se ne izmišlja da bi feed bio pun: kad nema vesti, nema
+  feeda, i red stoji kao i pre. Bez reklama, bez preporuka, bez tuđih vesti.
+- Karticu koja je viđena u tri dana više ne pokazuje.
+
+**Kartice** (ovim redom)
+- **Wishlist**: igra sa tvoje Steam wishliste je izašla ili je na popustu, do kad, i ako je to najniža cena koju je
+  avalon video. A otvara njenu stranicu u Steam store-u. Uključeno od početka. Čita se bez ključa i bez prijave, pa
+  wishlist mora da bude javan na Steamu.
+- **Milestone**: okrugao broj sati ili svi achievementi, sa igrom kao kuglom iz svemira (iste boje i šare). A te vodi
+  do nje u svemiru.
+- **Na današnji dan**: tvoje slike i achievementi iz ranijih godina. A otvara slike tog dana.
+- **Skoro savršeno**: ostalo je još par achievementa. A otvara samo one koji fale, najlakši prvi.
+- **Update**: igra koju igraš je dobila update. A otvara patch notes, LB/RB ide na sledeći.
+- **Tvoja nedelja**: ponedeljkom, koliko si i šta igrao po danima; u januaru cela godina.
+
+**Iza**
+- Dnevnik igranja: avalon od sad piše kad si šta i koliko igrao, samo na ovom računaru. Od njega se prave nedelja i
+  godina, pa prve dolaze tek kad se skupi cela nedelja, odnosno godina.
+- Feed se pokaže odmah sa diska, a pravi se iz početka kad se avalon upali, posle igre, posle ponoći i na šest sati.
+  Dok si u feedu, kartice se ne menjaju.
+- Settings > Feed: ceo feed i svaka vrsta kartice se gase posebno. Ugašen wishlist se i ne pita od Steama.
+- Feed ne zavisi od prijatelja ni od Steam ključa.
+
 ## Addoni
 
 - avalon ima addone. Addon je folder sa `addon.json` (ime, autor, verzija, opis),

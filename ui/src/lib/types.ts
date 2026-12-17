@@ -98,6 +98,42 @@ export interface Manual {
   own: boolean;
 }
 
+/** A game on the user's wishlist. */
+export interface Wished {
+  game: GameId;
+  title: string;
+  artwork: Artwork;
+  /** Its place there, from 1, if it was put in one. */
+  rank: number | null;
+  /** Unix seconds of when it comes or came out, if it is set. */
+  released: number | null;
+  price: {
+    /** As the store writes it ("3,49€"). */
+    now: string;
+    cents: number;
+    /** Without the discount, and that in percent (0: none). */
+    before: string;
+    percent: number;
+    /** Unix seconds of when the discount ends, if known. */
+    ends: number | null;
+  } | null;
+}
+
+/** A card of the feed (crates/avalon-core/src/feed.rs). The same news has the same key. */
+export type FeedCard = { key: string; until: number | null } & (
+  | { kind: "sale"; wished: Wished; /** Never lower while avalon watched. */ lowest: boolean }
+  | { kind: "release"; wished: Wished }
+  /** A round number of hours, or (null) every achievement. */
+  | { kind: "milestone"; game: GameId; hours: number | null; at: number }
+  /** `exact`: on this very day, else in the same week. */
+  | { kind: "memory"; game: GameId; years: number; exact: boolean; date: string; screenshots: Screenshot[]; achievements: Achievement[] }
+  /** `left`: the one most players have first. */
+  | { kind: "almost"; game: GameId; unlocked: number; total: number; left: Achievement[] }
+  | { kind: "update"; game: GameId; at: number; notes: PatchNotes }
+  /** A week (or a year) from `date`: minutes on each day (month), and by game. */
+  | { kind: "recap"; year: boolean; date: string; bars: number[]; games: { game: GameId; minutes: number }[] }
+);
+
 /** Something about a game that Steam does, in its own windows. */
 export type Manage = "properties" | "verify" | "uninstall";
 

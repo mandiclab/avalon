@@ -44,6 +44,7 @@
   $effect(() =>
     space?.setLayout({ exploring: stage.exploring, shelfTop, shelfMotion: stage.shelf?.motion ?? "scene" }),
   );
+  $effect(() => space?.setFound(stage.find));
   $effect(() => space?.setStarting(stage.starting));
   // It lights up as avalon wakes and goes out as it goes away.
   $effect(() => space?.setPower(stage.power));

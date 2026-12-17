@@ -5,6 +5,7 @@ import type {
   Achievement,
   ArtworkKind,
   Download,
+  FeedCard,
   Friend,
   Game,
   GameDetails,
@@ -19,6 +20,14 @@ import type {
   Shelf,
   StorePage,
 } from "./types";
+
+interface Feed {
+  cards: FeedCard[];
+  wishes: number | null;
+}
+
+/** Minutes the time here is ahead of UTC. */
+const hourOffset = () => -new Date().getTimezoneOffset();
 
 export const api = {
   allGames: () => invoke<Game[]>("all_games"),
@@ -38,8 +47,14 @@ export const api = {
   /** Puts a game on a shelf, or takes it off, in avalon only: Steam's collection stays as it is. */
   putOnShelf: (shelf: string, game: GameId, on: boolean) => invoke<Shelf[]>("put_on_shelf", { shelf, game, on }),
   profile: () => invoke<Profile | null>("profile"),
-  /** Opens Steam's store in Big Picture; avalon hides until Big Picture closes. */
-  openStore: () => invoke<void>("open_store"),
+  /** Opens Steam's store in Big Picture, on a game's page if one is given; avalon hides until Big Picture closes. */
+  openStore: (id: GameId | null = null) => invoke<void>("open_store", { id }),
+  /** The feed as it was last made (at once), without the kinds in `off`; `wishes`: how many games are on the wishlist, once read. */
+  feed: (off: string[]) => invoke<Feed>("feed", { offset: hourOffset(), off }),
+  /** Made anew; may take as long as the network does. */
+  feedRenew: (off: string[]) => invoke<Feed>("feed_renew", { offset: hourOffset(), off }),
+  /** A card was under the cursor: seen on three days, it goes. */
+  feedSaw: (key: string) => invoke<void>("feed_saw", { offset: hourOffset(), key }),
   /** Whether a Steam Web API key is saved (for friends). */
   steamKeySaved: () => invoke<boolean>("steam_key_saved"),
   /** Opens Steam's page where a key is made, in the browser. */

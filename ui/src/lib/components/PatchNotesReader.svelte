@@ -8,8 +8,16 @@
   import Hints from "./Hints.svelte";
 
   // What changed in a game's latest update, to read from the couch, over the
-  // page's frosted glass: up and down go through it, B closes.
-  let { notes, onClose }: { notes: PatchNotes; onClose: () => void } = $props();
+  // page's frosted glass: up and down go through it, the bumpers to the next
+  // ones where there are more, B closes.
+  interface Props {
+    notes: PatchNotes;
+    /** To the next (1) or the previous (-1) ones; false at the end. */
+    onStep?: ((by: 1 | -1) => boolean) | null;
+    onClose: () => void;
+  }
+
+  let { notes, onStep = null, onClose }: Props = $props();
 
   const BULLET = "• ";
   const lines = $derived(
@@ -38,6 +46,12 @@
         shift = next;
         break;
       }
+      case "previous":
+      case "next":
+        if (!onStep?.(action === "next" ? 1 : -1)) return cue("bump");
+        shift = 0;
+        cue("move");
+        break;
       case "back":
         onClose();
         break;
@@ -72,6 +86,7 @@
       hints={[
         ...(end > 0 ? [{ button: "volume" as const, label: "Scroll" }] : []),
         { button: "back", label: "Back" },
+        ...(onStep ? [{ button: "bumpers" as const, label: "Updates" }] : []),
       ]}
     />
   </div>

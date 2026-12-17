@@ -15,6 +15,7 @@
   import PlaceIcon from "../components/PlaceIcon.svelte";
   import Switch from "../components/Switch.svelte";
   import { api } from "../api";
+  import { feed } from "../feed.svelte";
   import { refreshFriends } from "../friends.svelte";
   import { onAction, type Action } from "../input";
   import { media, setTotalVolume, setVolume } from "../media.svelte";
@@ -203,6 +204,58 @@
   // Screens may have come or gone since the last time.
   readScreens().catch(() => {});
 
+  const feedRow: Row = {
+    key: "feed",
+    name: "Feed",
+    description: "News of your games under the row on Home: press down on the Home tile",
+    // A row, and the cards that look in under it.
+    icon: "M3 4h18v9H3zM3 20v-3.5h8V20M13 20v-3.5h8V20",
+  };
+  const feedKindRows: Row[] = [
+    {
+      key: "feedWishlist",
+      name: "Wishlist",
+      get description() {
+        return feed.wishes === 0
+          ? "Steam shows no games on it. If there are some, set Game details to Public in Steam's privacy settings"
+          : "Games from your Steam wishlist, on the day they come out or go on sale";
+      },
+      // A price tag.
+      icon: "M3.5 3.5h8l9 9-8 8-9-9zM8 8h.01",
+    },
+    {
+      key: "feedMilestones",
+      name: "Milestones",
+      description: "A round number of hours, or every achievement in a game",
+      icon: "M6 21V3.5h12l-3 4 3 4H6",
+    },
+    {
+      key: "feedMemories",
+      name: "Memories",
+      description: "Your screenshots and achievements from this day in other years",
+      // A print with its white foot.
+      icon: "M4.5 3.5h15v17h-15zM7.5 6.5h9v8h-9z",
+    },
+    {
+      key: "feedAlmost",
+      name: "Almost perfect",
+      description: "Games with only a few achievements left",
+      icon: "M12 3a9 9 0 1 0 9 9M12 7.5l4 4.5-4 4.5L8 12z",
+    },
+    {
+      key: "feedUpdates",
+      name: "Updates",
+      description: "What changed in a game you play, once its update is in",
+      icon: "M5 3.5h14v17H5zM8.5 8h7M8.5 12h7M8.5 16h4",
+    },
+    {
+      key: "feedWeek",
+      name: "Your week",
+      description: "On Mondays the week you had, and in January the year",
+      icon: "M4 20.5h16M6.5 20.5v-6M12 20.5v-15M17.5 20.5v-10",
+    },
+  ];
+
   // Line icons on a 24 grid.
   const categories: Category[] = [
     {
@@ -221,6 +274,15 @@
       // The screen only where there is another to choose.
       get rows() {
         return canChooseScreen() ? [...displayRows, screenRow] : displayRows;
+      },
+    },
+    {
+      name: "Feed",
+      // Cards, one behind the other.
+      icon: "M3 9.5h14v10H3zM6 9.5V6.5h14v10h-3M9 6.5V3.5h12",
+      // Its kinds only while there is a feed to show them in.
+      get rows() {
+        return settings.feed ? [feedRow, ...feedKindRows] : [feedRow];
       },
     },
     {

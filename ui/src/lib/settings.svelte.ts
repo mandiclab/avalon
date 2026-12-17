@@ -27,6 +27,14 @@ export interface Settings {
   libraryBoxes: boolean;
   /** Boxes stand side by side as on a real shelf, spines out; the chosen one turns to you. */
   compactShelves: boolean;
+  /** The feed under the home row, and each kind of card in it (feed.svelte.ts). */
+  feed: boolean;
+  feedWishlist: boolean;
+  feedMilestones: boolean;
+  feedMemories: boolean;
+  feedAlmost: boolean;
+  feedUpdates: boolean;
+  feedWeek: boolean;
   /** The colours of avalon's theme (themes.ts). */
   theme: ThemeId;
 }
@@ -36,7 +44,7 @@ export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
 const PLAYER_VOLUME = 0.3;
 
-const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, friends: false, addCards: true, libraryBoxes: true, compactShelves: true, theme: "avalon" };
+const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, friends: false, addCards: true, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, theme: "avalon" };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());

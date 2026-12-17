@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { flip } from "svelte/animate";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
@@ -6,17 +7,19 @@
   import Backdrop from "../components/Backdrop.svelte";
   import Cover from "../components/Cover.svelte";
   import BoxTile from "../components/BoxTile.svelte";
+  import Feed, { type FeedLevel } from "../components/Feed.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
   import PlaceIcon from "../components/PlaceIcon.svelte";
   import Tile from "../components/Tile.svelte";
   import { markSteered, onAction, takeSteering, type Action } from "../input";
+  import type { FeedItem } from "../feed.svelte";
   import { prefetchBackdrop, prepareBackdrop } from "../images";
   import { duration, glide, textRise } from "../motion";
   import { settings } from "../settings.svelte";
   import { caseDepth, caseWidth, type Case, type ShelfTheme } from "../shelfThemes.svelte";
   import { stage } from "../stage.svelte";
   import { isPerfect } from "../stats";
-  import type { Game } from "../types";
+  import type { Game, GameId } from "../types";
 
   interface Props {
     games: Game[];
@@ -32,8 +35,16 @@
     /** The + at the end: the Library, to put games on the row (null) or on that pinned shelf. */
     onAddGames: (shelf: string | null) => void;
     onSettings: () => void;
-    /** Opens Steam's store, in Steam's Big Picture. */
-    onStore: () => void;
+    /** Opens Steam's store, in Steam's Big Picture; on a game's page, if one is given. */
+    onStore: (id?: GameId) => void;
+    /** The cards of the feed under the row; none: there is no feed. */
+    feed?: FeedItem[];
+    /** What of the feed the player is in. */
+    feedLevel?: FeedLevel;
+    /** Every game you own, for the feed. */
+    owned?: Map<GameId, Game>;
+    /** A game of the feed: its page, or (`left`) the achievements left in it. */
+    onFeedGame?: (game: Game, left: boolean) => void;
     /** The options button on a game. */
     onOptions: (game: Game) => void;
     /** The chosen game's page is open: the row steps down out of sight, its cover stays on the page. */
@@ -78,6 +89,10 @@
     onReorder,
     pinned = [],
     onShelfOptions,
+    feed = [],
+    feedLevel = $bindable("closed"),
+    owned = new Map(),
+    onFeedGame,
   }: Props = $props();
 
   // The pinned shelves: lanes of games right of the Home tile, one at a time.
@@ -108,6 +123,25 @@
   // D-pad rests and only B comes back.
   let exploring = $state(false);
   let roaming = $state(false);
+
+  // The feed lies under the row: on the Home tile the row stands higher and
+  // the tops of its cards look in; down from there they take the row's place.
+  // What is new in it waits until the player is out of it.
+  let cards = $state.raw<FeedItem[]>([]);
+  let cardAt = $state(0);
+  const reading = $derived(feedLevel !== "closed");
+  $effect(() => {
+    if (!reading) cards = feed;
+  });
+  const feedItem = $derived(reading ? (cards[cardAt] ?? null) : null);
+
+  /** Milestones: into the scene, to the game itself. */
+  function find(game: Game) {
+    feedLevel = "closed";
+    stage.find = game.id;
+    exploring = true;
+    cue("enter");
+  }
 
   /** Options > Move: picks the game up, in the lane shown. */
   export function move(id: string) {
@@ -183,7 +217,7 @@
     focusedGame?.title ??
       (pinnedShelf && slots[position] === ADD ? `Add to ${pinnedShelf.name}` : tileTitles[slots[position]]),
   );
-  const chosenGame = $derived(focusedGame);
+  const chosenGame = $derived(feedItem?.game ?? focusedGame);
   const hints: Hint[] = $derived(
     draft
       ? [
@@ -210,6 +244,7 @@
   let backdropGame = $state<Game | null>(null);
   // The art of every game in the lane is fetched once up front (downloaded and cached if remote).
   $effect(() => lane.forEach(prefetchBackdrop));
+  $effect(() => cards.forEach(({ game }) => prefetchBackdrop(game)));
   $effect(() => {
     // While exploring the scene the theme shows, not the game's art.
     const game = exploring ? null : chosenGame;
@@ -222,7 +257,8 @@
   });
 
   $effect(() => {
-    stage.game = backdropGame;
+    // One only wished for is none of the player's games.
+    stage.game = feedItem?.own === false ? null : backdropGame;
     return () => (stage.game = null);
   });
 
@@ -328,10 +364,13 @@
   // then. Exploring (up from Home) steps it much further, so only its top peeks out.
   const ROW_EXPLORE_LOWER_VH = 24;
   const ROW_GAMES_LOWER_VH = 4;
+  /** Over the feed: the room its cards' tops take. */
+  const ROW_FEED_RAISE_VH = 8;
   const ROW_LOWER_VH = $derived(exploring ? ROW_EXPLORE_LOWER_VH : ROW_GAMES_LOWER_VH);
   /** The cursor is among the games: only then are the pinned shelves after the shown one there, waiting under the screen. */
   const amongGames = $derived(position >= FIRST_GAME);
   const lowered = $derived(!editing && (exploring || slots[position] !== HOME));
+  const overFeed = $derived(!editing && !lowered && cards.length > 0);
   // Roaming the scene: the row leaves the screen, and the scene has all of it.
   const ROW_GONE_VH = 30;
   let section: HTMLElement;
@@ -339,7 +378,7 @@
 
   $effect(() => {
     const at = shown;
-    const lift = editing ? ROW_EDIT_RAISE_VH : lowered ? -ROW_LOWER_VH : 0;
+    const lift = editing ? ROW_EDIT_RAISE_VH : lowered ? -ROW_LOWER_VH : overFeed ? ROW_FEED_RAISE_VH : 0;
     void roaming;
     void exploring;
     void slots.length;
@@ -373,9 +412,12 @@
   $effect(() => {
     if (!exploring) return;
     const release = takeSteering("scene", () => (roaming = true));
+    // Looking for a game, the scene is all there is from the start.
+    if (untrack(() => stage.find) !== null) markSteered();
     return () => {
       release();
       roaming = false;
+      stage.find = null;
     };
   });
 
@@ -414,7 +456,13 @@
         else cue("bump");
         break;
       case "down":
-        // From a game (or the + after them) the next pinned shelf comes into the lane.
+        // From the Home tile into the feed; from a game (or the + after them)
+        // the next pinned shelf comes into the lane.
+        if (overFeed) {
+          cardAt = 0;
+          feedLevel = "cards";
+          break;
+        }
         if (position < FIRST_GAME || level >= pinned.length) return cue("bump");
         toLane(level + 1);
         break;
@@ -509,12 +557,15 @@
     class:lowered
     class:exploring
     class:gone={roaming}
-    class:paged
+    class:over-feed={overFeed}
+    class:reading
+    class:paged={paged && !reading}
     class:returning
     bind:this={section}
     style:--lower="{ROW_LOWER_VH}vh"
     style:--edit-raise="{ROW_EDIT_RAISE_VH}vh"
     style:--gone="{ROW_GONE_VH}vh"
+    style:--feed-raise="{ROW_FEED_RAISE_VH}vh"
   >
     <div class="block">
     <div class="heading">
@@ -622,6 +673,21 @@
 
   </section>
 
+  {#if cards.length > 0}
+    <Feed
+      items={cards}
+      games={owned}
+      peeking={overFeed}
+      {paged}
+      bind:level={feedLevel}
+      bind:at={cardAt}
+      {onStore}
+      onGame={(game) => onFeedGame?.(game, false)}
+      onLeft={(game) => onFeedGame?.(game, true)}
+      onFind={find}
+    />
+  {/if}
+
   <!-- Roaming the scene everything else has gone: only the way back stays, bottom right. -->
   {#if roaming}
     <div class="way-back" transition:fade={{ duration: duration.scene, easing: cubicOut }}>
@@ -654,6 +720,18 @@
 
   .bottom.lowered {
     transform: translateY(var(--lower));
+  }
+
+  /* On the Home tile, with the tops of the feed's cards under it. */
+  .bottom.over-feed {
+    transform: translateY(calc(-1 * var(--feed-raise)));
+  }
+
+  /* Down in the feed: the cards come up in its place, and it goes on up, out of their way. */
+  .bottom.reading {
+    transform: translateY(calc(-1 * var(--feed-raise) - 22vh));
+    opacity: 0;
+    transition-duration: var(--motion-scene), var(--motion-element);
   }
 
   /* Exploring: the row descends slowly, as if something were happening. */

@@ -55,6 +55,11 @@ const TILT_SPEED = 0.5;
 /** The camera follows with this time constant (s): it eases in and never overshoots. */
 const FOLLOW_S = 0.16;
 
+/** A game looked for is gone to with this (slower) time constant (s), until it stands this large (its radius, a share
+    of the screen's height). */
+const FIND_S = 0.55;
+const FOUND_RADIUS = 0.13;
+
 /** Stars drift by this part of the camera's moves, as if very far away... */
 const PARALLAX = 0.04;
 /** ...and by this part of the screen for each radian it turns or tilts. */
@@ -200,6 +205,8 @@ export class Space {
   /** How far avalon has woken: 0 dark (only stars), 1 fully lit. */
   private lit = 0;
   private starting: string | null = null;
+  /** The game looked for, while the camera stays with it. */
+  private found: string | null = null;
   /** How far the stars have come out (0 to 1). */
   private stars = 0;
 
@@ -315,6 +322,12 @@ export class Space {
     // Waking and going away are always seen, whatever has the front.
     if (power !== "on") this.left = false;
     this.wake();
+  }
+
+  /** Exploring: goes to a game's body and stays with it until something is steered. */
+  setFound(id: string | null): void {
+    this.found = id;
+    this.stir();
   }
 
   /** The game being started (it glows stronger), or null. */
@@ -599,6 +612,12 @@ export class Space {
       const input = steer();
       steered = input.x !== 0 || input.y !== 0 || input.zoom !== 0;
       steered = steered || input.turn !== 0 || input.tilt !== 0;
+      if (steered) this.found = null;
+      const found = this.found && this.lives.find((live) => live.body.game.id === this.found);
+      if (found) {
+        Object.assign(aim, { cx: found.x, cz: found.z });
+        aim.zoom = Math.log((FOUND_RADIUS * this.height) / found.radius);
+      }
       aim.zoom = this.clampZoom(aim.zoom + input.zoom * Math.log(ZOOM_SPEED) * dt);
       // As a camera going round: right takes it round to the right, the near side sliding left.
       // Settings can turn the right stick the other way round.
@@ -616,7 +635,7 @@ export class Space {
 
     const camera = this.camera;
     const before = { cx: camera.cx, cz: camera.cz, turn: camera.turn, tilt: camera.tilt };
-    const follow = 1 - Math.exp(-dt / FOLLOW_S);
+    const follow = 1 - Math.exp(-dt / (this.found && this.layout.exploring ? FIND_S : FOLLOW_S));
     camera.cx += (aim.cx - camera.cx) * follow;
     camera.cz += (aim.cz - camera.cz) * follow;
     camera.zoom += (aim.zoom - camera.zoom) * follow;

@@ -7,6 +7,8 @@
   import { api } from "./lib/api";
   import { cue, powerUp, setAmbient, setAside, setMasterVolume, setVolumes } from "./lib/audio";
   import { watchDownloads } from "./lib/downloads.svelte";
+  import { feed, feedIsOld, feedItems, keepFeed, readFeed } from "./lib/feed.svelte";
+  import type { FeedLevel } from "./lib/components/Feed.svelte";
   import { fresh } from "./lib/fresh";
   import { onContinue, onMedia, onMenu, startInput } from "./lib/input";
   import { command, heard, media } from "./lib/media.svelte";
@@ -296,6 +298,7 @@
         starting = null;
         playing = false;
         running = null;
+        feedIsOld();
       }),
     ];
     return () => {
@@ -511,6 +514,8 @@
     box: Case | null;
     /** The game can be moved along that row. */
     movable: boolean;
+    /** It was chosen in the feed, not in a row; `left`: to see the achievements left in it. */
+    feed: { left: boolean } | null;
     closing: boolean;
   }
   let page = $state<Page | null>(null);
@@ -528,7 +533,15 @@
     if (page || starting) return cue("bump");
     cue("enter");
     pageLevel = "page";
-    page = { game, row: row.map((other) => other.id), section, box, movable, closing: false };
+    page = { game, row: row.map((other) => other.id), section, box, movable, feed: null, closing: false };
+  }
+
+  /** A game's page from the feed: on its achievements, if what is `left` of them is the news. */
+  function openFeedGame(game: Game, left: boolean) {
+    if (page || starting) return cue("bump");
+    cue("enter");
+    pageLevel = left ? "more" : "page";
+    page = { game, row: [game.id], section: null, box: null, movable: false, feed: { left }, closing: false };
   }
 
   function closePage(then: (() => void) | null = null) {
@@ -982,21 +995,38 @@
     if (!settings.friends) forgetFriends();
     else if (!stage.away) return followFriends();
   });
+  // The feed under the home row: shown as it was left, then made anew once
+  // avalon is up, now and then while it is, and after a game.
+  let feedLevel = $state<FeedLevel>("closed");
+  const feedCards = $derived(feedItems(feed.cards, gamesById));
+  const feedOff = $derived(feed.off);
+  $effect(() => {
+    // Other kinds are to be shown: they may not have been asked for before.
+    void feedOff;
+    readFeed();
+    feedIsOld();
+  });
+  $effect(() => {
+    void feedOff;
+    if (power === "on" && !stage.away) return keepFeed();
+  });
+
   // A finished download makes the game installed.
   $effect(() => {
     if (!stage.away) return watchDownloads(refresh);
   });
 
   /** Steam's store, in Steam's own Big Picture: avalon steps aside until it closes. */
-  function openStore() {
+  function openStore(id?: GameId) {
     cue("enter");
-    run(() => api.openStore());
+    run(() => api.openStore(id));
   }
 
   /** From the View menu straight to one of the main places. */
   function travel(to: Destination) {
     viewMenu = false;
     page = null;
+    feedLevel = "closed";
     pageLevel = "page";
     if (to === "library") openLibrary();
     else if (view !== to) go(to);
@@ -1056,6 +1086,10 @@
         onAddGames={(shelf) => openLibrary(shelf ?? HOME_ROW)}
         onSettings={() => go("settings")}
         onStore={openStore}
+        feed={feedCards}
+        bind:feedLevel
+        owned={gamesById}
+        onFeedGame={openFeedGame}
         onOptions={openGameMenu}
         pinned={pinnedShelves}
         onShelfOptions={(game, shelf) => openGameMenu(game, true, true, shelf)}
@@ -1167,6 +1201,7 @@
       origin={pageOrigin}
       box={page.box}
       stay={page.section === null}
+      feed={page.feed}
       closing={page.closing}
       pulsing={launchingId === pageGame.id}
       running={running && runs(pageGame) ? running.since : null}
@@ -1195,7 +1230,7 @@
         perfect={ownedLoaded ? perfectGames(allGames) : null}
         hours={ownedLoaded ? totalHours(allGames) : null}
         ready={power === "on"}
-        hidden={stage.exploring || pageLevel === "screenshot" || pageLevel === "manual"}
+        hidden={stage.exploring || pageLevel === "screenshot" || pageLevel === "manual" || feedLevel === "pictures"}
       />
     </div>
   </div>
@@ -1204,7 +1239,7 @@
 <!-- What is playing, top left, where the screen has room for it. -->
 <MiniPlayer
   games={gamesById}
-  shown={(view === "home" || page !== null) && pageLevel === "page" && media.corner && !stage.exploring && power === "on" && !starting && !viewMenu}
+  shown={(view === "home" || page !== null) && pageLevel === "page" && feedLevel !== "glass" && feedLevel !== "pictures" && media.corner && !stage.exploring && power === "on" && !starting && !viewMenu}
 />
 
 {#if viewMenu}
