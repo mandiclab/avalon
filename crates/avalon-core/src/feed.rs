@@ -283,12 +283,13 @@ fn wishes(wished: Vec<Wished>, prices: &mut Prices, clock: Clock) -> Vec<Card> {
 }
 
 /// Updates here of installed games that were played before, with what their
-/// makers wrote about each. `news` gives when a game was updated, and its notes.
+/// makers wrote about each. `main` gives the game one is merged into, else itself.
 fn updates(
     games: &[Game],
     now: u64,
     updated: impl Fn(&GameId) -> Option<u64>,
     notes: impl Fn(&GameId) -> Option<PatchNotes>,
+    main: impl Fn(&GameId) -> GameId,
 ) -> Vec<Card> {
     let mut found: Vec<(u64, &GameId)> = games
         .iter()
@@ -307,7 +308,7 @@ fn updates(
                 key: format!("update-{id}-{}", notes.date),
                 until: Some(at + UPDATE_DAYS * DAY),
                 news: News::Update {
-                    game: id.clone(),
+                    game: main(id),
                     at,
                     notes,
                 },
@@ -478,7 +479,8 @@ fn almost(games: &[Game], left: impl Fn(&Game) -> Vec<Achievement>) -> Vec<Card>
 
 /// The year that was, in the last days of December; else, early in the week,
 /// the week that was. Only one the journal was there for from its start.
-fn recap(journal: &Journal, clock: Clock) -> Option<Card> {
+/// `main` gives the game one is merged into, else itself.
+fn recap(journal: &Journal, clock: Clock, main: impl Fn(&GameId) -> GameId) -> Option<Card> {
     let today = clock.today();
     let (year, month, date) = calendar(today);
     let since = journal.since()?;
@@ -491,7 +493,7 @@ fn recap(journal: &Journal, clock: Clock) -> Option<Card> {
             let played = journal.between(clock.start_of(span[0]), clock.start_of(span[1]));
             bars.push(played.values().sum());
             for (game, minutes) in played {
-                *games.entry(game).or_default() += minutes;
+                *games.entry(main(&game)).or_default() += minutes;
             }
         }
         let mut games: Vec<PlayedFor> = games
@@ -587,6 +589,17 @@ impl Feed {
         clock: Clock,
     ) -> Result<()> {
         let now = clock.now;
+        // A game merged into another is part of it: only the main one is told of.
+        let joined: HashMap<GameId, GameId> = games
+            .iter()
+            .flat_map(|game| game.merged.iter().map(|id| (id.clone(), game.id.clone())))
+            .collect();
+        let main = |id: &GameId| joined.get(id).unwrap_or(id).clone();
+        let whole: Vec<Game> = games
+            .iter()
+            .filter(|game| !joined.contains_key(&game.id))
+            .cloned()
+            .collect();
         let grown = journal.count(&catalog.games()?, now)?;
         let wishlist = if off.iter().any(|kind| kind == "wishlist") {
             None
@@ -600,7 +613,9 @@ impl Feed {
             .into_iter()
             .filter(|card| card.until.is_none_or(|until| until > now))
             .filter(|card| match card.news {
-                News::Milestone { hours, .. } => hours.is_some(),
+                News::Milestone {
+                    ref game, hours, ..
+                } => hours.is_some() && !joined.contains_key(game),
                 News::Sale { .. } | News::Release { .. } => wishlist.is_none(),
                 _ => false,
             })
@@ -621,7 +636,7 @@ impl Feed {
         let known = |id: &GameId| catalog.known_achievements(id);
 
         let passed = milestones(
-            games,
+            &whole,
             &grown,
             |game| {
                 let all = achievements(game, &known);
@@ -633,18 +648,24 @@ impl Feed {
         cards.extend(passed);
 
         let details = |id: &GameId| catalog.details(id).ok().flatten();
-        let past = games
+        let past = whole
             .iter()
             .filter(|game| game.playtime.unwrap_or(0) > 0)
-            .map(|game| Past {
-                game: game.id.clone(),
-                screenshots: details(&game.id).map_or_else(Vec::new, |known| known.screenshots),
-                achievements: known(&game.id).unwrap_or_default(),
+            .map(|game| {
+                let copies = || std::iter::once(&game.id).chain(&game.merged);
+                Past {
+                    game: game.id.clone(),
+                    screenshots: copies()
+                        .filter_map(details)
+                        .flat_map(|known| known.screenshots)
+                        .collect(),
+                    achievements: copies().filter_map(|id| known(id).ok()).flatten().collect(),
+                }
             })
             .collect();
         cards.extend(memory(past, clock));
 
-        cards.extend(almost(games, |game| {
+        cards.extend(almost(&whole, |game| {
             let mut all = achievements(game, &|id| catalog.achievement_list(id));
             all.retain(|achievement| achievement.unlocked_at.is_none());
             all
@@ -654,8 +675,9 @@ impl Feed {
             now,
             |id| details(id)?.updated,
             |id| catalog.patch_notes(id).ok().flatten(),
+            main,
         ));
-        cards.extend(recap(journal, clock));
+        cards.extend(recap(journal, clock, main));
 
         self.file.cards = cards;
         let today = clock.today();
@@ -885,8 +907,11 @@ mod tests {
                     _ => now - 2 * DAY,
                 })
             },
+            |_| id("main"),
         );
         assert_eq!(keys(&cards), [format!("update-steam:a-{}", now - 2 * DAY)]);
+        // Told of the game it is merged into.
+        assert!(matches!(&cards[0].news, News::Update { game, .. } if *game == id("main")));
     }
 
     #[test]
@@ -1015,7 +1040,7 @@ mod tests {
         // Over midnight, into Saturday.
         let friday = monday + 5 * DAY - 1800;
         journal.played(id("b"), friday, friday + 3600).unwrap();
-        let card = recap(&journal, tuesday).unwrap();
+        let card = recap(&journal, tuesday, GameId::clone).unwrap();
         assert_eq!(card.key, "week-2026-12-14");
         let News::Recap { bars, games, .. } = card.news else {
             panic!()
@@ -1023,6 +1048,17 @@ mod tests {
         assert_eq!(bars, [120, 0, 0, 0, 30, 30, 0]);
         assert_eq!(games[0].game, id("a"));
         assert_eq!(games[1].minutes, 60);
+        // Merged into one, they were played as one.
+        let News::Recap { games, .. } = recap(&journal, tuesday, |_| id("a")).unwrap().news else {
+            panic!()
+        };
+        assert_eq!(
+            games,
+            [PlayedFor {
+                game: id("a"),
+                minutes: 180
+            }]
+        );
         // On Thursday it is no longer told; nor one the journal began in.
         assert!(
             recap(
@@ -1030,14 +1066,15 @@ mod tests {
                 Clock {
                     now: tuesday.now + 2 * DAY,
                     ..CLOCK
-                }
+                },
+                GameId::clone
             )
             .is_none()
         );
         let _ = fs::remove_file(&path);
         let mut late = Journal::load(&path).unwrap();
         late.played(id("a"), friday, friday + 7200).unwrap();
-        assert!(recap(&late, tuesday).is_none());
+        assert!(recap(&late, tuesday, GameId::clone).is_none());
         fs::remove_file(&path).unwrap();
     }
 

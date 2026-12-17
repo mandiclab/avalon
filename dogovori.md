@@ -408,6 +408,7 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 - Najviše jedanaest kartica, i samo kad ima šta da se kaže. Ništa se ne izmišlja da bi feed bio pun: kad nema vesti, nema
   feeda, i red stoji kao i pre. Bez reklama, bez preporuka, bez tuđih vesti.
 - Karticu koja je viđena u tri dana više ne pokazuje.
+- Spojene igre su u feedu jedna igra: pokazuje se samo glavna, a vesti spojenih su njene (Vuk, 2026-12-17).
 
 **Kartice** (ovim redom)
 - **Wishlist**: igra sa tvoje Steam wishliste je izašla ili je na popustu, do kad, i ako je to najniža cena koju je

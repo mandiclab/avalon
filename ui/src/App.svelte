@@ -887,6 +887,7 @@
     run(async () => {
       showLibrary(await api.mergeStats(main.id, other.id));
       showAllGames(await api.allGames());
+      renewFeed();
     });
     endMerge();
   }
@@ -902,6 +903,7 @@
     run(async () => {
       showLibrary(await api.unmergeStats(game.id));
       showAllGames(await api.allGames());
+      renewFeed();
     });
   }
 
@@ -1021,8 +1023,15 @@
     readFeed();
     feedIsOld();
   });
+  /** Goes up each time the feed is to be made anew at once. */
+  let feedRound = $state(0);
+  function renewFeed() {
+    feedIsOld();
+    feedRound++;
+  }
   $effect(() => {
     void feedOff;
+    void feedRound;
     if (power === "on" && !stage.away) return keepFeed();
   });
 

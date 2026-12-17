@@ -124,13 +124,16 @@ export function keepFeed(): () => void {
   };
 }
 
-/** Each card with its game; one whose game is not there (hidden since) is left out. Where there is news, the way to
-    the wishlist ends it. */
+/** Each card with its game; one whose game is not there (hidden since, or merged into another, which tells its news)
+    is left out. Where there is news, the way to the wishlist ends it. */
 export function feedItems(cards: FeedCard[], games: Map<GameId, Game>, wished: Wished[] | null): FeedItem[] {
+  const joined = new Map([...games.values()].flatMap((game) => game.merged.map((id) => [id, game] as const)));
   const items = cards.flatMap((card): FeedItem[] => {
     if (card.kind === "sale" || card.kind === "release") return [{ card, game: asGame(card.wished), own: false }];
-    const ids = card.kind === "recap" ? card.games.map(({ game }) => game) : [card.game];
-    const game = ids.map((id) => games.get(id)).find((game) => game !== undefined);
+    const game =
+      card.kind === "recap"
+        ? card.games.map(({ game }) => joined.get(game) ?? games.get(game)).find((game) => game !== undefined)
+        : joined.has(card.game) ? undefined : games.get(card.game);
     return game ? [{ card, game, own: true }] : [];
   });
   if (items.length > 0 && wished && wished.length > 0 && settings.feedWishlist) {
