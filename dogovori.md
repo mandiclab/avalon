@@ -213,8 +213,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   čemu služi, i vrati se kad kursor ode.
   Settings: kvadratići na klizačima odu na nova mesta. Library: gornja dva
   kvadrata zamene mesta (levi podignut preko desnog), pa donja dva. Home: kućica se iscrta
-  jednom linijom. + (iz početka, Vuk, 2026-12-17): prazan omot, 2:3, sa plusom u sredini; otvori se do ivica pločice i
-  spoji se sa belim okvirom kursora, pa je cela pločica mesto za novu igru. U kutijama ode preko ivice, jer one nemaju okvir.
+  jednom linijom. + (iz početka, Vuk, 2026-12-21: okvir sa plusom u sredini je ličio na kineski znak): cela pločica je prazan
+  omot od providnog stakla, sa tankom ivicom i malo svetla odozgo, a na njoj samo plus. Kad se izabere, krakovi plusa se
+  pruže i on se okrene četvrt kruga.
   Store (iz početka, Vuk, 2026-12-17: kesa mu se ne sviđa): radnja sa tendom i spuštenom roletnom. Roletna se
   namota pod tendu i radnja je otvorena, a u njoj stoji igra (2:3, kao omot); kad kursor ode, roletna se spusti.
   Browser: globus se okrene pola kruga, kao gurnut rukom, i polako stane izgledajući isto kao pre (1,9 s). Media: letva klape

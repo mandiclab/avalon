@@ -18,20 +18,17 @@
   //   browser:  the globe turns half a turn and comes to rest
   //   media:    the clapperboard's arm is lifted and comes down
   //   store:    the shop's shutter rolls up, and there stands a game
-  //   add:      the empty cover opens out until it is the tile itself
+  //   add:      the plus reaches out and turns a quarter, to a plus again
   import Clapper from "./Clapper.svelte";
-  import EmptyCover, { type Reach } from "./EmptyCover.svelte";
   import Globe from "./Globe.svelte";
   import ShopFront from "./ShopFront.svelte";
 
   interface Props {
     place: Place;
     active?: boolean;
-    /** `add` somewhere other than on a tile of the home row: how far its cover opens out. */
-    reach?: Reach;
   }
 
-  let { place, active = false, reach }: Props = $props();
+  let { place, active = false }: Props = $props();
 </script>
 
 <svg class="place {place}" class:active viewBox="0 0 24 24" aria-hidden="true">
@@ -69,7 +66,8 @@
   {:else if place === "home"}
     <path class="house" pathLength="1" d="M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12" />
   {:else}
-    <EmptyCover {active} {reach} />
+    <path class="across" d="M5 12h14" />
+    <path class="down" d="M12 5v14" />
   {/if}
 </svg>
 
@@ -169,6 +167,30 @@
     to {
       transform: translateX(-10px);
     }
+  }
+
+  /* Add: each arm grows along itself only, so its line stays as fine. */
+  .add,
+  .across,
+  .down {
+    transition: transform 900ms var(--ease-glide);
+  }
+
+  .across,
+  .down {
+    transform-origin: 12px 12px;
+  }
+
+  .add.active {
+    transform: rotate(90deg);
+  }
+
+  .active .across {
+    transform: scaleX(1.4);
+  }
+
+  .active .down {
+    transform: scaleY(1.4);
   }
 
   /* Home: the house drawn in one stroke. */

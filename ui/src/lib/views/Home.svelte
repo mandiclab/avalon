@@ -4,6 +4,7 @@
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { cue } from "../audio";
+  import AddCard from "../components/AddCard.svelte";
   import Backdrop from "../components/Backdrop.svelte";
   import Cover from "../components/Cover.svelte";
   import BoxTile from "../components/BoxTile.svelte";
@@ -641,7 +642,7 @@
               </div>
             {/each}
             <Tile focused={level === 0 && slots[position] === ADD} dimmed={editing} label="Add games">
-              <span class="icon"><PlaceIcon place="add" active={showing(ADD)} /></span>
+              <AddCard active={showing(ADD)} />
             </Tile>
           </div>
           {#each pinned as pin, k (pin.id)}
@@ -675,7 +676,7 @@
                 {@const focused = level === k + 1 && slots[position] === ADD}
                 {#if !box}
                   <Tile {focused} dimmed={editing} label="Add to {pin.name}">
-                    <span class="icon"><PlaceIcon place="add" active={focused} /></span>
+                    <AddCard active={focused} />
                   </Tile>
                 {:else}
                   <div class="slot boxed" style:--box-width={compact ? caseDepth(box) : caseWidth(box)}>
