@@ -523,9 +523,13 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   VLC-a izađe pitanje koje vodi na videolan.org.
 - Kao browser: dole prozor sa slikom, preko njega providan prozor avalona. Dok film ide, avalon iza njega miruje.
 - A pauza, levo i desno 10 sekundi, LB i RB minut, gore i dole jačina (svoja, ne menja jačinu avalona), Y titlovi,
-  Menu dugme meni (titlovi i njihovo kašnjenje, jezik, sledeća epizoda, od početka), B izlazi.
+  Menu dugme meni (titlovi, jezik, Picture and sound, sledeća epizoda, od početka), B izlazi.
+- **Picture and sound** je isti panel kao View, a promene se odmah vide na filmu: brzina (0,5 do 2, glas ostaje iste visine),
+  slika (cela, preko celog ekrana, razvučena), veličina titlova, titlovi na tamnoj podlozi, titlovi i zvuk ranije ili kasnije,
+  i da li sledeća epizoda ide sama. Slika i izgled titlova se pamte za sve filmove; brzina i kašnjenja važe samo dok se gleda.
+- Avalon pamti poslednji izabrani jezik zvuka i titlova (i to da su titlovi ugašeni), pa ih sam izabere u sledećem filmu.
 - Titlovi se nađu sami ako su pored filma ili u njemu. Film nastavlja tamo gde je stao, ekran se ne gasi dok ide.
-- Posle epizode ide sledeća za 8 sekundi; A odmah, B izlazi.
+- Posle epizode ide sledeća za 8 sekundi (može da se ugasi); A odmah, B izlazi.
 
 **Muzika**
 - Svira u istom plejeru sa pločom kao i muzika addona, i ide dalje svuda po avalonu. X je mešano.

@@ -10,9 +10,10 @@
   import { clock as clockOf } from "../format";
   import { onAction, onContinue, onMedia, onMenu, startInput, type Action } from "../input";
   import { clock } from "../media.svelte";
+  import ViewPanel, { type Choice } from "../media/ViewPanel.svelte";
   import { duration } from "../motion";
   import { DESIGNED_VOLUME, settings } from "../settings.svelte";
-  import { film, trackName, type FilmState, type Programme, type Tracks } from "./film";
+  import { film, languageOf, trackName, type FilmState, type Picture, type Programme, type Start, type Tracks } from "./film";
 
   // avalon's window over a film (src-tauri/src/film). Only the film is seen
   // until something is pressed: then its name is on top and its timeline along
@@ -25,7 +26,18 @@
   const SEEK_S = 10;
   const FAR_S = 60;
   const VOLUME_STEP = 0.05;
-  const DELAY_STEP_S = 0.25;
+  const SUBTITLE_STEP_S = 0.25;
+  const SOUND_STEP_S = 0.05;
+  const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+  const PICTURES: Picture[] = ["whole", "fill", "stretch"];
+  const PICTURE_NAMES: Record<Picture, string> = { whole: "Whole", fill: "Fill the screen", stretch: "Stretched" };
+  /** How large subtitles are, in percent. */
+  const TEXT_SIZES = [75, 100, 130, 165];
+  const TEXT_SIZE_NAMES = ["Small", "Medium", "Large", "Huge"];
+  /** Gone through quickly, only the last size is shown: the film stops for a blink each time. */
+  const TEXT_RESTS_MS = 450;
+  /** For this long from its beginning the film's own choice of tracks gives way to the user's. */
+  const SETTLES_MS = 4000;
   const BAR_MS = 3500;
   const NOTE_MS = 2500;
   /** Held, a seek is told to the engine this often; it shows at once. */
@@ -45,6 +57,36 @@
     return saved >= 0 && saved <= 1 ? saved : 1;
   }
 
+  // What the user likes, for every film.
+  const LIKES_KEY = "avalon.film.likes";
+  interface Likes {
+    picture: Picture;
+    /** An index into the sizes. */
+    text: number;
+    ground: boolean;
+    /** The languages last chosen; "" for no subtitles, null while none was. */
+    audio: string | null;
+    subtitles: string | null;
+    /** The next episode comes by itself. */
+    goesOn: boolean;
+  }
+  const likes = $state<Likes>(readLikes());
+
+  function readLikes(): Likes {
+    const usual: Likes = { picture: "whole", text: 1, ground: false, audio: null, subtitles: null, goesOn: true };
+    try {
+      const saved = { ...usual, ...JSON.parse(localStorage.getItem(LIKES_KEY) ?? "{}") };
+      return PICTURES.includes(saved.picture) && TEXT_SIZES[saved.text] ? saved : usual;
+    } catch {
+      return usual;
+    }
+  }
+
+  function like(change: Partial<Likes>) {
+    Object.assign(likes, change);
+    localStorage.setItem(LIKES_KEY, JSON.stringify(likes));
+  }
+
   /** The window covers everything: going in, and going out. */
   let covered = $state(false);
   let leaving = $state(false);
@@ -56,7 +98,13 @@
   let bar = $state(false);
   let loudness = $state(false);
   let menu = $state<"main" | "audio" | "subtitles" | null>(null);
-  let delay = $state(0);
+  /** The panel with how it looks and sounds. */
+  let adjusting = $state(false);
+  let speed = $state(1);
+  /** In seconds later. */
+  let subtitlesLater = $state(0);
+  let soundLater = $state(0);
+  let subtitled = $state(false);
   let note = $state<string | null>(null);
   /** The film is over: the next one comes in this many seconds. */
   let coming = $state<number | null>(null);
@@ -69,7 +117,7 @@
   const paused = $derived(told?.phase === "paused");
   const position = $derived(target ?? told?.position ?? 0);
   const length = $derived(told?.duration ?? 0);
-  const barShows = $derived((bar || paused) && !covered && coming === null && menu === null);
+  const barShows = $derived((bar || paused) && !covered && coming === null && menu === null && !adjusting);
 
   const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -77,6 +125,7 @@
     leaving = false;
     programme = asked;
     at = asked.at;
+    speed = 1;
     covered = true;
     await wait(duration.screen);
     begin(asked.anew);
@@ -87,14 +136,78 @@
     const mine = ++opening;
     const { path } = programme!.films[at];
     told = target = coming = menu = null;
-    delay = 0;
+    adjusting = subtitled = resting = false;
+    began = 0;
+    subtitlesLater = soundLater = 0;
+    wanted = liked;
     try {
-      await film.begin(path, anew, volume * settings.volume);
+      await film.begin(path, start(anew, null));
     } catch (cause) {
       if (mine === opening) giveUp(String(cause));
       return;
     }
     setTimeout(() => mine === opening && covered && giveUp("This file does not play"), GIVE_UP_MS);
+  }
+
+  const start = (anew: boolean, from: number | null): Start => ({
+    anew,
+    from,
+    volume: volume * settings.volume,
+    subtitles: { size: TEXT_SIZES[likes.text], ground: likes.ground },
+  });
+
+  // The tracks the user wants, looked for in what the film turns out to have.
+  type Wish = (tracks: Tracks) => number | undefined;
+  const inLanguage =
+    (language: string | null): Wish =>
+    ({ chosen, all }) => {
+      if (language === null) return undefined;
+      if (language === "") return -1;
+      // Subtitles beside the film say no language, and are there because the user put them there.
+      const now = all.find(({ id }) => id === chosen);
+      return now && !languageOf(now.name) ? undefined : all.find(({ name }) => languageOf(name) === language)?.id;
+    };
+  const liked = () => ({ audio: inLanguage(likes.audio), subtitles: inLanguage(likes.subtitles) });
+  let wanted: (() => { audio: Wish; subtitles: Wish }) | null = null;
+  /** When it began to play; 0 before that. */
+  let began = 0;
+  /** It was paused when it was made again. */
+  let resting = false;
+
+  /** The engine forgets with every film: it is told again. */
+  function settle(state: FilmState) {
+    if (state.phase !== "playing") return;
+    if (!began) {
+      began = Date.now();
+      film.control({ kind: "picture", value: likes.picture });
+      if (speed !== 1) film.control({ kind: "speed", value: speed });
+      if (subtitlesLater) film.control({ kind: "subtitleDelay", value: subtitlesLater });
+      if (soundLater) film.control({ kind: "audioDelay", value: soundLater });
+      if (resting) film.control({ kind: "pause", value: true });
+      resting = false;
+    }
+    if (!wanted) return;
+    if (Date.now() - began > SETTLES_MS) return void (wanted = null);
+    const wishes = wanted();
+    for (const kind of ["audio", "subtitles"] as const) {
+      const id = wishes[kind](state[kind]);
+      if (id !== undefined && id !== state[kind].chosen && state[kind].all.length > 0) film.control({ kind, value: id });
+    }
+  }
+
+  /** How subtitles look is told to the engine only when it is made: it is made again, where the film is. */
+  let making = 0;
+  function makeAgain() {
+    clearTimeout(making);
+    const mine = opening;
+    making = window.setTimeout(async () => {
+      if (mine !== opening || !told || !showing) return;
+      const { audio, subtitles } = told;
+      resting = paused;
+      wanted = () => ({ audio: () => audio.chosen, subtitles: () => subtitles.chosen });
+      began = 0;
+      await film.begin(showing.path, start(false, position)).catch((cause) => giveUp(String(cause)));
+    }, TEXT_RESTS_MS);
   }
 
   async function giveUp(why: string) {
@@ -130,7 +243,11 @@
 
   function hear(state: FilmState) {
     if (leaving || state.path !== showing?.path) return;
+    // Made again: until it plays, what was known holds.
+    if (told && state.phase === "opening") return;
+    settle(state);
     told = state;
+    subtitled ||= state.subtitles.all.length > 0;
     if (covered && state.phase === "playing") {
       covered = false;
       showBar();
@@ -143,7 +260,7 @@
   }
 
   $effect(() => {
-    if (coming === null) return;
+    if (coming === null || !likes.goesOn) return;
     if (coming <= 0) return void goTo(at + 1);
     const tick = setTimeout(() => coming !== null && coming--, 1000);
     return () => clearTimeout(tick);
@@ -201,14 +318,25 @@
 
   function chooseSubtitles(id: number) {
     const track = told?.subtitles.all.find((track) => track.id === id);
+    wanted = null;
+    // One that says no language is no wish for the next film.
+    const language = track ? languageOf(track.name) : "";
+    if (language !== null) like({ subtitles: language });
     film.control({ kind: "subtitles", value: id });
     if (told) told = { ...told, subtitles: { ...told.subtitles, chosen: id } };
     note = track ? `Subtitles: ${trackName(track.name)}` : "Subtitles off";
   }
 
+  function chooseAudio(id: number) {
+    wanted = null;
+    const language = languageOf(told?.audio.all.find((track) => track.id === id)?.name ?? "");
+    if (language) like({ audio: language });
+    film.control({ kind: "audio", value: id });
+  }
+
   /** Y: each of them in turn, then none. */
   function turnSubtitles() {
-    if (menu || covered || !told) return cue("bump");
+    if (menu || adjusting || covered || !told) return cue("bump");
     const { chosen, all } = told.subtitles;
     if (all.length === 0) {
       note = "This film has no subtitles";
@@ -220,7 +348,7 @@
   }
 
   $effect(() => {
-    if (!menu) return onAction(handle);
+    if (!menu && !adjusting) return onAction(handle);
   });
 
   function handle(action: Action) {
@@ -253,7 +381,7 @@
   }
 
   function openMenu() {
-    if (menu || covered || leaving || coming !== null) return;
+    if (menu || adjusting || covered || leaving || coming !== null) return;
     cue("menuOpen");
     menu = "main";
   }
@@ -261,8 +389,8 @@
   const ICONS = {
     subtitles: "M3 5.5h18v13H3zM6.5 12h5M14 12h3.5M6.5 15h3M12 15h5.5",
     audio: "M4 9h4l5-4v14l-5-4H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11",
-    later: "M4 12h15M13 6l6 6-6 6",
-    earlier: "M20 12H5M11 6l-6 6 6 6",
+    // Sliders.
+    adjust: "M3 8h9M16 8h5M12 5.5h4v5h-4zM3 16h3M10 16h11M6 13.5h4v5H6z",
     next: "M5 5l10.5 7L5 19zM19 5v14",
     anew: "M4 5v5h5M4.5 10a8 8 0 1 1-.5 4",
     leave: "M5 5l14 14M19 5L5 19",
@@ -281,17 +409,79 @@
     task();
   };
 
-  function shift(by: number) {
-    cue("move");
-    delay = Math.round((delay + by) * 100) / 100;
-    film.control({ kind: "subtitleDelay", value: delay });
+  // The panel: what it changes is seen and heard at once.
+
+  /** One of several, gone through with left and right. */
+  function several<T>(name: string, values: T[], now: T, say: (value: T) => string, set: (value: T) => void): Choice {
+    return {
+      name,
+      value: say(now),
+      turn: (by) => {
+        const next = values[values.indexOf(now) + by];
+        if (next === undefined) return false;
+        set(next);
+        return true;
+      },
+    };
   }
 
-  const delayed = $derived(delay === 0 ? "" : ` (${delay > 0 ? "+" : "−"}${Math.abs(delay)} s)`);
+  /** How much later something comes, or earlier. */
+  function shifted(name: string, now: number, step: number, set: (seconds: number) => void): Choice {
+    const say = now === 0 ? "On time" : `${Math.abs(now)} s ${now > 0 ? "later" : "earlier"}`;
+    return { name, value: say, turn: (by) => (set(Math.round((now + by * step) * 100) / 100), true) };
+  }
+
+  const adjustments = $derived.by((): Choice[] => [
+    several(
+      "Speed",
+      SPEEDS,
+      speed,
+      (times) => (times === 1 ? "Normal" : `${times}×`),
+      (times) => film.control({ kind: "speed", value: (speed = times) }),
+    ),
+    several(
+      "Picture",
+      PICTURES,
+      likes.picture,
+      (picture) => PICTURE_NAMES[picture],
+      (picture) => {
+        like({ picture });
+        film.control({ kind: "picture", value: picture });
+      },
+    ),
+    ...(subtitled
+      ? [
+          several(
+            "Subtitle size",
+            TEXT_SIZES.map((_, i) => i),
+            likes.text,
+            (i) => TEXT_SIZE_NAMES[i],
+            (text) => {
+              like({ text });
+              makeAgain();
+            },
+          ),
+          {
+            name: "Subtitles on dark",
+            on: likes.ground,
+            flip: () => {
+              like({ ground: !likes.ground });
+              makeAgain();
+            },
+          },
+          shifted("Subtitles come", subtitlesLater, SUBTITLE_STEP_S, (value) => film.control({ kind: "subtitleDelay", value: (subtitlesLater = value) })),
+        ]
+      : []),
+    shifted("Sound comes", soundLater, SOUND_STEP_S, (value) => film.control({ kind: "audioDelay", value: (soundLater = value) })),
+    ...(programme && programme.films.length > 1
+      ? [{ name: "Next episode by itself", on: likes.goesOn, flip: () => like({ goesOn: !likes.goesOn }) }]
+      : []),
+  ]);
 
   const options = $derived.by((): MenuOption[] => [
     ...(told && told.subtitles.all.length > 0 ? [{ label: "Subtitles", icon: ICONS.subtitles, run: () => (menu = "subtitles") }] : []),
     ...(told && told.audio.all.length > 1 ? [{ label: "Language", icon: ICONS.audio, run: () => (menu = "audio") }] : []),
+    { label: "Picture and sound", icon: ICONS.adjust, run: () => ((menu = null), (adjusting = true)) },
     ...(next ? [{ label: "Next episode", icon: ICONS.next, run: then(() => goTo(at + 1)) }] : []),
     {
       label: "Start over",
@@ -311,12 +501,6 @@
   const subtitleOptions = (all: Tracks): MenuOption[] => [
     { label: "Off", icon: all.chosen === -1 ? ICONS.chosen : ICONS.none, run: then(() => chooseSubtitles(-1)) },
     ...tracks(all, chooseSubtitles),
-    ...(all.chosen === -1
-      ? []
-      : [
-          { label: `Earlier${delay < 0 ? delayed : ""}`, icon: ICONS.earlier, run: () => shift(-DELAY_STEP_S) },
-          { label: `Later${delay > 0 ? delayed : ""}`, icon: ICONS.later, run: () => shift(DELAY_STEP_S) },
-        ]),
   ];
 
   $effect(() => setMasterVolume(settings.volume));
@@ -337,7 +521,11 @@
       event.preventDefault();
       leave();
     });
-    const toggleMenu = () => (menu ? closeMenu() : openMenu());
+    const toggleMenu = () => {
+      if (menu) closeMenu();
+      else if (adjusting) adjusting = false;
+      else openMenu();
+    };
     const stops = [startInput(), onMenu(toggleMenu), onMedia(toggleMenu), onContinue(turnSubtitles)];
     return () => {
       stops.forEach((stop) => stop());
@@ -365,7 +553,7 @@
         <span>{clock(position)}</span>
         {#if length > 0}
           <span class="dim">{clock(length)}</span>
-          <span class="dim">Ends at {clockOf(new Date(now + (length - position) * 1000), settings.clock24)}</span>
+          <span class="dim">Ends at {clockOf(new Date(now + ((length - position) / speed) * 1000), settings.clock24)}</span>
         {/if}
         <div class="hints">
           <Hints
@@ -402,7 +590,7 @@
 {:else if menu === "audio" && told}
   <Menu
     title="Language"
-    options={tracks(told.audio, (id) => film.control({ kind: "audio", value: id }))}
+    options={tracks(told.audio, chooseAudio)}
     start={Math.max(told.audio.all.findIndex(({ id }) => id === told?.audio.chosen), 0)}
     onClose={closeMenu}
   />
@@ -415,9 +603,13 @@
   />
 {/if}
 
+{#if adjusting}
+  <ViewPanel title="Picture and sound" choices={adjustments} onClose={() => (adjusting = false)} />
+{/if}
+
 {#if coming !== null && next}
   <div class="next" transition:fade={{ duration: duration.element }}>
-    <p>Next in {coming}</p>
+    <p>{likes.goesOn ? `Next in ${coming}` : "Next"}</p>
     <h2>{next.title}</h2>
     <p>{next.line}</p>
     <Hints

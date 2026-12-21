@@ -13,11 +13,11 @@ use avalon_media::legacy_encoding;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use windows::Win32::{
-    Foundation::HWND,
+    Foundation::{HWND, RECT},
     System::Power::{
         ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED, SetThreadExecutionState,
     },
-    UI::WindowsAndMessaging::DestroyWindow,
+    UI::WindowsAndMessaging::{DestroyWindow, GetClientRect},
 };
 
 use super::{
@@ -136,14 +136,22 @@ pub fn begin(app: &AppHandle, path: &Path, start: Start) -> CommandResult<()> {
             frame
         }
     };
-    let from = app
-        .state::<Media>()
-        .library()
-        .watched(path)
-        .filter(|_| !start.anew)
-        .map_or(0.0, |watched| (watched.position - REWIND_S).max(0.0));
-    let film = Film::play(path, frame.window(), from, legacy_encoding(path))
-        .ok_or_else(|| CommandError::from("VLC could not open this file".to_owned()))?;
+    let left = || {
+        app.state::<Media>()
+            .library()
+            .watched(path)
+            .filter(|_| !start.anew)
+            .map_or(0.0, |watched| (watched.position - REWIND_S).max(0.0))
+    };
+    let from = start.from.unwrap_or_else(left);
+    let film = Film::play(
+        path,
+        frame.window(),
+        from,
+        start.subtitles,
+        legacy_encoding(path),
+    )
+    .ok_or_else(|| CommandError::from("VLC could not open this file".to_owned()))?;
     film.volume(start.volume);
 
     let mut stage = stage();
@@ -164,6 +172,7 @@ pub fn begin(app: &AppHandle, path: &Path, start: Start) -> CommandResult<()> {
 
 pub fn control(control: &Control) {
     let mut stage = stage();
+    let screen = stage.frame.map(size).unwrap_or_default();
     let Some(show) = &mut stage.show else { return };
     match *control {
         Control::Pause(paused) => show.film.pause(paused),
@@ -175,7 +184,17 @@ pub fn control(control: &Control) {
         Control::Audio(track) => show.film.set_audio(track),
         Control::Subtitles(track) => show.film.set_subtitles(track),
         Control::SubtitleDelay(seconds) => show.film.subtitle_delay(seconds),
+        Control::AudioDelay(seconds) => show.film.audio_delay(seconds),
+        Control::Speed(times) => show.film.speed(times.clamp(0.25, 4.0)),
+        Control::Picture(picture) => show.film.picture(picture, screen),
     }
+}
+
+fn size(frame: Frame) -> (i32, i32) {
+    let mut area = RECT::default();
+    // SAFETY: only reads how large the window is; one that is gone has no size.
+    let _ = unsafe { GetClientRect(frame.window(), &mut area) };
+    (area.right.max(1), area.bottom.max(1))
 }
 
 /// The film goes, and its window with it.

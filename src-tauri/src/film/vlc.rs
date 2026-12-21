@@ -9,6 +9,7 @@ use std::{
     sync::OnceLock,
 };
 
+use super::{Picture, Subtitles};
 use libloading::os::windows::{LOAD_WITH_ALTERED_SEARCH_PATH, Library};
 use windows::{
     Win32::{
@@ -33,6 +34,31 @@ struct TrackNode {
     name: *mut c_char,
     next: *mut TrackNode,
 }
+
+/// The beginning of what the engine knows of a track; the rest is not read.
+#[repr(C)]
+struct MediaTrack {
+    codec: u32,
+    original: u32,
+    id: c_int,
+    kind: c_int,
+    profile: c_int,
+    level: c_int,
+    /// Of a track with a picture.
+    video: *const VideoTrack,
+}
+
+#[repr(C)]
+struct VideoTrack {
+    height: u32,
+    width: u32,
+    /// The shape of a dot of it.
+    dot_width: u32,
+    dot_height: u32,
+}
+
+/// `kind` of a track with a picture.
+const VIDEO: c_int = 1;
 
 macro_rules! engine {
     ($($name:ident: fn($($arg:ty),*) $(-> $out:ty)?;)*) => {
@@ -73,12 +99,20 @@ engine! {
     media_player_get_time: fn(Handle) -> i64;
     media_player_set_time: fn(Handle, i64);
     media_player_get_length: fn(Handle) -> i64;
+    media_player_set_rate: fn(Handle, f32) -> c_int;
+    video_set_crop_geometry: fn(Handle, *const c_char);
+    video_set_aspect_ratio: fn(Handle, *const c_char);
+    video_set_scale: fn(Handle, f32);
+    media_player_get_media: fn(Handle) -> Handle;
+    media_tracks_get: fn(Handle, *mut *mut *mut MediaTrack) -> u32;
+    media_tracks_release: fn(*mut *mut MediaTrack, u32);
     video_set_mouse_input: fn(Handle, u32);
     video_set_key_input: fn(Handle, u32);
     audio_set_volume: fn(Handle, c_int) -> c_int;
     audio_get_track: fn(Handle) -> c_int;
     audio_set_track: fn(Handle, c_int) -> c_int;
     audio_get_track_description: fn(Handle) -> *mut TrackNode;
+    audio_set_delay: fn(Handle, i64) -> c_int;
     video_get_spu: fn(Handle) -> c_int;
     video_set_spu: fn(Handle, c_int) -> c_int;
     video_get_spu_description: fn(Handle) -> *mut TrackNode;
@@ -160,11 +194,28 @@ unsafe impl Send for Film {}
 
 impl Film {
     /// Starts playing `path` in `window`. `encoding`: how the subtitles beside it are written, if known.
-    pub fn play(path: &Path, window: HWND, from: f64, encoding: Option<&str>) -> Option<Self> {
+    pub fn play(
+        path: &Path,
+        window: HWND,
+        from: f64,
+        subtitles: Subtitles,
+        encoding: Option<&str>,
+    ) -> Option<Self> {
         let engine = engine()?;
         // libVLC takes only the system's own separators.
         let path = CString::new(path.to_str()?.replace('/', "\\")).ok()?;
-        let args = ARGS.map(CStr::as_ptr);
+        // How they look the engine is told only when it is made.
+        let look = [
+            Some(format!("--sub-text-scale={}", subtitles.size)),
+            (subtitles.ground).then(|| "--freetype-background-opacity=170".to_owned()),
+        ];
+        let look: Vec<_> = (look.into_iter().flatten())
+            .filter_map(|arg| CString::new(arg).ok())
+            .collect();
+        let args: Vec<_> = (ARGS.iter().copied())
+            .chain(look.iter().map(CString::as_c_str))
+            .map(CStr::as_ptr)
+            .collect();
         let options = [
             (from > 0.0).then(|| format!(":start-time={from:.1}")),
             encoding.map(|encoding| format!(":subsdec-encoding={encoding}")),
@@ -227,12 +278,69 @@ impl Film {
         seconds(unsafe { (self.engine.media_player_get_length)(self.player.as_ptr()) })
     }
 
+    /// Nothing while it is only opening: asked to pause then, the engine stops altogether.
     pub fn pause(&self, paused: bool) {
+        if !matches!(self.doing(), Doing::Playing | Doing::Paused) {
+            return;
+        }
         unsafe { (self.engine.media_player_set_pause)(self.player.as_ptr(), paused.into()) };
     }
 
     pub fn seek(&self, to: f64) {
         unsafe { (self.engine.media_player_set_time)(self.player.as_ptr(), (to * 1e3) as i64) };
+    }
+
+    /// 1 as it was made; the voices stay as high as they are.
+    pub fn speed(&self, times: f64) {
+        unsafe { (self.engine.media_player_set_rate)(self.player.as_ptr(), times as f32) };
+    }
+
+    /// How the picture is put on a screen this wide and high.
+    pub fn picture(&self, picture: Picture, (width, height): (i32, i32)) {
+        let screen = CString::new(format!("{width}:{height}")).unwrap_or_default();
+        let when = |wanted| if wanted { screen.as_ptr() } else { ptr::null() };
+        let (width, height) = (f64::from(width), f64::from(height));
+        // A picture wider than the screen is made as high as it is, and its sides
+        // fall off. Cut to shape by the engine, its subtitles would not be in the
+        // middle; a higher one is cut, or they would fall off its foot.
+        let scale = (self.size())
+            .filter(|(wide, high)| picture == Picture::Fill && wide / high > width / height)
+            .map(|(_, high)| height / high);
+        let player = self.player.as_ptr();
+        unsafe {
+            (self.engine.video_set_scale)(player, scale.unwrap_or(0.0) as f32);
+            let cut = picture == Picture::Fill && scale.is_none();
+            (self.engine.video_set_crop_geometry)(player, when(cut));
+            (self.engine.video_set_aspect_ratio)(player, when(picture == Picture::Stretch));
+        }
+    }
+
+    /// How wide and high the picture is, in square dots.
+    fn size(&self) -> Option<(f64, f64)> {
+        let mut tracks = ptr::null_mut();
+        // SAFETY: the list is the engine's, read before it is given back.
+        unsafe {
+            let media = (self.engine.media_player_get_media)(self.player.as_ptr());
+            if media.is_null() {
+                return None;
+            }
+            let count = (self.engine.media_tracks_get)(media, &mut tracks);
+            let size = (0..count as usize)
+                .filter_map(|i| (*tracks.add(i)).as_ref())
+                .filter(|track| track.kind == VIDEO)
+                .find_map(|track| track.video.as_ref())
+                .filter(|video| video.width > 0 && video.height > 0)
+                .map(|video| {
+                    let dot =
+                        f64::from(video.dot_width.max(1)) / f64::from(video.dot_height.max(1));
+                    (f64::from(video.width) * dot, f64::from(video.height))
+                });
+            if count > 0 {
+                (self.engine.media_tracks_release)(tracks, count);
+            }
+            (self.engine.media_release)(media);
+            size
+        }
     }
 
     /// 0 to 1.
@@ -251,6 +359,10 @@ impl Film {
 
     pub fn set_audio(&self, track: i32) {
         unsafe { (self.engine.audio_set_track)(self.player.as_ptr(), track) };
+    }
+
+    pub fn audio_delay(&self, seconds: f64) {
+        unsafe { (self.engine.audio_set_delay)(self.player.as_ptr(), (seconds * 1e6) as i64) };
     }
 
     pub fn subtitles(&self) -> (i32, Vec<(i32, String)>) {
@@ -305,4 +417,98 @@ impl Drop for Film {
 
 fn seconds(milliseconds: i64) -> f64 {
     milliseconds.max(0) as f64 / 1e3
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{env, thread::sleep, time::Duration};
+
+    use windows::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, DestroyWindow, DispatchMessageW, MSG, PM_REMOVE, PeekMessageW,
+        WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP, WS_VISIBLE,
+    };
+
+    use super::*;
+
+    /// The film is in a window outside of the screen.
+    /// `AVALON_FILM=C:\film.mkv cargo test -p avalon engine -- --ignored --nocapture`
+    #[test]
+    #[ignore = "needs VLC and a film"]
+    fn the_engine_does_as_it_is_told() {
+        let path = PathBuf::from(env::var_os("AVALON_FILM").expect("which film?"));
+        // SAFETY: a window of this thread's, let go of at the end.
+        let window = unsafe {
+            CreateWindowExW(
+                WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
+                w!("Static"),
+                w!("avalon film test"),
+                WS_POPUP | WS_VISIBLE,
+                -6000,
+                -6000,
+                1280,
+                720,
+                None,
+                None,
+                None,
+                None,
+            )
+        }
+        .unwrap();
+        let wait = |seconds: f64| {
+            for _ in 0..(seconds * 50.0) as u32 {
+                let mut message = MSG::default();
+                // SAFETY: this thread's own messages.
+                unsafe {
+                    while PeekMessageW(&mut message, None, 0, 0, PM_REMOVE).as_bool() {
+                        DispatchMessageW(&message);
+                    }
+                }
+                sleep(Duration::from_millis(20));
+            }
+        };
+        let look = Subtitles {
+            size: 165,
+            ground: true,
+        };
+        let film = Film::play(&path, window, 2.0, look, None).unwrap();
+        film.pause(true);
+        film.volume(0.0);
+        wait(1.0);
+        assert_eq!(film.doing(), Doing::Playing);
+        assert!(film.position() >= 2.0);
+        println!(
+            "{:?} {:?} {:?}",
+            film.size(),
+            film.audio(),
+            film.subtitles()
+        );
+
+        if let Some((track, _)) = film.subtitles().1.first() {
+            film.set_subtitles(*track);
+        }
+        film.picture(Picture::Fill, (1280, 720));
+        film.speed(2.0);
+        let before = film.position();
+        wait(2.0);
+        let gone = film.position() - before;
+        assert!(
+            (3.0..5.0).contains(&gone),
+            "{gone} s in two at twice the speed"
+        );
+
+        film.speed(1.0);
+        film.picture(Picture::Stretch, (1280, 720));
+        film.audio_delay(0.1);
+        film.subtitle_delay(-0.5);
+        film.pause(true);
+        wait(1.0);
+        assert_eq!(film.doing(), Doing::Paused);
+        // The engine waits for the window's messages when it stops.
+        let stopping = std::thread::spawn(move || drop(film));
+        while !stopping.is_finished() {
+            wait(0.1);
+        }
+        // SAFETY: made above, and the engine has let go of it.
+        unsafe { DestroyWindow(window) }.unwrap();
+    }
 }

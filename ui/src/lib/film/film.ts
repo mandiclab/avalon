@@ -35,18 +35,34 @@ export interface FilmState {
   subtitles: Tracks;
 }
 
+/** How a picture of another shape than the screen is put on it. */
+export type Picture = "whole" | "fill" | "stretch";
+
 type Control =
   | { kind: "pause"; value: boolean }
-  | { kind: "seek" | "volume" | "audio" | "subtitles" | "subtitleDelay"; value: number };
+  | { kind: "picture"; value: Picture }
+  | { kind: "seek" | "volume" | "audio" | "subtitles" | "subtitleDelay" | "audioDelay" | "speed"; value: number };
+
+export interface Start {
+  anew: boolean;
+  /** Seconds into it to begin at, wherever it was left. */
+  from: number | null;
+  volume: number;
+  /** In percent, and whether they stand on a dark ground. */
+  subtitles: { size: number; ground: boolean };
+}
 
 export const film = {
   /** What the window was asked to show, if it was not told yet. */
   asked: () => invoke<Programme | null>("film_asked"),
-  begin: (path: string, anew: boolean, volume: number) => invoke<void>("film_begin", { path, anew, volume }),
+  begin: (path: string, start: Start) => invoke<void>("film_begin", { path, start }),
   control: (control: Control) => invoke<void>("film_control", { control }),
   end: () => invoke<void>("film_end"),
   hide: () => invoke<void>("film_hide"),
 };
+
+/** Which language a track is in, if it says so: "Track 1 - [English]". */
+export const languageOf = (name: string): string | null => name.match(/\[(.+)\]$/)?.[1] ?? null;
 
 /** A track as it is called, without the engine's own "Track 1 - [English]". */
 export function trackName(name: string): string {

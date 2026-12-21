@@ -15,9 +15,9 @@
   import { onAction, type Action } from "../input";
   import { duration } from "../motion";
 
-  // How this part of Media looks, on a panel at the right edge. What is under
-  // it follows at once, so it is seen while it is chosen. B, or the button that
-  // opened it, closes it.
+  // How a part of Media looks, or the film that is on, on a panel at the right
+  // edge. What is under it follows at once, so it is seen while it is chosen. B,
+  // or the button that opened it, closes it.
   let { title, choices, onClose }: { title: string; choices: Choice[]; onClose: () => void } = $props();
 
   let at = $state(0);
@@ -89,7 +89,8 @@
     if (carried) return [{ button: "volume", label: "Move" }, { button: "confirm", label: "Place" }];
     const close: Hint = { button: "back", label: "Close" };
     if ("turn" in choice) return [{ button: "move", label: "Change" }, close];
-    return [{ button: "confirm", label: choice.on ? "Hide" : "Show" }, ...(choice.carry ? [{ button: "pause" as const, label: "Move" }] : []), close];
+    if (!choice.carry) return [{ button: "confirm", label: choice.on ? "Turn off" : "Turn on" }, close];
+    return [{ button: "confirm", label: choice.on ? "Hide" : "Show" }, { button: "pause", label: "Move" }, close];
   });
 </script>
 
