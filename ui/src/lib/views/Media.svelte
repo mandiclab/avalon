@@ -118,6 +118,8 @@
   /** How this part looks is being changed. */
   let changing = $state(false);
   let chosen = $state.raw<Item | null>(null);
+  /** The picture behind it all, once it stands there whole (Backdrop). */
+  let art = $state<string | null>();
 
   untrack(() => run(readLibrary));
   // Back from a film: how far it was watched is new.
@@ -521,9 +523,7 @@
   }
 </script>
 
-{#if looks.background}
-  <Backdrop images={chosen?.background ?? []} behind={tab === "start" ? "shelves" : "wall"} />
-{/if}
+<Backdrop images={chosen?.background ?? []} on={looks.background} behind={tab === "start" ? "shelves" : "wall"} bind:whole={art} />
 
 <!-- What is open stands over the shelf it was chosen from, which waits as it was. -->
 <div class="shelves" class:behind={page}>
@@ -543,6 +543,7 @@
           <MediaGrid
             {sections}
             {summary}
+            {art}
             size={look!.size}
             bind:focusKey={() => focus[tab] ?? null, (key) => (focus[tab] = key)}
             covered={resting}

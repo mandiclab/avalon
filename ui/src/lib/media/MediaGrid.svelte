@@ -1,8 +1,13 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { cue } from "../audio";
+  import TopVeil from "../components/TopVeil.svelte";
   import { onAction, type Action } from "../input";
+  import { duration } from "../motion";
   import { nextInDirection, placeIn, type Place } from "../navigation";
   import { glide, type Glider } from "../scroll";
+  import { stage } from "../stage.svelte";
+  import Art from "./Art.svelte";
   import Card from "./Card.svelte";
   import { CARD, GAP_VH, NAME_VH, type Item, type Section } from "./item";
   import type { Size } from "./looks.svelte";
@@ -14,6 +19,8 @@
     size: Size;
     /** Said on the right: how many there are. */
     summary: string;
+    /** The picture behind them; null: the theme, undefined: it is changing. */
+    art: string | null | undefined;
     /** `<section>/<item>`; kept by whoever shows it, so coming back lands there again. */
     focusKey: string | null;
     onConfirm: (item: Item) => void;
@@ -25,7 +32,7 @@
     covered: boolean;
   }
 
-  let { sections, size, summary, focusKey = $bindable(), onConfirm, onAct, onChosen, covered }: Props = $props();
+  let { sections, size, summary, art, focusKey = $bindable(), onConfirm, onAct, onChosen, covered }: Props = $props();
 
   let screenWidth = $state(window.innerWidth);
   let screenHeight = $state(window.innerHeight);
@@ -83,6 +90,16 @@
     new Set(spots.filter(({ y }) => Math.abs(y - top - screenHeight / 2) < screenHeight * NEAR_SCREENS).map(({ key }) => key)),
   );
 
+  /** Cards scrolling up fade out before they reach the words, between these (vh from the top). */
+  const FADE = { from: 26.6, gone: 22.6 };
+  /** They have slid in: what is behind them stands still, and so do they over it. */
+  let here = $state(false);
+  onMount(() => {
+    const slid = setTimeout(() => (here = true), duration.glide + 50);
+    return () => clearTimeout(slid);
+  });
+  const veiled = $derived(here && art !== undefined && stage.still !== null);
+
   $effect(() => {
     if (!covered) return onAction(handle);
   });
@@ -119,7 +136,7 @@
   <p class="summary">{summary}</p>
 </div>
 
-<main>
+<main class:masked={!veiled} style:--from="{FADE.from}vh" style:--gone="{FADE.gone}vh">
   <div class="sheet" bind:this={sheet}>
     {#each sections as section (section.key)}
       <section>
@@ -138,6 +155,10 @@
     {/each}
   </div>
 </main>
+{#if veiled}
+  <TopVeil {...FADE} front={art ? picture : undefined} />
+{/if}
+{#snippet picture()}<Art src={art!} behind="wall" />{/snippet}
 
 <style>
   .about {
@@ -198,7 +219,10 @@
     position: fixed;
     inset: 0;
     overflow: hidden;
-    mask-image: linear-gradient(transparent 22.6vh, #000 26.6vh);
+  }
+
+  .masked {
+    mask-image: linear-gradient(transparent var(--gone), #000 var(--from));
   }
 
   .sheet {
