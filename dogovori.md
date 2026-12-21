@@ -339,6 +339,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   red, scena) dok se ne vrati u **Settings > Hidden games** (**A** = Show again).
   Na redu igra čuva mesto i vrati se na njega.
 - **Opcije igre na početnom redu:** **Move** i **Remove from home** (igra ostaje u Library).
+  Ikonice (Vuk, 2026-12-21): Move je omot sa strelicom levo i desno (kod shelfa traka sa strelicama gore i dole), a Remove
+  from home kućica sa Home pločice sa minusom u sebi; Add to home je ista kućica sa plusom.
   **Move**: igra se podigne, red se podigne na sredinu ekrana a pozadina zatamni (da se vidi
   da se igre slažu), levo/desno nosi igru (ona je iznad ostalih, one prolaze ispod), **A**
   spusti (čuva se), **B** vrati igru na staro mesto.

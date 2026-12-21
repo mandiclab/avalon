@@ -406,9 +406,9 @@
   }
 
   const shelfOptions = (shelf: Shelf): MenuOption[] => [
-    { label: "Move", icon: ICONS.move, run: () => moveShelf(shelf) },
+    { label: "Move", icon: ICONS.moveShelf, run: () => moveShelf(shelf) },
     shelf.pinned
-      ? { label: "Unpin from home", icon: ICONS.remove, run: () => pinShelf(shelf) }
+      ? { label: "Unpin from home", icon: ICONS.offHome, run: () => pinShelf(shelf) }
       : { label: "Pin to home", icon: ICONS.pin, run: () => pinShelf(shelf) },
     themeOption(shelf),
   ];
@@ -766,13 +766,17 @@
     merge: "M6 3v6l6 6v6M18 3v6l-6 6",
     unmerge: "M12 3v6l-6 6v6M12 9l6 6v6",
     play: "M7 4.5l11.5 7.5L7 19.5z",
-    move: "M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4",
+    // A cover between its neighbours, on its way to either side; a shelf, up or down.
+    move: "M8 4h8v16H8zM4.5 8.5L1 12l3.5 3.5M19.5 8.5L23 12l-3.5 3.5",
+    moveShelf: "M4 8h16v8H4zM8.5 4.5L12 1l3.5 3.5M8.5 19.5L12 23l3.5-3.5",
     hide: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4",
     remove: "M5 12h14",
     shelves: "M3 5h18M3 12h18M3 19h18M7 3v4M14 10v4M10 17v4",
-    add: "M12 5v14M5 12h14",
     // The house of the Home tile.
     pin: "M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12",
+    // That house with a plus or a minus in it: onto Home, off it.
+    toHome: "M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12M9 14.5h6M12 11.5v6",
+    offHome: "M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12M9 14.5h6",
     quit: "M5 5l14 14M19 5L5 19",
     // A picture: a hill and the sun.
     artwork: "M3 5h18v14H3zM3 16l5.5-5.5L16 18M14 15l3-3 4 4M15.5 8.5h.01",
@@ -825,13 +829,13 @@
     ...(view === "home" && !gameMenuOnShelf
       ? [
           { label: "Move", icon: ICONS.move, run: () => startMove(game) },
-          { label: "Remove from home", icon: ICONS.remove, run: () => removeFromHome(game) },
+          { label: "Remove from home", icon: ICONS.offHome, run: () => removeFromHome(game) },
         ]
       : [
           ...(gameMenuMovable ? [{ label: "Move", icon: ICONS.move, run: () => startMove(game) }] : []),
           libraryIds.has(game.id)
-            ? { label: "Remove from home", icon: ICONS.remove, run: () => removeFromHome(game) }
-            : { label: "Add to home", icon: ICONS.add, run: () => addToHome(game) },
+            ? { label: "Remove from home", icon: ICONS.offHome, run: () => removeFromHome(game) }
+            : { label: "Add to home", icon: ICONS.toHome, run: () => addToHome(game) },
           { label: "Hide game", icon: ICONS.hide, run: () => hide(game) },
         ]),
     ...versionOption(game),
@@ -851,7 +855,7 @@
       ...theme,
       {
         label: shelf.pinned ? "Unpin this shelf" : "Pin this shelf",
-        icon: ICONS.pin,
+        icon: shelf.pinned ? ICONS.offHome : ICONS.pin,
         run: () => {
           gameMenu = null;
           pinShelf(shelf);
