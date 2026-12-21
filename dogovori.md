@@ -876,4 +876,9 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
     shelf sa pozadinom iz addona 5 do 13 %;
   - brzo skrolovanje: Library gore/dole oko 14 %, levo/desno oko 7 %, Media oko 14 %, Settings oko 7 %, kursor i
     tastatura u Browseru oko 5 %, red igara na Home i feed oko 30 % (dve pozadine od 4K se pretapaju).
+- Mereno u pravom avalonu, u 1080p na 60 Hz (RX 6600), grafička, High pa Low (2026-12-22):
+  - miruje: Home 5 i 2,4 %, igra na Home 3,7 i 1,6 %, shelf sa PS2 pozadinom 6,6 i 2,9 %, Library 3,6 i 3,7 %;
+  - brzo kretanje: gore/dole kroz shelfove 6 i 4,9 %, feed 11 i 9 %, Library gore/dole 7,8 i 6,8 %, ulaz i izlaz iz Library 12 i 8 %.
+  Kartica tada radi usporeno, pa su brojevi veći nego što posao jeste. GT 1030 je oko 7 puta slabija: po proceni najviše
+  oko 60 % na High u 1080p. Na pravoj GT 1030 nije probano.
   Ako nova stvar ovo primetno podigne, nije gotova.
