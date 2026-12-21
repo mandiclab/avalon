@@ -56,8 +56,10 @@
       case "right": {
         if (!list || !place) return cue("bump");
         if (at < before) return action === "confirm" ? take() : cue("bump");
-        trail = [...trail, { ...place, at }];
-        read(place.path, null);
+        // Kept first: what the cursor is on follows the trail the moment that changes.
+        const into = place;
+        trail = [...trail, { ...into, at }];
+        read(into.path, null);
         return;
       }
       case "pause":
@@ -65,8 +67,9 @@
       case "left":
       case "back": {
         if (!inside) return action === "back" ? onClose() : cue("bump");
+        const { at: from } = inside;
         trail = trail.slice(0, -1);
-        read(trail.at(-1)?.path ?? null, inside.at);
+        read(trail.at(-1)?.path ?? null, from);
         return;
       }
       default:
