@@ -6,8 +6,12 @@
     enter: () => void;
     /** The text's own cursor, a letter to a side. */
     move: (by: 1 | -1) => void;
-    /** Up and down: through what is suggested, or the lines of a text. */
-    step: (by: 1 | -1) => void;
+    /**
+     * Up and down past the keys: through what is suggested, or the lines of a
+     * text. Says where that led: to a suggestion, somewhere in the text (the
+     * D-pad stays on its key), or to nothing (it goes round to the keys again).
+     */
+    step: (by: 1 | -1) => "suggestion" | "text" | "nothing";
     close: () => void;
   }
 
@@ -19,85 +23,148 @@
   import { cubicOut } from "svelte/easing";
   import { cue } from "../audio";
   import Hints from "../components/Hints.svelte";
-  import { input, onAction, takePad, type PadButton, type Stick } from "../input";
-  import { duration } from "../motion";
-  import { COLUMNS, HOME, keyAt, LAYOUTS, ROWS, step, type Layout, type PlacedKey, type Spot } from "./keys";
+  import { input, onAction, STICK_DEAD_ZONE, takePad, type PadButton, type Stick } from "../input";
+  import { duration, easing } from "../motion";
+  import { beside, HALF, keyAt, leaned, LAYOUTS, REST, ROWS, settle, type KeyCap, type Layout, type PlacedKey, type Side, type Spot } from "./keys";
 
-  // The on-screen keyboard, for both thumbs: each stick moves a cursor of its
-  // own from key to key, and pressing that stick (or pulling the trigger on
-  // its side) types the key under it. A types with the stick moved last, so
-  // one hand is enough too. X erases, Y is the space, LB the capitals, RB the
-  // symbols, the D-pad moves in the text, the menu button is Enter and B closes.
+  // The on-screen keyboard, for both thumbs. Each has its half and rests on the
+  // middle of it: a circle that goes as far as its stick is leaned and comes
+  // back when the stick is let go. The trigger on its side (or pressing the
+  // stick) types the key under it, and A the one of the thumb moved last.
+  // The D-pad goes from key to key instead, A typing there too, and past the
+  // top and the bottom row to what is suggested. X erases, Y is the space, LB
+  // the capitals, RB the symbols, the menu button is Enter and B closes.
   // On a real keyboard there is nothing to draw: it types by itself.
   let { typist, enter }: { typist: Typist; enter: string } = $props();
 
-  type Side = "left" | "right";
   const SIDES: Side[] = ["left", "right"];
 
   let layout = $state<Layout>("letters");
   /** For the next letter only, or until it is pressed again. */
   let shift = $state<"off" | "once" | "on">("off");
-  const spots = $state<Record<Side, Spot>>({ left: HOME.left, right: HOME.right });
+
+  /** What A types with: the thumbs, or the D-pad's own key. */
+  let by = $state<"thumbs" | "cross">("thumbs");
+  let picked = $state<Spot>({ row: 1, x: 4.5 });
+  /** The D-pad is among the suggestions, off the keys. */
+  let away = $state(false);
+
+  /** The place each thumb is over, and whether its stick is leaned. */
+  const spots = $state<Record<Side, Spot>>({ left: REST.left, right: REST.right });
+  const active = $state<Record<Side, boolean>>({ left: false, right: false });
   let lastSide: Side = "left";
-  const chosen = $derived({ left: keyAt(layout, spots.left), right: keyAt(layout, spots.right) });
-  const same = $derived(chosen.left === chosen.right);
-  const blocks: Record<Side, HTMLElement | undefined> = $state({ left: undefined, right: undefined });
+  const under = $derived({ left: keyAt(layout, spots.left), right: keyAt(layout, spots.right) });
+  const pickedKey = $derived(by === "cross" && !away ? keyAt(layout, picked) : null);
 
-  // A stick pushed steps at once, then, held, goes on by itself, faster the
-  // further it is pushed. It counts as let go well before its middle.
-  const PUSH = 0.5;
-  const LET_GO = 0.35;
-  const FIRST_PAUSE_S = 0.24;
-  const SLOW_S = 0.15;
-  const FAST_S = 0.075;
-  /** Across and down at once only when pushed well into the corner. */
-  const CORNER = 0.55;
-  const pushed: Record<Side, { direction: string; wait: number }> = { left: { direction: "", wait: 0 }, right: { direction: "", wait: 0 } };
+  // The keys, in vh. Between the two halves is a little more room.
+  const KEY = 9.4;
+  const TALL = 6.5;
+  const SPACE = 0.7;
+  const MIDDLE = 2;
+  const left = (x: number) => x * (KEY + SPACE) + (x >= HALF ? MIDDLE : 0);
 
-  function follow(side: Side, { x, y }: Stick, seconds: number) {
-    const state = pushed[side];
-    const tilt = Math.hypot(x, y);
-    if (tilt < (state.direction ? LET_GO : PUSH)) {
-      state.direction = "";
+  /** Seconds in which a thumb goes most of the way: it answers at once, and comes home softer. */
+  const GO_S = 0.03;
+  const HOME_S = 0.075;
+  /** How much a thumb is drawn to the middle of the key it is over. */
+  const PULL = 0.6;
+  /** Nearer than this, in keys, it is there. */
+  const THERE = 0.002;
+  const thumbs: Record<Side, HTMLElement | undefined> = $state({ left: undefined, right: undefined });
+  const tips: Record<Side, HTMLElement | undefined> = $state({ left: undefined, right: undefined });
+  const waves: Record<Side, HTMLElement | undefined> = $state({ left: undefined, right: undefined });
+  /** Where each is drawn, in keys from its rest. */
+  const drawn: Record<Side, { x: number; y: number }> = { left: { x: 0, y: 0 }, right: { x: 0, y: 0 } };
+
+  function put(side: Side) {
+    const rest = REST[side];
+    const x = left(rest.x - 0.5) + KEY / 2 + drawn[side].x * (KEY + SPACE);
+    const y = rest.row * (TALL + SPACE) + TALL / 2 + drawn[side].y * (TALL + SPACE);
+    const thumb = thumbs[side];
+    if (thumb) thumb.style.transform = `translate(${x}vh, ${y}vh)`;
+  }
+  $effect(() => SIDES.forEach(put));
+
+  function follow(side: Side, stick: Stick, seconds: number) {
+    const rest = REST[side];
+    const to = leaned(stick.x, stick.y, STICK_DEAD_ZONE);
+    const leans = to.x !== 0 || to.y !== 0;
+    const before = spots[side];
+    const key = leans ? { x: settle(to.x, before.x - rest.x), y: settle(to.y, before.row - rest.row) } : { x: 0, y: 0 };
+    if (leans) {
+      by = "thumbs";
+      away = false;
+      lastSide = side;
+    }
+    if (active[side] !== leans) active[side] = leans;
+    if (key.x !== before.x - rest.x || key.y !== before.row - rest.row) {
+      const last = under[side];
+      spots[side] = { row: rest.row + key.y, x: rest.x + key.x };
+      // Coming home by itself it makes no sound.
+      if (leans && under[side] !== last) cue("move");
+    }
+
+    const at = drawn[side];
+    const goal = { x: to.x + (key.x - to.x) * PULL, y: to.y + (key.y - to.y) * PULL };
+    if (at.x === goal.x && at.y === goal.y) return;
+    const part = 1 - Math.exp(-seconds / (leans ? GO_S : HOME_S));
+    at.x += (goal.x - at.x) * part;
+    at.y += (goal.y - at.y) * part;
+    if (Math.hypot(goal.x - at.x, goal.y - at.y) < THERE) Object.assign(at, goal);
+    put(side);
+  }
+
+  /** The D-pad: from key to key, round every edge, over the suggestions on the way. */
+  function go(button: "up" | "down" | "left" | "right") {
+    cue("move");
+    if (by === "thumbs") {
+      // The first press only shows where it is.
+      by = "cross";
       return;
     }
-    const most = Math.max(Math.abs(x), Math.abs(y));
-    const across = Math.abs(x) > most * CORNER ? Math.sign(x) : 0;
-    const down = Math.abs(y) > most * CORNER ? Math.sign(y) : 0;
-    const direction = `${across} ${down}`;
-    if (direction === state.direction) {
-      state.wait -= seconds;
-      if (state.wait > 0) return;
-      state.wait = SLOW_S + (FAST_S - SLOW_S) * Math.min(Math.max((tilt - PUSH) / (1 - PUSH), 0), 1);
-    } else {
-      // Turned on the way: it only goes on, without a new first step's pause.
-      state.wait = state.direction ? SLOW_S : FIRST_PAUSE_S;
-      state.direction = direction;
+    if (button === "left" || button === "right") {
+      if (!away) picked = beside(layout, picked, button === "left" ? -1 : 1);
+      return;
     }
-    let next = spots[side];
-    if (across) next = step(layout, next, across, 0);
-    if (down) next = step(layout, next, 0, down);
-    lastSide = side;
-    if (next.row === spots[side].row && next.x === spots[side].x) return;
-    const before = keyAt(layout, spots[side]);
-    spots[side] = next;
-    if (keyAt(layout, next) !== before) cue("move");
+    const down = button === "down" ? 1 : -1;
+    const row = picked.row + down;
+    if (!away && row >= 0 && row < ROWS) {
+      picked = { ...picked, row };
+      return;
+    }
+    const led = typist.step(down);
+    away = led === "suggestion";
+    if (led === "nothing") picked = { ...picked, row: down > 0 ? 0 : ROWS - 1 };
   }
 
   const written = (key: PlacedKey) => ("text" in key.cap ? (shift === "off" ? key.cap.text : key.cap.text.toUpperCase()) : "");
 
-  function pressKey(side: Side) {
-    const { cap } = chosen[side];
-    lastSide = side;
-    blocks[same ? "left" : side]?.animate([{ scale: 1 }, { scale: 0.86, offset: 0.3 }, { scale: 1 }], { duration: 170, easing: "ease-out" });
-    if ("text" in cap) {
-      typist.type(written(chosen[side]));
-      if (shift === "once") shift = "off";
-      cue("move");
-    } else perform(cap.does);
+  function type(key: PlacedKey) {
+    away = false;
+    if ("does" in key.cap) return perform(key.cap.does);
+    typist.type(written(key));
+    if (shift === "once") shift = "off";
+    cue("move");
   }
 
-  function perform(does: "shift" | "symbols" | "space" | "erase" | "enter") {
+  /** A thumb goes down on its key, and a ring goes out from it. */
+  function tap(side: Side) {
+    by = "thumbs";
+    away = false;
+    lastSide = side;
+    tips[side]?.animate([{ transform: "scale(1)" }, { transform: "scale(0.84)", offset: 0.3 }, { transform: "scale(1)" }], { duration: 220, easing: easing.out });
+    waves[side]?.animate([{ transform: "scale(0.9)", opacity: 0.55 }, { transform: "scale(1.55)", opacity: 0 }], { duration: duration.press, easing: easing.out });
+    type(under[side]);
+  }
+
+  function confirm() {
+    if (by === "thumbs") tap(lastSide);
+    else if (away) typist.enter();
+    else type(keyAt(layout, picked));
+  }
+
+  function perform(does: (KeyCap & { does: string })["does"]) {
+    away = false;
     switch (does) {
       case "shift":
         shift = shift === "off" ? "once" : shift === "once" ? "on" : "off";
@@ -105,6 +172,10 @@
       case "symbols":
         layout = layout === "letters" ? "symbols" : "letters";
         return cue("toggleOn");
+      case "left":
+      case "right":
+        typist.move(does === "left" ? -1 : 1);
+        return cue("move");
       case "space":
         typist.type(" ");
         return cue("move");
@@ -123,12 +194,12 @@
     switch (button) {
       case "leftStick":
       case "lt":
-        return pressKey("left");
+        return tap("left");
       case "rightStick":
       case "rt":
-        return pressKey("right");
+        return tap("right");
       case "a":
-        return pressKey(lastSide);
+        return confirm();
       case "x":
         return perform("erase");
       case "y":
@@ -139,14 +210,11 @@
         return perform("symbols");
       case "menu":
         return perform("enter");
-      case "left":
-      case "right":
-        cue("move");
-        return typist.move(button === "left" ? -1 : 1);
       case "up":
       case "down":
-        cue("move");
-        return typist.step(button === "up" ? -1 : 1);
+      case "left":
+      case "right":
+        return go(button);
       case "b":
         cue("menuClose");
         return typist.close();
@@ -187,11 +255,14 @@
     return () => stops.reverse().forEach((stop) => stop());
   });
 
-  const NAMES = { shift: "Shift", symbols: "Symbols", space: "Space", erase: "Erase", enter: "Enter" };
+  const NAMES = { shift: "Shift", left: "Left", space: "Space", right: "Right", erase: "Erase", enter: "Enter" };
   const ICONS = {
     shift: "M12 4.5L4.5 12H8.5v7h7v-7h4z",
     erase: "M8.5 5.5H21v13H8.5L3 12zM11.5 9l6 6M17.5 9l-6 6",
+    left: "M14.5 5.5L8 12l6.5 6.5",
     space: "M5 10v4.5h14V10",
+    right: "M9.5 5.5L16 12l-6.5 6.5",
+    enter: "M19 5.5V13H5.5M10 8.5L5.5 13l4.5 4.5",
   };
 
   // It rises from under the screen, and goes back there.
@@ -202,46 +273,53 @@
   });
 </script>
 
+{#snippet cap(key: PlacedKey, thumb: boolean)}
+  {#if "text" in key.cap}
+    {written(key)}
+  {:else if key.cap.does === "symbols"}
+    <span class="word">{layout === "letters" ? "#+=" : "abc"}</span>
+  {:else if key.cap.does === "enter" && !thumb}
+    <span class="word">{enter}</span>
+  {:else}
+    <svg viewBox="0 0 24 24" aria-label={NAMES[key.cap.does]}>
+      <path d={ICONS[key.cap.does]} />
+      {#if key.cap.does === "shift" && shift === "on"}<path d="M8.5 22h7" />{/if}
+    </svg>
+  {/if}
+{/snippet}
+
 {#if input.device !== "keyboard"}
   <div class="keyboard" style:height="{KEYBOARD_VH}vh" transition:rise role="group" aria-label="Keyboard">
-    <div class="keys" style:--columns={COLUMNS} style:--rows={ROWS}>
+    <div class="keys" style:--key="{KEY}vh" style:--tall="{TALL}vh" style:--space="{SPACE}vh" style:width="{left(2 * HALF) - SPACE}vh" style:height="{ROWS * (TALL + SPACE) - SPACE}vh">
       {#each LAYOUTS[layout] as key (`${key.row} ${key.x}`)}
         <span
           class="key"
           class:quiet={!("text" in key.cap)}
           class:lit={("does" in key.cap && key.cap.does === "shift" && shift !== "off") || ("does" in key.cap && key.cap.does === "symbols" && layout === "symbols")}
-          style:grid-area="{key.row + 1} / {key.x + 1} / auto / span {key.width}"
+          class:under={by === "thumbs" && SIDES.some((side) => active[side] && under[side] === key)}
+          class:picked={key === pickedKey}
+          style:top="{key.row * (TALL + SPACE)}vh"
+          style:left="{left(key.x)}vh"
+          style:width="{left(key.x + key.width - 1) - left(key.x) + KEY}vh"
         >
-          {#if "text" in key.cap}
-            {written(key)}
-          {:else if key.cap.does === "symbols"}
-            <span class="word">{layout === "letters" ? "#+=" : "abc"}</span>
-          {:else if key.cap.does === "enter"}
-            <span class="word">{enter}</span>
-          {:else}
-            <svg viewBox="0 0 24 24" aria-label={NAMES[key.cap.does]}>
-              <path d={ICONS[key.cap.does]} />
-              {#if key.cap.does === "shift" && shift === "on"}<path d="M8.5 22h7" />{/if}
-            </svg>
-          {/if}
+          {@render cap(key, false)}
         </span>
       {/each}
-      <!-- The two cursors: white, and what they are over is seen through them in black. -->
+      <!-- The thumbs. At rest dark glass with a white rim; leaned, all white. Each says what it is over, which it covers. -->
       {#each SIDES as side (side)}
-        {@const key = chosen[side]}
-        <div
-          class="cursor"
-          class:gone={side === "right" && same}
-          style:width="calc({key.width} * var(--key) + {key.width - 1} * var(--space))"
-          style:transform="translate(calc({key.x} * (var(--key) + var(--space))), calc({key.row} * (var(--tall) + var(--space))))"
-        >
-          <div class="block" bind:this={blocks[side]}><span class={side}>{same ? "" : side === "left" ? "L" : "R"}</span></div>
+        <div class="thumb" class:active={active[side]} class:aside={by === "cross"} bind:this={thumbs[side]}>
+          <div class="wave" bind:this={waves[side]}></div>
+          <div class="tip" bind:this={tips[side]}>
+            <span class="glass">{@render cap(under[side], true)}</span>
+            <span class="white">{@render cap(under[side], true)}</span>
+          </div>
         </div>
       {/each}
     </div>
     <Hints
       hints={[
-        { button: "sticks", label: "Move, press to type" },
+        { button: "sticks", label: "Move" },
+        { button: "zoom", label: "Type" },
         { button: "pause", label: "Erase" },
         { button: "continue", label: "Space" },
         { button: "previous", label: "Shift" },
@@ -255,9 +333,6 @@
 
 <style>
   .keyboard {
-    --key: 9.4vh;
-    --tall: 6.5vh;
-    --space: 0.7vh;
     position: fixed;
     z-index: 3;
     left: 0;
@@ -275,15 +350,12 @@
 
   .keys {
     position: relative;
-    display: grid;
-    grid-template: repeat(var(--rows), var(--tall)) / repeat(var(--columns), var(--key));
-    gap: var(--space);
-    /* The cursors are drawn against the keys, not the page behind. */
-    isolation: isolate;
   }
 
   .key {
+    position: absolute;
     display: grid;
+    height: var(--tall);
     place-items: center;
     background: rgb(255 255 255 / 0.07);
     font-size: 2.7vh;
@@ -298,6 +370,15 @@
     background: rgb(255 255 255 / 0.24);
   }
 
+  .under {
+    background: rgb(255 255 255 / 0.2);
+  }
+
+  .picked {
+    background: #fff;
+    color: #000;
+  }
+
   .word {
     font-size: 1.9vh;
     font-weight: 700;
@@ -307,45 +388,69 @@
     width: 3vh;
     height: 3vh;
     fill: none;
-    stroke: var(--text);
+    stroke: currentColor;
     stroke-width: 1.6;
     stroke-linejoin: miter;
   }
 
-  .cursor {
+  /* Moved by its own place only, on the graphics card; its middle is at 0, 0. */
+  .thumb {
+    --size: 7.6vh;
     position: absolute;
-    top: 0;
-    left: 0;
-    height: var(--tall);
-    mix-blend-mode: difference;
+    top: calc(var(--size) / -2);
+    left: calc(var(--size) / -2);
+    width: var(--size);
+    height: var(--size);
     will-change: transform;
-    transition: transform 90ms var(--ease-out);
   }
 
-  .cursor.gone {
+  .tip {
+    width: 100%;
+    height: 100%;
+    transition: opacity var(--motion-micro) var(--ease-out);
+  }
+
+  /* The D-pad is in use: they make way for its key. */
+  .aside .tip {
     opacity: 0;
   }
 
-  .block {
-    width: 100%;
-    height: 100%;
-    background: #fff;
-  }
-
-  /* Whose cursor it is, small in its corner. */
-  .block span {
+  .glass,
+  .white,
+  .wave {
     position: absolute;
-    top: 0.6vh;
-    font-size: 1.1vh;
-    font-weight: 800;
-    color: #000;
+    inset: 0;
+    border-radius: 50%;
   }
 
-  .block .left {
-    left: 0.8vh;
+  .glass,
+  .white {
+    display: grid;
+    place-items: center;
+    font-size: 3.1vh;
+    font-weight: 700;
   }
 
-  .block .right {
-    right: 0.8vh;
+  .glass {
+    background: radial-gradient(circle at 38% 28%, #39415c, #1b2034 75%);
+    box-shadow:
+      inset 0 0 0 0.25vh rgb(255 255 255 / 0.85),
+      0 0.8vh 2vh rgb(0 0 0 / 0.4);
+  }
+
+  .white {
+    background: radial-gradient(circle at 38% 28%, #fff 40%, #e3e7f1);
+    color: #0a0d18;
+    opacity: 0;
+    transition: opacity var(--motion-micro) var(--ease-out);
+  }
+
+  .active .white {
+    opacity: 1;
+  }
+
+  .wave {
+    background: #fff;
+    opacity: 0;
   }
 </style>

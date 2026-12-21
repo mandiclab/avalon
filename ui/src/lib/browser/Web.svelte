@@ -412,7 +412,10 @@
       erase: () => page.tap("Backspace"),
       enter: () => page.tap("Enter"),
       move: (by) => page.tap(by < 0 ? "ArrowLeft" : "ArrowRight"),
-      step: (by) => page.tap(by < 0 ? "ArrowUp" : "ArrowDown"),
+      step: (by) => {
+        page.tap(by < 0 ? "ArrowUp" : "ArrowDown");
+        return "text";
+      },
       close: () => (typing = null),
     }}
   />

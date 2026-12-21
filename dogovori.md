@@ -484,9 +484,14 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - Stranice nemaju kameru, mikrofon, lokaciju ni obaveštenja, ne skidaju fajlove i ne pokreću druge programe.
 
 **Tastatura**
-- QWERTY sa dva kursora: svaki stik svoj, pritisak na stik (ili okidač sa te strane) kuca njegovo slovo. A kuca
-  onim koji se zadnji pomerio, pa može i jednom rukom.
-- X briše, Y razmak, LB velika slova (dvaput: stalno), RB znakovi, krstić kroz tekst, Menu dugme Enter, B zatvara.
+- QWERTY za dva palca (Vuk, 2026-12-21): svaki stik ima svoju polovinu i svoj krug koji stoji na njenoj sredini (D i K).
+  Koliko se stik nagne, toliko krug ode na tu stranu (do kraja je krajnji taster), a kad se pusti, meko se vrati u sredinu.
+- Krug u mirovanju je tamno staklo sa belom ivicom, a kad se stik nagne postane beo. Na njemu piše slovo koje pokriva.
+- LT i RT (ili pritisak na stik) kucaju slovo pod svojim krugom: krug se utisne i od njega ode prsten. A kuca onim koji se zadnji pomerio.
+- **Krstić** ide klasično, od tastera do tastera, a A kuca; tada se krugovi sklone, a taster je beo. Preko ivice ide ukrug, a preko
+  gornjeg i donjeg reda u ono što se predlaže.
+- X briše, Y razmak, LB velika slova (dvaput: stalno), RB znakovi, Menu dugme Enter, B zatvara. Kroz tekst se ide
+  tasterima < i > pored razmaka.
 - Dolazi sama kad se klikne u polje; stranica se skupi iznad nje. Sa pravom tastaturom se ne crta, samo se kuca.
 
 ## Media

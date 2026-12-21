@@ -38,6 +38,13 @@
     index = -1;
   }
 
+  /** Through the suggestions, and at either end back to what is written. */
+  function step(by: 1 | -1) {
+    const next = index === -1 && by < 0 ? known.length - 1 : index + by;
+    index = next < known.length ? next : -1;
+    return index === -1 ? "nothing" : "suggestion";
+  }
+
   function go() {
     if (index >= 0) return onGo(known[index].url);
     if (!written.text.trim()) return cue("bump");
@@ -71,7 +78,7 @@
     erase: () => write(erased(written)),
     enter: go,
     move: (by) => (written = moved(written, by)),
-    step: (by) => (index = Math.min(Math.max(index + by, -1), known.length - 1)),
+    step,
     close: onClose,
   }}
 />
