@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import { duration } from "../motion";
+  import { onPace, pace } from "../pace";
   import { stage } from "../stage.svelte";
 
   // The scenes of the shelves' themes, behind every view: each a page of the
@@ -8,7 +9,8 @@
   // (`stage.scene`) comes in over the one before it, which stays whole beneath
   // until it is covered, so nothing shows between two; it goes when the shelf
   // does. A scene is told whether it is seen (`{ type: "scene", shown }`), so
-  // it rests when it is not.
+  // it rests when it is not; whether it is there at all, for a menu over it
+  // only stills it; and avalon's beat, so they draw in the same frames.
   //
   // Getting a page ready holds the graphics card up (a twentieth of a second),
   // which would be seen as a hitch on the step to its shelf. So the pages of
@@ -65,8 +67,14 @@
   // Only scenes in view run, and none while something covers them or another window is in front.
   let inFront = $state(document.hasFocus());
   const awake = $derived(inFront && !stage.away && !stage.covered && !stage.settled && stage.page === null);
+  const beatNow = () => ({ every: pace.beat, at: performance.timeOrigin + pace.grid });
+  let beat = $state.raw(beatNow());
+  $effect(() => onPace(() => (beat = beatNow())));
   $effect(() => {
-    for (const src of loaded) frames[src]?.contentWindow?.postMessage({ type: "scene", shown: awake && stack.includes(src) }, "*");
+    for (const src of loaded) {
+      const there = stack.includes(src);
+      frames[src]?.contentWindow?.postMessage({ type: "scene", shown: awake && there, there, beat }, "*");
+    }
   });
 
   // A scene knows the games of its own shelf, and where the cursor is among them. On its way out it keeps them.

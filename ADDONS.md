@@ -164,7 +164,11 @@ Only `id` and `name` are needed.
   scripts must be files, not inline). It gets `message` events from its parent
   with `{ type: "scene", shown }`: draw only while `shown`. Paint the whole page:
   nothing of avalon's own theme is drawn behind it. Slow movement needs no more
-  than 60 frames a second, however fast the screen. Unlike `main.js` the page
+  than 60 frames a second, however fast the screen. The message also carries
+  `beat: { every, at }`: milliseconds between two frames of avalon's own (30 a
+  second when Graphics is on Low) and when one was (as `performance.timeOrigin +
+  performance.now()`); and `there`: false once the shelf has left the screen, when
+  the scene may give back the memory of its canvas (a menu only makes `shown` false). Unlike `main.js` the page
   is seen, so `requestAnimationFrame` works. It may run in avalon's own
   process: never hold it up (wait for shaders without asking for them).
   It is also told of its shelf, each time that or the cursor changes:
