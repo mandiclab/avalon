@@ -50,6 +50,14 @@
   const beneath = (_node: Element) => ({ duration: duration.element });
   const mm = (length: number) => `calc(var(--mm) * ${length})`;
 
+  // Its front stays until it has turned back, however far off the chosen one is by then.
+  let turning = $state(false);
+  $effect(() => {
+    if (chosen) return void (turning = true);
+    const timer = setTimeout(() => (turning = false), duration.glide);
+    return () => clearTimeout(timer);
+  });
+
   let body: HTMLElement;
   let shadow: HTMLElement;
   let lid: HTMLElement;
@@ -162,7 +170,7 @@
     {/if}
 
     <div class="lid" bind:this={lid}>
-      {#if faced}
+      {#if faced || turning}
       <div class="side front">
         <div
           class="art"

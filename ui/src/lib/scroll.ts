@@ -4,12 +4,12 @@
 const HALF_LIFE_MS = 70;
 /** After this many halvings what is left is less than a pixel of a whole screen. */
 const HALVINGS = 12;
-const DURATION_MS = HALF_LIFE_MS * HALVINGS;
+export const GLIDE_MS = HALF_LIFE_MS * HALVINGS;
 /** How much of the way is behind it, `elapsed` ms after it set off. */
-const covered = (elapsed: number) => Math.min((1 - 2 ** (-elapsed / HALF_LIFE_MS)) / (1 - 2 ** -HALVINGS), 1);
+export const covered = (elapsed: number) => Math.min((1 - 2 ** (-elapsed / HALF_LIFE_MS)) / (1 - 2 ** -HALVINGS), 1);
 /** The same curve for the compositor, drawn through points 12 ms apart. */
-const POINTS = Math.round(DURATION_MS / 12);
-const EASING = `linear(${Array.from({ length: POINTS + 1 }, (_, i) => covered((i / POINTS) * DURATION_MS).toFixed(4)).join(", ")})`;
+const POINTS = Math.round(GLIDE_MS / 12);
+const EASING = `linear(${Array.from({ length: POINTS + 1 }, (_, i) => covered((i / POINTS) * GLIDE_MS).toFixed(4)).join(", ")})`;
 
 export interface Glider {
   /** Glides until `top` (px down the sheet) is at the top of the screen; the first time it is simply there. */
@@ -32,7 +32,7 @@ export function glide(sheet: HTMLElement): Glider {
 
   const position = () => {
     if (target === null) return 0;
-    const elapsed = animation?.playState === "running" ? Number(animation.currentTime ?? 0) : DURATION_MS;
+    const elapsed = animation?.playState === "running" ? Number(animation.currentTime ?? 0) : GLIDE_MS;
     return from + (target - from) * covered(elapsed);
   };
 
@@ -46,7 +46,7 @@ export function glide(sheet: HTMLElement): Glider {
       sheet.style.transform = `translateY(${-next}px)`;
       if (from === next) return;
       animation = sheet.animate([{ transform: `translateY(${-from}px)` }, { transform: `translateY(${-next}px)` }], {
-        duration: DURATION_MS,
+        duration: GLIDE_MS,
         easing: EASING,
       });
       // It set off now, not whenever its first frame is ready: no pause between two.

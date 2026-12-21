@@ -28,6 +28,7 @@
   import TopVeil from "../components/TopVeil.svelte";
   import { byFirstLetter } from "../grouping";
   import { cue } from "../audio";
+  import { Hurry } from "../hurry.svelte";
   import { onAction, type Action } from "../input";
   import { glide } from "../motion";
   import { nextInDirection, placeIn, type Place } from "../navigation";
@@ -150,6 +151,12 @@
   });
   $effect(() => () => glider?.stop());
 
+  // Up and down keep to where the cursor was across, also past a shorter row, for
+  // as long as it does nothing else; held, the boxes on the way keep their spines out.
+  let kept: { key: string; x: number } | null = null;
+  const hurry = new Hurry();
+  $effect(() => () => hurry.stop());
+
   // Only the games on the screen, and the rows just above and below it, are
   // drawn; the rest are empty places. So the Library opens as quickly with a
   // thousand games as with fifty.
@@ -166,7 +173,7 @@
   const faced = (key: string) => Math.abs((order.get(key) ?? 0) - index) <= FACED_NEAR;
   function aside(key: string): string {
     const at = places.get(key);
-    if (!spot || !at || !entry?.section.box || Math.abs(at.y - spot.y) > 1) return "none";
+    if (hurry.on || !spot || !at || !entry?.section.box || Math.abs(at.y - spot.y) > 1) return "none";
     if (key === entry.key) return "translateX(var(--room))";
     return at.x > spot.x ? "translateX(var(--opening))" : "none";
   }
@@ -208,9 +215,13 @@
       case "next":
         break;
       default: {
-        const next = spot && nextInDirection(spot, spots, action);
-        if (next) focusKey = next.key;
-        else cue("bump");
+        const vertical = action === "up" || action === "down";
+        const x = vertical && kept && kept.key === spot?.key ? kept.x : spot?.x;
+        const next = spot && nextInDirection({ ...spot, x: x! }, spots, action);
+        if (!next) return cue("bump");
+        if (vertical) hurry.step();
+        focusKey = next.key;
+        kept = vertical ? { key: next.key, x: x! } : null;
       }
     }
   }
@@ -309,7 +320,7 @@
                   <Cover {game} {focused} {held} marked={marked(game)} {mark} tag={tag(game)} />
                 {:else if settings.compactShelves}
                   <div class="stand" style:transform={aside(key)}>
-                    <BoxTile {game} box={section.box} {focused} shelved faced={faced(key)} {held} marked={marked(game)} {mark} />
+                    <BoxTile {game} box={section.box} focused={focused && !hurry.on} shelved faced={faced(key)} {held} marked={marked(game)} {mark} />
                   </div>
                 {:else}
                   <BoxTile {game} box={section.box} {focused} {held} marked={marked(game)} {mark} />

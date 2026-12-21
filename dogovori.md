@@ -295,7 +295,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   tu odu gore i nestanu, a igre sledećeg shelfa klize gore na njihovo mesto; **gore** vraća
   prethodni. Dok je kursor na Home ili pločicama levo od njega, shelfovi ispod se ne vide (tu će
   kasnije biti vesti); dolaze tek kad se uđe u igre i ide dole (Vuk, 2026-12-15). Kursor ostaje u istoj koloni (na kraćem shelfu na poslednju
-  igru). **Levo** sa prve igre bilo kog shelfa je odmah pločica Home, a desno sa nje opet taj shelf.
+  igru, a sa njega dalje opet u svoju kolonu, dok se ne ode levo ili desno; isto u Library, 2026-12-21). Kad se gore-dole drži,
+  shelfovi prolaze u redu kao lista: svaki je ceo dok prolazi kroz red, kutije su okrenute hrptom, a izabrana se okrene tek na
+  shelfu na kom se stane; tako prolaze i police u Library (Vuk, 2026-12-21: "kada se ide gore dole kroz kolekcije brzo baguje"). **Levo** sa prve igre bilo kog shelfa je odmah pločica Home, a desno sa nje opet taj shelf.
   Imena shelfova (PlayStation 2...) se ne pišu: to je posao teme (vidi Shelf themes). **B** na pinovanom
   shelfu vraća na igre glavnog reda, na igru sa koje se otišlo. **A** otvara stranu igre, opcije
   su kao u Library. Ide samo klizanje i providnost. Home pamti na kom je shelfu bio kad se ode u drugi ekran.
@@ -853,6 +855,7 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
 **Podaci**
 - Fajl se čita ponovo samo ako se promenio (`Kept` u `avalon-steam`); folder se izlista jednom, ne pita se za svaki fajl.
 - Spiskovi igara su `$state.raw` i prolaze kroz `fresh` (`lib/fresh.ts`): što je isto ostaje isto, pa se ne crta ponovo.
+- Spisak koji se crta sa `animate:flip` ne sme da zavisi od izabranog shelfa: Svelte bi pri svakom koraku merio svaku igru.
 - Ništa u petlji po kadru ne sme da poredi svaku igru sa svakom.
 
 **Provera**

@@ -14,7 +14,9 @@
   import Tile from "../components/Tile.svelte";
   import { markSteered, onAction, takeSteering, type Action } from "../input";
   import type { FeedItem } from "../feed.svelte";
+  import { Hurry } from "../hurry.svelte";
   import { prefetchBackdrop, prepareBackdrop } from "../images";
+  import { LANE_VH, slideLanes, type Lanes } from "../lanes";
   import { duration, glide, textRise } from "../motion";
   import { settings } from "../settings.svelte";
   import { caseDepth, caseWidth, type Case, type ShelfTheme } from "../shelfThemes.svelte";
@@ -111,7 +113,7 @@
   // The pinned shelves: lanes of games right of the Home tile, one at a time.
   // The row itself stays put (the tiles up to Home never move up or down): from a game, down brings the next shelf's games up into the
   // lane and the ones there go up and away; up brings back the one before.
-  // The cursor keeps its column. Left from any lane's first game is the Home
+  // The cursor keeps its column, also past a shelf that is shorter. Left from any lane's first game is the Home
   // tile; B on a pinned lane comes back to the row's own games. `level` 0 is
   // the row's own games (and what is left when the shown shelf goes), 1 the
   // first pinned shelf.
@@ -119,6 +121,34 @@
   /** Where the cursor was on the row's own games, for coming back with B. */
   let rowFocus: string | null = null;
   const pinnedShelf = $derived(pinned[level - 1] ?? null);
+  /** The column the cursor goes up and down in, for as long as it does nothing else (`focus`: where that left it). */
+  let kept = $state.raw<{ focus: string | null; column: number } | null>(null);
+  // Gone through one after another (the button held), the lanes pass by like a
+  // list: their boxes keep their spines out, and the chosen one of the lane it
+  // ends at turns once it is there. The lanes on the way are drawn until then.
+  const hurry = new Hurry();
+  let passing = $state.raw<[number, number]>(untrack(() => [level, level]));
+  let passed = 0;
+  let stack: HTMLElement;
+  let lanes: Lanes | undefined;
+  $effect(() => {
+    void pinned.length;
+    const [to, quickly] = [level, untrack(() => hurry.on)];
+    lanes ??= slideLanes(stack, (at) => stack.querySelector<HTMLElement>(`[data-lane="${at}"]`), to);
+    lanes.to(to, quickly);
+  });
+  $effect(() => () => {
+    lanes?.stop();
+    hurry.stop();
+    clearTimeout(passed);
+  });
+  /** A step from one lane to another is made. */
+  function leaveLane() {
+    hurry.step();
+    passing = [Math.min(passing[0], level), Math.max(passing[1], level)];
+    clearTimeout(passed);
+    passed = window.setTimeout(() => (passing = [level, level]), duration.scene);
+  }
 
   // Moving a game (Options > Move) along the lane it is in: it is picked up,
   // left/right carry it, A puts it down, B puts it back. While it is held,
@@ -166,7 +196,7 @@
   /** The games in the lane now: the row's own, or a pinned shelf's. */
   const lane = $derived(draft ?? pinnedShelf?.games ?? games);
   /** A lane's games as they are on screen: one being carried is among the shown lane's. */
-  const inLane = (at: number, own: Game[]) => (at === level ? lane : own);
+  const inLane = (at: number, own: Game[]) => (draft && at === level ? draft : own);
 
   // Browsing, the focused tile stays at the left edge and the row slides under
   // it. A carried game instead keeps two tiles of room on each side, so it is
@@ -177,7 +207,7 @@
 
   /** The first tile shown while a game is carried at `at`, moving on from `from`. */
   function follow(at: number, from: number): number {
-    const [tile, next] = track.children as HTMLCollectionOf<HTMLElement>;
+    const [tile, next] = leading.children as HTMLCollectionOf<HTMLElement>;
     if (!next?.offsetLeft) return at;
     // By the widest of what stands there: the 2:3 tiles, or this shelf's boxes.
     const step = next.offsetLeft - tile.offsetLeft + Math.max(gameWidth - 2 / 3, 0) * tile.offsetHeight;
@@ -298,24 +328,33 @@
   /** How far the boxes after the chosen one stand aside. */
   const opening = (box: Case) => (caseWidth(box) - caseDepth(box)) * COVER_HEIGHT * 100 + FACING_ROOM;
   /** How many spines there is room for beside the box that faces you, and how many have slid off to the left. */
-  function shelfView(box: Case, count: number): { fit: number; first: number } {
+  function shelfView(box: Case, count: number, at = position): { fit: number; first: number } {
     const fit = Math.max(1, Math.floor(((screenWidth * 0.9) / screenHeight * 100 - opening(box)) / spineStep(box)));
-    const column = Math.max(position - FIRST_GAME, 0);
+    const column = Math.max(at - FIRST_GAME, 0);
     return { fit, first: Math.max(0, Math.min(column - Math.floor(fit / 2), count - fit)) };
   }
   // One step = one tile width (2:3 of its height) plus the gap; among the games,
   // the width of what the shown shelf's games stand in. Written as a transform,
   // not as variables the CSS adds up: a variable changing here would have every
   // game in the row worked out again on every step.
-  const trackPlace = $derived.by(() => {
-    if (position >= FIRST_GAME && shelved(theme?.case)) {
-      const slid = shelfView(theme.case, slots.length - FIRST_GAME).first * spineStep(theme.case);
+  function placeAcross(box: Case | null | undefined, count: number, at: number, shown: number): string {
+    if (at >= FIRST_GAME && shelved(box)) {
+      const slid = shelfView(box, count, at).first * spineStep(box);
       return `translateX(calc(${(-FIRST_GAME * 2) / 3} * var(--cover-height) - ${FIRST_GAME} * var(--gap) - ${slid}vh))`;
     }
     const games = Math.max(shown - FIRST_GAME, 0);
-    const covers = (Math.min(shown, FIRST_GAME) * 2) / 3 + games * gameWidth;
+    const covers = (Math.min(shown, FIRST_GAME) * 2) / 3 + games * (box ? caseWidth(box) : 2 / 3);
     return `translateX(calc(${-covers} * var(--cover-height) - ${shown} * var(--gap)))`;
-  });
+  }
+  /** Where the shown lane is, and the tiles of the places with it. */
+  const across = $derived(placeAcross(theme?.case, slots.length - FIRST_GAME, position, shown));
+  /** Any other lane is already where it will be once the cursor steps to it: it only ever goes straight up or down. */
+  function acrossOf(at: number, own: Game[], box?: Case | null): string {
+    if (at === level) return across;
+    const column = kept?.focus === focus ? kept.column : Math.max(position - FIRST_GAME, 0);
+    const there = FIRST_GAME + Math.max(Math.min(column, own.length - 1), 0);
+    return placeAcross(box, own.length + (settings.addCards ? 1 : 0), there, there);
+  }
   /** The shelf whose scene is behind: the shown one, but for the moment after a step to another. */
   let sceneShelf = $state<string | null>(null);
   let sceneTheme = $state.raw<ShelfTheme | null>(null);
@@ -358,7 +397,7 @@
   let screenHeight = $state(window.innerHeight);
   const COVER_HEIGHT = 0.3;
   function boxDrawn(at: number, i: number, box: Case, count: number): boolean {
-    if (Math.abs(at - level) > 1) return false;
+    if (at < Math.min(level, passing[0]) - 1 || at > Math.max(level, passing[1]) + 1) return false;
     if (shelved(box)) {
       const { fit, first } = shelfView(box, count);
       return i >= first - 4 && i <= first + fit + 4;
@@ -394,6 +433,7 @@
   const ROW_GONE_VH = 30;
   let section: HTMLElement;
   let track: HTMLElement;
+  let leading: HTMLElement;
 
   $effect(() => {
     const at = shown;
@@ -402,15 +442,13 @@
     void exploring;
     void slots.length;
     const publish = () => {
-      const tiles = track.children as HTMLCollectionOf<HTMLElement>;
-      const last = tiles[tiles.length - 1];
-      if (!last) return;
-      const step = tiles.length > 1 ? tiles[1].offsetLeft - tiles[0].offsetLeft : 0;
+      const [first, second] = leading.children as HTMLCollectionOf<HTMLElement>;
+      const step = second.offsetLeft - first.offsetLeft;
       stage.shelf = {
         top: roaming ? window.innerHeight : section.offsetTop - (lift * window.innerHeight) / 100,
         // Into exploring (and away) the row descends slowly; back it comes at the usual pace.
         motion: exploring ? "descent" : "scene",
-        right: section.offsetLeft + last.offsetLeft + last.offsetWidth - at * step,
+        right: section.offsetLeft + stack.offsetLeft + stack.offsetWidth - at * step,
       };
     };
     publish();
@@ -451,12 +489,14 @@
 
   /** To the lane `to` (0 the row's own games), keeping the column. */
   function toLane(to: number) {
-    const column = position - FIRST_GAME;
+    const column = kept && kept.focus === focus ? kept.column : position - FIRST_GAME;
     if (level === 0) rowFocus = focus;
+    leaveLane();
     const next = pinned[to - 1];
     const there = next?.games ?? games;
     shelfId = next?.id ?? null;
     focus = there[Math.min(column, there.length - 1)]?.id ?? HOME;
+    kept = { focus, column };
     cue("move");
   }
 
@@ -491,6 +531,7 @@
       case "back":
         // On a pinned shelf: back to the row's own games, where the cursor was.
         if (level === 0) return cue(null);
+        leaveLane();
         shelfId = null;
         focus = rowFocus ?? games[0]?.id ?? HOME;
         cue("move");
@@ -614,21 +655,20 @@
     <div class="shelf">
       <!-- The focused tile stays anchored at the left edge and the row slides under
            it; a carried game keeps room on both sides (`shown`). -->
-      <div class="track" class:rearranging={draft !== null} 
-        style:transform={trackPlace}
-        bind:this={track}
-      >
-        {#each LEADING as place (place)}
-          <Tile focused={slots[position] === place} dimmed={editing} label={tileTitles[place]}>
-            <span class="icon"><PlaceIcon {place} active={showing(place)} /></span>
-          </Tile>
-        {/each}
+      <div class="track" class:rearranging={draft !== null} bind:this={track}>
+        <div class="leading across" style:transform={across} bind:this={leading}>
+          {#each LEADING as place (place)}
+            <Tile focused={slots[position] === place} dimmed={editing} label={tileTitles[place]}>
+              <span class="icon"><PlaceIcon {place} active={showing(place)} /></span>
+            </Tile>
+          {/each}
+        </div>
         <!-- The lanes: the row's own games (and +), then each pinned shelf's,
              stacked; the one shown stands in the row, those before it have
              gone up and away, the next wait below. On Home and the tiles left of
              it, where the row stands higher, those are not shown: that room is not theirs. -->
-        <div class="lanes" style:transform="translateY(calc({-level} * var(--lane)))">
-          <div class="lane" class:above={level > 0}>
+        <div class="lanes" style:--lane="{LANE_VH}vh" bind:this={stack}>
+          <div class="lane" class:across={level === 0} data-lane={0} style:transform={acrossOf(0, games)}>
             {#each inLane(0, games) as game, i (game.id)}
               {@const focused = level === 0 && i + FIRST_GAME === position}
               <!-- Moving a game slides its neighbour into the freed place. -->
@@ -651,8 +691,9 @@
             {@const shownLane = level === k + 1}
             {@const count = pin.games.length + (settings.addCards ? 1 : 0)}
             <!-- How far a box stands aside for the one before it that faces you. -->
-            {@const aside = (i: number) => (!box || !compact || !shownLane || !amongGames ? 0 : i > position - FIRST_GAME ? opening(box) : i === position - FIRST_GAME && i > 0 ? FACING_ROOM : 0)}
-            <div class="lane pinned" class:compact style:--spine-gap="{SPINE_GAP}vh" class:above={level > k + 1} class:dimmed={level !== k + 1 && (editing || !amongGames)} style:--at={k + 1}>
+            {@const aside = (i: number) => (!box || !compact || !shownLane || !amongGames || hurry.on ? 0 : i > position - FIRST_GAME ? opening(box) : i === position - FIRST_GAME && i > 0 ? FACING_ROOM : 0)}
+            <div class="pinned" class:dimmed={level !== k + 1 && (editing || !amongGames)} style:--at={k + 1}>
+            <div class="lane" class:across={shownLane} class:compact style:--spine-gap="{SPINE_GAP}vh" data-lane={k + 1} style:transform={acrossOf(k + 1, pin.games, box)}>
               {#each inLane(k + 1, pin.games) as game, i (game.id)}
                 {@const focused = level === k + 1 && i + FIRST_GAME === position}
                 <div
@@ -666,7 +707,7 @@
                     <Cover {game} {focused} held={editing && focused} pulsing={game.id === launchingId} />
                   {:else if boxDrawn(k + 1, i, box, count)}
                     <div class="stand" style:transform="translateX({aside(i)}vh)">
-                      <BoxTile {game} {box} {focused} shelved={compact} faced={boxFaced(box, i)} held={editing && focused} pulsing={game.id === launchingId} />
+                      <BoxTile {game} {box} focused={focused && !hurry.on} shelved={compact} faced={boxFaced(box, i)} held={editing && focused} pulsing={game.id === launchingId} />
                     </div>
                   {/if}
                 </div>
@@ -682,12 +723,13 @@
                   <div class="slot boxed" style:--box-width={compact ? caseDepth(box) : caseWidth(box)}>
                     {#if boxDrawn(k + 1, pin.games.length, box, count)}
                       <div class="stand" style:transform="translateX({aside(pin.games.length)}vh)">
-                        <BoxTile game={null} {box} {focused} shelved={compact} label="Add to {pin.name}" />
+                        <BoxTile game={null} {box} focused={focused && !hurry.on} shelved={compact} label="Add to {pin.name}" />
                       </div>
                     {/if}
                   </div>
                 {/if}
               {/if}
+            </div>
             </div>
           {/each}
         </div>
@@ -813,27 +855,23 @@
   .lanes {
     position: relative;
     display: flex;
-    --lane: calc(var(--cover-height) + 4vh);
-    transition: transform var(--motion-scene) var(--ease-scene);
   }
 
   .lane {
     display: flex;
     gap: var(--gap);
-    transition: opacity var(--motion-scene) var(--ease-scene);
   }
 
-  .lane.pinned {
+  .pinned {
     position: absolute;
     top: calc(var(--at) * var(--lane));
     left: 0;
+    transition: opacity var(--motion-scene) var(--ease-scene);
   }
 
-  /* Lanes passed by go up and fade away; while moving a game, or off the games, the others hide. */
-  .lane.above,
-  .lane.dimmed {
+  /* Lanes passed by go up and fade away (lib/lanes.ts); while moving a game, or off the games, the others hide. */
+  .dimmed {
     opacity: 0;
-    /* Gone before it reaches the title above the row. */
     transition-duration: var(--motion-element);
   }
 
@@ -874,14 +912,18 @@
     overflow-x: clip;
   }
 
-  .track {
+  .track,
+  .leading {
     display: flex;
     gap: var(--gap);
+  }
+
+  .across {
     transition: transform var(--motion-element) var(--ease-out);
   }
 
   /* While a game is carried, the row moves with it at the same gentle pace. */
-  .rearranging {
+  .rearranging .across {
     transition-duration: var(--motion-glide);
     transition-timing-function: var(--ease-glide);
   }
