@@ -120,18 +120,15 @@
 
 {#if awake && !hidden}
   <div class="cursor" bind:this={element} transition:fade={{ duration: duration.micro, easing: cubicOut }}>
-    <svg class={shape} class:held viewBox="0 0 24 24" aria-hidden="true">
-      {#if shape === "text"}
-        <path d="M-1.4 -10h2.8v20h-2.8z" />
-      {:else}
-        <!-- Sharp, its point at the very place it presses. -->
-        <path d="M0 0v18.5l5-4.3h7.6z" />
-      {/if}
-    </svg>
+    <div class="give" class:held>
+      <span class="pearl {shape}"></span>
+      <span class="bar {shape}"></span>
+    </div>
   </div>
 {/if}
 
 <style>
+  /* It presses with its middle: a fingertip, not a point. */
   .cursor {
     position: fixed;
     top: 0;
@@ -140,25 +137,67 @@
     will-change: transform;
   }
 
-  svg {
-    display: block;
-    width: 4.2vh;
-    height: 4.2vh;
-    overflow: visible;
-    fill: #fff;
-    stroke: #0a0d18;
-    stroke-width: 1.3;
-    stroke-linejoin: miter;
-    transform-origin: 0 0;
+  /* Pressing, it gives a little. */
+  .give {
     transition: transform var(--motion-micro) var(--ease-out);
   }
 
-  /* On something that can be pressed it grows; pressing, it gives a little. */
-  .link {
-    transform: scale(1.22);
+  .held {
+    transform: scale(0.8);
   }
 
-  .held {
-    transform: scale(0.9);
+  /* White and softly rounded by the light. The dark rim and the shadow keep it
+     seen on a white page too. Drawn as large as it ever is, so it stays sharp. */
+  .pearl {
+    position: absolute;
+    top: -1.9vh;
+    left: -1.9vh;
+    width: 3.8vh;
+    height: 3.8vh;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 30%, #fff 35%, #dfe4ef);
+    box-shadow:
+      0 0 0 0.14vh rgb(8 11 22 / 0.36),
+      0 0.5vh 1.5vh rgb(0 0 0 / 0.45);
+    transform: scale(0.66);
+    will-change: transform, opacity;
+    transition:
+      transform var(--motion-element) var(--ease-out),
+      opacity var(--motion-micro) var(--ease-out);
+  }
+
+  /* On something that can be pressed it opens up, and what is under it is seen through. */
+  .pearl.link {
+    transform: scale(1);
+    opacity: 0.78;
+  }
+
+  /* Over writing it draws together into a bar, thin enough to go between two letters. */
+  .pearl.text {
+    transform: scale(0.12);
+    opacity: 0;
+  }
+
+  .bar {
+    position: absolute;
+    top: -1.6vh;
+    left: -0.2vh;
+    width: 0.4vh;
+    height: 3.2vh;
+    border-radius: 0.2vh;
+    background: #fff;
+    box-shadow:
+      0 0 0 0.13vh rgb(8 11 22 / 0.45),
+      0 0.3vh 1vh rgb(0 0 0 / 0.4);
+    opacity: 0;
+    transform: scaleY(0.4);
+    transition:
+      transform var(--motion-element) var(--ease-out),
+      opacity var(--motion-micro) var(--ease-out);
+  }
+
+  .bar.text {
+    opacity: 1;
+    transform: none;
   }
 </style>

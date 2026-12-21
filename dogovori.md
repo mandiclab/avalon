@@ -476,6 +476,9 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - Stranica je široka kao na 1440 tačaka, da se čita sa kauča. Kursor se skloni kad miruje.
 - Windows-ov kursor je sakriven dok je stranica otvorena (sama stranica ga je crtala preko avalona), a vrati se kad se izađe
   (Vuk, 2026-12-21). Pravi miš i dalje radi: pomera avalonov kursor.
+- **Kursor** je okrugao (Vuk, 2026-12-21: premium, ne sci-fi): beo krug kao biser, sa mekom senkom i tankom tamnom ivicom, da
+  se vidi i na beloj strani. Pritiska sredinom. Na linku se raširi i malo se vidi kroz njega, nad tekstom se skupi u
+  tanku crtu, a na klik se blago utisne.
 - Liste (`select`) i pitanja stranice se otvaraju kao avalonovi meniji.
 - Prozor koji otvori link dolazi preko prethodnog i B ga zatvara. Prozor koji niko nije tražio se ne otvara.
 - Stranice nemaju kameru, mikrofon, lokaciju ni obaveštenja, ne skidaju fajlove i ne pokreću druge programe.
