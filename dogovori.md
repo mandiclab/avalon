@@ -474,6 +474,8 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - X pauza, LB i RB 10 sekundi nazad i napred, pritisak na RS ceo ekran, LT i RT manja i veća stranica.
 - Y pretraga ili adresa, Menu dugme meni. B izlazi iz celog ekrana, pa ide nazad, pa sa prve strane u browser avalona.
 - Stranica je široka kao na 1440 tačaka, da se čita sa kauča. Kursor se skloni kad miruje.
+- Windows-ov kursor je sakriven dok je stranica otvorena (sama stranica ga je crtala preko avalona), a vrati se kad se izađe
+  (Vuk, 2026-12-21). Pravi miš i dalje radi: pomera avalonov kursor.
 - Liste (`select`) i pitanja stranice se otvaraju kao avalonovi meniji.
 - Prozor koji otvori link dolazi preko prethodnog i B ga zatvara. Prozor koji niko nije tražio se ne otvara.
 - Stranice nemaju kameru, mikrofon, lokaciju ni obaveštenja, ne skidaju fajlove i ne pokreću druge programe.

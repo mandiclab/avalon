@@ -24,7 +24,7 @@ use webview2_com::{Microsoft::Web::WebView2::Win32::*, *};
 use windows::{
     Win32::{
         Foundation::{HWND, RECT},
-        UI::WindowsAndMessaging::{DestroyWindow, GetClientRect},
+        UI::WindowsAndMessaging::{DestroyWindow, GetClientRect, ShowCursor},
     },
     core::{BOOL, HSTRING, Interface, PCWSTR, PWSTR},
 };
@@ -164,6 +164,7 @@ fn start(app: &AppHandle, dir: &Path, shield: Option<PathBuf>, url: &str, top: i
         question: None,
         last_id: 0,
     }));
+    show_pointer(false);
 
     let options = CoreWebView2EnvironmentOptions::default();
     let url = url.to_owned();
@@ -807,6 +808,14 @@ fn protocol(view: &ICoreWebView2, method: &str, params: &Value) {
     }
 }
 
+/// The system's own pointer. A page draws it anew, an arrow or a hand, for
+/// whatever avalon's cursor comes over, and avalon's window has no say in it:
+/// so it is put away for as long as there are pages. Windows counts these, so
+/// each time it is put away it is shown again once.
+fn show_pointer(shown: bool) {
+    unsafe { ShowCursor(shown) };
+}
+
 /// Every page goes, and their window with them.
 pub fn end() {
     answer(false);
@@ -819,6 +828,7 @@ pub fn end() {
         }
         let _ = DestroyWindow(browser.frame);
     }
+    show_pointer(true);
 }
 
 /// The engine lets go of its files a moment after the last page has closed.
