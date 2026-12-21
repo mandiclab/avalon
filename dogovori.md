@@ -818,8 +818,14 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
   okvira: jedna boja koja se menja skine celu animaciju sa grafičke. Zato beli okvir izabrane igre dolazi providnošću.
 - Što se ne vidi, ne crta se: tema iza slike igre ili pozadine shelfa je sakrivena, a iza drugog ekrana i menija miruje.
 - Bez `backdrop-filter`: zamućuje se iz početka pri svakom pomeraju onoga što je ispred. Zamuti se jednom, unapred.
-- Sporo kretanje koje nikad ne staje (pan slike, svetla teme) ide kroz `drift` (`lib/drift.ts`), a svemir prati isti
-  takt: 60 koraka u sekundi, i na ekranu od 165 Hz. Nikad beskonačna CSS animacija preko celog ekrana.
+- **Broje se slojevi veličine ekrana.** U 4K je svaki od njih oko 2 do 4 % grafičke u svakom kadru dok se ispred bilo šta
+  pomera, i kad sam miruje. Što stoji jedno preko drugog i kreće se zajedno, crta se kao jedna neprovidna slika:
+  polje, svetla i noć teme su jedno platno (`lib/sky.ts`), a cela pozadina iza ekrana kad se smiri jedna slika (`lib/still.ts`).
+- **Bez `mask-image` preko sadržaja koji se skroluje na celom ekranu** (oko 12 % grafičke). Omoti nestaju pod traku iste
+  te pozadine preko njih (`TopVeil.svelte`), što izgleda isto. Maska ostaje samo dok se i pozadina kreće i na malim listama.
+- Sporo kretanje koje nikad ne staje (pan slike) ide kroz `drift` (`lib/drift.ts`), a svemir, svetla teme (`atBeats`) i pozadine
+  shelfova iz addona prate isti takt: najviše 60 slika u sekundi, i na ekranu od 165 Hz. Svetla teme su tako spora da im je dosta 15.
+  Nikad beskonačna CSS animacija preko celog ekrana.
 - Nema prelaza koji traju minutima (`transition: 60s`): dok traju, ceo ekran se crta iz početka.
 - Platno ili sloj veličine ekrana postoji samo dok na njemu ima nečega.
 - Dugačke liste crtaju samo ono što je na ekranu i red-dva oko njega. Proba se i sa 700 igara.
@@ -842,5 +848,9 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
 
 **Provera**
 - Prvo se izmeri, pa se popravlja, pa se opet izmeri. Popravka bez merljive razlike se ne zadržava.
-- Mereno u 4K na 165 Hz (RX 6600), grafička u mirovanju: igra na Home oko 10 %, stranica igre oko 12 %, svemir oko 18 %.
+- Mereno u 4K na 165 Hz (RX 6600), grafička (2026-12-21):
+  - miruje: Library, Media, Settings i Browser 0 %, igra na Home oko 8 %, svemir oko 10 %, stranica igre oko 12 %,
+    shelf sa pozadinom iz addona 5 do 13 %;
+  - brzo skrolovanje: Library gore/dole oko 18 %, levo/desno oko 7 %, Media (zid omota) oko 19 %, Settings oko 7 %, kursor i
+    tastatura u Browseru oko 5 %, red igara na Home i feed oko 30 % (dve pozadine od 4K se pretapaju).
   Ako nova stvar ovo primetno podigne, nije gotova.
