@@ -3,7 +3,8 @@
   // the home row) or a tick (it is on the shelf games are being put on) cut out
   // of it, so the art shows through its line. Putting it on, the square appears,
   // then the sign rises out of its floor into place; taking it off, it sinks back
-  // before the square goes. Transforms only.
+  // before the square goes. Transforms only. A soft shadow round it, and a
+  // darker floor under the cut-out line, keep both in sight on a white cover.
   let { on, mark = "home" }: { on: boolean; mark?: "home" | "tick" } = $props();
 
   // Each badge's own cut-out (an SVG mask needs an id unique on the page).
@@ -29,6 +30,8 @@
     width: 26%;
     height: auto;
     aspect-ratio: 1;
+    background: rgb(0 0 0 / 0.6);
+    box-shadow: 0 0 1.4vh rgb(0 0 0 / 0.45);
     opacity: 0;
     transform: scale(0.6);
     transform-origin: top right;
