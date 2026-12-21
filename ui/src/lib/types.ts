@@ -133,6 +133,8 @@ export type FeedCard = { key: string; until: number | null } & (
   | { kind: "milestone"; game: GameId; hours: number | null; at: number }
   /** `exact`: on this very day, else in the same week. */
   | { kind: "memory"; game: GameId; years: number; exact: boolean; date: string; screenshots: Screenshot[]; achievements: Achievement[] }
+  /** Taken about this time some `months` ago: 12 and its multiples are years. */
+  | { kind: "pictures"; game: GameId; months: number; date: string; screenshots: Screenshot[] }
   /** `left`: the one most players have first. */
   | { kind: "almost"; game: GameId; unlocked: number; total: number; left: Achievement[] }
   | { kind: "update"; game: GameId; at: number; notes: PatchNotes }

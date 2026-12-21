@@ -1,7 +1,7 @@
 <script lang="ts">
   import { imageSources } from "../api";
   import { described } from "../achievements";
-  import { labelOf, type FeedItem } from "../feed.svelte";
+  import { agoOf, labelOf, type FeedItem } from "../feed.svelte";
   import { ago, dayOf, ending, lasting } from "../format";
   import { backdropSources } from "../images";
   import { settings } from "../settings.svelte";
@@ -20,7 +20,7 @@
   const card = $derived(item.card);
   const game = $derived(item.game);
   const art = $derived(
-    card.kind === "memory" && card.screenshots.length > 0
+    (card.kind === "memory" || card.kind === "pictures") && card.screenshots.length > 0
       ? imageSources([card.screenshots[0].image, card.screenshots[0].thumbnail])
       : backdropSources(game),
   );
@@ -86,23 +86,24 @@
             <p>Reached {ago(card.at)}</p>
           {/if}
         </div>
-      {:else if card.kind === "memory"}
+      {:else if card.kind === "memory" || card.kind === "pictures"}
         {@const shots = card.screenshots.length}
+        {@const { count, unit } = agoOf(card.kind === "pictures" ? card.months : card.years * 12)}
         {#if shots > 0}
           <!-- The picture as a print, its day written under it. -->
           <div class="print">
             <FallbackImage sources={imageSources([card.screenshots[0].thumbnail, card.screenshots[0].image])} />
             <span>{dayOf(new Date(`${card.date}T12:00`))}</span>
           </div>
-        {:else}
+        {:else if card.kind === "memory"}
           <div class="icon"><FallbackImage sources={imageSources(card.achievements[0]?.icon ? [card.achievements[0].icon] : [])} /></div>
         {/if}
         <div>
-          <b>{card.years}<em>{card.years === 1 ? "year ago" : "years ago"}</em></b>
+          <b>{count}<em>{unit} ago</em></b>
           <p>
             {#if shots > 0}
               {shots} {shots === 1 ? "screenshot" : "screenshots"}
-            {:else}
+            {:else if card.kind === "memory"}
               {card.achievements[0]?.name}{card.achievements.length > 1 ? ` and ${card.achievements.length - 1} more` : ""} · {dayOf(new Date(`${card.date}T12:00`))}
             {/if}
           </p>

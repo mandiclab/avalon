@@ -60,6 +60,15 @@ const ENOUGH_ACHIEVEMENTS: u32 = 8;
 /// A memory not from this very day is from this many days around it.
 const MEMORY_WEEK: i64 = 3;
 
+/// Pictures from another year are of this time of it: this many days around
+/// today's date. Nearer in time, the days around it are fewer.
+const PICTURES_YEAR: i64 = 15;
+/// How many months back pictures are looked for within the last year, and how
+/// many days around that date.
+const PICTURES_MONTHS: [(i64, i64); 2] = [(6, 7), (1, 4)];
+/// Days of pictures kept ready: once one was seen enough, the next is told of.
+const MOST_PICTURES: usize = 4;
+
 /// A week is told of until this day of the next one (Wednesday).
 const WEEK_TOLD_DAYS: i64 = 3;
 /// Minutes: less is hardly a week to look back at.
@@ -98,6 +107,16 @@ pub enum News {
         screenshots: Vec<Screenshot>,
         achievements: Vec<Achievement>,
     },
+    /// Pictures the player took of a game about this time last year, or some
+    /// months ago.
+    Pictures {
+        game: GameId,
+        /// How long ago: 12 and its multiples are years.
+        months: i64,
+        /// That day (`2025-12-19`).
+        date: String,
+        screenshots: Vec<Screenshot>,
+    },
     /// A few achievements from having them all.
     Almost {
         game: GameId,
@@ -135,7 +154,7 @@ pub struct PlayedFor {
 const KINDS: [(&str, usize); 6] = [
     ("wishlist", 4),
     ("milestone", 2),
-    ("memory", 1),
+    ("memory", 2),
     ("almost", MOST_ALMOST),
     ("update", 3),
     ("week", 1),
@@ -146,7 +165,7 @@ impl News {
         match self {
             Self::Sale { .. } | Self::Release { .. } => "wishlist",
             Self::Milestone { .. } => "milestone",
-            Self::Memory { .. } => "memory",
+            Self::Memory { .. } | Self::Pictures { .. } => "memory",
             Self::Almost { .. } => "almost",
             Self::Update { .. } => "update",
             Self::Recap { .. } => "week",
@@ -439,6 +458,87 @@ fn memory(past: Vec<Past>, clock: Clock) -> Option<Card> {
     })
 }
 
+/// Days the player took pictures on about this time in other years, last year's
+/// first; then those of half a year and of a month ago. Of each, the day with
+/// the most of them.
+fn pictures(past: &[Past], clock: Clock) -> Vec<Card> {
+    let today = clock.today();
+    let (year, month, date) = calendar(today);
+    // How many months ago a day was, if it is one of those looked for, and how many days off.
+    let near = |day: i64| {
+        let then = calendar(day).0;
+        let years = (then - 1..=then + 1)
+            .filter(|&then| then < year)
+            .map(|then| {
+                (
+                    (year - then) * 12,
+                    day_number(then, month, date),
+                    PICTURES_YEAR,
+                )
+            });
+        let months = PICTURES_MONTHS.into_iter().map(|(back, around)| {
+            let of_all = year * 12 + month - 1 - back;
+            let then = day_number(of_all.div_euclid(12), of_all.rem_euclid(12) + 1, date);
+            (back, then, around)
+        });
+        years
+            .chain(months)
+            .map(|(back, then, around)| (back, (day - then).abs(), around))
+            .filter(|&(_, off, around)| off <= around)
+            .map(|(back, off, _)| (back, off))
+            .min_by_key(|&(_, off)| off)
+    };
+    let mut days: BTreeMap<(usize, i64), Vec<Screenshot>> = BTreeMap::new();
+    for (index, past) in past.iter().enumerate() {
+        for shot in &past.screenshots {
+            if let Some(day) = shot.taken.as_deref().and_then(day_taken)
+                && near(day).is_some()
+            {
+                days.entry((index, day)).or_default().push(shot.clone());
+            }
+        }
+    }
+    let mut found: Vec<_> = days
+        .into_iter()
+        .filter_map(|((index, day), shots)| {
+            let (months, off) = near(day)?;
+            // Years before months, the last one first; of the months, half a year first.
+            let order = if months >= 12 {
+                months
+            } else {
+                10_000 - months
+            };
+            Some((
+                (order, Reverse(shots.len()), off),
+                index,
+                day,
+                months,
+                shots,
+            ))
+        })
+        .collect();
+    found.sort_by_key(|&(order, ..)| order);
+    found.truncate(MOST_PICTURES);
+    found
+        .into_iter()
+        .map(|(_, index, day, months, mut screenshots)| {
+            let game = past[index].game.clone();
+            // As they were taken.
+            screenshots.sort_by(|a, b| a.taken.cmp(&b.taken));
+            Card {
+                key: format!("pictures-{game}-{}", written(day)),
+                until: Some(clock.start_of(today + 1)),
+                news: News::Pictures {
+                    game,
+                    months,
+                    date: written(day),
+                    screenshots,
+                },
+            }
+        })
+        .collect()
+}
+
 /// The day in a screenshot's time (`2026-12-11T19:07:56`).
 fn day_taken(taken: &str) -> Option<i64> {
     let mut parts = taken.get(..10)?.split('-').map(|part| part.parse::<i64>());
@@ -650,7 +750,7 @@ impl Feed {
         cards.extend(passed);
 
         let details = |id: &GameId| catalog.details(id).ok().flatten();
-        let past = whole
+        let past: Vec<Past> = whole
             .iter()
             .filter(|game| game.playtime.unwrap_or(0) > 0)
             .map(|game| {
@@ -665,7 +765,16 @@ impl Feed {
                 }
             })
             .collect();
-        cards.extend(memory(past, clock));
+        let mut pictures = pictures(&past, clock);
+        if let Some(card) = memory(past, clock) {
+            // The same day is not told of twice.
+            if let News::Memory { game, date, .. } = &card.news {
+                let told = (game, date);
+                pictures.retain(|card| !matches!(&card.news, News::Pictures { game, date, .. } if (game, date) == told));
+            }
+            cards.push(card);
+        }
+        cards.extend(pictures);
 
         cards.extend(almost(&whole, |game| {
             let mut all = achievements(game, &|id| catalog.achievement_list(id));
@@ -978,6 +1087,58 @@ mod tests {
         // This year's are no memory yet, nor is another time of the year.
         let now = past("now", &["2026-12-17", "2025-11-01"], Some(0));
         assert_eq!(told(vec![now]), None);
+    }
+
+    #[test]
+    fn shows_pictures_of_last_year_before_those_of_some_months_ago() {
+        let past = |key: &str, days: &[&str]| Past {
+            game: id(key),
+            screenshots: days
+                .iter()
+                .map(|day| Screenshot {
+                    image: crate::Image::Url(String::new()),
+                    thumbnail: crate::Image::Url(String::new()),
+                    taken: Some(format!("{day}T20:00:00")),
+                })
+                .collect(),
+            achievements: Vec::new(),
+        };
+        let told = |past: &[Past], clock| -> Vec<(String, i64)> {
+            pictures(past, clock)
+                .into_iter()
+                .map(|card| match card.news {
+                    News::Pictures { months, .. } => (card.key, months),
+                    _ => panic!(),
+                })
+                .collect()
+        };
+        // Today is 17 December 2026.
+        let games = [
+            past("month", &["2026-11-16", "2026-11-16", "2026-11-16"]),
+            past("half", &["2026-06-20"]),
+            past("older", &["2024-12-17"]),
+            past("last", &["2025-12-04", "2025-12-30", "2025-12-30"]),
+            // This week, and another time of the year.
+            past("no", &["2026-12-16", "2025-09-01", "2026-11-25"]),
+        ];
+        let card = |key: &str, months| (format!("pictures-steam:{key}"), months);
+        assert_eq!(
+            told(&games, CLOCK),
+            [
+                card("last-2025-12-30", 12),
+                card("last-2025-12-04", 12),
+                card("older-2024-12-17", 24),
+                card("half-2026-06-20", 6),
+            ]
+        );
+        assert_eq!(told(&games[..1], CLOCK), [card("month-2026-11-16", 1)]);
+        // In January, a month ago is in the year before.
+        let january = Clock {
+            now: CLOCK.now + 31 * DAY,
+            ..CLOCK
+        };
+        let december = [past("december", &["2026-12-17"])];
+        assert_eq!(told(&december, january), [card("december-2026-12-17", 1)]);
     }
 
     #[test]

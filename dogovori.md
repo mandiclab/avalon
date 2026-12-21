@@ -202,7 +202,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   opet nastavlja. Zakačena muzika se pušta tek kad je pauzirana i izabere se druga igra.
   **View** (M) otvara meni sleva: gore plejer kao widget (omot i ploča, pesma, linija,
   mala dugmad), ispod trake za brz odlazak (Home, Library, Wishlist, Settings), a ispod njih, malo odvojeno,
-  Exit avalon i Shut down computer, isto kao u glavnom meniju (Vuk, 2026-12-10). A na plejeru
+  Exit avalon i Shut down computer, isto kao u glavnom meniju (Vuk, 2026-12-10). Meni ide ukrug: gore sa vrha
+  je dno, pa je Exit avalon dva puta gore od otvaranja, a dole sa dna je opet vrh (Vuk, 2026-12-21). A na plejeru
   ga uveća u pravi plejer: veća ploča, linija sa vremenima (levo/desno premotava po 10 s),
   prethodna / play-pauza / sledeća sa dugmetom ispod svake (LB, X, RB), sve tri na istoj
   srednjoj liniji; dugme se blago pritisne kad se upotrebi. Ispod njih je jačina plejera
@@ -285,7 +286,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   gore/dole ga nosi, **A** spusti; isto i držanje RT) i **Pin to home** / **Unpin from home**.
   Nov shelf sa Steama ide na kraj.
 - **Pin this shelf** (Vuk, 2026-12-14): u Library, opcije bilo koje igre na shelfu imaju **Pin this
-  shelf** / **Unpin this shelf**: shelf se odmah pinuje na Home. Pinovan shelf ima pored imena
+  shelf** / **Unpin this shelf**: shelf se odmah pinuje na Home. Oznaka u uglu omota (kućica, štikla) ima meku
+  senku oko sebe i tamniju podlogu ispod linije, da se vidi i na belom omotu (Vuk, 2026-12-21). Pinovan shelf ima pored imena
   kućicu sa pločice Home, samo linija, bez pozadine.
 - **Shelfovi na Home** (Vuk, 2026-12-14): pinovani shelfovi su "trake" igara desno od pločice
   Home, istim redom kao u Shelves (prazni se ne prikazuju). Red je zaključan: pločice do Home
@@ -384,8 +386,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Sistemski meni:** glavno dugme kontrolera (Xbox, PS...) ili Home na tastaturi otvara
   i zatvara meni preko svega: "Exit avalon" i "Shut down computer". Gore/dole bira,
   **A** izvršava, **B** zatvara. Pozadina se zatamni (to ostaje), meni se nežno pojavi.
-  Svaka opcija je beli pravougaonik sa izrezanom ikonicom i tekstom (kroz slova se vidi
-  scena iza), kao dugmići u uputstvima. Izabrana je malo veća, ostale su iste, nisu zatamnjene.
+  Svaka opcija je pravougaonik od tamnog stakla sa tankom belom linijom, a ikonica i tekst su beli. Izabrana je
+  malo veća i svetlija, u belom okviru (Vuk, 2026-12-21: skroz bela dugmad previše upadaju u oči, avalon je taman).
+  Isto važi za opcije igre, meni addona, View meni i spiskove u Browseru. Beli su ostali samo Play na strani igre, kao
+  glavno dugme, i ono što pokazuje da je nešto upaljeno (prekidači, kvadratići addona); crvena je i dalje samo za Uninstall.
   Ikonice: vrata sa strelicom (Exit avalon) i znak za gašenje (Shut down computer).
   Xbox dugme na Windowsu čita Rust (XInput), jer ga pregledač ne vidi.
 - **Paljenje:** crn ekran, polako se pojavi **avalon** uz tihi zvuk paljenja, dok se iza
@@ -427,6 +431,10 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 - **Milestone**: okrugao broj sati ili svi achievementi, sa igrom kao kuglom iz svemira (iste boje i šare). A te vodi
   do nje u svemiru.
 - **Na današnji dan**: tvoje slike i achievementi iz ranijih godina. A otvara slike tog dana.
+- **Prošle godine u ovo vreme** (Vuk, 2026-12-21): tvoje Steam slike iz jedne igre, od pre godinu dana (do 15 dana oko
+  današnjeg datuma), pa od pre dve i više; ako ih nema, od pre pola godine, pa od pre mesec dana. Od svega se uzima dan
+  sa najviše slika. A ih otvara preko celog ekrana. Kad se kartica vidi u tri dana, dolazi sledeći takav dan. Čita se
+  sa diska; gasi se zajedno sa Memories.
 - **Skoro savršeno** (dve igre najviše): ostalo je još par achievementa. A otvara samo one koji fale, najlakši prvi.
 - **Update**: igra koju igraš je dobila update. A otvara patch notes, LB/RB ide na sledeći.
 - **Tvoja nedelja**: ponedeljkom, koliko si i šta igrao po danima; krajem decembra cela godina.

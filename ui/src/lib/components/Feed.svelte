@@ -139,6 +139,7 @@
         return finds ? onFind(game) : onGame(game);
       case "almost":
         return onLeft(game);
+      case "pictures":
       case "memory":
         if (card.screenshots.length === 0) return onGame(game);
         picture = 0;
@@ -205,7 +206,7 @@
   {:else if card?.kind === "recap"}
     <RecapReader recap={card} {games} onClose={leaveCard} />
   {/if}
-{:else if level === "pictures" && card?.kind === "memory"}
+{:else if level === "pictures" && (card?.kind === "memory" || card?.kind === "pictures")}
   <ScreenshotViewer shots={card.screenshots} bind:at={picture} onClose={leaveCard} />
 {/if}
 

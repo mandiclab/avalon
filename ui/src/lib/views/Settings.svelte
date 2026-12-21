@@ -235,7 +235,7 @@
     {
       key: "feedMemories",
       name: "Memories",
-      description: "Your screenshots and achievements from this day in other years",
+      description: "Your screenshots and achievements from this time last year, or some months ago",
       // A print with its white foot.
       icon: "M4.5 3.5h15v17h-15zM7.5 6.5h9v8h-9z",
     },

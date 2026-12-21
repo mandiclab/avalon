@@ -143,6 +143,12 @@ export function feedItems(cards: FeedCard[], games: Map<GameId, Game>, wished: W
   return items;
 }
 
+/** How long ago pictures were taken: its number, and what it counts. */
+export function agoOf(months: number): { count: number; unit: string } {
+  const [count, unit] = months >= 12 ? [months / 12, "year"] : [months, "month"];
+  return { count, unit: count === 1 ? unit : `${unit}s` };
+}
+
 /** What kind of news it is, in its corner. */
 export function labelOf(card: ShownCard): string {
   switch (card.kind) {
@@ -155,6 +161,8 @@ export function labelOf(card: ShownCard): string {
       return "Milestone";
     case "memory":
       return card.exact ? "On this day" : "Around this day";
+    case "pictures":
+      return card.months === 12 ? "This time last year" : "From your screenshots";
     case "almost":
       return "Almost perfect";
     case "update":
@@ -179,6 +187,11 @@ export function headlineOf({ card, game: { title } }: FeedItem): string {
       return card.hours === null ? `Every achievement in ${title}` : `${card.hours} hours in ${title}`;
     case "memory":
       return `${card.years === 1 ? "A year" : `${card.years} years`} ago ${card.exact ? "today" : "this week"}`;
+    case "pictures": {
+      if (card.months === 12) return `This time last year in ${title}`;
+      const { count, unit } = agoOf(card.months);
+      return `${count === 1 ? `A ${unit}` : `${count} ${unit}`} ago in ${title}`;
+    }
     case "almost":
       return `${count(card.left.length, "achievement")} left in ${title}`;
     case "update":
@@ -200,6 +213,8 @@ export function actionOf(card: ShownCard): string {
       return finds ? "Find it in space" : "Open";
     case "memory":
       return card.screenshots.length > 0 ? "See that day" : "Open";
+    case "pictures":
+      return "See that day";
     case "almost":
       return "Show what is left";
     case "update":
