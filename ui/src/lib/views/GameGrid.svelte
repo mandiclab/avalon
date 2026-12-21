@@ -25,6 +25,7 @@
   import Cover, { type CoverTag } from "../components/Cover.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
   import PlaceIcon from "../components/PlaceIcon.svelte";
+  import TopVeil from "../components/TopVeil.svelte";
   import { byFirstLetter } from "../grouping";
   import { cue } from "../audio";
   import { onAction, type Action } from "../input";
@@ -33,6 +34,7 @@
   import { glide as glideSheet, type Glider } from "../scroll";
   import { settings } from "../settings.svelte";
   import { caseDepth, caseWidth } from "../shelfThemes.svelte";
+  import { stage } from "../stage.svelte";
 
   // Games as a grid of covers: A to Z under big letters (Hidden games, Merge
   // stats), or in sections (the Library, A plays or installs, shelves first).
@@ -169,6 +171,9 @@
     return at.x > spot.x ? "translateX(var(--opening))" : "none";
   }
 
+  /** Covers scrolling up fade out before they reach the header, between these (vh from the top). */
+  const FADE = { from: 21, gone: 14 };
+
   $effect(() => onAction(handle));
 
   /** Options > Move on the focused game: picks it up within its section. */
@@ -276,7 +281,7 @@
   </div>
 </header>
 
-<main class="grid-view">
+<main class="grid-view" class:masked={!stage.still} style:--from="{FADE.from}vh" style:--gone="{FADE.gone}vh">
   <div class="sheet" bind:this={sheet}>
     {#each sections as section (section.key)}
       <section>
@@ -319,15 +324,18 @@
     {/each}
   </div>
 </main>
+<TopVeil {...FADE} />
 
 <style>
   .grid-view {
     position: fixed;
     inset: 0;
     overflow: hidden;
-    /* Covers scrolling up fade out before they reach the header, so the theme
-       shows through instead of a solid band. */
-    mask-image: linear-gradient(transparent 14vh, #000 21vh);
+  }
+
+  /* The theme shows through where they fade, instead of a solid band (at rest, TopVeil does it). */
+  .masked {
+    mask-image: linear-gradient(transparent var(--gone), #000 var(--from));
   }
 
   /* All of the covers: it slides up under the header (lib/scroll.ts). */
