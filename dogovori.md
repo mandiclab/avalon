@@ -360,10 +360,11 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   (nije zaključana na sredini). Kad se spusti, red se vrati na levu ivicu.
 - **Pozadina iza ekrana** (Vuk, 2026-12-21; ranije je iza svega bila samo boja): iza ekrana sa igrama i slikama (Library, Add games,
   Wishlist, Merge, Hidden games, Media, Browser, Friends) vidi se **zamućen svemir**: kad se uđe, svemir priđe bliže i nežno
-  izađe iz fokusa (700 ms), pa miruje; kad se izađe, izoštri se. Iza ekrana gde se nešto podešava (Settings, Shelves, folderi i
+  izađe iz fokusa (700 ms), **pa se tu i dalje polako vrti** (Vuk, 2026-12-21; ranije je mirovao); kad se izađe, izoštri se. Tako
+  je i kad se ulazi i izlazi brzo, i kad se usred toga otvori meni. Iza ekrana gde se nešto podešava (Settings, Shelves, folderi i
   sakriveno iz Media) planete nestanu i ostane **samo boja teme**. Preko oba ide blago zatamnjenje. Zamućenje radi sam svemir,
-  jednom, na maloj slici, a kad se sve smiri cela pozadina postane **jedna slika** (`lib/still.ts`): skrolovanje gore-dole kroz
-  Library u 4K je sa oko 66 % grafičke palo na oko 18 %, a izgleda isto (2026-12-21).
+  na maloj slici, a kad se sve smiri cela pozadina postane **jedna mala slika** (`lib/sheet.ts`) koja se crta 30 puta u sekundi.
+  Ispod menija, iza slike filma i kad avalon nije ispred, stoji.
 - **Gore desno na Home:** sat, tanka crta, Steam ime i kvadratna profilna slika (čita se sa diska,
   nalog sa kojim se Steam poslednji prijavio). Desno od slike je mesto za pehar. Status
   online je izbačen (avalon ne može pouzdano da ga zna). U Settings **24-hour clock**
@@ -821,7 +822,8 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
 - Bez `backdrop-filter`: zamućuje se iz početka pri svakom pomeraju onoga što je ispred. Zamuti se jednom, unapred.
 - **Broje se slojevi veličine ekrana.** U 4K je svaki od njih oko 2 do 4 % grafičke u svakom kadru dok se ispred bilo šta
   pomera, i kad sam miruje. Što stoji jedno preko drugog i kreće se zajedno, crta se kao jedna neprovidna slika:
-  polje, svetla i noć teme su jedno platno (`lib/sky.ts`), a cela pozadina iza ekrana kad se smiri jedna slika (`lib/still.ts`).
+  polje, svetla i noć teme su jedno platno (`lib/sky.ts`), a cela pozadina iza ekrana kad se smiri jedna slika (`lib/sheet.ts`). Zamućena slika se crta
+  mala i raširi se: zato svemir iza ekrana sme da se vrti.
 - **Bez `mask-image` preko sadržaja koji se skroluje na celom ekranu** (oko 12 % grafičke). Omoti nestaju pod traku iste
   te pozadine preko njih (`TopVeil.svelte`), što izgleda isto. Maska ostaje samo dok se i pozadina kreće i na malim listama.
 - Sporo kretanje koje nikad ne staje (pan slike) ide kroz `drift` (`lib/drift.ts`), a svemir, svetla teme (`atBeats`) i pozadine
@@ -850,8 +852,8 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
 **Provera**
 - Prvo se izmeri, pa se popravlja, pa se opet izmeri. Popravka bez merljive razlike se ne zadržava.
 - Mereno u 4K na 165 Hz (RX 6600), grafička (2026-12-21):
-  - miruje: Library, Media, Settings i Browser 0 %, igra na Home oko 8 %, svemir oko 10 %, stranica igre oko 12 %,
+  - miruje: Settings i otvoren meni 0 %, Library i Media oko 6 % (svemir se vrti iza njih), igra na Home oko 8 %, svemir oko 10 %, stranica igre oko 12 %,
     shelf sa pozadinom iz addona 5 do 13 %;
-  - brzo skrolovanje: Library gore/dole oko 18 %, levo/desno oko 7 %, Media (zid omota) oko 19 %, Settings oko 7 %, kursor i
+  - brzo skrolovanje: Library gore/dole oko 14 %, levo/desno oko 7 %, Media oko 14 %, Settings oko 7 %, kursor i
     tastatura u Browseru oko 5 %, red igara na Home i feed oko 30 % (dve pozadine od 4K se pretapaju).
   Ako nova stvar ovo primetno podigne, nije gotova.

@@ -281,7 +281,7 @@
   </div>
 </header>
 
-<main class="grid-view" class:masked={!stage.still} style:--from="{FADE.from}vh" style:--gone="{FADE.gone}vh">
+<main class="grid-view" class:masked={!stage.sheet} style:--from="{FADE.from}vh" style:--gone="{FADE.gone}vh">
   <div class="sheet" bind:this={sheet}>
     {#each sections as section (section.key)}
       <section>
@@ -333,7 +333,7 @@
     overflow: hidden;
   }
 
-  /* The theme shows through where they fade, instead of a solid band (at rest, TopVeil does it). */
+  /* The theme shows through where they fade, instead of a solid band (over the sheet, TopVeil does it). */
   .masked {
     mask-image: linear-gradient(transparent var(--gone), #000 var(--from));
   }

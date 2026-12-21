@@ -18,7 +18,7 @@
   let space = $state<Space>();
 
   onMount(() => {
-    space = new Space(sky, names);
+    space = new Space(sky, names, (soft) => (stage.softened = soft));
     return () => space?.destroy();
   });
 
@@ -51,8 +51,8 @@
 
   $effect(() => space?.setAwake(!stage.resting));
 
-  /** What it shows now, as one picture; to be copied at once. */
-  export const picture = () => space?.picture() ?? null;
+  /** Out of focus, as one small picture, `passed` ms on; to be copied at once. */
+  export const picture = (passed: number) => space?.picture(passed / 1000) ?? null;
 </script>
 
 <canvas class="layer" bind:this={sky}></canvas>

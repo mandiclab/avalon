@@ -122,6 +122,12 @@
   /** The picture behind it all, once it stands there whole (Backdrop). */
   let art = $state<string | null>();
 
+  // The theme rests while a film's picture, or a page, hides all of it.
+  $effect(() => {
+    stage.filmShows = !!art || !!film || !!series;
+    return () => (stage.filmShows = false);
+  });
+
   untrack(() => run(readLibrary));
   // Back from a film: how far it was watched is new.
   let wasAway = false;

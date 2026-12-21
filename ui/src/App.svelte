@@ -46,8 +46,8 @@
   import { followFriends, forgetFriends } from "./lib/friends.svelte";
   import { DESIGNED_VOLUME, setSetting, settings } from "./lib/settings.svelte";
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
-  import { SHADE } from "./lib/still";
-  import { stage, type Look, type Power } from "./lib/stage.svelte";
+  import { SHADE } from "./lib/sheet";
+  import { stage, type Power } from "./lib/stage.svelte";
   import { perfectGames, totalHours } from "./lib/stats";
   import { played } from "./lib/versions";
 
@@ -202,13 +202,15 @@
   // game starting, it is itself again.
   const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden"];
   const look = $derived(view === "home" || goingAway || starting ? "clear" : LISTS.includes(view) ? "plain" : "soft");
-  // Once it has got there the scene rests, and a menu opened and closed over it
-  // does not wake it.
+  // It has settled once that long has passed since the look last changed, and,
+  // out of focus, once the scene says it is there: gone through quickly, or with
+  // a menu opened on its way, it gets there later.
   const SETTLE_MS = 250;
-  let settled = $state<Look>("clear");
+  let settled = $state(false);
   $effect(() => {
-    const to = (stage.look = look);
-    const change = setTimeout(() => (settled = to), duration.soften + SETTLE_MS);
+    stage.look = look;
+    settled = false;
+    const change = setTimeout(() => (settled = true), duration.soften + SETTLE_MS);
     return () => clearTimeout(change);
   });
   // The scene wakes only once a menu has gone altogether.
@@ -222,17 +224,16 @@
     return () => clearTimeout(change);
   });
   $effect(() => {
-    stage.settled = look !== "clear" && settled === look;
-    stage.covered = underMenu || stage.settled;
+    stage.settled = settled && (look === "plain" || (look === "soft" && stage.softened));
+  });
+  $effect(() => {
+    stage.covered = underMenu;
   });
   $effect(() => setMasterVolume(settings.volume));
   $effect(() => setVolumes(settings.sounds / DESIGNED_VOLUME, settings.ambient / DESIGNED_VOLUME));
   $effect(() => {
     stage.starting = starting?.id ?? null;
   });
-  // avalon is in front. Away, the ambient waits too: coming back, an addon's
-  // music carries on at once, with no burst of the ambient before it.
-  let front = $state(true);
   // avalon has stepped aside for a game or the store.
   let aside = $state(false);
   $effect(() => {
@@ -243,12 +244,14 @@
   $effect(() => {
     stage.away = aside || hidden;
   });
-  // The ambient plays wherever no other music does, among the games too.
+  // The ambient plays wherever no other music does, among the games too. With
+  // another window in front it waits: coming back, an addon's music carries on
+  // at once, with no burst of the ambient before it.
   $effect(() =>
     setAmbient(
       settings.ambient > 0 &&
         power === "on" &&
-        front &&
+        stage.front &&
         launchingId === null &&
         !stage.quiet &&
         !playing &&
@@ -269,12 +272,12 @@
     run(async () => showShelves(await api.shelves()));
     run(async () => showHidden(await api.hiddenGames()));
     const onFocus = () => {
-      front = true;
+      stage.front = true;
       refresh();
       readRunning();
     };
     readRunning();
-    const onBlur = () => (front = false);
+    const onBlur = () => (stage.front = false);
     window.addEventListener("focus", onFocus);
     window.addEventListener("blur", onBlur);
     const onVisible = () => (hidden = document.hidden);
@@ -1218,7 +1221,7 @@
 
 <!-- A little darkness between the scene and every screen but Home. -->
 {#if look !== "clear"}
-  <div class="shade" class:drawn={stage.still} style:background={SHADE} transition:fade={{ duration: duration.screen, easing: cubicOut }}></div>
+  <div class="shade" class:drawn={stage.sheet} style:background={SHADE} transition:fade={{ duration: duration.screen, easing: cubicOut }}></div>
 {/if}
 
 <!--

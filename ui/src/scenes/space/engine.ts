@@ -1,7 +1,8 @@
 // The space scene's engine: one loop that moves the camera, places every body
 // and draws. It only runs while the scene can be seen: at the screen's own
 // rate while something is steered, settling or lighting up, at about 60 frames
-// a second while the system just turns.
+// a second while the system just turns. Behind another screen, once it is wholly
+// out of focus, it stops: whoever shows it there asks for each picture (picture).
 //
 // It wakes and goes away with avalon. Behind the name the stars come out and
 // the system already shows, dimmed; as the name goes it comes up to full
@@ -16,7 +17,7 @@ import { settings } from "../../lib/settings.svelte";
 import type { Power } from "../../lib/stage.svelte";
 import { Labels, type Disc, type Label } from "./labels";
 import { knownPalette, findPalettes, NEUTRAL, SWATCHES, type Palette } from "./palette";
-import { BEACON_REACH, BODY_FLOATS, createRenderer, ORBIT_FLOATS, type Renderer } from "./renderer";
+import { BEACON_REACH, BODY_FLOATS, createRenderer, ORBIT_FLOATS, SOFT_LINES, type Renderer } from "./renderer";
 import { random } from "./random";
 import type { Body, Orbit, System } from "./system";
 
@@ -181,6 +182,8 @@ interface View {
 
 export class Space {
   private readonly renderer: Renderer | null;
+  /** Draws it wholly out of focus, on a small canvas of its own; made when first asked for. */
+  private behind: { canvas: HTMLCanvasElement; renderer: Renderer | null } | null = null;
   private readonly labels: Labels;
   private lives: Live[] = [];
   /** The wanderers from left to right, and the bodies they go round (those with others circling them, and on their own). */
@@ -214,6 +217,8 @@ export class Space {
   private lit = 0;
   /** How far out of focus the scene is (0 to 1). */
   private soft = 0;
+  /** It is wholly out of focus and its camera has arrived, as last told. */
+  private softened = false;
   private starting: string | null = null;
   /** The game looked for, while the camera stays with it. */
   private found: string | null = null;
@@ -249,8 +254,10 @@ export class Space {
   private readonly near: Live[] = [];
 
   constructor(
-    private readonly canvas: HTMLCanvasElement,
+    canvas: HTMLCanvasElement,
     names: HTMLCanvasElement,
+    /** Told when it stands wholly out of focus, and when it no longer does. */
+    private readonly onSoftened: (softened: boolean) => void,
   ) {
     this.renderer = createRenderer(canvas);
     this.labels = new Labels(names);
@@ -356,10 +363,22 @@ export class Space {
     this.wake();
   }
 
-  /** What it shows now, drawn once more and to be copied at once: a WebGL canvas is empty again after its frame. */
-  picture(): HTMLCanvasElement {
-    this.draw(0);
-    return this.canvas;
+  /** Wholly out of focus, `dt` seconds on, as a small picture (null where it cannot be drawn). To be copied at once:
+      a WebGL canvas is empty again after its frame. */
+  picture(dt: number): HTMLCanvasElement | null {
+    if (!this.behind) {
+      const canvas = document.createElement("canvas");
+      this.behind = { canvas, renderer: createRenderer(canvas) };
+      this.sizeBehind();
+    }
+    const { canvas, renderer } = this.behind;
+    if (!renderer) return null;
+    this.draw(Math.min(dt, MAX_STEP_S), renderer);
+    return canvas;
+  }
+
+  private sizeBehind() {
+    this.behind?.renderer?.resize(this.width, this.height, Math.min(SOFT_LINES / this.height, window.devicePixelRatio || 1));
   }
 
   destroy(): void {
@@ -370,6 +389,7 @@ export class Space {
     window.removeEventListener("focus", this.onFocus);
     window.removeEventListener("blur", this.onBlur);
     this.renderer?.destroy();
+    this.behind?.renderer?.destroy();
   }
 
   // Only leaving a running avalon rests the scene. Never having had the focus
@@ -422,11 +442,12 @@ export class Space {
     this.width = window.innerWidth;
     this.height = window.innerHeight;
     this.renderer?.resize(this.width, this.height, dpr);
+    this.sizeBehind();
     this.labels.resize(this.width, this.height, dpr);
     this.frame();
     Object.assign(this.camera, this.aim);
     this.stir();
-    // Drawn at once, so the canvas is never blank at its new size (resting behind another screen it is still seen).
+    // Drawn at once, so the canvas is never blank at its new size (also at rest under a menu).
     if (this.frameId || this.waitId || this.soft > 0) this.draw(0);
   };
 
@@ -509,7 +530,8 @@ export class Space {
     return smoothstep(0, 1, live.boost) * (BEACON_LOW + (1 - BEACON_LOW) * breath);
   }
 
-  private draw(dt: number) {
+  /** With the renderer for behind another screen it is wholly out of focus, whatever it is itself. */
+  private draw(dt: number, renderer = this.renderer) {
     this.time += dt;
     const following = this.followShelf(dt);
     const settling = this.steerCamera(dt) || following;
@@ -596,7 +618,7 @@ export class Space {
       orbitCount++;
     }
 
-    this.renderer?.draw({
+    renderer?.draw({
       time: this.time,
       projection: { cx, cz, k, ox, oy, sin, cos, depth: depthRange, turn: view.turn },
       starShift: this.starShift,
@@ -605,7 +627,7 @@ export class Space {
       bodyCount: order.length,
       orbits: this.orbitData,
       orbitCount,
-      soft: cubicOut(this.soft),
+      soft: renderer === this.renderer ? cubicOut(this.soft) : 1,
     });
 
     if (names) {
@@ -617,6 +639,8 @@ export class Space {
     }
 
     this.calm = !this.layout.exploring && !settling && !changing && !this.labels.showing && !lighting && !focusing;
+    const softened = this.soft === 1 && !settling;
+    if (softened !== this.softened) this.onSoftened((this.softened = softened));
   }
 
   /** Goes out of focus behind another screen, and back into it. Returns whether it still is. */

@@ -3,7 +3,8 @@
 // lines. Colour and light are worked out per pixel, so a body is sharp at any
 // zoom and nothing is ever pre-drawn; the CPU only fills two small arrays.
 // Out of focus, what was drawn is made small, blurred there and laid back over
-// itself, which costs next to nothing and is only done while the scene is awake.
+// itself, which costs next to nothing. Wholly out of focus nothing sharp is left
+// to see, and it can be drawn small to begin with (a canvas of SOFT_LINES).
 
 import { SWATCHES } from "./palette";
 import { generator } from "./random";
@@ -58,7 +59,7 @@ const ORBIT_WIDTH = 1;
 /** Stars per million CSS px² of screen. */
 const STAR_DENSITY = 520;
 /** The blur is worked out on a picture about this many lines high, whatever the screen... */
-const SOFT_LINES = 540;
+export const SOFT_LINES = 540;
 /** ...with this much between its samples (lines of it); the bell reaches eight of them each way. */
 const SOFT_STEP = 0.75;
 /** How much brighter the soft picture is made. */
@@ -75,9 +76,12 @@ out float v_alpha;
 void main() {
   vec2 p = fract(a_pos + u_shift);
   gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0);
-  gl_PointSize = a_star.x * u_dpr;
+  // On a small canvas one smaller than a pixel is drawn larger, and as much fainter.
+  float size = a_star.x * u_dpr;
+  gl_PointSize = u_dpr < 1.0 ? max(size, 2.0) : size;
   float twinkle = 0.5 + 0.5 * sin(u_time * (0.3 + a_star.z * 0.8) + a_star.z * 113.0);
   v_alpha = a_star.y * mix(0.45, 1.0, twinkle) * u_alpha;
+  if (u_dpr < 1.0) v_alpha *= pow(min(size / 2.0, 1.0), 2.0);
 }`;
 
 const STARS_FS = `#version 300 es
@@ -119,7 +123,7 @@ flat out float v_depth;
 flat out float v_spin;
 void main() {
   // Room around the disc for its soft edge.
-  vec2 corner = a_corner * (1.0 + 1.5 / max(a_geo.z, 0.25));
+  vec2 corner = a_corner * (1.0 + 1.5 / max(a_geo.z * min(u_dpr, 1.0), 0.25));
   gl_Position = place(corner, a_geo.z);
   v_uv = vec2(corner.x, -corner.y);
   v_edge = 1.0 / max(a_geo.z * u_dpr, 0.5);
@@ -290,6 +294,7 @@ uniform vec4 u_frame;  // where that point is on screen (css px), sin and cos of
 uniform vec2 u_turn;   // cos and sin of how far the plane is turned
 uniform float u_depth;
 uniform float u_width;
+uniform float u_light;
 out float v_across;
 out float v_alpha;
 void main() {
@@ -306,7 +311,7 @@ void main() {
   gl_Position = vec4(p.x / u_view.x * 2.0 - 1.0, 1.0 - p.y / u_view.y * 2.0, d.y * u_frame.w / u_depth, 1.0);
   // Brighter just behind each body on it, fading along the way it came.
   float behind = mod(a_trail.y - t, 6.28318531 / a_trail.z);
-  v_alpha = a_trail.x * (0.3 + 0.7 * exp(-behind * 1.2));
+  v_alpha = u_light * a_trail.x * (0.3 + 0.7 * exp(-behind * 1.2));
   // Orbits too small on screen to follow fade away.
   v_alpha *= smoothstep(5.0, 18.0, a_orbit.z * u_camera.z);
   v_across = a_vertex.y * halfWidth;
@@ -522,6 +527,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
   /** The small pictures for this screen size, made when first needed. */
   function makeSmall() {
     let [w, h] = [canvas.width, canvas.height];
+    const large = () => h > SOFT_LINES * 1.4;
     const add = () => {
       const texture = gl.createTexture()!;
       gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -535,9 +541,9 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       small.push({ texture, frame, width: w, height: h });
     };
     do {
-      [w, h] = [Math.max(Math.round(w / 2), 1), Math.max(Math.round(h / 2), 1)];
+      if (large()) [w, h] = [Math.max(Math.round(w / 2), 1), Math.max(Math.round(h / 2), 1)];
       add();
-    } while (h > SOFT_LINES * 1.4);
+    } while (large());
     add();
   }
 
@@ -670,7 +676,10 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
         gl.uniform4f(orbits.at("u_frame"), p.ox, p.oy, p.sin, p.cos);
         gl.uniform2f(orbits.at("u_turn"), Math.cos(p.turn), Math.sin(p.turn));
         gl.uniform1f(orbits.at("u_depth"), p.depth);
-        gl.uniform1f(orbits.at("u_width"), ORBIT_WIDTH);
+        // Never thinner than a pixel of the canvas: as much fainter instead.
+        const orbitWidth = Math.max(ORBIT_WIDTH, 1 / dpr);
+        gl.uniform1f(orbits.at("u_width"), orbitWidth);
+        gl.uniform1f(orbits.at("u_light"), ORBIT_WIDTH / orbitWidth);
         gl.bindBuffer(gl.ARRAY_BUFFER, orbits.buffer);
         gl.bufferData(gl.ARRAY_BUFFER, frame.orbits, gl.DYNAMIC_DRAW, 0, frame.orbitCount * ORBIT_FLOATS);
         gl.bindVertexArray(orbits.layout);

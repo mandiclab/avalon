@@ -13,7 +13,11 @@ import Space from "./space/Space.svelte";
 export const finds = true;
 export { drawBody } from "./space/portrait";
 
-/** What a scene draws, as one picture, for the theme at rest (Ambient.svelte). */
-export type ScenePicture = { picture: () => HTMLCanvasElement | null };
+/**
+ * What a scene draws out of focus, as one small picture, `passed` ms after the
+ * last one: behind another screen it moves on only in that (Ambient.svelte). To
+ * be copied at once. A scene says when it stands wholly out of focus (stage.softened).
+ */
+export type ScenePicture = { picture: (passed: number) => HTMLCanvasElement | null };
 
 export const Scene: Component<{ games: Game[]; owned: Game[] }, ScenePicture> | null = Space;

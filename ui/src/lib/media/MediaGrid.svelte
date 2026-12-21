@@ -98,7 +98,7 @@
     const slid = setTimeout(() => (here = true), duration.glide + 50);
     return () => clearTimeout(slid);
   });
-  const veiled = $derived(here && art !== undefined && stage.still !== null);
+  const veiled = $derived(here && art !== undefined && stage.sheet !== null);
 
   $effect(() => {
     if (!covered) return onAction(handle);

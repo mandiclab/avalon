@@ -55,13 +55,19 @@ export const stage = $state<{
   quiet: boolean;
   /** Nobody sees avalon: it has stepped aside, or its window is hidden or wholly covered. Everything rests. */
   away: boolean;
-  /** Something covers the whole scene (a menu, the black at the end), or it has come to rest behind another screen. */
+  /** Something covers the whole scene: a menu, the black at the end. */
   covered: boolean;
+  /** avalon has the focus: no other window was gone to. */
+  front: boolean;
   look: Look;
-  /** It has got there, behind another screen, and does not move until that is left. */
+  /** The scene stands wholly out of focus, its camera arrived. Only the scene itself knows: it may have been stopped on its way. */
+  softened: boolean;
+  /** It looks as it should behind this screen, and goes on looking so until that is left. */
   settled: boolean;
-  /** All there is behind such a screen as one picture, once it has settled (Ambient.svelte); null while it moves. */
-  still: HTMLCanvasElement | null;
+  /** All there is behind such a screen as one picture, once it has settled (Ambient.svelte); null until then. */
+  sheet: HTMLCanvasElement | null;
+  /** In Media a film's picture or page is whole on the screen and hides all that is behind it. */
+  filmShows: boolean;
   /** The scene of the chosen shelf's theme (a page's URL), over avalon's own; null for none. */
   scene: string | null;
   /** For a scene that shows them: the games of the shelf it stands behind, in order, and which one the cursor is on
@@ -69,8 +75,8 @@ export const stage = $state<{
   sceneGames: { scene: string; games: SceneGame[]; chosen: number } | null;
   /** That scene is there (or coming in): it covers avalon's own. */
   sceneShows: boolean;
-  /** Nothing of avalon's theme is seen: avalon is away, the theme is covered, or a game's art or a shelf's scene is whole in front of it. */
+  /** Nothing of avalon's theme is seen: avalon is away, the theme is covered or one picture behind another screen, or a game's art or a shelf's scene is whole in front of it. */
   resting: boolean;
   /** The scene lights up as avalon wakes and goes out as it goes away. */
   power: Power;
-}>({ shelf: null, exploring: false, find: null, game: null, artShows: false, focus: null, page: null, starting: null, quiet: false, away: false, covered: false, look: "clear", settled: false, still: null, scene: null, sceneGames: null, sceneShows: false, resting: false, power: "booting" });
+}>({ shelf: null, exploring: false, find: null, game: null, artShows: false, focus: null, page: null, starting: null, quiet: false, away: false, covered: false, front: true, look: "clear", softened: false, settled: false, sheet: null, filmShows: false, scene: null, sceneGames: null, sceneShows: false, resting: false, power: "booting" });
