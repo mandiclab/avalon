@@ -6,6 +6,7 @@ mod addons;
 mod artwork;
 mod browser;
 mod commands;
+mod drives;
 mod feed;
 mod film;
 mod friends;
@@ -115,7 +116,10 @@ macro_rules! handler {
             media::media_library,
             media::media_look_up,
             media::media_thumbnail,
-            media::media_folders,
+            media::media_sources,
+            media::media_hide,
+            media::media_unhide,
+            media::media_places,
             media::media_folder_add,
             media::media_folder_remove,
             media::media_mark,

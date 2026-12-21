@@ -6,11 +6,12 @@ use std::{
     sync::{Mutex, OnceLock, PoisonError},
 };
 
-use avalon_media::{Folder, Kind, Library, MediaLibrary};
+use avalon_media::{Folder, Hidden, Kind, Library, MediaLibrary, Place, Source, folders_in};
 use tauri::{AppHandle, Manager, State, ipc::Channel};
 
 use crate::{
     commands::{CommandError, CommandResult},
+    drives,
     remote_images::cache_file_name,
     thumbnail,
 };
@@ -19,8 +20,6 @@ use crate::{
 pub struct Media {
     data: PathBuf,
     cache: PathBuf,
-    /// Where it looks until the user says otherwise.
-    usual: Vec<Folder>,
     library: OnceLock<MediaLibrary>,
     /// One small picture is made at a time.
     drawing: Mutex<()>,
@@ -29,22 +28,9 @@ pub struct Media {
 impl Media {
     pub fn new(app: &AppHandle) -> tauri::Result<Self> {
         let paths = app.path();
-        let usual = [
-            (paths.audio_dir(), Kind::Music),
-            (paths.video_dir(), Kind::Videos),
-        ];
         Ok(Self {
             data: paths.app_data_dir()?.join("media"),
             cache: paths.app_cache_dir()?.join("media"),
-            usual: usual
-                .into_iter()
-                .filter_map(|(path, kind)| {
-                    Some(Folder {
-                        path: path.ok()?,
-                        kind,
-                    })
-                })
-                .collect(),
             library: OnceLock::new(),
             drawing: Mutex::default(),
         })
@@ -52,7 +38,7 @@ impl Media {
 
     pub fn library(&self) -> &MediaLibrary {
         self.library
-            .get_or_init(|| MediaLibrary::open(&self.data, &self.cache, self.usual.clone()))
+            .get_or_init(|| MediaLibrary::open(&self.data, &self.cache))
     }
 
     /// A small picture of a video or of a large picture, made once; none where it cannot be made.
@@ -85,13 +71,17 @@ pub fn media_library(
     }
     // The interface plays the songs itself, and shows the pictures beside the films.
     let scope = app.asset_protocol_scope();
-    let folders = library.folders().into_iter().map(|folder| folder.path);
+    let library = library.library();
+    let folders = library
+        .sources
+        .iter()
+        .map(|source| source.folder.path.clone());
     for dir in folders.chain([media.cache.clone()]) {
         scope
             .allow_directory(dir, true)
             .map_err(|e| CommandError::from(e.to_string()))?;
     }
-    Ok(library.library())
+    Ok(library)
 }
 
 /// Asks the internet about the films and series not known yet; `news` each time something came.
@@ -113,21 +103,36 @@ pub async fn media_thumbnail(app: AppHandle, path: PathBuf) -> Option<PathBuf> {
         .flatten()
 }
 
-/// Lets the user pick a folder to look in too. False if they cancel.
+/// The folders in `path` for the user to go through, or without it where to
+/// begin: their own folders, then the disks.
 #[tauri::command(async)]
-pub fn media_folder_add(media: State<'_, Media>, kind: Kind) -> CommandResult<bool> {
-    let title = match kind {
-        Kind::Music => "Choose a folder with music",
-        Kind::Videos => "Choose a folder with films and series",
-    };
-    let Some(path) = rfd::FileDialog::new().set_title(title).pick_folder() else {
-        return Ok(false);
-    };
+pub fn media_places(app: AppHandle, kind: Kind, path: Option<PathBuf>) -> Vec<Place> {
+    if let Some(path) = path {
+        return folders_in(&path, kind);
+    }
+    let paths = app.path();
+    let own = [
+        (paths.video_dir(), "Videos"),
+        (paths.audio_dir(), "Music"),
+        (paths.download_dir(), "Downloads"),
+        (paths.desktop_dir(), "Desktop"),
+        (paths.document_dir(), "Documents"),
+    ];
+    let own = own
+        .into_iter()
+        .filter_map(|(path, name)| Some((path.ok()?, name.to_owned())));
+    own.chain(drives::all())
+        .filter(|(path, _)| path.is_dir())
+        .map(|(path, name)| Place::new(path, name, kind))
+        .collect()
+}
+
+#[tauri::command(async)]
+pub fn media_folder_add(media: State<'_, Media>, folder: Folder) -> CommandResult<()> {
     media
         .library()
-        .add_folder(Folder { path, kind })
-        .map_err(|e| CommandError::from(format!("could not save the folder: {e}")))?;
-    Ok(true)
+        .add_folder(folder)
+        .map_err(|e| CommandError::from(format!("could not save the folder: {e}")))
 }
 
 /// avalon no longer looks in it; the folder stays as it is.
@@ -141,8 +146,23 @@ pub fn media_folder_remove(media: State<'_, Media>, folder: Folder) -> CommandRe
 
 /// The folders it looks in.
 #[tauri::command(async)]
-pub fn media_folders(media: State<'_, Media>) -> Vec<Folder> {
-    media.library().folders()
+pub fn media_sources(media: State<'_, Media>) -> Vec<Source> {
+    media.library().sources()
+}
+
+/// The user does not want to see it any more; the files stay as they are.
+#[tauri::command(async)]
+pub fn media_hide(media: State<'_, Media>, one: Hidden) -> CommandResult<()> {
+    media.library().hide(one).map_err(not_saved)
+}
+
+#[tauri::command(async)]
+pub fn media_unhide(media: State<'_, Media>, one: Hidden) -> CommandResult<()> {
+    media.library().unhide(&one).map_err(not_saved)
+}
+
+fn not_saved(cause: std::io::Error) -> CommandError {
+    CommandError::from(format!("could not save what is hidden: {cause}"))
 }
 
 #[tauri::command(async)]

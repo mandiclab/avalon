@@ -104,14 +104,14 @@
 
   h2 {
     margin: 0;
-    font-size: 3.2vh;
+    font-size: 3.6vh;
     font-weight: 600;
     overflow-wrap: anywhere;
   }
 
   p {
-    margin: 0.8vh 0 0;
-    font-size: 2vh;
+    margin: 1vh 0 0;
+    font-size: 2.1vh;
     font-weight: 500;
   }
 
@@ -132,7 +132,7 @@
     height: 6vh;
     padding: 0 2.4vh;
     background: rgb(255 255 255 / 0.05);
-    font-size: 2vh;
+    font-size: 2.2vh;
     transition: transform var(--motion-element) var(--ease-out);
   }
 
@@ -191,7 +191,7 @@
   .artist {
     flex: 1;
     min-width: 20%;
-    font-size: 1.7vh;
+    font-size: 2vh;
     color: var(--text-dim);
   }
 

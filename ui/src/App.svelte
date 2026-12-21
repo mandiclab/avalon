@@ -36,7 +36,9 @@
   import GamePage, { type PageLevel } from "./lib/views/GamePage.svelte";
   import Browser from "./lib/views/Browser.svelte";
   import Media from "./lib/views/Media.svelte";
-  import { getPlayer, showFilm } from "./lib/media/library.svelte";
+  import MediaFolders from "./lib/views/MediaFolders.svelte";
+  import MediaHidden from "./lib/views/MediaHidden.svelte";
+  import { getPlayer, showFilm, type Kind } from "./lib/media/library.svelte";
   import { watchSongs } from "./lib/media/songs.svelte";
   import type { Programme } from "./lib/film/film";
   import Settings from "./lib/views/Settings.svelte";
@@ -48,7 +50,7 @@
   import { perfectGames, totalHours } from "./lib/stats";
   import { played } from "./lib/versions";
 
-  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "friends" | "wishlist" | "browser" | "media";
+  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "friends" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden";
 
   let view = $state<View>("home");
   let power = $state<Power>("booting");
@@ -97,6 +99,9 @@
   let wishSortMenu = $state(false);
   /** The options of the browser: of a site put on its page, or (`site` null) its own. `sure`: forgetting was chosen once. */
   let browserMenu = $state.raw<{ site: Site | null; sure: boolean } | null>(null);
+  /** Where the folders of Media (or what is hidden in it) were opened from, and what was to be added. */
+  let mediaFrom: View = "media";
+  let mediaAdding = $state.raw<Kind | null>(null);
   /** The options of something in Media. */
   let mediaMenu = $state.raw<{ title: string; options: MenuOption[] } | null>(null);
   // The merged game whose version to play is being chosen, if any.
@@ -1115,6 +1120,17 @@
     });
   }
 
+  /** The folders Media looks in, or what the user hid in it; back to where it was opened. */
+  function openMediaList(list: "mediaFolders" | "mediaHidden", adding: Kind | null = null) {
+    mediaFrom = view;
+    mediaAdding = adding;
+    go(list);
+  }
+  function closeMediaList() {
+    cue("leave");
+    view = mediaFrom;
+  }
+
   /** Options in Media: whatever is chosen, the menu closes first. */
   function openMediaMenu(title: string, options: MenuOption[]) {
     cue("menuOpen");
@@ -1295,6 +1311,8 @@
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <Settings
         onHiddenGames={openHidden}
+        onMediaFolders={() => openMediaList("mediaFolders")}
+        onHiddenMedia={() => openMediaList("mediaHidden")}
         onScreen={chooseScreen}
         {run}
         onBack={() => go("home")}
@@ -1310,7 +1328,22 @@
     </div>
   {:else if view === "media"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
-      <Media onShow={show} onMenu={openMediaMenu} covered={mediaMenu !== null} {run} onBack={() => go("home")} />
+      <Media
+        onShow={show}
+        onMenu={openMediaMenu}
+        onFolders={(adding) => openMediaList("mediaFolders", adding)}
+        covered={mediaMenu !== null}
+        {run}
+        onBack={() => go("home")}
+      />
+    </div>
+  {:else if view === "mediaFolders"}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <MediaFolders adding={mediaAdding} onMenu={openMediaMenu} covered={mediaMenu !== null} {run} onBack={closeMediaList} />
+    </div>
+  {:else if view === "mediaHidden"}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <MediaHidden {run} onBack={closeMediaList} />
     </div>
   {:else if view === "friends"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>

@@ -6,6 +6,8 @@ use std::{
     time::UNIX_EPOCH,
 };
 
+use crate::Kind;
+
 const SONGS: [&str; 9] = [
     "mp3", "flac", "m4a", "ogg", "oga", "opus", "wav", "aac", "webm",
 ];
@@ -85,6 +87,15 @@ fn walk(folder: &Path, endings: &[&str], depth: usize, found: &mut Vec<Found>) {
             });
         }
     }
+}
+
+/// By its name alone.
+pub fn is_of(kind: Kind, path: &Path) -> bool {
+    let endings: &[&str] = match kind {
+        Kind::Music => &SONGS,
+        Kind::Films | Kind::Series | Kind::Videos => &VIDEOS,
+    };
+    endings.contains(&extension(path).as_str())
 }
 
 pub fn is_video(ending: &str) -> bool {

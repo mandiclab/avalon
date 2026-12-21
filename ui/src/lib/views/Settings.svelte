@@ -18,7 +18,6 @@
   import { feed } from "../feed.svelte";
   import { refreshFriends } from "../friends.svelte";
   import { onAction, type Action } from "../input";
-  import { addFolder, folders, removeFolder, type Folder } from "../media/library.svelte";
   import { media, setTotalVolume, setVolume } from "../media.svelte";
   import { duration } from "../motion";
   import { canChooseScreen, chosenIsThere, readScreens, screenName, screens } from "../screens.svelte";
@@ -34,6 +33,9 @@
   interface Props {
     /** Opens the hidden games, where they can be shown again. */
     onHiddenGames: () => void;
+    /** Opens the folders Media looks in, and what the user hid in it. */
+    onMediaFolders: () => void;
+    onHiddenMedia: () => void;
     /** Opens the list of screens avalon can be on. */
     onScreen: () => void;
     /** Runs a task, showing its error if it fails (the Addons tab). */
@@ -41,7 +43,7 @@
     onBack: () => void;
   }
 
-  let { onHiddenGames, onScreen, run, onBack }: Props = $props();
+  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, run, onBack }: Props = $props();
 
   type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
   // A row flips a setting with its switch, sets a volume, picks the theme or opens a screen of its own.
@@ -257,24 +259,20 @@
     },
   ];
 
-  // The folders Media looks in: each can be left out, and others added.
-  let mediaFolders = $state.raw<Folder[]>([]);
-  const readFolders = async () => (mediaFolders = await folders());
-  readFolders().catch(() => {});
-
-  const addFolderRow = (kind: Folder["kind"], name: string, description: string): Row => ({
-    act: () =>
-      run(async () => {
-        if (await addFolder(kind)) await readFolders();
-      }),
-    label: "Choose",
-    name,
-    description,
-    // A folder with a plus.
-    icon: "M3 5.5h6l2 2.5h10v11H3zM12 10.5v6M9 13.5h6",
-  });
-
   const mediaRows: Row[] = [
+    {
+      open: () => onMediaFolders(),
+      name: "Folders",
+      description: "Media shows only what is in the folders you add",
+      icon: "M3 5.5h6l2 2.5h10v11H3z",
+    },
+    {
+      open: () => onHiddenMedia(),
+      name: "Hidden",
+      description: "Films, series, albums and videos you hid; show them again",
+      // An eye, crossed out.
+      icon: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4",
+    },
     {
       key: "mediaDetails",
       name: "Details from the internet",
@@ -282,24 +280,9 @@
       // The globe.
       icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9s1.3-6.5 3.9-9z",
     },
-    addFolderRow("videos", "Add a film folder", "Films, series and your own videos in it show in Media"),
-    addFolderRow("music", "Add a music folder", "Songs in it show in Media"),
   ];
-  const folderRow = (folder: Folder): Row => ({
-    act: () => {
-      cue("remove");
-      run(async () => {
-        await removeFolder(folder);
-        await readFolders();
-        index = Math.min(index, rows.length - 1);
-      });
-    },
-    label: "Remove",
-    name: folder.path,
-    description: `${folder.kind === "music" ? "Music" : "Films, series and videos"}. Remove it and Media no longer looks here; nothing is deleted`,
-    icon: "M3 5.5h6l2 2.5h10v11H3z",
-  });
 
+  // Line icons on a 24 grid.
   // Line icons on a 24 grid.
   const categories: Category[] = [
     {
@@ -324,9 +307,7 @@
       name: "Media",
       // A screen with a play sign.
       icon: "M2.5 5h19v14h-19zM10 8.8v6.4l5-3.2z",
-      get rows() {
-        return [...mediaRows, ...mediaFolders.map(folderRow)];
-      },
+      rows: mediaRows,
     },
     {
       name: "Feed",
@@ -806,7 +787,7 @@
   }
 
   .description {
-    font-size: 1.6vh;
+    font-size: 1.9vh;
     font-weight: 500;
     color: rgb(244 244 245 / 0.75);
   }
@@ -833,7 +814,7 @@
   .value {
     min-width: 5vh;
     text-align: right;
-    font-size: 1.8vh;
+    font-size: 2vh;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }

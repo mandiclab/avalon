@@ -75,6 +75,19 @@ impl Index {
         }
     }
 
+    /// The files known in this folder.
+    pub fn within(&self, folder: &Path) -> Vec<Found> {
+        let known = self.songs.iter();
+        known
+            .filter(|(path, _)| path.starts_with(folder))
+            .map(|(path, entry)| Found {
+                path: path.clone(),
+                size: entry.size,
+                modified: entry.modified,
+            })
+            .collect()
+    }
+
     /// Brings it in line with the files there are now.
     pub fn renew(&mut self, found: &[Found]) {
         let before = std::mem::take(&mut self.songs);

@@ -38,7 +38,7 @@ npm run build   # release build and installer
 | View    | M          | View menu: Home, Library, Browser, Media, Wishlist, Settings |
 | LB / RB | Page Up / Page Down | Previous / next |
 | RT held | Shift held | Carry a game or a shelf |
-| X       | Space      | Pause the music; on the Store tile, the wishlist |
+| X       | Space      | Pause the music; on the Store tile, the wishlist; in Media, how it looks |
 | Y       | C          | Keep the music playing |
 | Xbox button | Home   | System menu; over a game (Xbox button only), avalon's overlay |
 

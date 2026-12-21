@@ -5,7 +5,8 @@
   import type { Image } from "../types";
   import { smallPicture } from "./library.svelte";
 
-  // A poster, a cover or a still of a video; its name on a plain ground when it has none.
+  // A poster, a cover or a still of a video; its name on a plain ground when it
+  // has none, or a sign of what it is where the name is written beside it.
   interface Props {
     images?: Image[];
     /** A file to show small: a large cover, or a video. */
@@ -13,9 +14,10 @@
     /** The file is itself a picture, to be shown as it is if it cannot be made small. */
     whole?: boolean;
     title: string;
+    icon?: string;
   }
 
-  let { images = [], file = null, whole = false, title }: Props = $props();
+  let { images = [], file = null, whole = false, title, icon }: Props = $props();
 
   let made = $state<string[]>([]);
   $effect(() => {
@@ -32,7 +34,11 @@
 
 <div class="picture">
   <FallbackImage sources={[...made, ...imageSources(images)]} alt={title}>
-    {#snippet fallback()}<span>{title}</span>{/snippet}
+    {#snippet fallback()}
+      <span>
+        {#if icon}<svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>{:else}{title}{/if}
+      </span>
+    {/snippet}
   </FallbackImage>
 </div>
 
@@ -54,5 +60,14 @@
     font-weight: 600;
     text-align: center;
     overflow-wrap: anywhere;
+  }
+
+  svg {
+    width: 7vh;
+    height: 7vh;
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 1;
+    opacity: 0.35;
   }
 </style>

@@ -7,9 +7,35 @@ import { settings } from "../settings.svelte";
 import type { Image } from "../types";
 import type { Programme, Showing } from "../film/film";
 
+/** What the user says is in a folder; "videos" are their own recordings. */
+export type Kind = "films" | "series" | "music" | "videos";
+
 export interface Folder {
   path: string;
-  kind: "music" | "videos";
+  kind: Kind;
+}
+
+export interface Source extends Folder {
+  /** It can be reached; otherwise its disk is not connected. */
+  here: boolean;
+  /** How many were found in it. */
+  files: number;
+}
+
+/** What the user does not want to see: by its id, a video by its path, a folder of videos by the folder's. */
+export interface Hidden {
+  kind: Kind;
+  key: string;
+  name: string;
+}
+
+/** A folder to go through while one to add is looked for. */
+export interface Place {
+  path: string;
+  name: string;
+  /** Right in it: files of the kind looked for, and folders. */
+  files: number;
+  folders: number;
 }
 
 export interface Song {
@@ -49,6 +75,8 @@ export interface About {
   runtime: string;
   rating: string;
   cast: string[];
+  /** Its name as it is drawn on its posters: a picture's address. */
+  logo: string | null;
 }
 
 export interface Film {
@@ -97,7 +125,8 @@ export interface Clip {
 }
 
 export interface Library {
-  folders: Folder[];
+  sources: Source[];
+  hidden: Hidden[];
   albums: Album[];
   films: Film[];
   series: Series[];
@@ -119,6 +148,7 @@ export const library = {
 };
 
 let shown = "";
+let going: Promise<void> | undefined;
 
 async function read(look: boolean): Promise<void> {
   const answer = await invoke<Library>("media_library", { look });
@@ -134,12 +164,22 @@ export async function readLibrary(): Promise<void> {
   if (looking) return;
   looking = true;
   try {
-    if (!all) await read(false);
-    await read(true);
+    going = (async () => {
+      if (!all) await read(false);
+      await read(true);
+    })();
+    await going;
   } finally {
     looking = false;
   }
-  if (settings.mediaDetails) await lookUp();
+  // It may take minutes; nobody waits for it.
+  if (settings.mediaDetails) lookUp().catch(() => {});
+}
+
+/** The folders are others than before: what is going on is let to end, and then they are gone through. */
+async function lookAgain(): Promise<void> {
+  await going?.catch(() => {});
+  await readLibrary();
 }
 
 /** What is known, without the folders being gone through: a film was watched, or marked. */
@@ -148,8 +188,11 @@ export const readAgain = () => read(false);
 /** News of many films at once are shown together. */
 const TOGETHER_MS = 700;
 let askingNow = false;
+/** More films were found meanwhile. */
+let askAgain = false;
 
 async function lookUp(): Promise<void> {
+  askAgain = askingNow;
   if (askingNow) return;
   askingNow = true;
   let soon = 0;
@@ -160,12 +203,32 @@ async function lookUp(): Promise<void> {
     }, TOGETHER_MS);
   });
   await invoke("media_look_up", { news }).finally(() => (askingNow = false));
+  if (askAgain) await lookUp();
 }
 
-export const folders = () => invoke<Folder[]>("media_folders");
-/** Asks for a folder to look in too; false when none was picked. */
-export const addFolder = (kind: Folder["kind"]) => invoke<boolean>("media_folder_add", { kind });
-export const removeFolder = (folder: Folder) => invoke<void>("media_folder_remove", { folder });
+/** The folders in `path`, or (null) where to begin. */
+export const places = (kind: Kind, path: string | null) => invoke<Place[]>("media_places", { kind, path });
+
+/** Media looks in it from now on, for that kind. */
+export async function addFolder({ path, kind }: Folder): Promise<void> {
+  await invoke("media_folder_add", { folder: { path, kind } });
+  await lookAgain();
+}
+
+export async function removeFolder({ path, kind }: Folder): Promise<void> {
+  await invoke("media_folder_remove", { folder: { path, kind } });
+  await lookAgain();
+}
+
+export async function hide(one: Hidden): Promise<void> {
+  await invoke("media_hide", { one });
+  await readAgain();
+}
+
+export async function unhide(one: Hidden): Promise<void> {
+  await invoke("media_unhide", { one });
+  await readAgain();
+}
 
 export async function mark(films: string[], seen: boolean): Promise<void> {
   await invoke("media_mark", { films, seen });

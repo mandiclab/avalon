@@ -1,53 +1,44 @@
-<script lang="ts" module>
-  import type { Image } from "../types";
-
-  export interface GridItem {
-    key: string;
-    title: string;
-    /** Under the title while it is chosen. */
-    line: string;
-    images?: Image[];
-    /** See Picture.svelte. */
-    file?: string | null;
-    whole?: boolean;
-    /** How much of it was watched, 0 to 1. */
-    progress?: number;
-    /** Seen: a tick in its corner. */
-    seen?: boolean;
-    /** Playing now. */
-    on?: boolean;
-  }
-
-  export interface MediaSection {
-    key: string;
-    /** None where there is nothing to tell it from. */
-    heading: string | null;
-    shape: "poster" | "square" | "wide";
-    items: GridItem[];
-  }
-</script>
-
 <script lang="ts">
   import { cue } from "../audio";
   import { onAction, type Action } from "../input";
   import { nextInDirection, placeIn, type Place } from "../navigation";
   import { glide, type Glider } from "../scroll";
-  import Picture from "./Picture.svelte";
+  import Card from "./Card.svelte";
+  import { CARD, GAP_VH, NAME_VH, type Item, type Section } from "./item";
+  import type { Size } from "./looks.svelte";
 
   // Films, series, albums and videos, in sections, as the Library shows games:
   // the chosen one in the middle of the screen, only those near it drawn.
   interface Props {
-    sections: MediaSection[];
+    sections: Section[];
+    size: Size;
+    /** Said on the right: how many there are. */
+    summary: string;
     /** `<section>/<item>`; kept by whoever shows it, so coming back lands there again. */
     focusKey: string | null;
-    onConfirm: (item: GridItem) => void;
+    onConfirm: (item: Item) => void;
     /** Any button that is not for going about. */
-    onAct: (action: Action, item: GridItem) => void;
+    onAct: (action: Action, item: Item) => void;
+    /** The one the cursor is on, whenever that is another. */
+    onChosen: (item: Item) => void;
     /** Something is open over it: it rests as it is. */
     covered: boolean;
   }
 
-  let { sections, focusKey = $bindable(), onConfirm, onAct, covered }: Props = $props();
+  let { sections, size, summary, focusKey = $bindable(), onConfirm, onAct, onChosen, covered }: Props = $props();
+
+  let screenWidth = $state(window.innerWidth);
+  let screenHeight = $state(window.innerHeight);
+  const SCALE: Record<Size, number> = { small: 0.76, medium: 1, large: 1.36 };
+  /** Between the edges, which are 5 % of the width each; the cards of a line fill it from one to the other. */
+  const roomVh = $derived((screenWidth * 90) / screenHeight);
+  const cardStyle = ({ shape }: Section) => {
+    const { width, height, named } = CARD[shape];
+    const inLine = Math.max(Math.round((roomVh + GAP_VH) / (width * SCALE[size] + GAP_VH)), 1);
+    const wide = (roomVh - GAP_VH * (inLine - 1)) / inLine;
+    // A hair less, so rounding never sends the last one to the next line.
+    return `--width: ${wide - 0.01}vh; --height: ${(wide * height) / width + (named ? NAME_VH : 0)}vh`;
+  };
 
   const entries = $derived(sections.flatMap((section) => section.items.map((item) => ({ key: `${section.key}/${item.key}`, item }))));
   let lastIndex = 0;
@@ -58,6 +49,7 @@
   const entry = $derived(entries[index]);
   $effect(() => {
     lastIndex = index;
+    if (entry) onChosen(entry.item);
   });
 
   // Where each is: read when they change, not on every press.
@@ -65,11 +57,11 @@
   let sheet: HTMLElement;
   let spots = $state.raw<Spot[]>([]);
   let sheetHeight = $state(0);
-  let screenWidth = $state(window.innerWidth);
-  let screenHeight = $state(window.innerHeight);
   const layout = $derived(entries.map(({ key }) => key).join("\n"));
   $effect(() => {
     void layout;
+    void size;
+    void sections;
     void screenWidth;
     void screenHeight;
     spots = [...sheet.querySelectorAll<HTMLElement>("[data-key]")].map((slot) => ({ ...placeIn(sheet, slot), key: slot.dataset.key! }));
@@ -77,7 +69,7 @@
   });
 
   const spot = $derived(spots[index]);
-  const top = $derived(spot ? Math.max(Math.min(spot.y - screenHeight * 0.56, sheetHeight - screenHeight), 0) : 0);
+  const top = $derived(spot ? Math.max(Math.min(spot.y - screenHeight * 0.58, sheetHeight - screenHeight), 0) : 0);
   let glider: Glider | undefined;
   $effect(() => {
     if (!spot) return;
@@ -119,9 +111,12 @@
 
 <div class="about">
   {#if entry}
-    <h2>{entry.item.title}</h2>
-    <p>{entry.item.line}</p>
+    <div class="words">
+      <h2>{entry.item.title}</h2>
+      <p>{entry.item.line}</p>
+    </div>
   {/if}
+  <p class="summary">{summary}</p>
 </div>
 
 <main>
@@ -129,22 +124,12 @@
     {#each sections as section (section.key)}
       <section>
         {#if section.heading}<h3>{section.heading}</h3>{/if}
-        <div class="grid {section.shape}">
+        <div class="grid" style={cardStyle(section)} style:gap="{GAP_VH + 0.4}vh {GAP_VH}vh">
           {#each section.items as item (item.key)}
             {@const key = `${section.key}/${item.key}`}
             <div class="slot" data-key={key}>
               {#if drawn.has(key)}
-                <div class="tile" class:focused={entry?.key === key}>
-                  <Picture images={item.images} file={item.file} whole={item.whole} title={item.title} />
-                  {#if item.on}
-                    <svg class="mark" viewBox="0 0 24 24" aria-label="Playing"><path d="M8 5l11 7-11 7z" /></svg>
-                  {:else if item.seen}
-                    <svg class="mark line" viewBox="0 0 24 24" aria-label="Seen"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-                  {/if}
-                  {#if item.progress}
-                    <div class="progress"><div style:transform="scaleX({item.progress})"></div></div>
-                  {/if}
-                </div>
+                <Card {item} named={CARD[section.shape].named} focused={entry?.key === key} />
               {/if}
             </div>
           {/each}
@@ -157,10 +142,18 @@
 <style>
   .about {
     position: fixed;
-    top: 12.6vh;
+    top: 14vh;
     left: var(--edge);
     right: var(--edge);
     z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 6vh;
+  }
+
+  .words {
+    min-width: 0;
   }
 
   h2,
@@ -177,21 +170,27 @@
   }
 
   h2 {
-    font-size: 3.2vh;
+    font-size: 4vh;
     font-weight: 600;
-    line-height: 1.25;
+    line-height: 1.2;
   }
 
   .about p {
-    min-height: 2.6vh;
+    min-height: 3vh;
     margin-top: 0.4vh;
-    font-size: 1.9vh;
-    color: var(--text-dim);
+    font-size: 2.2vh;
+    font-weight: 500;
+    line-height: 3vh;
+    color: rgb(244 244 245 / 0.72);
+  }
+
+  .about .summary {
+    flex: none;
   }
 
   h3 {
-    margin-bottom: 1.6vh;
-    font-size: 2.4vh;
+    margin-bottom: 1.8vh;
+    font-size: 2.5vh;
     font-weight: 700;
   }
 
@@ -199,7 +198,7 @@
     position: fixed;
     inset: 0;
     overflow: hidden;
-    mask-image: linear-gradient(transparent 19.5vh, #000 23.5vh);
+    mask-image: linear-gradient(transparent 22.6vh, #000 26.6vh);
   }
 
   .sheet {
@@ -207,7 +206,7 @@
     top: 0;
     left: 0;
     right: 0;
-    padding: 24vh var(--edge) 8vh;
+    padding: 27vh var(--edge) 8vh;
     will-change: transform;
   }
 
@@ -218,84 +217,10 @@
   .grid {
     display: flex;
     flex-wrap: wrap;
-    gap: 2.6vh 2vh;
-  }
-
-  .poster {
-    --height: 30vh;
-    --width: 20vh;
-  }
-
-  .square {
-    --height: 22vh;
-    --width: 22vh;
-  }
-
-  .wide {
-    --height: 17.5vh;
-    --width: 31vh;
   }
 
   .slot {
     width: var(--width);
     height: var(--height);
-  }
-
-  .tile {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    will-change: transform;
-    transition: transform var(--motion-element) var(--ease-out);
-  }
-
-  .tile::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  .focused {
-    z-index: 1;
-    transform: scale(1.06);
-  }
-
-  .focused::after {
-    opacity: 1;
-  }
-
-  .mark {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 3.4vh;
-    height: 3.4vh;
-    padding: 0.7vh;
-    background: rgb(8 9 11 / 0.85);
-    fill: var(--text);
-  }
-
-  .line {
-    fill: none;
-    stroke: var(--text);
-    stroke-width: 2.6;
-  }
-
-  .progress {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: 0.6vh;
-    background: rgb(8 9 11 / 0.75);
-  }
-
-  .progress div {
-    height: 100%;
-    background: var(--accent);
-    transform-origin: 0 50%;
   }
 </style>

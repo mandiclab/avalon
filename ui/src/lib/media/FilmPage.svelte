@@ -4,6 +4,7 @@
   import { clock } from "../media.svelte";
   import Backdrop from "./Backdrop.svelte";
   import { begun, filmLine, nameOf, type Film } from "./library.svelte";
+  import Name from "./Name.svelte";
   import Picture from "./Picture.svelte";
 
   // A film: what it is about, and Play.
@@ -50,11 +51,11 @@
   }
 </script>
 
-<Backdrop images={film.background} />
+<Backdrop images={film.background} behind="page" />
 <div class="page">
   <div class="poster"><Picture images={film.poster} title={nameOf(film)} /></div>
   <div class="words">
-    <h2>{nameOf(film)}</h2>
+    <Name of={film} />
     <p class="line">
       {filmLine(film)}
       {#if film.about?.rating}<span class="rating">IMDb {film.about.rating}</span>{/if}
@@ -92,16 +93,9 @@
     max-width: 92vh;
   }
 
-  h2 {
-    margin: 0;
-    font-size: 5.6vh;
-    font-weight: 600;
-    line-height: 1.1;
-  }
-
   p {
     margin: 2vh 0 0;
-    font-size: 2.1vh;
+    font-size: 2.3vh;
     font-weight: 500;
     line-height: 1.5;
   }
@@ -115,7 +109,7 @@
     margin-left: 1.2vh;
     padding: 0.3vh 1vh;
     outline: 0.15vh solid rgb(255 255 255 / 0.5);
-    font-size: 1.7vh;
+    font-size: 2vh;
     font-weight: 700;
     color: var(--text);
   }
@@ -136,19 +130,29 @@
 
   .button {
     position: relative;
-    padding: 1.6vh 3.4vh;
-    font-size: 2.2vh;
+    padding: 1.8vh 3.6vh;
+    font-size: 2.4vh;
     font-weight: 700;
     background: rgb(255 255 255 / 0.12);
-    transition:
-      transform var(--motion-element) var(--ease-out),
-      background-color var(--motion-micro) var(--ease-out),
-      color var(--motion-micro) var(--ease-out);
+    transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  /* The chosen one lights up a little and gets the frame; never a white slab. */
+  .button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(255 255 255 / 0.12);
+    outline: 0.35vh solid var(--accent);
+    opacity: 0;
+    transition: opacity var(--motion-micro) var(--ease-out);
   }
 
   .button.focused {
-    transform: scale(1.06);
-    background: var(--accent);
-    color: #000;
+    transform: scale(1.05);
+  }
+
+  .button.focused::after {
+    opacity: 1;
   }
 </style>

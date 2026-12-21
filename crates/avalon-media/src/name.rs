@@ -1,8 +1,8 @@
 //! What a video is, told by its name and the folders it is in, as films and
 //! series are usually named: `The.Matrix.1999.1080p.BluRay.x264.mkv`,
 //! `Breaking Bad/Season 1/02 - Cat's in the Bag.mkv`. Anything that is not
-//! clearly one of those is a clip: the user's own recordings are never taken
-//! for films (nor asked about on the internet).
+//! clearly one of those is what the user said is in the folder; their own
+//! recordings have folders of their own, and never come here.
 
 use std::{
     path::Path,
@@ -65,24 +65,91 @@ pattern!(
     FILMS_FOLDER,
     r"(?i)^(?:movies?|films?|filmovi|kino|cinema)$"
 );
+// "Naruto - 05", "Naruto 05v2": only where the user says there are series.
+pattern!(LAST_NUMBER, r"(?i)^(.*?)[ -]+(\d{1,3})(?: ?v\d)?$");
+// What comes with a film and is not it.
+pattern!(
+    BESIDES,
+    r"(?i)^(?:sample|extras?|featurettes?|trailers?|behind the scenes|deleted scenes|interviews?)$|[ -](?:sample|trailer|featurette)$"
+);
 pattern!(BRACKETS, r"\[[^\]]*\]|\{[^}]*\}");
 pattern!(SPACES, r"\s+");
 
-/// `path` is within `root`, whose own name says nothing.
-pub fn guess(root: &Path, path: &Path) -> Guess {
+/// A film in a folder of films: whatever is not an episode is one. None for
+/// what only comes with a film. `path` is within `root`, whose own name says nothing.
+pub fn film_in(root: &Path, path: &Path) -> Option<Guess> {
+    let (name, folders) = names(root, path);
+    if besides(&name, &folders) {
+        return None;
+    }
+    let as_called = || {
+        let (title, year) = titled(&name);
+        let title = if title.is_empty() {
+            name.clone()
+        } else {
+            title
+        };
+        Guess::Film { title, year }
+    };
+    Some(
+        episode(&name, &folders)
+            .or_else(|| film(&name, &folders))
+            .unwrap_or_else(as_called),
+    )
+}
+
+/// An episode in a folder of series, also of one with no seasons: "Naruto/05.mkv"
+/// is of the first. What has no number is a film, or a clip.
+pub fn episode_in(root: &Path, path: &Path) -> Option<Guess> {
+    let (name, folders) = names(root, path);
+    if besides(&name, &folders) {
+        return None;
+    }
+    let told = episode(&name, &folders)
+        .or_else(|| numbered_only(&name, &folders))
+        .or_else(|| film(&name, &folders));
+    Some(told.unwrap_or(Guess::Clip))
+}
+
+/// The file's name, and those of the folders it is in, the nearest first.
+fn names(root: &Path, path: &Path) -> (String, Vec<String>) {
     let within = path.strip_prefix(root).unwrap_or(path);
     let name = plain(&within.file_stem().unwrap_or_default().to_string_lossy());
-    // The nearest first.
-    let folders: Vec<String> = within
+    let folders = within
         .parent()
         .into_iter()
         .flat_map(Path::components)
         .map(|part| plain(&part.as_os_str().to_string_lossy()))
         .rev()
         .collect();
-    episode(&name, &folders)
-        .or_else(|| film(&name, &folders))
-        .unwrap_or(Guess::Clip)
+    (name, folders)
+}
+
+fn besides(name: &str, folders: &[String]) -> bool {
+    BESIDES.is_match(name)
+        || folders
+            .first()
+            .is_some_and(|folder| BESIDES.is_match(folder))
+}
+
+fn numbered_only(name: &str, folders: &[String]) -> Option<Guess> {
+    if DAY.is_match(name) {
+        return None;
+    }
+    let (before, number, after) = if let Some(found) = NUMBER.captures(name) {
+        (String::new(), found[1].to_owned(), found[2].to_owned())
+    } else {
+        let found = LAST_NUMBER.captures(name)?;
+        (found[1].to_owned(), found[2].to_owned(), String::new())
+    };
+    let (series, year) = titled(folders.first().unwrap_or(&before));
+    (!series.is_empty()).then(|| Guess::Episode {
+        series,
+        year,
+        season: 1,
+        number: number.parse().unwrap_or_default(),
+        title: Some(titled(&after).0).filter(|title| !title.is_empty()),
+    })
 }
 
 fn episode(name: &str, folders: &[String]) -> Option<Guess> {
@@ -225,7 +292,13 @@ mod tests {
     use super::*;
 
     fn of(path: &str) -> Guess {
-        guess(Path::new("root"), &Path::new("root").join(path))
+        let guess = film_in(Path::new("root"), &Path::new("root").join(path));
+        guess.expect("not something beside a film")
+    }
+
+    fn of_series(path: &str) -> Guess {
+        let guess = episode_in(Path::new("root"), &Path::new("root").join(path));
+        guess.expect("not something beside a series")
     }
 
     fn film(title: &str, year: impl Into<Option<u32>>) -> Guess {
@@ -313,18 +386,37 @@ mod tests {
     }
 
     #[test]
-    fn what_the_user_filmed_is_a_clip() {
-        for path in [
-            "drivepad/episode1/20251211_000130.mp4",
-            "drivepad/episode2/VID_20261120_085230_447.mp4",
-            "episode3/2026-11-23 09-48-48.mp4",
-            "Captures/FreeCAD 1.1.1 2026-10-04 01-23-25.mp4",
-            "Radeon ReLive/Counter-strike 2/Counter-strike 2_2026.11.20-23.58_1.mp4",
-            "black friday/pon_v1.mp4",
-            "montaza 1080p.mp4",
-            "screen 1920x1080.mp4",
+    fn a_folder_of_series_needs_no_seasons() {
+        for (path, expected) in [
+            ("Naruto/05.mkv", episode("Naruto", 1, 5, None)),
+            (
+                "Planet Earth (2006)/03 Fresh Water.mkv",
+                Guess::Episode {
+                    series: "Planet Earth".to_owned(),
+                    year: Some(2006),
+                    season: 1,
+                    number: 3,
+                    title: Some("Fresh Water".to_owned()),
+                },
+            ),
+            ("[Sub] Bleach - 12v2.mkv", episode("Bleach", 1, 12, None)),
+            ("Dark S02E03.mkv", episode("Dark", 2, 3, None)),
+            ("Dark/on the set.mkv", Guess::Clip),
         ] {
-            assert_eq!(of(path), Guess::Clip, "{path}");
+            assert_eq!(of_series(path), expected, "{path}");
+        }
+    }
+
+    #[test]
+    fn everything_in_a_folder_of_films_is_one_but_what_comes_with_it() {
+        assert_eq!(of("Klopka.avi"), film("Klopka", None));
+        assert_eq!(of("20261113_074619.mp4"), film("20261113 074619", None));
+        for path in [
+            "Heat (1995)/Sample/heat.mkv",
+            "Heat (1995)/heat-sample.mkv",
+            "Heat (1995)/Featurettes/On set.mkv",
+        ] {
+            assert_eq!(film_in(Path::new(""), Path::new(path)), None, "{path}");
         }
     }
 

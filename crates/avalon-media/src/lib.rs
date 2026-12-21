@@ -1,5 +1,5 @@
 //! The media on this computer: the music, the films and the series in the
-//! folders the user chose (their Music and Videos to begin with).
+//! folders the user added, each for what they said is in it.
 //!
 //! What there is is told from the files alone: songs by their tags, films and
 //! episodes by their names, as those are usually written (`name.rs`). What is
@@ -15,14 +15,18 @@ mod library;
 mod music;
 mod name;
 mod pictures;
+mod places;
 mod scan;
 mod subtitles;
 pub mod tags;
 mod watched;
 
 pub use details::{About, EpisodeAbout};
-pub use library::{Clip, Episode, Film, Folder, Kind, Library, MediaLibrary, Season, Series};
+pub use library::{
+    Clip, Episode, Film, Folder, Hidden, Kind, Library, MediaLibrary, Season, Series, Source,
+};
 pub use music::{Album, Song};
+pub use places::{Place, folders_in};
 pub use subtitles::legacy_encoding;
 pub use tags::Tags;
 pub use watched::Watched;

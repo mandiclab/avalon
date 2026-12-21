@@ -4,6 +4,7 @@
   import { onAction, type Action } from "../input";
   import Backdrop from "./Backdrop.svelte";
   import { episodeName, left, nameOf, progress, seasonName, seriesLine, upNext, type Episode, type Series } from "./library.svelte";
+  import Name from "./Name.svelte";
   import Picture from "./Picture.svelte";
   import Rows from "./Rows.svelte";
 
@@ -69,11 +70,11 @@
   }
 </script>
 
-<Backdrop images={series.background} />
+<Backdrop images={series.background} behind="page" />
 <div class="page">
   <aside>
     <div class="poster"><Picture images={series.poster} title={nameOf(series)} /></div>
-    <h2>{nameOf(series)}</h2>
+    <Name of={series} small />
     <p class="dim">{seriesLine(series)}</p>
     {#if series.about?.description}<p class="description">{series.about.description}</p>{/if}
   </aside>
@@ -131,15 +132,9 @@
     box-shadow: 0 2vh 6vh rgb(0 0 0 / 0.5);
   }
 
-  h2 {
-    margin: 0;
-    font-size: 3.4vh;
-    font-weight: 600;
-  }
-
   p {
-    margin: 1vh 0 0;
-    font-size: 1.8vh;
+    margin: 1.4vh 0 0;
+    font-size: 2vh;
     font-weight: 500;
     line-height: 1.5;
   }
@@ -152,8 +147,8 @@
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 5;
-    line-clamp: 5;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
   }
 
   .episodes {
@@ -238,7 +233,7 @@
 
   .name {
     overflow: hidden;
-    font-size: 2.2vh;
+    font-size: 2.4vh;
     font-weight: 700;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -250,15 +245,15 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
-    font-size: 1.7vh;
+    font-size: 1.95vh;
     font-weight: 500;
-    line-height: 1.45;
+    line-height: 1.4;
     color: rgb(244 244 245 / 0.75);
   }
 
   .state {
     flex: none;
-    font-size: 1.7vh;
+    font-size: 2vh;
     font-weight: 600;
   }
 
