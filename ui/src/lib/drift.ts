@@ -4,7 +4,9 @@
 // all on the same beat: the screen is drawn once for all of them, and the
 // graphics card rests in between (a third of the work on a fast screen).
 
-/** One beat of everything that moves calmly (ms): sixty a second, counted on the page's own clock. */
+import { onPace, pace } from "./pace";
+
+/** One beat of everything that moves calmly (ms): sixty a second, counted on the page's own clock. With the graphics on Low there are thirty (pace.ts). */
 export const BEAT_MS = 1000 / 60;
 
 export interface Drift {
@@ -22,12 +24,14 @@ export interface Drift {
 /** Svelte action: the element drifts for as long as it is there. */
 export function drift(node: HTMLElement, options: Drift) {
   const { from, to, duration, easing } = options;
+  const steps = () => `steps(${Math.round(duration / pace.beat)})`;
   const animation = node.animate([{ transform: from, easing }, { transform: to }], {
     duration,
     iterations: Infinity,
     direction: "alternate",
-    easing: `steps(${Math.round(duration / BEAT_MS)})`,
+    easing: steps(),
   });
+  const paced = onPace(() => animation.effect?.updateTiming({ easing: steps() }));
   const update = ({ paused = false }: Drift) => {
     if (paused) return animation.pause();
     animation.play();
@@ -35,13 +39,19 @@ export function drift(node: HTMLElement, options: Drift) {
     animation.ready.then(
       () => {
         if (typeof animation.startTime === "number")
-          animation.startTime = Math.round(animation.startTime / BEAT_MS) * BEAT_MS;
+          animation.startTime = pace.grid + Math.round((animation.startTime - pace.grid) / pace.beat) * pace.beat;
       },
       () => {}, // Paused or gone before it began.
     );
   };
   update(options);
-  return { update, destroy: () => animation.cancel() };
+  return {
+    update,
+    destroy: () => {
+      paced();
+      animation.cancel();
+    },
+  };
 }
 
 /** A beat's frame is asked for this long before it (ms), as timers are not exact. */
@@ -55,19 +65,19 @@ const MAX_STEP_MS = 100;
  * (ms). In between nothing runs. Returns the function that stops it.
  */
 export function atBeats(count: number, draw: (passed: number) => void): () => void {
-  const step = BEAT_MS * count;
-  const beatOf = (now: number) => Math.floor(now / step);
+  const step = () => Math.max(BEAT_MS * count, pace.beat);
+  const beatOf = (now: number) => Math.floor((now - pace.grid) / step());
   let last = performance.now();
   let timer = 0;
   let frame = 0;
   const next = () => (frame = requestAnimationFrame(tick));
   const wait = () => {
     const now = performance.now();
-    timer = window.setTimeout(next, (beatOf(now) + 1) * step - EARLY_MS - now);
+    timer = window.setTimeout(next, pace.grid + (beatOf(now) + 1) * step() - EARLY_MS - now);
   };
   const tick = (now: number) => {
     if (beatOf(now) === beatOf(last)) return void next();
-    draw(Math.min(now - last, Math.max(MAX_STEP_MS, step)));
+    draw(Math.min(now - last, Math.max(MAX_STEP_MS, step())));
     last = now;
     wait();
   };

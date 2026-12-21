@@ -2,6 +2,7 @@
 // react to actions, so they work the same with a gamepad, keyboard or remote.
 
 import { withSound, type Sound } from "../audio";
+import { onBeat } from "../pace";
 
 export type Direction = "up" | "down" | "left" | "right";
 /** "options": the controller's menu / options button (three lines), for what is in focus.
@@ -66,6 +67,10 @@ export const onMedia = (handler: () => void) => onGlobal("media", handler);
 export const onContinue = (handler: () => void) => onGlobal("continue", handler);
 
 export function emit(action: Input): void {
+  onBeat(() => deliver(action));
+}
+
+function deliver(action: Input): void {
   if (action === "menu") {
     const now = performance.now();
     if (now - lastMenu < MENU_DEBOUNCE_MS) return;

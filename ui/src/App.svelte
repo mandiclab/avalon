@@ -48,6 +48,7 @@
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { SHADE } from "./lib/sheet";
   import { stage, type Power } from "./lib/stage.svelte";
+  import { suited } from "./lib/strength";
   import { perfectGames, totalHours } from "./lib/stats";
   import { played } from "./lib/versions";
 
@@ -55,6 +56,15 @@
 
   let view = $state<View>("home");
   let power = $state<Power>("booting");
+  // The first start: the graphics that suit this computer are found out while the name is on the screen.
+  let suits = $state(settings.graphics !== null);
+  if (settings.graphics === null)
+    suited()
+      .catch(() => "high" as const)
+      .then((graphics) => {
+        setSetting("graphics", graphics);
+        suits = true;
+      });
   const goingAway = $derived(power === "exit" || power === "shutdown");
   // Going away, the screen has gone black.
   let dark = $state(false);
@@ -1598,7 +1608,7 @@
 
 {#if power === "booting" || power === "waking"}
   <Warmup themes={wornThemes} game={allGames[0] ?? null} />
-  <Boot ready={loaded && profileRead} name={profile?.name ?? null} onLeave={() => (power = "waking")} onDone={() => power === "waking" && (power = "on")} />
+  <Boot ready={loaded && profileRead && suits} name={profile?.name ?? null} onLeave={() => (power = "waking")} onDone={() => power === "waking" && (power = "on")} />
 {/if}
 
 {#if goingAway}

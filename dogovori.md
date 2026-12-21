@@ -242,8 +242,12 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Ako izabrani ekran nije povezan, avalon je na glavnom. Kad se taj ekran pojavi (TV upaljen kasnije), avalon pređe na njega.
     Promenu koju korisnik sam napravi (Windows+P) avalon ne ispravlja, samo popuni ekran na kom je.
   - Radi samo na Windowsu; na ostalim sistemima reda nema.
+- **Graphics** (Vuk, 2026-12-21): Settings > Display > **Graphics**, High ili Low. High crta 60 puta u sekundi, Low 30.
+  **Rezolucija je uvek rezolucija ekrana**, na oba: slab računar dobija manje sličica, nikad mutniju sliku. Sve ostalo je isto.
+  Pri prvom paljenju avalon sam izabere: dok stoji ime, grafička nacrta nekoliko slika veličine ekrana, pa ako joj treba
+  predugo (ili procesor ima manje od 3 niti), bira Low (`lib/strength.ts`). Posle se menja samo rukom, i važi odmah.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
-  (slušalice: Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, 24-hour clock, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
+  (slušalice: Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, 24-hour clock, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
   (D-pad: Vibration, Invert rotation), **System** (čip: Hidden games), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz
@@ -837,6 +841,13 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
 - Sporo kretanje koje nikad ne staje (pan slike) ide kroz `drift` (`lib/drift.ts`), a svemir, svetla teme (`atBeats`) i pozadine
   shelfova iz addona prate isti takt: najviše 60 slika u sekundi, i na ekranu od 165 Hz. Svetla teme su tako spora da im je dosta 15.
   Nikad beskonačna CSS animacija preko celog ekrana.
+- **Low (30 slika) važi za sve, a niko ne mora da misli na njega** (`lib/pace.ts`): trajanje i kriva se u CSS-u uvek pišu zajedno,
+  `var(--motion-…) var(--ease-…)`, pa ih gradnja sama pretvori u korake; `Element.animate`, Svelte prelazi i
+  `requestAnimationFrame` se usporavaju sami, a pritisak se odgovara na takt. Druge krive (`ease-in-out`) ne prate Low.
+  Pozadina shelfa iz addona dobija takt porukom (`beat`, u `ADDONS.md`).
+- Pozadina shelfa koja se ne vidi vraća grafičkoj memoriju svoje slike (`there`): slaba kartica ima samo 2 GB.
+- Feed nosi masku samo dok mu redovi klize. Okvir koji se pali i gasi providnošću ima `will-change: opacity`, inače
+  za njim ostanu tanke bele linije.
 - Nema prelaza koji traju minutima (`transition: 60s`): dok traju, ceo ekran se crta iz početka.
 - Platno ili sloj veličine ekrana postoji samo dok na njemu ima nečega.
 - Dugačke liste crtaju samo ono što je na ekranu i red-dva oko njega. Proba se i sa 700 igara.

@@ -1,3 +1,4 @@
+import "./lib/pace";
 import { mount } from "svelte";
 import App from "./App.svelte";
 import Overlay from "./lib/views/Overlay.svelte";

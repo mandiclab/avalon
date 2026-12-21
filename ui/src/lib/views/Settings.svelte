@@ -190,6 +190,22 @@
       icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2",
     },
   ];
+  const graphicsRow: Row = {
+    act: () => {
+      setSetting("graphics", settings.graphics === "low" ? "high" : "low");
+      cue(settings.graphics === "low" ? "toggleOff" : "toggleOn");
+    },
+    label: "Change",
+    name: "Graphics",
+    get description() {
+      return settings.graphics === "low"
+        ? "Easier on a weak computer: everything as sharp, drawn 30 times a second"
+        : "As smooth as it gets: 60 times a second. Low is easier on a weak computer";
+    },
+    value: () => (settings.graphics === "low" ? "Low" : "High"),
+    // A graphics card: its fan, and the edge it is plugged in by.
+    icon: "M3 6h18v10H3zM6 16v3h7v-3M9 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M14.5 9h3.5M14.5 13h3.5",
+  };
   const screenRow: Row = {
     act: () => onScreen(),
     label: "Choose",
@@ -300,7 +316,7 @@
       icon: "M3 4.5h18v12H3zM8 20.5h8M12 16.5v4",
       // The screen only where there is another to choose.
       get rows() {
-        return canChooseScreen() ? [...displayRows, screenRow] : displayRows;
+        return [...displayRows, graphicsRow, ...(canChooseScreen() ? [screenRow] : [])];
       },
     },
     {

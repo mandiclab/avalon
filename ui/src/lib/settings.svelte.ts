@@ -1,6 +1,7 @@
 // The user's settings (the Settings screen). Saved on this computer and read
 // at startup; everything that depends on one reads it from here.
 
+import { setPace, type Graphics } from "./pace";
 import { isThemeId, type ThemeId } from "./themes";
 import { isWishSort, type WishSort } from "./wishSort";
 
@@ -42,6 +43,8 @@ export interface Settings {
   wishlistSort: WishSort;
   /** The colours of avalon's theme (themes.ts). */
   theme: ThemeId;
+  /** How often avalon draws (pace.ts); null until it is found out what suits this computer (strength.ts). */
+  graphics: Graphics | null;
 }
 
 /** The volume that plays the sounds at the level they were made for. */
@@ -49,19 +52,22 @@ export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
 const PLAYER_VOLUME = 0.3;
 
-const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, friends: false, addCards: true, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, mediaDetails: true, wishlistSort: "discount", theme: "avalon" };
+const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, friends: false, addCards: true, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, mediaDetails: true, wishlistSort: "discount", theme: "avalon", graphics: null };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());
+setPace(settings.graphics ?? "high");
 
 // Changed in another of avalon's windows.
 window.addEventListener("storage", (event) => {
   if (event.key === KEY) Object.assign(settings, load());
+  setPace(settings.graphics ?? "high");
 });
 
 /** Changes one setting and saves them all. */
 export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]): void {
   settings[key] = value;
+  if (key === "graphics") setPace(settings.graphics ?? "high");
   localStorage.setItem(KEY, JSON.stringify(settings));
 }
 
@@ -80,6 +86,7 @@ function load(): Settings {
     // A theme that is no longer there falls back to avalon's own.
     if (!isThemeId(loaded.theme)) loaded.theme = DEFAULTS.theme;
     if (!isWishSort(loaded.wishlistSort)) loaded.wishlistSort = DEFAULTS.wishlistSort;
+    if (loaded.graphics !== "high" && loaded.graphics !== "low") loaded.graphics = null;
     // A setting that was removed is forgotten for good.
     if (Object.keys(saved).some((key) => !(key in DEFAULTS))) localStorage.setItem(KEY, JSON.stringify(loaded));
     return loaded;
