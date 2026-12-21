@@ -175,14 +175,16 @@
     background: rgb(22 27 44 / 0.75);
     font-size: 2vh;
     font-weight: 600;
+    outline: 0.3vh solid transparent;
+    outline-offset: -0.3vh;
     transition:
       background-color var(--motion-micro) var(--ease-out),
-      color var(--motion-micro) var(--ease-out);
+      outline-color var(--motion-micro) var(--ease-out);
   }
 
   li.focused {
-    background: var(--accent);
-    color: #000;
+    background: rgb(58 63 80 / 0.9);
+    outline-color: var(--accent);
   }
 
   .icon {

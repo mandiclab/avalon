@@ -492,8 +492,8 @@
     stroke-width: 1.8;
   }
 
-  /* Menus open under the row's right end: the settings' squares, then white
-     bars like the system menu, with their icon, the chosen one a little larger. */
+  /* Menus open under the row's right end: the settings' squares, then bars
+     of dark glass as in the system menu, the chosen one a little larger. */
   .menu {
     position: absolute;
     top: calc(100% + 3.4vh);
@@ -594,12 +594,13 @@
 
   .bars li {
     display: flex;
+    position: relative;
     align-items: center;
     gap: 1.4vh;
     width: 34vh;
     padding: 1.3vh 2vh;
-    background: var(--accent);
-    color: #000;
+    background: var(--glass);
+    box-shadow: inset 0 0 0 0.15vh var(--glass-line);
     font-size: 1.9vh;
     font-weight: 700;
     white-space: nowrap;
@@ -607,25 +608,34 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
+  .bars li::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--glass-chosen);
+    outline: 0.35vh solid var(--accent);
+    outline-offset: -0.15vh;
+    opacity: 0;
+    transition: opacity var(--motion-micro) var(--ease-out);
+  }
+
   .bars li.chosen {
     transform: scale(1.06);
   }
 
-  /* What cannot be undone is red, its words and icon white. */
-  .bars li.danger {
-    background: var(--danger);
-    color: #fff;
+  .bars li.chosen::after {
+    opacity: 1;
   }
 
-  .bars li.danger svg {
-    stroke: #fff;
+  /* What cannot be undone is red. */
+  .bars li.danger {
+    background: var(--danger);
   }
 
   .bars svg {
     flex: none;
     width: 2.6vh;
     height: 2.6vh;
-    stroke: #000;
     stroke-width: 1.8;
   }
 </style>

@@ -17,8 +17,8 @@
   import Hints from "./Hints.svelte";
 
   // A menu over everything: the system menu (the controller's main button) and
-  // a game's options. The scene darkens; each option is a white bar with its
-  // icon and words cut out of it. Up/down choose, A runs, B closes.
+  // a game's options. The scene darkens; each option is a bar of dark glass with
+  // its icon and words in white. Up/down choose, A runs, B closes.
   interface Props {
     /** Shown above the options (e.g. the game's name). */
     title?: string;
@@ -75,8 +75,6 @@
 
 <div class="system" role="dialog" aria-label={title ?? "Menu"}>
   <div class="veil" transition:fade={veil}></div>
-  <!-- Nothing around the bars may group them (no transform, opacity or z-index
-       on the panel), or the cut-out letters would stop showing the scene. -->
   <div class="panel">
     <!-- A menu opened from this one fades over it, in the same place. -->
     <div class="lists">
@@ -108,8 +106,7 @@
 </div>
 
 <style>
-  /* Absolute, not fixed and without z-index: a fixed or stacked box would
-     isolate the bars from the scene behind (it is last in the page, so on top). */
+  /* Last in the page, so on top of everything. */
   .system,
   .veil {
     position: absolute;
@@ -125,7 +122,7 @@
     background: rgb(0 0 0 / 0.72);
   }
 
-  /* Relative (no z-index): drawn above the veil without becoming a group. */
+  /* Relative: drawn above the veil. */
   .panel {
     position: relative;
     display: flex;
@@ -163,10 +160,10 @@
     list-style: none;
   }
 
-  /* Each option is a white bar with its icon and text cut out of it, like the
-     button glyphs: black on white, screened onto the darkened scene, lets the
-     scene show through the letters. The chosen one is larger. */
+  /* The chosen one is a little larger, lighter and in a white frame, which
+     comes by its opacity so all of its motion stays on the GPU. */
   li {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -175,23 +172,37 @@
     min-width: 48vh;
     white-space: nowrap;
     padding: 1.8vh 3vh;
-    background: var(--accent);
-    color: #000;
+    background: var(--glass);
+    box-shadow: inset 0 0 0 0.15vh var(--glass-line);
     font-size: 2.8vh;
     font-weight: 700;
-    mix-blend-mode: screen;
     transition: transform var(--motion-element) var(--ease-out);
   }
 
+  li::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--glass-chosen);
+    outline: 0.35vh solid var(--accent);
+    outline-offset: -0.15vh;
+    opacity: 0;
+    transition: opacity var(--motion-micro) var(--ease-out);
+  }
+
   li.focused {
-    transform: scale(1.1);
+    transform: scale(1.06);
+  }
+
+  li.focused::after {
+    opacity: 1;
   }
 
   svg {
     width: 3vh;
     height: 3vh;
     fill: none;
-    stroke: #000;
+    stroke: currentColor;
     stroke-width: 1.8;
     stroke-linecap: square;
     stroke-linejoin: miter;

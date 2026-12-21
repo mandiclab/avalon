@@ -6,6 +6,11 @@
   --accent: #ffffff;
   /* What cannot be undone (uninstalling): a deep, calm red. */
   --danger: #d4343f;
+  /* A button: dark glass with a thin white line round it. The chosen one is
+     lighter, in the cursor's white frame; never a white slab in a dark room. */
+  --glass: rgb(20 23 31 / 0.88);
+  --glass-line: rgb(255 255 255 / 0.3);
+  --glass-chosen: rgb(255 255 255 / 0.14);
   --edge: 5vw;
   --gap: 1.6vh;
   font-family: "Montserrat Variable", sans-serif;

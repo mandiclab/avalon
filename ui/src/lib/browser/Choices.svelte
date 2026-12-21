@@ -120,7 +120,8 @@
   }
 
   .focused {
-    background: var(--accent);
-    color: #000;
+    background: var(--glass-chosen);
+    outline: 0.3vh solid var(--accent);
+    outline-offset: -0.3vh;
   }
 </style>

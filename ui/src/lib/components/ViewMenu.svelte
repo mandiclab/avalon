@@ -553,24 +553,21 @@
     font-size: 2.2vh;
     font-weight: 700;
     background: rgb(255 255 255 / 0.04);
+    outline: 0.3vh solid transparent;
     transition:
       background-color var(--motion-micro) var(--ease-out),
-      color var(--motion-micro) var(--ease-out);
+      outline-color var(--motion-micro) var(--ease-out);
   }
 
   li.focused {
-    background: var(--accent);
-    color: #000;
+    background: var(--glass-chosen);
+    outline-color: var(--accent);
   }
 
   .icon {
     width: 2.8vh;
     height: 2.8vh;
     --stroke: 1.4;
-  }
-
-  li.focused .icon {
-    --text: #000;
   }
 
   /* The way out stands apart from the places. */
@@ -583,7 +580,6 @@
     stroke: var(--text);
     stroke-width: var(--stroke);
     stroke-linejoin: miter;
-    transition: stroke var(--motion-micro) var(--ease-out);
   }
 
   footer {
