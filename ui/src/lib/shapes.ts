@@ -1,7 +1,10 @@
 // Shapes drawn in more than one place, on a 24 grid.
 
-/** The diamond of a perfect game: its table, its sides, its point. */
-export const DIAMOND = "M7 4h10l5 5.5L12 21 2 9.5z";
+/** The trophy of a perfect game: a cup on its foot, a handle at each side. */
+export const TROPHY =
+  "M6.4 3H17.6V8C17.6 11.6 15.8 14 13.2 14.8C13.2 17 13.9 18.1 15.2 18.6H17.2V21H6.8V18.6H8.8C10.1 18.1 10.8 17 10.8 14.8C8.2 14 6.4 11.6 6.4 8z" +
+  "M6.4 6.2H4C4.2 8.5 5.2 9.8 7.4 10.5L8.4 12.2C4.3 11.5 2.4 8.9 2.4 4.6H6.4z" +
+  "M17.6 4.6H21.6C21.6 8.9 19.7 11.5 15.6 12.2L16.6 10.5C18.8 9.8 19.8 8.5 20 6.2H17.6z";
 
 /** Leaving avalon: a door frame and an arrow out of it. */
 export const EXIT = "M10 4H4v16h6M14.5 8l4 4-4 4M18.5 12H9";

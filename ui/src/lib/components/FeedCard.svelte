@@ -5,7 +5,7 @@
   import { ago, dayOf, ending, lasting } from "../format";
   import { backdropSources } from "../images";
   import { settings } from "../settings.svelte";
-  import { DIAMOND } from "../shapes";
+  import { TROPHY } from "../shapes";
   import FallbackImage from "./FallbackImage.svelte";
   import Sphere from "./Sphere.svelte";
   import TrimmedImage from "./TrimmedImage.svelte";
@@ -79,7 +79,7 @@
         <div class="ball"><Sphere {game} /></div>
         <div>
           {#if card.hours === null}
-            <b class="with-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={DIAMOND} /></svg>100%</b>
+            <b class="with-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={TROPHY} /></svg>100%</b>
             <p>All {game.achievements?.total ?? ""} achievements{size === "small" ? "" : ` · ${ago(card.at)}`}</p>
           {:else}
             <b>{card.hours.toLocaleString("en-US")}<em>h</em></b>

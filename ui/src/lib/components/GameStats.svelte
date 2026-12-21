@@ -1,11 +1,11 @@
 <script lang="ts">
   import { played } from "../format";
-  import { DIAMOND } from "../shapes";
+  import { TROPHY } from "../shapes";
   import type { Achievement, Game } from "../types";
 
   // Your story with a game in three numbers: the hours in all, those of the
   // last two weeks, and the achievements in a ring that fills with them; with
-  // every one, the diamond of a perfect game stands in it.
+  // every one, the trophy of a perfect game stands in it.
   interface Props {
     game: Game;
     /** The game's achievements, once read: for a game whose counts are not known. */
@@ -50,7 +50,7 @@
           />
         {/if}
         {#if counts.unlocked >= counts.total}
-          <path d={DIAMOND} transform="translate(20 20.4) scale(0.7) translate(-12 -12.5)" />
+          <path d={TROPHY} transform="translate(20 20.4) scale(0.84) translate(-12 -12)" />
         {/if}
       </svg>
       <div>

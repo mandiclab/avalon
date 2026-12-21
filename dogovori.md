@@ -118,7 +118,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     omot (36vh, malo veći od pločice na redu), desno od njega logo igre (bez logoa ime), studio,
     godina i žanr, veliko belo **Play** i pored njega kvadratno dugme sa tri crte (opcije), a ispod
     "Last played 2 days ago · Saved to Steam Cloud". Dole desno tri velike tanke brojke: sati ukupno,
-    sati u poslednje dve nedelje i achievementi u prstenu koji se puni (sa svima je u njemu dijamant).
+    sati u poslednje dve nedelje i achievementi u prstenu koji se puni (sa svima je u njemu pehar).
     Skoro crn logo (Counter-Strike 2, Forza) dobije tanku svetlu ivicu, da se vidi na tamnom.
   - **Stanja**, raspored je uvek isti: neinstalirana ima **Install** i "Not installed · Opens Steam to
     install"; pokrenuta **Resume** (vraća u igru) i "Running · 1 h 12 min this session"; dok se skida
@@ -357,7 +357,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   games, Merge, Addons) scena se zamuti sa blagim tamnim tonom. Kad se staklo potpuno zamuti,
   scena iza miruje (štedi snagu).
 - **Gore desno na Home:** sat, tanka crta, Steam ime i kvadratna profilna slika (čita se sa diska,
-  nalog sa kojim se Steam poslednji prijavio). Desno od slike je mesto za dijamant. Status
+  nalog sa kojim se Steam poslednji prijavio). Desno od slike je mesto za pehar. Status
   online je izbačen (avalon ne može pouzdano da ga zna). U Settings **24-hour clock**
   (uključen); isključen je 12h sa AM/PM.
 - U Settings **Invert rotation** (isključen): dok se istražuje svemir, desni stik okreće i
@@ -677,7 +677,7 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
     a još jedan D-pad gore skloni red skroz, isto kao prvi pokret scene (držan D-pad se ne ponavlja).
     Čim se bilo šta pomeri, zumira ili okrene, red na dnu skroz nestane (spusti se i
     izbledi), scena dobije ceo ekran, D-pad više ne radi ništa i nazad vodi samo B.
-    Čim se uđe u istraživanje, gornja traka (sat, ime, avatar, dijamant) nežno nestane, a kad
+    Čim se uđe u istraživanje, gornja traka (sat, ime, avatar, pehar) nežno nestane, a kad
     red skroz ode, dole desno ostane samo uputstvo **B Back** (Vuk, 2026-12-10).
     Tastatura: strelice, Q/E okretanje, R/F naginjanje, +/-; strelica dole vraća dok red viri. Imena i
     sati se vide tek kad se približi. Pri izlasku se okret vrati kraćim putem.
@@ -692,8 +692,8 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
     svemir se spusti na ceo ekran i nežno nestane (1,25 s), pa "Exiting avalon" (Vuk, 2026-12-09).
     Isto i kad je pri izlasku izabrana igra: svemir se tada budi iza njene slike, pa i on
     dobije ceo ekran umesto da ostane zamrznut gore.
-  - Dijamant i broj Perfect igara stoje desno od avatara i blesnu jednom kad broj poraste.
-  - Između avatara i dijamanta: bela peščanik ikonica i ukupni sati svih igara koje nisu
+  - **Pehar** i broj Perfect igara stoje desno od avatara i blesnu jednom kad broj poraste.
+  - Između avatara i pehara: bela peščanik ikonica i ukupni sati svih igara koje nisu
     sakrivene (spojene igre se broje jednom), npr. "5,012 h" (Vuk, 2026-12-10).
 - **Svetla igara (scena `lights`, sada isključena):** u temi za svaku igru iz reda na početnom ekranu
   lebdi mala svetla tačka u boji te igre: boja loga igre (Vice City roze, Red Dead

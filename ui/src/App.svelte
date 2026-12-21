@@ -62,7 +62,7 @@
   let loaded = $state(false);
   let library = $state.raw<Game[]>([]);
   let allGames = $state.raw<Game[]>([]);
-  // Every game you own has been read once (the diamonds can be counted).
+  // Every game you own has been read once (the trophies can be counted).
   let ownedLoaded = $state(false);
   // An uninstalled game whose Steam install dialog is opening (its cover pulses).
   let launchingId = $state<string | null>(null);
@@ -170,7 +170,7 @@
   const showHidden = (games: Game[]) => (hiddenGames = fresh(hiddenGames, games));
 
   // The home row, and every game you own (for the Library, the scene and the
-  // diamonds). Both are read again whenever avalon comes back to the front:
+  // trophies). Both are read again whenever avalon comes back to the front:
   // games may have been installed or removed in Steam meanwhile, and the game
   // just played has new hours and achievements.
   const refresh = () =>

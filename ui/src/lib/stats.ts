@@ -13,8 +13,8 @@ export function totalHours(owned: Game[]): number {
 export const isPerfect = ({ achievements }: Game): boolean => achievements !== null && achievements.total > 0 && achievements.unlocked >= achievements.total;
 
 /**
- * Games with every achievement unlocked: each is a diamond, like a platinum
- * trophy. A game merged into another counts once, as the game it joined.
+ * Games with every achievement unlocked: each is a trophy. A game merged into
+ * another counts once, as the game it joined.
  */
 export function perfectGames(owned: Game[]): number {
   const absorbed = new Set(owned.flatMap((game) => game.merged));

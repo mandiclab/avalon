@@ -3,13 +3,13 @@
   import { friends, online } from "../friends.svelte";
   import { settings } from "../settings.svelte";
   import type { Profile } from "../types";
-  import { DIAMOND } from "../shapes";
+  import { TROPHY } from "../shapes";
   import FallbackImage from "./FallbackImage.svelte";
 
   // Top right of the home screen: the time, then who is playing (Steam name
   // and square picture), the hours they have played over all their games (the
-  // hidden ones left out), then their diamonds: one for every game with all its
-  // achievements, like platinum trophies. With Steam friends turned on, before
+  // hidden ones left out), then their trophies: one for every game with all its
+  // achievements. With Steam friends turned on, before
   // the time: how many of them are online.
   interface Props {
     profile: Profile | null;
@@ -45,7 +45,7 @@
     return { clock: `${hours % 12 || 12}:${minutes}`, period: hours < 12 ? "AM" : "PM" };
   });
 
-  // A new diamond since avalon last showed them glints once, when the home
+  // A new trophy since avalon last showed them glints once, when the home
   // screen is there to see it.
   const SEEN_KEY = "avalon.perfect-games";
   let glints = $state(0);
@@ -84,17 +84,17 @@
     </div>
   {/if}
   {#if hours || perfect}
-    <!-- The hours over all games, and under them the diamonds. -->
+    <!-- The hours over all games, and under them the trophies. -->
     <span class="totals">
       {#if hours}
         <span class="hours" aria-label="{hours} hours played">{hours.toLocaleString("en-US")} h</span>
       {/if}
       {#if perfect}
-        <span class="diamonds" aria-label="{perfect} perfect games">
-          <span class="gem">
-            <!-- A diamond, solid white. -->
-            <svg class="diamond" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#fff" d={DIAMOND} />
+        <span class="trophies" aria-label="{perfect} perfect games">
+          <span class="cup">
+            <!-- A cup, solid white. -->
+            <svg class="trophy" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#fff" d={TROPHY} />
             </svg>
         {#key glints}
           {#if glints > 0}
@@ -196,21 +196,21 @@
     font-size: 2vh;
   }
 
-  .diamonds {
+  .trophies {
     display: inline-flex;
     align-items: center;
     gap: 0.5vh;
     font-size: 1.8vh;
   }
 
-  .gem {
+  .cup {
     position: relative;
     display: grid;
   }
 
-  .diamond {
-    width: 2vh;
-    height: 2vh;
+  .trophy {
+    width: 2.3vh;
+    height: 2.3vh;
     fill: var(--text);
     filter: drop-shadow(0 0.2vh 0.6vh rgb(0 0 0 / 0.5));
   }
