@@ -21,6 +21,13 @@ export interface ShelfArea {
  */
 export type Power = "booting" | "waking" | "on" | "exit" | "shutdown";
 
+/**
+ * How the scene looks behind the screen in front: as it is ("clear", on Home),
+ * out of focus ("soft", behind games and pictures), or not at all ("plain":
+ * only the theme's colours, behind what is set or read).
+ */
+export type Look = "clear" | "soft" | "plain";
+
 /** What a shelf's scene is told of a game: nothing that says which it is. */
 export interface SceneGame {
   hours: number;
@@ -48,8 +55,9 @@ export const stage = $state<{
   quiet: boolean;
   /** Nobody sees avalon: it has stepped aside, or its window is hidden or wholly covered. Everything rests. */
   away: boolean;
-  /** Something covers the whole scene (a menu, a screen behind glass, the black at the end): it may rest. */
+  /** Something covers the whole scene (a menu, the black at the end), or it has come to rest behind another screen. */
   covered: boolean;
+  look: Look;
   /** The scene of the chosen shelf's theme (a page's URL), over avalon's own; null for none. */
   scene: string | null;
   /** For a scene that shows them: the games of the shelf it stands behind, in order, and which one the cursor is on
@@ -61,4 +69,4 @@ export const stage = $state<{
   resting: boolean;
   /** The scene lights up as avalon wakes and goes out as it goes away. */
   power: Power;
-}>({ shelf: null, exploring: false, find: null, game: null, artShows: false, focus: null, page: null, starting: null, quiet: false, away: false, covered: false, scene: null, sceneGames: null, sceneShows: false, resting: false, power: "booting" });
+}>({ shelf: null, exploring: false, find: null, game: null, artShows: false, focus: null, page: null, starting: null, quiet: false, away: false, covered: false, look: "clear", scene: null, sceneGames: null, sceneShows: false, resting: false, power: "booting" });

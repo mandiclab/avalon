@@ -2,6 +2,8 @@
 // round the bodies, every body as a glowing sphere and the orbits as fine
 // lines. Colour and light are worked out per pixel, so a body is sharp at any
 // zoom and nothing is ever pre-drawn; the CPU only fills two small arrays.
+// Out of focus, what was drawn is made small, blurred there and laid back over
+// itself, which costs next to nothing and is only done while the scene is awake.
 
 import { SWATCHES } from "./palette";
 import { generator } from "./random";
@@ -40,6 +42,8 @@ export interface Frame {
   bodyCount: number;
   orbits: Float32Array;
   orbitCount: number;
+  /** How far the scene is out of focus: 0 sharp, 1 wholly soft. */
+  soft: number;
 }
 
 export interface Renderer {
@@ -53,6 +57,12 @@ const ORBIT_SEGMENTS = 512;
 const ORBIT_WIDTH = 1;
 /** Stars per million CSS px² of screen. */
 const STAR_DENSITY = 520;
+/** The blur is worked out on a picture about this many lines high, whatever the screen... */
+const SOFT_LINES = 540;
+/** ...with this much between its samples (lines of it); the bell reaches eight of them each way. */
+const SOFT_STEP = 0.75;
+/** How much brighter the soft picture is made. */
+const SOFT_LIGHT = 1.35;
 
 const STARS_VS = `#version 300 es
 layout(location = 0) in vec2 a_pos;
@@ -315,6 +325,48 @@ void main() {
   o = vec4(vec3(0.76, 0.83, 0.97) * a, a);
 }`;
 
+const WHOLE_VS = `#version 300 es
+layout(location = 0) in vec2 a_corner;
+out vec2 v_at;
+void main() {
+  gl_Position = vec4(a_corner, 0.0, 1.0);
+  v_at = a_corner * 0.5 + 0.5;
+}`;
+
+/** One way of the blur, across or down: a bell, wide enough that no step of it is seen. */
+const BLUR_FS = `#version 300 es
+precision highp float;
+in vec2 v_at;
+uniform sampler2D u_picture;
+uniform vec2 u_step;
+out vec4 o;
+void main() {
+  vec4 sum = texture(u_picture, v_at);
+  float whole = 1.0;
+  for (int i = 1; i <= 8; i++) {
+    float x = float(i) / 3.2;
+    float share = exp(-0.5 * x * x);
+    sum += share * (texture(u_picture, v_at + u_step * float(i)) + texture(u_picture, v_at - u_step * float(i)));
+    whole += 2.0 * share;
+  }
+  o = sum / whole;
+}`;
+
+/** The soft picture laid over the sharp one; blurring spreads light thin, so it is given some back. */
+const SOFT_FS = `#version 300 es
+precision highp float;
+in vec2 v_at;
+uniform sampler2D u_picture;
+uniform float u_soft;
+uniform float u_light;
+out vec4 o;
+void main() {
+  vec4 c = min(texture(u_picture, v_at) * u_light, 1.0);
+  // A whisper of noise, so faint light never shows bands.
+  float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  o = max(c + (noise - 0.5) / 255.0, 0.0) * u_soft;
+}`;
+
 /** The renderer for `canvas`, or null where WebGL2 is not available. */
 export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
   const context = canvas.getContext("webgl2", {
@@ -333,6 +385,10 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
   let dpr = 1;
   let starCount = 0;
   let lost = false;
+  /** The picture made smaller and smaller, half each time; the last has a twin, to blur back and forth. */
+  let small: { texture: WebGLTexture; frame: WebGLFramebuffer; width: number; height: number }[] = [];
+  /** The blur has been drawn once: the graphics card is ready for it. */
+  let warm = false;
   let parts = build();
 
   /** Programs, buffers and vertex layouts; made again if the GPU drops them. */
@@ -341,6 +397,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
     const bodies = program(BODIES_VS, BODIES_FS);
     const halos = program(HALOS_VS, HALOS_FS);
     const orbits = program(ORBITS_VS, ORBITS_FS);
+    const blur = program(WHOLE_VS, BLUR_FS);
+    const softened = program(WHOLE_VS, SOFT_FS);
 
     const quad = buffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const ring = new Float32Array((ORBIT_SEGMENTS + 1) * 4);
@@ -365,6 +423,10 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       gl.bindBuffer(gl.ARRAY_BUFFER, bodyBuffer);
       for (let i = 0; i < BODY_FLOATS / 4; i++) attribute(1 + i, 4, BODY_FLOATS, i * 4, 1);
     });
+    const wholeLayout = layout(() => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+      attribute(0, 2, 2, 0, 0);
+    });
     const orbitsLayout = layout(() => {
       gl.bindBuffer(gl.ARRAY_BUFFER, ringBuffer);
       attribute(0, 2, 2, 0, 0);
@@ -378,9 +440,12 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       bodies: { ...bodies, layout: bodiesLayout, buffer: bodyBuffer },
       halos,
       orbits: { ...orbits, layout: orbitsLayout, buffer: orbitBuffer },
-      all: [stars.program, bodies.program, halos.program, orbits.program],
+      blur,
+      softened,
+      whole: wholeLayout,
+      all: [stars.program, bodies.program, halos.program, orbits.program, blur.program, softened.program],
       buffers: [quad, ringBuffer, starBuffer, bodyBuffer, orbitBuffer],
-      layouts: [starsLayout, bodiesLayout, orbitsLayout],
+      layouts: [starsLayout, bodiesLayout, orbitsLayout, wholeLayout],
     };
   }
 
@@ -446,11 +511,87 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
   }
 
+  function dropSmall() {
+    for (const { texture, frame } of small) {
+      gl.deleteTexture(texture);
+      gl.deleteFramebuffer(frame);
+    }
+    small = [];
+  }
+
+  /** The small pictures for this screen size, made when first needed. */
+  function makeSmall() {
+    let [w, h] = [canvas.width, canvas.height];
+    const add = () => {
+      const texture = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const frame = gl.createFramebuffer()!;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+      small.push({ texture, frame, width: w, height: h });
+    };
+    do {
+      [w, h] = [Math.max(Math.round(w / 2), 1), Math.max(Math.round(h / 2), 1)];
+      add();
+    } while (h > SOFT_LINES * 1.4);
+    add();
+  }
+
+  /** Puts what is on the canvas out of focus. */
+  function soften(soft: number) {
+    if (small.length === 0) makeSmall();
+    let from = { frame: null as WebGLFramebuffer | null, width: canvas.width, height: canvas.height };
+    for (const to of small.slice(0, -1)) {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from.frame);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to.frame);
+      gl.blitFramebuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+      from = to;
+    }
+
+    const [last, twin] = small.slice(-2);
+    const { blur, softened, whole } = parts;
+    const step = (SOFT_STEP * soft * last.height) / SOFT_LINES;
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(whole);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.viewport(0, 0, last.width, last.height);
+    gl.useProgram(blur.program);
+    for (const [picture, into, x, y] of [
+      [last, twin, step / last.width, 0],
+      [twin, last, 0, step / last.height],
+    ] as const) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, into.frame);
+      gl.bindTexture(gl.TEXTURE_2D, picture.texture);
+      gl.uniform2f(blur.at("u_step"), x, y);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
+    // The sharp picture gives way to it as it softens.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.bindTexture(gl.TEXTURE_2D, last.texture);
+    gl.enable(gl.BLEND);
+    gl.blendColor(0, 0, 0, 1 - soft);
+    gl.blendFunc(gl.ONE, gl.CONSTANT_ALPHA);
+    gl.useProgram(softened.program);
+    gl.uniform1f(softened.at("u_soft"), soft);
+    gl.uniform1f(softened.at("u_light"), 1 + (SOFT_LIGHT - 1) * soft);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    warm = true;
+  }
+
   const onLost = (event: Event) => {
     event.preventDefault();
     lost = true;
   };
   const onRestored = () => {
+    small = [];
+    warm = false;
     parts = build();
     scatterStars();
     lost = false;
@@ -465,7 +606,9 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       dpr = nextDpr;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
-      if (!lost) scatterStars();
+      if (lost) return;
+      dropSmall();
+      scatterStars();
     },
 
     draw(frame) {
@@ -534,6 +677,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (ORBIT_SEGMENTS + 1) * 2, frame.orbitCount);
       }
 
+      // Drawn once unseen as avalon starts, so the first screen that needs it does not wait for it.
+      if (frame.soft > 0 || !warm) soften(frame.soft);
       gl.bindVertexArray(null);
     },
 
@@ -541,6 +686,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", onRestored);
       if (lost) return;
+      dropSmall();
       parts.all.forEach((made) => gl.deleteProgram(made));
       parts.buffers.forEach((made) => gl.deleteBuffer(made));
       parts.layouts.forEach((made) => gl.deleteVertexArray(made));

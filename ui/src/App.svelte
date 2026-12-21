@@ -46,7 +46,7 @@
   import { followFriends, forgetFriends } from "./lib/friends.svelte";
   import { DESIGNED_VOLUME, setSetting, settings } from "./lib/settings.svelte";
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
-  import { stage, type Power } from "./lib/stage.svelte";
+  import { stage, type Look, type Power } from "./lib/stage.svelte";
   import { perfectGames, totalHours } from "./lib/stats";
   import { played } from "./lib/versions";
 
@@ -195,18 +195,33 @@
     gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
   const covering = $derived(menuOpen || optionsOpen || dark);
-  // Every screen but Home has frosted glass in front of the scene, so what is
-  // being set or looked for reads clearly. Behind the glass the scene rests
-  // too, once the glass has fully frosted over. Going away, the glass clears
-  // with the screen, so the scene is seen going out.
-  const glass = $derived(view !== "home" && !goingAway && !starting);
+  // Behind every screen but Home the scene steps back, so what is being set or
+  // looked for reads clearly: out of focus behind games and pictures, gone
+  // behind lists, where only the theme's colours stay. Going away, or with a
+  // game starting, it is itself again.
+  const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden"];
+  const look = $derived(view === "home" || goingAway || starting ? "clear" : LISTS.includes(view) ? "plain" : "soft");
+  // Once it has got there the scene rests, and a menu opened and closed over it
+  // does not wake it.
+  const SETTLE_MS = 250;
+  let settled = $state<Look>("clear");
+  $effect(() => {
+    const to = (stage.look = look);
+    const change = setTimeout(() => (settled = to), duration.soften + SETTLE_MS);
+    return () => clearTimeout(change);
+  });
+  // The scene wakes only once a menu has gone altogether.
+  let underMenu = $state(false);
   $effect(() => {
     if (covering || goingAway) {
-      stage.covered = covering;
+      underMenu = covering;
       return;
     }
-    const change = setTimeout(() => (stage.covered = glass), glass ? duration.screen : duration.element);
+    const change = setTimeout(() => (underMenu = false), duration.element);
     return () => clearTimeout(change);
+  });
+  $effect(() => {
+    stage.covered = underMenu || (look !== "clear" && settled === look);
   });
   $effect(() => setMasterVolume(settings.volume));
   $effect(() => setVolumes(settings.sounds / DESIGNED_VOLUME, settings.ambient / DESIGNED_VOLUME));
@@ -1199,9 +1214,9 @@
 <!-- The scenes of the pinned shelves' themes, over it while such a shelf is chosen. -->
 <ShelfScene scenes={pinnedScenes} />
 
-<!-- Frosted glass between the scene and every screen but Home. -->
-{#if glass}
-  <div class="glass" transition:fade={{ duration: duration.screen, easing: cubicOut }}></div>
+<!-- A little darkness between the scene and every screen but Home. -->
+{#if look !== "clear"}
+  <div class="shade" transition:fade={{ duration: duration.screen, easing: cubicOut }}></div>
 {/if}
 
 <!--
@@ -1627,12 +1642,11 @@
     transition: opacity calc(var(--motion-page) * 0.8) var(--ease-page);
   }
 
-  /* Frosted glass: the scene behind blurs and steps back a little. */
-  .glass {
+  /* The scene behind steps back a little, so words read clearly on it. */
+  .shade {
     position: fixed;
     inset: 0;
-    background: rgb(6 8 16 / 0.35);
-    backdrop-filter: blur(4.5vh) saturate(1.15);
+    background: rgb(6 8 16 / 0.3);
   }
 
   .error {

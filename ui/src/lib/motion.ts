@@ -20,6 +20,8 @@ export const duration = {
   descent: 1400,
   /** Entering and leaving a screen (Library, Settings...): snappy, it answers a press. */
   screen: 320,
+  /** The scene going out of focus behind another screen, and back into it: it goes on softly after the screen is there. */
+  soften: 700,
   /** A game's page opening: its cover grows into place as the scene darkens (closing is a fifth faster). */
   page: 420,
   /** Down into a game's page: the art frosts over and the rows rise (back up is a fifth faster). */

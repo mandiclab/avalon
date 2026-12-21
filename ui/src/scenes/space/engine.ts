@@ -40,6 +40,12 @@ const NO_ROW = 0.62;
 /** Names keep below the top bar (fraction of the height). */
 const NAMES_TOP = 0.11;
 
+/** Behind another screen the scene is out of focus and nearer, with the whole height of the screen to itself: this much
+    larger than it would just fit... */
+const SOFT_ZOOM = 1.6;
+/** ...and going out of focus, or back into it, takes this long (s). */
+const SOFT_S = duration.soften / 1000;
+
 /** While exploring: zoom range, in times the view it starts from. */
 const ZOOM_OUT = 0.7;
 const ZOOM_IN = 80;
@@ -66,6 +72,8 @@ const PARALLAX = 0.04;
 const TURN_PARALLAX = 0.08;
 /** Orbit lines at their faintest (they brighten behind their bodies). */
 const ORBIT_ALPHA = 0.085;
+/** ...and this much stronger out of focus, where a fine line would be lost. */
+const ORBIT_SOFT = 3.5;
 /** When the games change: bodies glide to their new place in this long (s)... */
 const MOVE_S = 1.6;
 /** ...and new ones fade in, and colours found later blend in, about this long. */
@@ -123,6 +131,8 @@ export interface Layout {
   shelfTop: number | null;
   /** How the row moves to it (a motion template); the scene's room moves with it. */
   shelfMotion: "scene" | "descent";
+  /** Another screen is in front: out of focus. */
+  soft: boolean;
 }
 
 /** The motion templates' curves (motion.ts), for the room moving with the row. */
@@ -185,7 +195,7 @@ export class Space {
   private halfDepth = 2;
   /** The sky the wanderers cross: the screen as the home view sees it, in world units. */
   private readonly sky = { left: -2, right: 2, near: -2, far: 2 };
-  private layout: Layout = { exploring: false, shelfTop: null, shelfMotion: "scene" };
+  private layout: Layout = { exploring: false, shelfTop: null, shelfMotion: "scene", soft: false };
   /** The row on its way to where it rests: the room above it follows along. */
   private shelfMove: { from: number; elapsed: number } | null = null;
   private width = 1;
@@ -204,6 +214,8 @@ export class Space {
   private powered = false;
   /** How far avalon has woken: 0 dark (only stars), 1 fully lit. */
   private lit = 0;
+  /** How far out of focus the scene is (0 to 1). */
+  private soft = 0;
   private starting: string | null = null;
   /** The game looked for, while the camera stays with it. */
   private found: string | null = null;
@@ -410,8 +422,8 @@ export class Space {
     this.frame();
     Object.assign(this.camera, this.aim);
     this.stir();
-    // Drawn at once, so the canvas is never blank at its new size.
-    if (this.frameId || this.waitId) this.draw(0);
+    // Drawn at once, so the canvas is never blank at its new size (resting behind another screen it is still seen).
+    if (this.frameId || this.waitId || this.soft > 0) this.draw(0);
   };
 
   /** The top of the row as the scene follows it (CSS px), or null when there is none. */
@@ -434,18 +446,20 @@ export class Space {
 
   /** Where the system sits: centred in the room above the row, as large as fits. */
   private frame() {
+    const { soft } = this.layout;
     const top = this.height * TOP;
-    const bottom = (this.shelfLine() ?? this.height * NO_ROW) - this.height * ABOVE_ROW;
+    const bottom = soft ? this.height - top : (this.shelfLine() ?? this.height * NO_ROW) - this.height * ABOVE_ROW;
     const room = Math.max(bottom - top, this.height * 0.2);
-    const k = Math.min((this.width * (1 - 2 * SIDE)) / (2 * this.halfWidth), room / (2 * this.halfDepth * SIN));
+    const fits = Math.min((this.width * (1 - 2 * SIDE)) / (2 * this.halfWidth), room / (2 * this.halfDepth * SIN));
+    const k = fits * (soft ? SOFT_ZOOM : 1);
     const wasFit = this.fit;
     this.fit = Math.log(k);
     this.aim.ox = this.width / 2;
     this.aim.oy = top + room / 2;
     if (!this.layout.exploring) {
       Object.assign(this.aim, { cx: 0, cz: 0, zoom: this.fit, turn: 0, tilt: ELEVATION });
-      // The whole screen as this view sees it, which the wanderers cross.
-      Object.assign(this.sky, {
+      // The whole screen as this view sees it, which the wanderers cross (and go on crossing while out of focus).
+      if (!soft) Object.assign(this.sky, {
         left: -this.aim.ox / k,
         right: (this.width - this.aim.ox) / k,
         near: -(this.height - this.aim.oy) / (SIN * k),
@@ -497,6 +511,7 @@ export class Space {
     const settling = this.steerCamera(dt) || following;
     const changing = this.move(dt);
     const lighting = this.light(dt);
+    const focusing = this.focus(dt);
 
     const view = this.camera;
     // Every body fades in (and out) together.
@@ -564,10 +579,11 @@ export class Space {
 
     // The orbits, each round where its body is now.
     let orbitCount = 0;
+    const orbitAlpha = ORBIT_ALPHA * (1 + (ORBIT_SOFT - 1) * this.soft);
     for (const orbit of this.orbits) {
       const parent = this.lives[orbit.parent];
       const first = this.lives[orbit.first];
-      const alpha = ORBIT_ALPHA * Math.min(this.alphas[orbit.parent], this.alphas[orbit.first]);
+      const alpha = orbitAlpha * Math.min(this.alphas[orbit.parent], this.alphas[orbit.first]);
       if (alpha <= 0.001) continue;
       this.orbitData.set(
         [parent.x, parent.z, orbit.distance, alpha, first.angle % (Math.PI * 2), orbit.count],
@@ -585,6 +601,7 @@ export class Space {
       bodyCount: order.length,
       orbits: this.orbitData,
       orbitCount,
+      soft: cubicOut(this.soft),
     });
 
     if (names) {
@@ -595,7 +612,15 @@ export class Space {
       this.labels.update(labels, visible, band, discs, dt);
     }
 
-    this.calm = !this.layout.exploring && !settling && !changing && !this.labels.showing && !lighting;
+    this.calm = !this.layout.exploring && !settling && !changing && !this.labels.showing && !lighting && !focusing;
+  }
+
+  /** Goes out of focus behind another screen, and back into it. Returns whether it still is. */
+  private focus(dt: number): boolean {
+    const target = this.layout.soft ? 1 : 0;
+    if (this.soft < target) this.soft = Math.min(this.soft + dt / SOFT_S, target);
+    else if (this.soft > target) this.soft = Math.max(this.soft - dt / SOFT_S, target);
+    return this.soft !== target;
   }
 
   /** Brings the light toward where avalon is. Returns whether it is still changing. */

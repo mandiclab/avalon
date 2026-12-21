@@ -356,9 +356,11 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   (Move ili RT), sa svake njene strane se vide bar dve pločice: kad se podigne, red klizne
   udesno da se vide dve levo od nje, a red ga prati tek kad igra stigne do te dve s kraja
   (nije zaključana na sredini). Kad se spusti, red se vrati na levu ivicu.
-- **Stakleni blur:** iza svih ekrana osim Home (Library, Shelves, Settings, Hidden
-  games, Merge, Addons) scena se zamuti sa blagim tamnim tonom. Kad se staklo potpuno zamuti,
-  scena iza miruje (štedi snagu).
+- **Pozadina iza ekrana** (Vuk, 2026-12-21; ranije je iza svega bila samo boja): iza ekrana sa igrama i slikama (Library, Add games,
+  Wishlist, Merge, Hidden games, Media, Browser, Friends) vidi se **zamućen svemir**: kad se uđe, svemir priđe bliže i nežno
+  izađe iz fokusa (700 ms), pa miruje; kad se izađe, izoštri se. Iza ekrana gde se nešto podešava (Settings, Shelves, folderi i
+  sakriveno iz Media) planete nestanu i ostane **samo boja teme**. Preko oba ide blago zatamnjenje. Zamućenje radi sam svemir,
+  jednom, na maloj slici, pa ne košta ništa dok se lista: skrolovanje kroz Library u 4K je sa oko 67 % grafičke palo na oko 12 %.
 - **Gore desno na Home:** sat, tanka crta, Steam ime i kvadratna profilna slika (čita se sa diska,
   nalog sa kojim se Steam poslednji prijavio). Desno od slike je mesto za pehar. Status
   online je izbačen (avalon ne može pouzdano da ga zna). U Settings **24-hour clock**
@@ -747,7 +749,8 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | --------- | -------- | --------------------- | ------------------------------------------- |
 | Scena     | 650 ms   | brz početak, nežan kraj | Zamena pozadine                           |
 | Spuštanje | 1400 ms  | lagan početak, lagan kraj | Red se spušta kad se ide gore u istraživanje i kad nestane; nazad dolazi šablonom Scena |
-| Ekran     | 320 ms   | brz početak, nežan kraj | Ulazak u ekran i izlazak (Library, Settings...), staklo; ekran koji odlazi nestaje za pola tog vremena, da ne ostane kao duh preko novog |
+| Ekran     | 320 ms   | brz početak, nežan kraj | Ulazak u ekran i izlazak (Library, Settings...); ekran koji odlazi nestaje za pola tog vremena, da ne ostane kao duh preko novog |
+| Fokus     | 700 ms   | brz početak, nežan kraj | Svemir iza drugog ekrana izađe iz fokusa ili se izoštri; planete nestanu iza podešavanja |
 | Strana igre | 420 ms | kreće odmah, mekano se smiri | Omot raste iz reda na stranu i pozadina se zatamni; ostali omoti odu za 280 ms, a logo, Play, brojke i dugmad dođu od 140. ms, svako 40 ms za prethodnim. Nazad isto unazad, za petinu brže |
 | Drugi nivo | 480 ms | kreće odmah, mekano se smiri | Pozadina strane igre se zamagli, omot ode u ugao, redovi se podignu; nazad za petinu brže |
 | List uputstva | oko 1 s | kreće odmah, mekano legne | Okretanje lista uputstva; sledeći može da krene pre nego što prethodni legne |
@@ -803,14 +806,15 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
 **Crtanje**
 - Animiraju se samo pomeranje, veličina i providnost. Na elementu koji se pomera ne animira se ništa drugo, ni boja
   okvira: jedna boja koja se menja skine celu animaciju sa grafičke. Zato beli okvir izabrane igre dolazi providnošću.
-- Što se ne vidi, ne crta se: tema iza slike igre ili pozadine shelfa je sakrivena, a iza stakla i menija miruje.
+- Što se ne vidi, ne crta se: tema iza slike igre ili pozadine shelfa je sakrivena, a iza drugog ekrana i menija miruje.
+- Bez `backdrop-filter`: zamućuje se iz početka pri svakom pomeraju onoga što je ispred. Zamuti se jednom, unapred.
 - Sporo kretanje koje nikad ne staje (pan slike, svetla teme) ide kroz `drift` (`lib/drift.ts`), a svemir prati isti
   takt: 60 koraka u sekundi, i na ekranu od 165 Hz. Nikad beskonačna CSS animacija preko celog ekrana.
 - Nema prelaza koji traju minutima (`transition: 60s`): dok traju, ceo ekran se crta iz početka.
 - Platno ili sloj veličine ekrana postoji samo dok na njemu ima nečega.
 - Dugačke liste crtaju samo ono što je na ekranu i red-dva oko njega. Proba se i sa 700 igara.
 - Promenljive u CSS-u se ne menjaju na redu igara pri svakom koraku (preračunao bi se ceo red).
-- Ono što se prvi put crta, a grafička to dugo sprema (kutije, staklo), spremi se dok se avalon pali (`Warmup.svelte`).
+- Ono što se prvi put crta, a grafička to dugo sprema (kutije, zamućenje svemira), spremi se dok se avalon pali (`Warmup.svelte`, `renderer.ts`).
 
 **Mirovanje**
 - Kad ništa ne diraš, ne radi ništa osim onog što se vidi da se kreće.

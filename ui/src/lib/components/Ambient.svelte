@@ -69,7 +69,7 @@
     ></div>
   {/key}
   {#each LIGHTS as { from, to, pace }, i (i)}
-    <!-- Out of sight, or behind glass (which would blur anew with every move), they stay where they are. -->
+    <!-- Out of sight, or behind another screen, they stay where they are. -->
     <div
       class="light"
       use:drift={{ from, to, duration: duration.ambient * pace, easing: easing.inOut, paused: stage.resting }}
@@ -81,7 +81,9 @@
   {/each}
   <div class="night" style:opacity={(1 - daylight.value) * NIGHT_DEPTH}></div>
   {#if Scene}
-    <Scene {games} {owned} />
+    <div class="scene" class:gone={stage.look === "plain"}>
+      <Scene {games} {owned} />
+    </div>
   {/if}
 </div>
 
@@ -98,6 +100,16 @@
     visibility: hidden;
   }
 
+  /* Behind what is set or read there are only the theme's colours. */
+  .scene {
+    transition: opacity var(--motion-soften) var(--ease-scene);
+  }
+
+  .gone {
+    opacity: 0;
+  }
+
+  .scene,
   .field,
   .glow,
   .night {
