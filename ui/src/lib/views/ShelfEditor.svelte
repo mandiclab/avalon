@@ -2,6 +2,7 @@
   import { flip } from "svelte/animate";
   import { cue } from "../audio";
   import Hints from "../components/Hints.svelte";
+  import ScreenTitle from "../components/ScreenTitle.svelte";
   import Switch from "../components/Switch.svelte";
   import { onAction, type Action } from "../input";
   import { glide } from "../motion";
@@ -113,7 +114,7 @@
 </script>
 
 <header>
-  <h1>Shelves</h1>
+  <ScreenTitle place="library" name="Shelves" />
   <Hints
     hints={draft
       ? [
@@ -155,15 +156,9 @@
     right: 0;
     z-index: 2;
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    padding: 6vh var(--edge) 0;
-  }
-
-  h1 {
-    margin: 0;
-    font-size: 3.4vh;
-    font-weight: 600;
+    padding: 5vh var(--edge) 0;
   }
 
   .shelves {

@@ -10,7 +10,7 @@
   import SiteIcon from "../browser/SiteIcon.svelte";
   import { hostOf, kept, type Site } from "../browser/sites.svelte";
   import Hints from "../components/Hints.svelte";
-  import PlaceIcon from "../components/PlaceIcon.svelte";
+  import ScreenTitle from "../components/ScreenTitle.svelte";
   import { onAction, type Action, type Direction } from "../input";
   import { nextInDirection, placeIn } from "../navigation";
 
@@ -101,7 +101,7 @@
 </script>
 
 <header>
-  <h1><span class="symbol"><PlaceIcon place="browser" /></span>Browser</h1>
+  <ScreenTitle place="browser" name="Browser" />
   <Hints
     hints={[
       { button: "confirm", label: focus === "search" ? "Write" : "Open" },
@@ -158,22 +158,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 6vh var(--edge) 0;
-  }
-
-  h1 {
-    display: flex;
-    align-items: center;
-    gap: 1.4vh;
-    margin: 0;
-    font-size: 3.4vh;
-    font-weight: 600;
-  }
-
-  .symbol {
-    --stroke: 1.5;
-    width: 3.6vh;
-    height: 3.6vh;
+    padding: 5vh var(--edge) 0;
   }
 
   main {

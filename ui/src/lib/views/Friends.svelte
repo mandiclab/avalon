@@ -3,7 +3,7 @@
   import { imageSources } from "../api";
   import FallbackImage from "../components/FallbackImage.svelte";
   import Hints from "../components/Hints.svelte";
-  import PlaceIcon from "../components/PlaceIcon.svelte";
+  import ScreenTitle from "../components/ScreenTitle.svelte";
   import { doing, friends, online, refreshFriends } from "../friends.svelte";
   import { onAction, type Action } from "../input";
 
@@ -45,7 +45,7 @@
 
 <header>
   <div>
-    <h1><span class="symbol"><PlaceIcon place="friends" /></span>Friends</h1>
+    <ScreenTitle place="friends" name="Friends" />
     {#if friends.list}<p class="summary">{summary}</p>{/if}
   </div>
   <Hints hints={[{ button: "back", label: "Back" }]} />
@@ -88,27 +88,12 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    padding: 6vh var(--edge) 0;
-  }
-
-  h1 {
-    display: flex;
-    align-items: center;
-    gap: 1.4vh;
-    margin: 0;
-    font-size: 3.4vh;
-    font-weight: 600;
-  }
-
-  .symbol {
-    --stroke: 1.5;
-    width: 3.6vh;
-    height: 3.6vh;
+    padding: 5vh var(--edge) 0;
   }
 
   .summary {
-    margin: 1vh 0 0 5vh;
-    font-size: 1.8vh;
+    margin: 0.6vh 0 0 7.4vh;
+    font-size: 2vh;
     font-weight: 500;
     color: var(--text-dim);
   }

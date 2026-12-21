@@ -12,7 +12,7 @@
   import type { TransitionConfig } from "svelte/transition";
   import { cue, play } from "../audio";
   import Hints, { type Hint } from "../components/Hints.svelte";
-  import PlaceIcon from "../components/PlaceIcon.svelte";
+  import ScreenTitle from "../components/ScreenTitle.svelte";
   import Switch from "../components/Switch.svelte";
   import { api } from "../api";
   import { feed } from "../feed.svelte";
@@ -546,7 +546,7 @@
 </script>
 
 <header>
-  <h1><span class="symbol"><PlaceIcon place="settings" /></span>Settings</h1>
+  <ScreenTitle place="settings" name="Settings" />
   <Hints
     hints={inRows && inAddons
       ? addonHints
@@ -645,23 +645,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 6vh var(--edge) 0;
-  }
-
-  /* The place's own icon beside its name, as on its tile in the home row. */
-  h1 {
-    display: flex;
-    align-items: center;
-    gap: 1.4vh;
-    margin: 0;
-    font-size: 3.4vh;
-    font-weight: 600;
-  }
-
-  .symbol {
-    --stroke: 1.5;
-    width: 3.6vh;
-    height: 3.6vh;
+    padding: 5vh var(--edge) 0;
   }
 
   .settings {

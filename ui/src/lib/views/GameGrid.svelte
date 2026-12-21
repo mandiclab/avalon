@@ -354,7 +354,7 @@
 
   h1 {
     margin: 0;
-    font-size: 3.4vh;
+    font-size: 4.2vh;
     font-weight: 600;
   }
 
@@ -368,7 +368,7 @@
   .empty {
     margin: 0.6vh 0 0;
     color: var(--text-dim);
-    font-size: 1.9vh;
+    font-size: 2.1vh;
   }
 
   h2 {
