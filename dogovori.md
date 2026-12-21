@@ -389,7 +389,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Svaka opcija je pravougaonik od tamnog stakla sa tankom belom linijom, a ikonica i tekst su beli. Izabrana je
   malo veća i svetlija, u belom okviru (Vuk, 2026-12-21: skroz bela dugmad previše upadaju u oči, avalon je taman).
   Isto važi za opcije igre, meni addona, View meni i spiskove u Browseru. Beli su ostali samo Play na strani igre, kao
-  glavno dugme, i ono što pokazuje da je nešto upaljeno (prekidači, kvadratići addona); crvena je i dalje samo za Uninstall.
+  glavno dugme, i prekidači kad su upaljeni. Kvadratići u meniju addona su isto tamno staklo: upaljen svetli, ugašen je
+  prigušen. Crvena je i dalje samo za Uninstall.
   Ikonice: vrata sa strelicom (Exit avalon) i znak za gašenje (Shut down computer).
   Xbox dugme na Windowsu čita Rust (XInput), jer ga pregledač ne vidi.
 - **Paljenje:** crn ekran, polako se pojavi **avalon** uz tihi zvuk paljenja, dok se iza

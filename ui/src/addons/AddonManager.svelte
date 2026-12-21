@@ -12,7 +12,7 @@
   // other, with its picture, name, maker and what it does. On the right a pill
   // switches it on or off, and the three lines open its options: the addon's
   // own settings (from its addon.json) as a row of squares with their symbols,
-  // filled white while on, then open folder and uninstall. The first row
+  // lit while on, then open folder and uninstall. The first row
   // installs a new addon, from the internet or from this computer.
   //
   // It is the Addons tab of Settings: Settings passes it the buttons while
@@ -236,7 +236,7 @@
 {#snippet optionsMenu()}
   <div class="menu" transition:fade={{ duration: duration.element }}>
     {#if toggles.length > 0}
-      <!-- The settings: squares with their symbols, white while on; the chosen one is named under them. -->
+      <!-- The settings: squares with their symbols, lit while on; the chosen one is named under them. -->
       <div class="squares" class:active={onSquares}>
         <ul>
           {#each toggles as toggle, t (toggle.setting.id)}
@@ -247,8 +247,7 @@
               aria-label="{toggle.setting.name}: {toggle.on ? 'on' : 'off'}"
             >
               <span class="fill"></span>
-              <img class="glyph light" src={toggle.symbol} alt="" />
-              <img class="glyph dark" src={toggle.symbol} alt="" />
+              <img class="glyph" src={toggle.symbol} alt="" />
             </li>
           {/each}
         </ul>
@@ -522,22 +521,33 @@
     flex-direction: column;
   }
 
-  /* Off: a thin white outline round the symbol. On: filled white, the symbol
-     black; the two cross-fade. The chosen one stands a little larger. */
+  /* Dark glass. Off: a faint line and symbol. On: lit, both of them bright.
+     The chosen one stands a little larger, in the white frame. */
   .square {
     position: relative;
     width: 6.4vh;
     height: 6.4vh;
-    outline: 0.25vh solid rgb(255 255 255 / 0.6);
-    outline-offset: -0.25vh;
-    transition:
-      transform var(--motion-element) var(--ease-out),
-      outline-color var(--motion-micro) var(--ease-out);
+    background: var(--glass);
+    box-shadow: inset 0 0 0 0.15vh var(--glass-line);
+    transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  .square::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    outline: 0.35vh solid var(--accent);
+    outline-offset: -0.15vh;
+    opacity: 0;
+    transition: opacity var(--motion-micro) var(--ease-out);
   }
 
   .square.chosen {
     transform: scale(1.1);
-    outline-color: var(--accent);
+  }
+
+  .square.chosen::after {
+    opacity: 1;
   }
 
   .fill,
@@ -548,39 +558,32 @@
 
   .fill {
     inset: 0;
-    background: var(--accent);
+    background: rgb(255 255 255 / 0.24);
+    box-shadow: inset 0 0 0 0.15vh rgb(255 255 255 / 0.7);
     opacity: 0;
   }
 
-  /* Any symbol in one colour from its shape: white, or black on the white fill. */
+  /* Any symbol in white, from its shape. */
   .glyph {
     inset: 20%;
     width: 60%;
     height: 60%;
     object-fit: contain;
-  }
-
-  .light {
     filter: brightness(0) invert(1);
-  }
-
-  .dark {
-    filter: brightness(0);
-    opacity: 0;
+    opacity: 0.4;
   }
 
   .on .fill,
-  .on .dark {
+  .on .glyph {
     opacity: 1;
-  }
-
-  .on .light {
-    opacity: 0;
   }
 
   /* The chosen square's name, under the squares; faint while a bar is chosen. */
   .caption {
-    margin: 1vh 0 0;
+    width: fit-content;
+    margin: 1vh 0 0 auto;
+    padding: 0.3vh 0.9vh;
+    background: var(--glass);
     font-size: 1.7vh;
     font-weight: 600;
     text-align: right;

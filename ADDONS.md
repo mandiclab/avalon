@@ -39,7 +39,7 @@ my-addon/
   letters, digits and dashes), the `name` shown, an `icon` (optional) and a
   `type`. For now there is one type, `toggle`: on or off (`default`, off unless
   given). avalon draws the settings at the top of the addon's options menu (the
-  three lines) as a row of squares, each with its icon, filled white while on;
+  three lines) as a row of squares, each with its icon, lit while on;
   the chosen one's name shows under them. The icon is a picture in the addon's
   folder drawn in one colour from its shape (a line SVG on a 24 grid suits
   best); without one avalon draws two sliders. avalon keeps the values and
