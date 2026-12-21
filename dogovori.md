@@ -573,7 +573,7 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   u dugim pravougaonicima: baner iza, ikonica, ime, autor i verzija, opis. Izabran
   pravougaonik se blago uveća na sve strane, kao izabrana igra. Desno je pill prekidač kao na
   telefonu (upaljen: beo, crna kuglica desno) i dugme sa tri crte za opcije: "Open folder"
-  (ikonica foldera) i "Uninstall" (ikonica kante, crven bar sa
+  (ikonica foldera) i, kod addona koji nije došao uz avalon, "Uninstall" (ikonica kante, crven bar sa
   belim slovima; A pita **"Are you sure?"**, drugo A briše, B samo odustane) (Vuk, 2026-12-10). Ugašen addon je
   zatamnjen. Prvi red je "Install addon": "From the internet" (za sada "Coming soon") i "From this computer".
   Gore/dole bira red, levo/desno prekidač ili opcije, **A** izvršava, **B** nazad. Na
@@ -601,8 +601,14 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   ispod reda piše ime izabranog; **A** ga menja, meni ostaje otvoren. Bez simbola avalon
   nacrta dva klizača (Vuk, 2026-12-10). avalon čuva vrednost (`addons.json`) i odmah je javlja addonu.
 - avalon ne zna ništa o pojedinačnim addonima: nijedan addon (ni njegovo ime, folderi ni
-  pravila) se ne pominje u avalonovom kodu ni u ovom fajlu. Svaki addon je svoj projekat
+  pravila) se ne pominje u avalonovom kodu. Svaki addon je svoj projekat
   sa svojim dogovorima (Vuk, 2026-12-10).
+- **Needle dolazi uz avalon** (Vuk, 2026-12-21), autor je **mandiclab**. Nema šta da se instalira: upaljen je od prvog
+  paljenja i nema Uninstall, samo prekidač. Pesme ne dolaze uz avalon, nikad: Needle napravi foldere za igre, a svako ubaci svoje.
+  Nova verzija avalona donese novi Needle, a muzika i podešavanja ostaju. PS Collection ostaje poseban addon.
+- Addoni koji dolaze uz avalon stoje u `addons/`, i to samo ono što avalon pokreće i prikazuje. Prave se i dalje u svom projektu,
+  a ovde se prenesu sa `node scripts/take-addon.mjs <folder addona>`. Ko ima takav addon povezan sa njegovim folderom (dok se
+  razvija), njemu radi taj.
 
 ## Zvuk
 

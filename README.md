@@ -45,6 +45,11 @@ npm run build   # release build and installer
 ## Addons
 
 Addons are made and installed as plain folders: see [ADDONS.md](ADDONS.md).
+Those in `addons` come with avalon. Each is a project of its own, taken in with
+`node scripts/take-addon.mjs <its folder>`; the Steam edition has none.
+
+One comes with it: Needle, which plays your games' own music. avalon brings no
+songs, only a folder for each game to put yours in.
 
 ## Structure
 
@@ -52,6 +57,7 @@ Addons are made and installed as plain folders: see [ADDONS.md](ADDONS.md).
 crates/avalon-core    Source-agnostic model: Game, GameSource, Catalog, Library
 crates/avalon-steam   Steam source: library folders, manifests, artwork, launching
 crates/avalon-addons  Installed addons and their files
+addons                The addons that come with avalon
 src-tauri             Desktop shell: window and the commands the UI calls
 ui                    Svelte interface: input, navigation, views
 ```

@@ -72,12 +72,9 @@
 
   const addonOptions = (addon: Addon): Option[] => [
     { label: "Open folder", icon: ICONS.folder, run: () => run(() => addons.openFolder(addon.id)) },
-    {
-      label: confirming ? "Are you sure?" : "Uninstall",
-      icon: ICONS.trash,
-      danger: true,
-      run: () => uninstall(addon),
-    },
+    ...(addon.builtIn
+      ? []
+      : [{ label: confirming ? "Are you sure?" : "Uninstall", icon: ICONS.trash, danger: true, run: () => uninstall(addon) }]),
   ];
 
   const options = $derived(focused ? addonOptions(focused) : installOptions);

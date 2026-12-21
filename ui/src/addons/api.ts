@@ -43,6 +43,8 @@ export interface Addon {
   path: string;
   /** Run from the folder it is made in (while developing). */
   linked: boolean;
+  /** Comes with avalon: it is switched off, not uninstalled. */
+  builtIn: boolean;
 }
 
 export const addons = {

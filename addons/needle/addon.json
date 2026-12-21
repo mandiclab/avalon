@@ -1,0 +1,17 @@
+{
+  "id": "needle",
+  "name": "Needle",
+  "version": "0.6.0",
+  "author": "mandiclab",
+  "description": "Plays the music from your games.",
+  "icon": "icon.svg",
+  "banner": "banner.svg",
+  "main": "main.js",
+  "settings": [
+    { "id": "theme", "name": "Theme", "icon": "icons/theme.svg", "type": "toggle", "default": true },
+    { "id": "soundtrack", "name": "Soundtrack", "icon": "icons/soundtrack.svg", "type": "toggle", "default": true },
+    { "id": "user-tracks", "name": "User tracks", "icon": "icons/user.svg", "type": "toggle", "default": true },
+    { "id": "shuffle", "name": "Shuffle", "icon": "icons/shuffle.svg", "type": "toggle", "default": false },
+    { "id": "corner", "name": "Corner player", "icon": "icons/corner.svg", "type": "toggle", "default": true }
+  ]
+}

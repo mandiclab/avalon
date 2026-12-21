@@ -13,6 +13,7 @@ avalon-addons = { workspace = true, optional = true }
 avalon-core.workspace = true
 avalon-media.workspace = true
 avalon-steam.workspace = true
+include_dir = { version = "0.7", optional = true }
 open = "5"
 percent-encoding = "2"
 rfd = "0.18.0"
@@ -45,4 +46,4 @@ zip = { version = "6", default-features = false, features = ["deflate"] }
 default = ["addons"]
 # Addons and the addon manager. The Steam edition is built without them
 # (scripts/build-steam.mjs), so not a trace of them is left in it.
-addons = ["dep:avalon-addons"]
+addons = ["dep:avalon-addons", "dep:include_dir"]
