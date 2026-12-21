@@ -101,7 +101,7 @@
 </header>
 
 <main>
-  <p>{inside ? inside.path : `Where are your ${KIND[kind].name.toLowerCase()}?`}</p>
+  <p>{inside ? inside.path : `Where ${kind === "music" ? "is" : "are"} your ${KIND[kind].name.toLowerCase()}?`}</p>
   {#if list}
     {#key inside}
       <Rows {count} {at} rowVh={10.8} seen={7}>

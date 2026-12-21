@@ -530,7 +530,8 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
 - Muzika ide po albumima iz oznaka u fajlovima, sa omotima. Kad ima više albuma, prvi je "All songs".
 
 **Ekran**
-- LB i RB: **Start**, pa Films, Series, Music i Videos, ali samo oni za koje ima foldera. Otvara se tamo gde je ostavljen.
+- LB i RB: **Start**, pa Films, Series, Music i Videos, uvek svi (Vuk, 2026-12-21: Music se nije video dok nema foldera). Vrsta za
+  koju još nema foldera to i kaže, a A odmah bira folder za nju. Otvara se tamo gde je ostavljen.
 - Prelaz između tabova: izabrano ime naraste i posvetli, ostala se skupe i pomere, a sadržaj blago uklizi sa te strane.
   Nema crte ispod imena (Vuk, 2026-12-21: crta je izgledala jeftino).
 - **Start** ima redove: Continue watching (filmovi, serije i snimci zajedno, poslednji gledan prvi; A odmah nastavlja), New

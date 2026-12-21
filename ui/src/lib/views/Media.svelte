@@ -102,12 +102,13 @@
     music: albums.length,
     videos: all?.clips.length ?? 0,
   });
-  /** Only the kinds there is a folder for, or something of. */
+  /** The kinds there is a folder for, or something of. */
   const kinds = $derived(KINDS.filter((kind) => count[kind] > 0 || all?.sources.some((source) => source.kind === kind)));
-  const tabs = $derived([{ id: "start", name: "Start" }, ...kinds.map((kind) => ({ id: kind, name: KIND[kind].name }))]);
+  // All of them, so what Media can also hold is there to be found: one without a folder asks for it.
+  const tabs = [{ id: "start", name: "Start" }, ...KINDS.map((kind) => ({ id: kind, name: KIND[kind].name }))];
 
   let picked = $state<Tab>(remembered.tab);
-  const tab = $derived<Tab>(picked !== "start" && kinds.includes(picked) ? picked : "start");
+  const tab = $derived(picked);
   let start = $state.raw<StartFocus>(remembered.start);
   let focus = $state<Partial<Record<Kind, string | null>>>({ ...remembered.focus });
   let open = $state.raw<Open>(remembered.open);
@@ -494,6 +495,14 @@
     music: { heading: "No music", text: "No songs were found in your folders. Add the folder they are in." },
     videos: { heading: "No videos", text: "None were found in your folders. Add the folder they are in." },
   };
+  /** Why there is nothing: no folder of that kind yet, still looking, or none were found. */
+  const empty = $derived.by(() => {
+    if (tab !== "start" && !kinds.includes(tab)) {
+      const name = KIND[tab].name.toLowerCase();
+      return { heading: `No ${name} yet`, text: `Choose the folder your ${name} ${tab === "music" ? "is" : "are"} in, and it all comes here.` };
+    }
+    return library.looking ? { heading: "Looking through your folders…", text: "" } : EMPTY[tab];
+  });
   $effect(() => {
     if (!nothing || covered || page || changing) return;
     return onAction((action) => (action === "confirm" ? onFolders(tab === "start" ? null : tab) : act(action)));
@@ -534,8 +543,8 @@
       <div class="part" in:arrive out:fade={{ duration: duration.micro }}>
         {#if nothing}
           <div class="empty">
-            <h2>{library.looking ? "Looking through your folders…" : EMPTY[tab].heading}</h2>
-            {#if !library.looking}<p>{EMPTY[tab].text}</p>{/if}
+            <h2>{empty.heading}</h2>
+            {#if empty.text}<p>{empty.text}</p>{/if}
           </div>
         {:else if tab === "start"}
           <Start {rows} bind:focus={start} covered={resting} onConfirm={(item, row) => (row.key === "continue" ? goOn(item) : choose(item))} onAct={act} onChosen={(item) => (chosen = item)} />
