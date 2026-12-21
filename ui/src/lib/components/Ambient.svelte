@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { fade } from "svelte/transition";
-  import { Scene } from "../../scenes";
+  import { Scene, type ScenePicture } from "../../scenes";
   import { daylight } from "../daylight.svelte";
   import { drift } from "../drift";
   import { duration, easing } from "../motion";
   import { settings } from "../settings.svelte";
+  import { drawStill } from "../still";
   import { themeById } from "../themes";
   import { stage } from "../stage.svelte";
   import type { Game } from "../types";
@@ -40,10 +42,46 @@
     stage.resting = stage.covered || behind || stage.away;
   });
 
+  // Settled behind another screen, all of it is one picture: the graphics card
+  // then lays one sheet under whatever moves in front, not eight. The picture is
+  // made anew when the night deepens or the screen changes, and while a new
+  // theme comes in there is none.
+  let scene = $state<ScenePicture>();
+  let lights = $state<HTMLElement[]>([]);
+  let width = $state(window.innerWidth);
+  let height = $state(window.innerHeight);
+  const night = $derived((1 - daylight.value) * NIGHT_DEPTH);
+  let arrived = $state.raw(themeById(settings.theme));
+  $effect(() => {
+    const next = theme;
+    const come = setTimeout(() => (arrived = next), duration.scene);
+    return () => clearTimeout(come);
+  });
+  const settled = $derived(stage.settled && arrived === theme);
+  const draw = (canvas: HTMLCanvasElement, soft: boolean) =>
+    drawStill(canvas, { width, height, theme, lights, scene: soft ? (scene?.picture() ?? null) : null, night });
+  // The first one ever takes the graphics card a while: it is made while avalon starts, for nobody to see.
+  onMount(() => {
+    const first = document.createElement("canvas");
+    draw(first, true);
+    createImageBitmap(first).then((made) => made.close());
+  });
+  function still(canvas: HTMLCanvasElement) {
+    draw(canvas, stage.look === "soft");
+    stage.still = canvas;
+    return {
+      destroy: () => {
+        if (stage.still === canvas) stage.still = null;
+      },
+    };
+  }
+
   // A new theme comes in over the old one, which stays whole beneath it until
   // it is covered, so the screen never dims on the way.
   const hold = (_node: Element) => ({ duration: duration.scene });
 </script>
+
+<svelte:window bind:innerWidth={width} bind:innerHeight={height} />
 
 <!--
   Avalon's own theme: what is on screen when no game art is. A deep field in
@@ -57,7 +95,7 @@
   opacity, so the drift is composited on the GPU and never repaints. A new
   theme only swaps what is inside the lights, so they drift on undisturbed.
 -->
-<div class="ambient" class:behind aria-hidden="true">
+<div class="ambient" class:behind class:still={stage.still} aria-hidden="true">
   {#key theme}
     <div
       class="field"
@@ -72,6 +110,7 @@
     <!-- Out of sight, or behind another screen, they stay where they are. -->
     <div
       class="light"
+      bind:this={lights[i]}
       use:drift={{ from, to, duration: duration.ambient * pace, easing: easing.inOut, paused: stage.resting }}
     >
       {#key theme}
@@ -79,11 +118,14 @@
       {/key}
     </div>
   {/each}
-  <div class="night" style:opacity={(1 - daylight.value) * NIGHT_DEPTH}></div>
+  <div class="night" style:opacity={night}></div>
   {#if Scene}
     <div class="scene" class:gone={stage.look === "plain"}>
-      <Scene {games} {owned} />
+      <Scene bind:this={scene} {games} {owned} />
     </div>
+  {/if}
+  {#if settled}
+    {#key `${width} ${height} ${night} ${stage.look}`}<canvas class="picture" use:still></canvas>{/key}
   {/if}
 </div>
 
@@ -98,6 +140,18 @@
   /* Covered whole by a game's art or a shelf's scene: not drawn at all, which is half of the graphics card's work. */
   .behind {
     visibility: hidden;
+  }
+
+  /* All of it is in the picture. */
+  .still > :not(.picture) {
+    visibility: hidden;
+  }
+
+  .picture {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
   }
 
   /* Behind what is set or read there are only the theme's colours. */

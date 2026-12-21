@@ -46,6 +46,7 @@
   import { followFriends, forgetFriends } from "./lib/friends.svelte";
   import { DESIGNED_VOLUME, setSetting, settings } from "./lib/settings.svelte";
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
+  import { SHADE } from "./lib/still";
   import { stage, type Look, type Power } from "./lib/stage.svelte";
   import { perfectGames, totalHours } from "./lib/stats";
   import { played } from "./lib/versions";
@@ -221,7 +222,8 @@
     return () => clearTimeout(change);
   });
   $effect(() => {
-    stage.covered = underMenu || (look !== "clear" && settled === look);
+    stage.settled = look !== "clear" && settled === look;
+    stage.covered = underMenu || stage.settled;
   });
   $effect(() => setMasterVolume(settings.volume));
   $effect(() => setVolumes(settings.sounds / DESIGNED_VOLUME, settings.ambient / DESIGNED_VOLUME));
@@ -1216,7 +1218,7 @@
 
 <!-- A little darkness between the scene and every screen but Home. -->
 {#if look !== "clear"}
-  <div class="shade" transition:fade={{ duration: duration.screen, easing: cubicOut }}></div>
+  <div class="shade" class:drawn={stage.still} style:background={SHADE} transition:fade={{ duration: duration.screen, easing: cubicOut }}></div>
 {/if}
 
 <!--
@@ -1646,7 +1648,11 @@
   .shade {
     position: fixed;
     inset: 0;
-    background: rgb(6 8 16 / 0.3);
+  }
+
+  /* It is in the picture of the theme at rest. */
+  .drawn {
+    visibility: hidden;
   }
 
   .error {

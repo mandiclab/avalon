@@ -251,10 +251,10 @@ export class Space {
   private readonly near: Live[] = [];
 
   constructor(
-    sky: HTMLCanvasElement,
+    private readonly canvas: HTMLCanvasElement,
     names: HTMLCanvasElement,
   ) {
-    this.renderer = createRenderer(sky);
+    this.renderer = createRenderer(canvas);
     this.labels = new Labels(names);
     this.resize();
     window.addEventListener("resize", this.resize);
@@ -356,6 +356,12 @@ export class Space {
   setAwake(awake: boolean): void {
     this.awake = awake;
     this.wake();
+  }
+
+  /** What it shows now, drawn once more and to be copied at once: a WebGL canvas is empty again after its frame. */
+  picture(): HTMLCanvasElement {
+    this.draw(0);
+    return this.canvas;
   }
 
   destroy(): void {

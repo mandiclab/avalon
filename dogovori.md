@@ -362,7 +362,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Wishlist, Merge, Hidden games, Media, Browser, Friends) vidi se **zamućen svemir**: kad se uđe, svemir priđe bliže i nežno
   izađe iz fokusa (700 ms), pa miruje; kad se izađe, izoštri se. Iza ekrana gde se nešto podešava (Settings, Shelves, folderi i
   sakriveno iz Media) planete nestanu i ostane **samo boja teme**. Preko oba ide blago zatamnjenje. Zamućenje radi sam svemir,
-  jednom, na maloj slici, pa ne košta ništa dok se lista: skrolovanje kroz Library u 4K je sa oko 67 % grafičke palo na oko 12 %.
+  jednom, na maloj slici, a kad se sve smiri cela pozadina postane **jedna slika** (`lib/still.ts`): skrolovanje gore-dole kroz
+  Library u 4K je sa oko 66 % grafičke palo na oko 18 %, a izgleda isto (2026-12-21).
 - **Gore desno na Home:** sat, tanka crta, Steam ime i kvadratna profilna slika (čita se sa diska,
   nalog sa kojim se Steam poslednji prijavio). Desno od slike je mesto za pehar. Status
   online je izbačen (avalon ne može pouzdano da ga zna). U Settings **24-hour clock**

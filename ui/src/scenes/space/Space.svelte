@@ -50,6 +50,9 @@
   $effect(() => space?.setPower(stage.power));
 
   $effect(() => space?.setAwake(!stage.resting));
+
+  /** What it shows now, as one picture; to be copied at once. */
+  export const picture = () => space?.picture() ?? null;
 </script>
 
 <canvas class="layer" bind:this={sky}></canvas>

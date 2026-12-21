@@ -58,6 +58,10 @@ export const stage = $state<{
   /** Something covers the whole scene (a menu, the black at the end), or it has come to rest behind another screen. */
   covered: boolean;
   look: Look;
+  /** It has got there, behind another screen, and does not move until that is left. */
+  settled: boolean;
+  /** All there is behind such a screen as one picture, once it has settled (Ambient.svelte); null while it moves. */
+  still: HTMLCanvasElement | null;
   /** The scene of the chosen shelf's theme (a page's URL), over avalon's own; null for none. */
   scene: string | null;
   /** For a scene that shows them: the games of the shelf it stands behind, in order, and which one the cursor is on
@@ -69,4 +73,4 @@ export const stage = $state<{
   resting: boolean;
   /** The scene lights up as avalon wakes and goes out as it goes away. */
   power: Power;
-}>({ shelf: null, exploring: false, find: null, game: null, artShows: false, focus: null, page: null, starting: null, quiet: false, away: false, covered: false, look: "clear", scene: null, sceneGames: null, sceneShows: false, resting: false, power: "booting" });
+}>({ shelf: null, exploring: false, find: null, game: null, artShows: false, focus: null, page: null, starting: null, quiet: false, away: false, covered: false, look: "clear", settled: false, still: null, scene: null, sceneGames: null, sceneShows: false, resting: false, power: "booting" });

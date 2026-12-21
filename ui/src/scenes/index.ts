@@ -13,4 +13,7 @@ import Space from "./space/Space.svelte";
 export const finds = true;
 export { drawBody } from "./space/portrait";
 
-export const Scene: Component<{ games: Game[]; owned: Game[] }> | null = Space;
+/** What a scene draws, as one picture, for the theme at rest (Ambient.svelte). */
+export type ScenePicture = { picture: () => HTMLCanvasElement | null };
+
+export const Scene: Component<{ games: Game[]; owned: Game[] }, ScenePicture> | null = Space;
