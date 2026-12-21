@@ -176,6 +176,8 @@
     inset: 0;
     outline: 0.35vh solid var(--accent);
     opacity: 0;
+    /* Always a layer of its own: drawn with the card, it left thin white lines behind as it went. */
+    will-change: opacity;
     transition: opacity var(--motion-micro) var(--ease-out);
   }
 

@@ -10,7 +10,7 @@
   import { cue } from "../audio";
   import { actionOf, headlineOf, type FeedItem } from "../feed.svelte";
   import { onAction, type Action } from "../input";
-  import { textRise } from "../motion";
+  import { duration, textRise } from "../motion";
   import type { Game, GameId } from "../types";
   import { cardAt, layOut } from "../feedLayout";
   import { finds } from "../../scenes";
@@ -80,6 +80,18 @@
     if (!open || !spot) return 0;
     const rows = Math.max(...spots.map(({ row, rows }) => row + rows));
     return Math.max(0, Math.min(spot.row + spot.rows - 2, rows - 2));
+  });
+
+  // Rows fade out under the heading. A mask over the whole grid is a good part of
+  // what the feed costs the graphics card, so it is there only while they slide.
+  // At rest that strip is the gap between two rows, but for a card two rows high
+  // that is cut there: that one fades on its own (`cut`).
+  let sliding = $state(false);
+  $effect(() => {
+    void slid;
+    sliding = true;
+    const arrived = setTimeout(() => (sliding = false), duration.scene);
+    return () => clearTimeout(arrived);
   });
 
   // Seen once the cursor has rested on it: passing by is not reading.
@@ -185,11 +197,11 @@
       />
     {/if}
   </div>
-  <div class="window" class:slid={slid > 0}>
+  <div class="window" class:slid={slid > 0} class:sliding>
     <div class="cards" style:transform="translateY(calc({-slid} * (var(--row) + var(--gap))))">
       {#each items as each, i (each.card.key)}
         {@const { column, row, columns, rows } = spots[i]}
-        <div class="spot" class:chosen={open && i === at} style:grid-area="{row + 1} / {column + 1} / span {rows} / span {columns}">
+        <div class="spot" class:chosen={open && i === at} class:cut={!sliding && row < slid && row + rows > slid} style:--gone={slid - row} style:grid-area="{row + 1} / {column + 1} / span {rows} / span {columns}">
           <FeedCard item={each} size={rows > 1 ? "large" : columns > 1 ? "wide" : "small"} {open} focused={open && i === at} />
         </div>
       {/each}
@@ -309,6 +321,11 @@
   }
 
   .slid {
+    clip-path: inset(1.1vh 0 0);
+  }
+
+  .slid.sliding {
+    clip-path: none;
     mask-image: linear-gradient(transparent 1.1vh, #000 2.6vh);
   }
 
@@ -319,6 +336,12 @@
     gap: var(--gap);
     will-change: transform;
     transition: transform var(--motion-scene) var(--ease-scene);
+  }
+
+  /* Its rows that have slid up, faded out as by the grid's own mask. */
+  .cut {
+    --edge-at: calc(var(--gone) * (var(--row) + var(--gap)));
+    mask-image: linear-gradient(transparent calc(var(--edge-at) - 1.5vh), #000 var(--edge-at));
   }
 
   /* The chosen card is over its neighbours as it grows. */
