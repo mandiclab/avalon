@@ -140,10 +140,10 @@
     switch (action) {
       case "up":
       case "down": {
-        const next = focus + (action === "up" ? -1 : 1);
-        if (next < 0 || next > PLACES.length + POWER_OFF.length) return cue("bump");
+        // Round and round: up from the top is the way out, two presses from leaving.
+        const count = 1 + PLACES.length + POWER_OFF.length;
         cue("move");
-        focus = next;
+        focus = (focus + (action === "up" ? -1 : 1) + count) % count;
         return;
       }
       case "confirm":
