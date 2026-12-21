@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { fade } from "svelte/transition";
   import { Scene, type ScenePicture } from "../../scenes";
   import { daylight } from "../daylight.svelte";
-  import { drift } from "../drift";
-  import { duration, easing } from "../motion";
+  import { atBeats } from "../drift";
+  import { duration } from "../motion";
   import { settings } from "../settings.svelte";
+  import { drawSky } from "../sky";
   import { drawStill } from "../still";
   import { themeById } from "../themes";
   import { stage } from "../stage.svelte";
@@ -14,12 +14,6 @@
   let { games, owned }: { games: Game[]; owned: Game[] } = $props();
 
   const theme = $derived(themeById(settings.theme));
-  /** The lights, each on its own way and at its own pace: the main glow, a smaller and fainter one, and one low on the screen. */
-  const LIGHTS = [
-    { from: "translate(-28vw, -22vh) scale(1)", to: "translate(14vw, -6vh) scale(1.15)", pace: 1 },
-    { from: "translate(30vw, -18vh) scale(0.7)", to: "translate(6vw, 10vh) scale(0.85)", pace: 1.3 },
-    { from: "translate(-10vw, 34vh) scale(0.8)", to: "translate(24vw, 26vh) scale(0.95)", pace: 1.6 },
-  ];
   /** A shelf's scene has come in by then, and drawn itself. */
   const SCENE_READY_MS = duration.scene + 400;
   /** How much the deepest night darkens the theme. */
@@ -42,24 +36,60 @@
     stage.resting = stage.covered || behind || stage.away;
   });
 
-  // Settled behind another screen, all of it is one picture: the graphics card
-  // then lays one sheet under whatever moves in front, not eight. The picture is
-  // made anew when the night deepens or the screen changes, and while a new
-  // theme comes in there is none.
-  let scene = $state<ScenePicture>();
-  let lights = $state<HTMLElement[]>([]);
   let width = $state(window.innerWidth);
   let height = $state(window.innerHeight);
   const night = $derived((1 - daylight.value) * NIGHT_DEPTH);
-  let arrived = $state.raw(themeById(settings.theme));
+
+  // The sky: the field, the lights and the night, drawn as one sheet (sky.ts).
+  // The lights drift so slowly that a drawing at every fourth beat shows every
+  // step of them; a new theme comes in over the old one at every beat.
+  const DRIFT_BEATS = 4;
+  let sky: HTMLCanvasElement;
+  let looks = [{ theme: themeById(settings.theme), share: 1 }];
+  let changing = $state(false);
+  let time = 0;
+  function paint() {
+    const dpr = window.devicePixelRatio || 1;
+    drawSky(sky, { width: Math.round(width * dpr), height: Math.round(height * dpr), looks, night, time });
+  }
+  // Another screen or night: drawn at once, also at rest.
+  $effect(paint);
   $effect(() => {
-    const next = theme;
-    const come = setTimeout(() => (arrived = next), duration.scene);
-    return () => clearTimeout(come);
+    if (looks.at(-1)!.theme !== theme) {
+      looks.push({ theme, share: 0 });
+      changing = true;
+    }
   });
-  const settled = $derived(stage.settled && arrived === theme);
-  const draw = (canvas: HTMLCanvasElement, soft: boolean) =>
-    drawStill(canvas, { width, height, theme, lights, scene: soft ? (scene?.picture() ?? null) : null, night });
+  $effect(() => {
+    if (!changing) return;
+    return atBeats(1, (passed) => {
+      for (const look of looks) look.share = Math.min(look.share + passed / duration.scene, 1);
+      // Those under one that is whole are covered.
+      looks = looks.slice(looks.findLastIndex((look) => look.share === 1));
+      paint();
+      changing = looks.length > 1;
+    });
+  });
+  $effect(() => {
+    // Out of sight, or behind another screen, the lights stay where they are.
+    if (stage.resting) return;
+    return atBeats(DRIFT_BEATS, (passed) => {
+      time += passed;
+      paint();
+    });
+  });
+
+  // Settled behind another screen, all of it is one picture, the scene with the
+  // sky: the graphics card then lays one sheet under whatever moves in front.
+  // The picture is made anew when the night deepens or the screen changes, and
+  // while a new theme comes in there is none.
+  let scene = $state<ScenePicture>();
+  const settled = $derived(stage.settled && !changing && looks.at(-1)!.theme === theme);
+  function draw(canvas: HTMLCanvasElement, soft: boolean) {
+    const dpr = window.devicePixelRatio || 1;
+    paint();
+    drawStill(canvas, Math.round(width * dpr), Math.round(height * dpr), sky, soft ? (scene?.picture() ?? null) : null);
+  }
   // The first one ever takes the graphics card a while: it is made while avalon starts, for nobody to see.
   onMount(() => {
     const first = document.createElement("canvas");
@@ -67,18 +97,17 @@
     createImageBitmap(first).then((made) => made.close());
   });
   function still(canvas: HTMLCanvasElement) {
-    draw(canvas, stage.look === "soft");
+    const redraw = () => draw(canvas, stage.look === "soft");
+    redraw();
     stage.still = canvas;
+    // The graphics card was started anew (a driver's update, waking from sleep) and forgot it.
+    canvas.addEventListener("contextrestored", redraw);
     return {
       destroy: () => {
         if (stage.still === canvas) stage.still = null;
       },
     };
   }
-
-  // A new theme comes in over the old one, which stays whole beneath it until
-  // it is covered, so the screen never dims on the way.
-  const hold = (_node: Element) => ({ duration: duration.scene });
 </script>
 
 <svelte:window bind:innerWidth={width} bind:innerHeight={height} />
@@ -90,35 +119,9 @@
   nebulae). It sits behind every view, so it stays continuous when switching
   views. The night darkens it from above, following the clock. On top of it
   lives the scene that shows the games' progress (ui/src/scenes).
-
-  Every light is a pre-drawn radial gradient moved only with transform and
-  opacity, so the drift is composited on the GPU and never repaints. A new
-  theme only swaps what is inside the lights, so they drift on undisturbed.
 -->
 <div class="ambient" class:behind class:still={stage.still} aria-hidden="true">
-  {#key theme}
-    <div
-      class="field"
-      style:--near={theme.field[0]}
-      style:--middle={theme.field[1]}
-      style:--far={theme.field[2]}
-      in:fade={{ duration: duration.scene }}
-      out:hold
-    ></div>
-  {/key}
-  {#each LIGHTS as { from, to, pace }, i (i)}
-    <!-- Out of sight, or behind another screen, they stay where they are. -->
-    <div
-      class="light"
-      bind:this={lights[i]}
-      use:drift={{ from, to, duration: duration.ambient * pace, easing: easing.inOut, paused: stage.resting }}
-    >
-      {#key theme}
-        <div class="glow" style:--light={theme.lights[i]} transition:fade={{ duration: duration.scene }}></div>
-      {/key}
-    </div>
-  {/each}
-  <div class="night" style:opacity={night}></div>
+  <canvas class="sky" bind:this={sky}></canvas>
   {#if Scene}
     <div class="scene" class:gone={stage.look === "plain"}>
       <Scene bind:this={scene} {games} {owned} />
@@ -147,6 +150,7 @@
     visibility: hidden;
   }
 
+  .sky,
   .picture {
     position: absolute;
     inset: 0;
@@ -163,35 +167,8 @@
     opacity: 0;
   }
 
-  .scene,
-  .field,
-  .glow,
-  .night {
+  .scene {
     position: absolute;
     inset: 0;
-  }
-
-  .field {
-    background: radial-gradient(120% 90% at 30% 20%, var(--near) 0%, var(--middle) 55%, var(--far) 100%);
-  }
-
-  /* Each light: the theme's colour fading out to its edge. */
-  .glow {
-    background: radial-gradient(closest-side, rgb(var(--light)), transparent 100%);
-  }
-
-  /* The night: it deepens and lifts over the hours, a step a minute too small to see. (A transition over that minute
-     would never end, and keep the whole screen being drawn.) */
-  .night {
-    background: #000;
-  }
-
-  .light {
-    position: absolute;
-    width: 90vmax;
-    height: 90vmax;
-    left: calc(50% - 45vmax);
-    top: calc(50% - 45vmax);
-    will-change: transform;
   }
 </style>

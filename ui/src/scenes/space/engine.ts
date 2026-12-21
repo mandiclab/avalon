@@ -10,7 +10,7 @@
 
 import { cubicInOut, cubicOut } from "svelte/easing";
 import { steer } from "../../lib/input";
-import { BEAT_MS } from "../../lib/drift";
+import { BEAT_MS, EARLY_MS } from "../../lib/drift";
 import { duration } from "../../lib/motion";
 import { settings } from "../../lib/settings.svelte";
 import type { Power } from "../../lib/stage.svelte";
@@ -90,8 +90,6 @@ const BEACON_LOW = 0.6;
     (ms), this many times, is fast enough for that; any other draws every frame of its own. */
 const FAST_SCREEN_MS = 13;
 const SURELY_FAST = 10;
-/** A beat's frame is asked for this long before it (ms), as timers are not exact. */
-const EARLY_MS = 3;
 /** Longest step of time in one frame (s), so a pause never makes things jump. */
 const MAX_STEP_S = 0.1;
 

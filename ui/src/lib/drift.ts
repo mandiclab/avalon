@@ -43,3 +43,37 @@ export function drift(node: HTMLElement, options: Drift) {
   update(options);
   return { update, destroy: () => animation.cancel() };
 }
+
+/** A beat's frame is asked for this long before it (ms), as timers are not exact. */
+export const EARLY_MS = 3;
+/** The longest step of time (ms), so a pause never makes things jump. */
+const MAX_STEP_MS = 100;
+
+/**
+ * For what is drawn anew as it drifts: calls `draw` at every `count`th beat,
+ * in the same frame as all else on that beat, with the time since the last one
+ * (ms). In between nothing runs. Returns the function that stops it.
+ */
+export function atBeats(count: number, draw: (passed: number) => void): () => void {
+  const step = BEAT_MS * count;
+  const beatOf = (now: number) => Math.floor(now / step);
+  let last = performance.now();
+  let timer = 0;
+  let frame = 0;
+  const next = () => (frame = requestAnimationFrame(tick));
+  const wait = () => {
+    const now = performance.now();
+    timer = window.setTimeout(next, (beatOf(now) + 1) * step - EARLY_MS - now);
+  };
+  const tick = (now: number) => {
+    if (beatOf(now) === beatOf(last)) return void next();
+    draw(Math.min(now - last, Math.max(MAX_STEP_MS, step)));
+    last = now;
+    wait();
+  };
+  wait();
+  return () => {
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+  };
+}
