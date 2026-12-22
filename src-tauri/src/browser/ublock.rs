@@ -126,8 +126,10 @@ impl Ublock {
         self.dir.join("next")
     }
 
+    /// The file has something in it: Windows leaves the time of an empty one as it
+    /// was when nothing is written into it again.
     fn looked(&self) {
-        let _ = fs::write(self.dir.join("looked"), []);
+        let _ = fs::write(self.dir.join("looked"), "looked");
     }
 
     fn is_old(&self) -> bool {
