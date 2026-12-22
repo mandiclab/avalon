@@ -1,7 +1,7 @@
 <script lang="ts">
   import { listen } from "@tauri-apps/api/event";
   import { getCurrentWindow } from "@tauri-apps/api/window";
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { api } from "./lib/api";
@@ -13,7 +13,7 @@
   import { WISH_SORTS, WISH_SORT_NAMES, type WishSort } from "./lib/wishSort";
   import { noteFailure } from "./lib/failures";
   import { fresh } from "./lib/fresh";
-  import { onContinue, onMedia, onMenu, startInput } from "./lib/input";
+  import { input, onContinue, onMedia, onMenu, onSearch, startInput } from "./lib/input";
   import { command, heard, media } from "./lib/media.svelte";
   import type { ArtworkKind, Game, GameId, Manage, Manual, Playing, Profile, Screen, Shelf } from "./lib/types";
   import { duration, viewSwap } from "./lib/motion";
@@ -31,17 +31,19 @@
   import { openBackup, restoreBackup } from "./lib/backup";
   import { forgetVisited, toggleSite, type Site } from "./lib/browser/sites.svelte";
   import { EXIT, POWER, RESTART, SLEEP } from "./lib/shapes";
+  import Search from "./lib/components/Search.svelte";
   import TopBar from "./lib/components/TopBar.svelte";
   import GameGrid, { type GridSection } from "./lib/views/GameGrid.svelte";
   import ShelfEditor from "./lib/views/ShelfEditor.svelte";
   import Home from "./lib/views/Home.svelte";
   import GamePage, { type PageLevel } from "./lib/views/GamePage.svelte";
   import Browser from "./lib/views/Browser.svelte";
-  import Media from "./lib/views/Media.svelte";
+  import Media, { openOn } from "./lib/views/Media.svelte";
   import MediaFolders from "./lib/views/MediaFolders.svelte";
   import MediaHidden from "./lib/views/MediaHidden.svelte";
-  import { getPlayer, showFilm, type Kind } from "./lib/media/library.svelte";
-  import { watchSongs } from "./lib/media/songs.svelte";
+  import { clipProgramme, getPlayer, showFilm, type Kind } from "./lib/media/library.svelte";
+  import { playSongs, watchSongs } from "./lib/media/songs.svelte";
+  import type { Thing } from "./lib/search";
   import type { Programme } from "./lib/film/film";
   import Settings from "./lib/views/Settings.svelte";
   import { DESIGNED_VOLUME, setSetting, settings } from "./lib/settings.svelte";
@@ -92,6 +94,9 @@
   let menuOpen = $state(false);
   // The View button's menu (M), and whether it opened straight into the player.
   let viewMenu = $state(false);
+  let searching = $state(false);
+  /** Media is made anew when the search opens something in it while it is open. */
+  let mediaTurn = $state(0);
   const gamesById = $derived(new Map(allGames.map((game) => [game.id, game])));
   // The game whose options are open (the options button on a game), if any.
   let gameMenu = $state.raw<Game | null>(null);
@@ -214,7 +219,7 @@
   const optionsOpen = $derived(
     gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || backupMenu || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
-  const covering = $derived(menuOpen || optionsOpen || dark);
+  const covering = $derived(menuOpen || optionsOpen || searching || dark);
   // Behind every screen but Home the scene steps back, so what is being set or
   // looked for reads clearly: out of focus behind games and pictures, gone
   // behind lists, where only the theme's colours stay. Going away, or with a
@@ -305,14 +310,20 @@
     const stopSongs = watchSongs();
     const stopMenu = onMenu(() => {
       if (power !== "on" || optionsOpen || starting) return;
+      searching = false;
       cue(menuOpen ? "menuClose" : "menuOpen");
       menuOpen = !menuOpen;
     });
     // View opens its menu wherever you are, and closes it.
     const stopMedia = onMedia(() => {
-      if (power !== "on" || starting || menuOpen || optionsOpen) return;
+      if (power !== "on" || starting || menuOpen || optionsOpen || searching) return;
       cue(viewMenu ? "menuClose" : "menuOpen");
       viewMenu = !viewMenu;
+    });
+    // F on a keyboard; with a controller the search is in the View menu.
+    const stopSearch = onSearch(() => {
+      if (power !== "on" || starting || menuOpen || optionsOpen || searching) return;
+      openSearch();
     });
     // Y keeps the music playing wherever you go; pressed again it pauses, and
     // again it carries on.
@@ -367,6 +378,7 @@
       stopMenu();
       stopMedia();
       stopContinue();
+      stopSearch();
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("visibilitychange", onVisible);
@@ -1251,8 +1263,43 @@
     });
   }
 
+  function openSearch() {
+    cue("menuOpen");
+    viewMenu = false;
+    searching = true;
+  }
+
+  /** Something of the user's was found: straight to it, or it plays. */
+  async function openThing(thing: Thing) {
+    searching = false;
+    if (thing.kind === "song") {
+      cue("toggleOn");
+      return playSongs(thing.album.songs, thing.album.songs.indexOf(thing.song));
+    }
+    if (thing.kind === "video") {
+      cue("launch");
+      return show(clipProgramme(thing.clip));
+    }
+    page = null;
+    feedLevel = "closed";
+    if (thing.kind === "game") {
+      // Its page stands over Home, with nothing beside it.
+      view = "home";
+      await tick();
+      return openFeedGame(thing.game, false);
+    }
+    if (thing.kind === "film") openOn("films", thing.film.id);
+    else if (thing.kind === "series") openOn("series", thing.series.id);
+    else openOn("music", thing.album.id);
+    if (view === "media") {
+      cue("enter");
+      mediaTurn += 1;
+    } else go("media");
+  }
+
   /** From the View menu straight to one of the main places. */
   function travel(to: Destination) {
+    if (to === "search") return openSearch();
     viewMenu = false;
     page = null;
     feedLevel = "closed";
@@ -1426,16 +1473,18 @@
       />
     </div>
   {:else if view === "media"}
-    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
-      <Media
-        onShow={show}
-        onMenu={openMediaMenu}
-        onFolders={openMediaFolders}
-        covered={mediaMenu !== null}
-        {run}
-        onBack={() => go("home")}
-      />
-    </div>
+    {#key mediaTurn}
+      <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+        <Media
+          onShow={show}
+          onMenu={openMediaMenu}
+          onFolders={openMediaFolders}
+          covered={mediaMenu !== null}
+          {run}
+          onBack={() => go("home")}
+        />
+      </div>
+    {/key}
   {:else if view === "mediaFolders"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <MediaFolders {...mediaFolders} onMenu={openMediaMenu} covered={mediaMenu !== null} {run} onBack={closeMediaList} />
@@ -1527,11 +1576,27 @@
 <!-- What is playing, top left, where the screen has room for it. -->
 <MiniPlayer
   games={gamesById}
-  shown={(view === "home" || page !== null) && pageLevel === "page" && feedLevel !== "glass" && feedLevel !== "pictures" && media.corner && !stage.exploring && power === "on" && !starting && !viewMenu}
+  shown={(view === "home" || page !== null) && pageLevel === "page" && feedLevel !== "glass" && feedLevel !== "pictures" && media.corner && !stage.exploring && power === "on" && !starting && !viewMenu && !searching}
 />
 
 {#if viewMenu}
   <ViewMenu games={gamesById} onTravel={travel} onPower={powerOff} onSleep={sleep} onClose={() => (viewMenu = false)} />
+{/if}
+
+{#if searching}
+  <Search
+    games={allGames}
+    onChoose={openThing}
+    onWeb={(url) => {
+      cue("enter");
+      searching = false;
+      run(() => api.browserOpen(url));
+    }}
+    onClose={() => {
+      if (input.device === "keyboard") cue("menuClose");
+      searching = false;
+    }}
+  />
 {/if}
 
 {#if menuOpen}

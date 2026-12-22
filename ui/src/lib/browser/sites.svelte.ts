@@ -78,13 +78,18 @@ export function hostOf(url: string): string {
 
 /** Where what was written leads: an address as it is, anything else is searched for. */
 export function addressOf(text: string): string {
+  return directly(text) ?? `https://www.google.com/search?q=${encodeURIComponent(text.trim())}`;
+}
+
+/** The address that was written; null if it is none. */
+export function directly(text: string): string | null {
   const written = text.trim();
   if (/^https?:\/\//i.test(written)) return written;
   // One word with a dot and an ending, perhaps with a path: an address. Localhost and bare numbers go by http.
   const [, host] = written.match(/^([^\s/?#]+)(?:[/?#]\S*)?$/) ?? [];
   if (host && /^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?$/i.test(host)) return `http://${written}`;
   if (host && /^([\p{L}\p{N}-]+\.)+\p{L}{2,}(:\d+)?$/u.test(host)) return `https://${written}`;
-  return `https://www.google.com/search?q=${encodeURIComponent(written)}`;
+  return null;
 }
 
 /** What begins or goes on like what was written: the apps, then the sites put here, then the pages visited. */

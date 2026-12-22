@@ -12,11 +12,11 @@ export type Direction = "up" | "down" | "left" | "right";
     for the music player. X is also the second thing to do with what is in
     focus, where a hint says so (the wishlist, on the Store tile). */
 export type Action = Direction | "confirm" | "back" | "options" | "grab" | "drop" | "pause" | "previous" | "next";
-/** What devices send: the actions, plus three that never reach a view: "menu"
+/** What devices send: the actions, plus four that never reach a view: "menu"
     (the controller's main button, Xbox, PS, ...) for the system menu, "media"
-    (View, M) for the View menu, and "continue" (Y, C) for the music. */
+    (View, M) for the View menu, "continue" (Y, C) for the music, and "search" (F). */
 export type Input = Action | Global;
-type Global = "menu" | "media" | "continue";
+type Global = "menu" | "media" | "continue" | "search";
 
 export function isDirection(action: Input): action is Direction {
   return action === "up" || action === "down" || action === "left" || action === "right";
@@ -66,6 +66,9 @@ export const onMedia = (handler: () => void) => onGlobal("media", handler);
 /** Sets who answers Y (C); returns the unsubscribe function. */
 export const onContinue = (handler: () => void) => onGlobal("continue", handler);
 
+/** Sets who answers F, the search; returns the unsubscribe function. */
+export const onSearch = (handler: () => void) => onGlobal("search", handler);
+
 export function emit(action: Input): void {
   onBeat(() => deliver(action));
 }
@@ -76,7 +79,7 @@ function deliver(action: Input): void {
     if (now - lastMenu < MENU_DEBOUNCE_MS) return;
     lastMenu = now;
   }
-  if (action === "menu" || action === "media" || action === "continue") {
+  if (action === "menu" || action === "media" || action === "continue" || action === "search") {
     globals[action]?.();
     return;
   }

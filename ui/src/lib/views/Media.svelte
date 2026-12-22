@@ -14,6 +14,13 @@
     open: null,
   };
 
+  /** Media opens on this film, series or album the next time it comes. */
+  export function openOn(kind: Kind, key: string): void {
+    remembered.tab = kind;
+    remembered.focus[kind] = key;
+    remembered.open = { kind, key };
+  }
+
   /** All the songs there are, as one album. */
   const ALL_SONGS = "all songs";
   /** The start page's rows of what is new are this long. */

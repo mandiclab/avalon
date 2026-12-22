@@ -255,6 +255,13 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     Nisu: izbor ekrana, preuzete slike (skinu se opet), prijave na sajtovima, addoni (oni su programi, instaliraju se ručno) i sačuvane igre.
   - Fajl se prvo ceo raspakuje i proveri sa strane, pa se tek na paljenju zameni. Ono što je bilo pre ostaje u avalonovom
     folderu pod `before-restore`. Ako nešto pukne usput, ostaje sve kako je bilo.
+- **Pretraga** (Vuk, 2026-12-22): jedno polje za igre, filmove, serije, albume, pesme, snimke, poznate sajtove i web. Prva je u View meniju
+  (**Search**), a na tastaturi je otvara **F**, gde god da si. Piše se istom tastaturom za dva palca kao u browseru.
+  - Ispod polja je najviše šest redova: šta je nađeno, sa sličicom i time šta je, i na kraju "Search the web for ...". Najviše tri iste
+    vrste, dok ima i drugih. **Enter** odmah otvara prvi (malo je svetliji), a D-pad ide kroz ostale. Kad se napiše adresa, ona je prva.
+  - Igra otvori svoju stranu preko Home, film, serija i album svoju stranu u Media, pesma i snimak odmah krenu.
+  - Nalazi po početku, po rečima, po početnim slovima ("gta v") i po izvođaču, bez obzira na kvačice i znakove.
+  - Traži se samo u onome što avalon već zna: ništa se ne čita sa diska ni sa interneta dok se kuca.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
   (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, 24-hour clock, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
   (D-pad: Vibration, Invert rotation), **System** (čip: Hidden games, Back up avalon, Restore a backup, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija

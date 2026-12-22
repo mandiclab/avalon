@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** Where the menu's strips go. */
-  export type Destination = "home" | "library" | "browser" | "media" | "wishlist" | "settings";
+  export type Destination = "search" | "home" | "library" | "browser" | "media" | "wishlist" | "settings";
 </script>
 
 <script lang="ts">
@@ -23,7 +23,7 @@
 
   // The View button's menu, from the left: on top the player as a small
   // widget (the sleeve and the record, the song, its line, its buttons), and
-  // under it strips straight to avalon's main places, and under those the way
+  // under it strips to the search and straight to avalon's main places, and under those the way
   // out: the computer asleep or restarted, avalon left, the computer off. A on the player opens it
   // out into a whole player: the record bigger, the time line (left and right
   // seek), the volume under the buttons (up and down), and previous, play /
@@ -44,6 +44,7 @@
   const SEEK_S = 10;
   const VOLUME_STEP = 0.1;
   const PLACES: { to: Destination; place: Destination; name: string }[] = [
+    { to: "search", place: "search", name: "Search" },
     { to: "home", place: "home", name: "Home" },
     { to: "library", place: "library", name: "Library" },
     { to: "browser", place: "browser", name: "Browser" },
