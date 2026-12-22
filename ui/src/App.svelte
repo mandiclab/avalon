@@ -29,7 +29,7 @@
   import Warmup from "./lib/components/Warmup.svelte";
   import ViewMenu, { type Destination } from "./lib/components/ViewMenu.svelte";
   import { forgetVisited, toggleSite, type Site } from "./lib/browser/sites.svelte";
-  import { EXIT, POWER } from "./lib/shapes";
+  import { EXIT, POWER, RESTART, SLEEP } from "./lib/shapes";
   import TopBar from "./lib/components/TopBar.svelte";
   import GameGrid, { type GridSection } from "./lib/views/GameGrid.svelte";
   import ShelfEditor from "./lib/views/ShelfEditor.svelte";
@@ -46,7 +46,7 @@
   import { DESIGNED_VOLUME, setSetting, settings } from "./lib/settings.svelte";
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { SHADE } from "./lib/sheet";
-  import { stage, type Power } from "./lib/stage.svelte";
+  import { stage, type GoingAway, type Power } from "./lib/stage.svelte";
   import { suited } from "./lib/strength";
   import { perfectGames, totalHours } from "./lib/stats";
   import { played } from "./lib/versions";
@@ -64,7 +64,7 @@
         setSetting("graphics", graphics);
         suits = true;
       });
-  const goingAway = $derived(power === "exit" || power === "shutdown");
+  const goingAway = $derived(power === "exit" || power === "restart" || power === "shutdown");
   // Going away, the screen has gone black.
   let dark = $state(false);
   // The library and every game you own have been read once: the home screen
@@ -792,6 +792,8 @@
   const ICONS = {
     exit: EXIT,
     power: POWER,
+    restart: RESTART,
+    sleep: SLEEP,
     merge: "M6 3v6l6 6v6M18 3v6l-6 6",
     unmerge: "M12 3v6l-6 6v6M12 9l6 6v6",
     play: "M7 4.5l11.5 7.5L7 19.5z",
@@ -831,7 +833,10 @@
     uninstall: "M4 6.5h16M9 6.5V4h6v2.5M6.5 6.5V20h11V6.5M10 10v6.5M14 10v6.5",
   };
 
+  // In the same order as in the View menu; the cursor starts on Exit avalon.
   const systemOptions: MenuOption[] = [
+    { label: "Sleep", icon: ICONS.sleep, run: sleep },
+    { label: "Restart computer", icon: ICONS.restart, run: () => powerOff("restart") },
     { label: "Exit avalon", icon: ICONS.exit, run: () => powerOff("exit") },
     { label: "Shut down computer", icon: ICONS.power, run: () => powerOff("shutdown") },
   ];
@@ -1028,7 +1033,16 @@
     return `${time} · ${achievements}`;
   }
 
-  function powerOff(next: "exit" | "shutdown") {
+  /** The computer sleeps, avalon as it is: once the menu has gone, so waking is not into it. */
+  function sleep() {
+    cue("menuClose");
+    menuOpen = false;
+    viewMenu = false;
+    if (heard(media.now)) command({ action: "pause" });
+    setTimeout(() => run(() => api.sleep()), duration.scene);
+  }
+
+  function powerOff(next: GoingAway) {
     if (goingAway) return;
     cue(null);
     menuOpen = false;
@@ -1042,10 +1056,10 @@
     power = next;
   }
 
-  // After the goodbye screen. Shutting down can fail (no permission): avalon comes back.
+  // After the goodbye screen. Turning the computer off can fail (no permission): avalon comes back.
   async function finishPowerOff() {
     try {
-      await (power === "exit" ? api.exitApp() : api.shutDown());
+      await (power === "exit" ? api.exitApp() : power === "restart" ? api.restart() : api.shutDown());
     } catch (cause) {
       power = "on";
       dark = false;
@@ -1463,12 +1477,13 @@
 />
 
 {#if viewMenu}
-  <ViewMenu games={gamesById} onTravel={travel} onPower={powerOff} onClose={() => (viewMenu = false)} />
+  <ViewMenu games={gamesById} onTravel={travel} onPower={powerOff} onSleep={sleep} onClose={() => (viewMenu = false)} />
 {/if}
 
 {#if menuOpen}
   <Menu
     options={systemOptions}
+    start={systemOptions.findIndex(({ icon }) => icon === ICONS.exit)}
     onClose={() => {
       cue("menuClose");
       menuOpen = false;
@@ -1607,7 +1622,7 @@
 {#if goingAway}
   <PowerOff
     name={profile?.name ?? null}
-    exiting={power === "exit"}
+    going={power as GoingAway}
     onDark={() => (dark = true)}
     onFinish={finishPowerOff}
   />

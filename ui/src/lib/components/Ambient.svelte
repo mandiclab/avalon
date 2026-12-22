@@ -25,7 +25,7 @@
   // the theme shows alone).
   let behind = $state(false);
   $effect(() => {
-    const alone = stage.starting || stage.power === "exit" || stage.power === "shutdown";
+    const alone = stage.starting || stage.power === "exit" || stage.power === "restart" || stage.power === "shutdown";
     const art = stage.artShows || stage.filmShows;
     behind = false;
     if (alone || !(art || stage.sceneShows)) return;

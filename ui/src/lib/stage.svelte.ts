@@ -16,10 +16,11 @@ export interface ShelfArea {
 /**
  * Where avalon is in waking up and going away: the boot screen with the name
  * ("booting"), the scene lighting up as the name goes ("waking"), running
- * ("on"), or going away: leaving avalon ("exit") or shutting the computer
- * down ("shutdown").
+ * ("on"), or going away: leaving avalon ("exit"), or the computer
+ * restarting ("restart") or shutting down ("shutdown").
  */
-export type Power = "booting" | "waking" | "on" | "exit" | "shutdown";
+export type Power = "booting" | "waking" | "on" | GoingAway;
+export type GoingAway = "exit" | "restart" | "shutdown";
 
 /**
  * How the scene looks behind the screen in front: as it is ("clear", on Home),

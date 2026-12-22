@@ -127,6 +127,8 @@ macro_rules! handler {
             film::film_hide,
             system::exit_app,
             system::shut_down,
+            system::restart,
+            system::sleep,
             log::note_failure,
             log::save_report,
             $($extra),*

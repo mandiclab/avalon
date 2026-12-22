@@ -5,18 +5,18 @@
   import { play, powerDown } from "../audio";
   import { onAction } from "../input";
   import { duration } from "../motion";
+  import type { GoingAway } from "../stage.svelte";
   import Greeting from "./Greeting.svelte";
 
   // avalon going away, the reverse of waking up: the home screen leaves and
   // the theme's scene goes out (in space the whole system fades out softly);
-  // where its last light was "see you soon" and your name come in (or, shutting
-  // down, "shutting down"), and the night
-  // goes black behind it. The shutdown sound plays and every sound fades out.
-  // Never shorter than MIN_MS; then `onFinish` closes avalon or shuts the
-  // computer down.
+  // where its last light was "see you soon" and your name come in (or "shutting
+  // down", "restarting"), and the night goes black behind it. The shutdown sound plays and every sound fades out.
+  // Never shorter than MIN_MS; then `onFinish` closes avalon or turns the
+  // computer off.
   interface Props {
-    /** Leaving avalon (the words fade first) rather than shutting down (they stay). */
-    exiting: boolean;
+    /** Leaving avalon the words fade first; with the computer going off they stay. */
+    going: GoingAway;
     /** Who is signed in (Steam), said goodbye to by name when leaving avalon. */
     name: string | null;
     /** The screen is black: the scene behind it can rest. */
@@ -24,7 +24,7 @@
     onFinish: () => void;
   }
 
-  let { exiting, name, onDark, onFinish }: Props = $props();
+  let { going, name, onDark, onFinish }: Props = $props();
 
   const MIN_MS = 2000;
   /** The line appears as the scene's last light goes out... */
@@ -52,7 +52,7 @@
       setTimeout(() => (dark = true), BLACK_AT_MS),
       setTimeout(onDark, BLACK_AT_MS + BLACK_MS),
       setTimeout(() => {
-        if (!exiting) return onFinish();
+        if (going !== "exit") return onFinish();
         done = true;
         timers.push(setTimeout(onFinish, LINE_OUT_MS));
       }, MIN_MS),
@@ -61,11 +61,11 @@
   });
 </script>
 
-<!-- Fades away if avalon comes back (shutting down was refused). -->
+<!-- Fades away if avalon comes back (the computer refused). -->
 <div class="power-off" role="status" out:fade={{ duration: duration.scene, easing: cubicOut }}>
   <div class="black" class:dark style:--black="{BLACK_MS}ms"></div>
   <div class="line" class:shown class:done>
-    <Greeting line={exiting ? "see you soon" : "shutting down"} name={exiting ? name : null} />
+    <Greeting line={{ exit: "see you soon", restart: "restarting", shutdown: "shutting down" }[going]} name={going === "exit" ? name : null} />
   </div>
 </div>
 

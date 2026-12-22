@@ -12,7 +12,8 @@
   import { clock, command, heard, media, positionNow, setVolume, songName, tagsOf, type Tags } from "../media.svelte";
   import { duration } from "../motion";
   import { settings } from "../settings.svelte";
-  import { EXIT, POWER } from "../shapes";
+  import { EXIT, POWER, RESTART, SLEEP } from "../shapes";
+  import type { GoingAway } from "../stage.svelte";
   import type { Game } from "../types";
   import ButtonGlyph from "./ButtonGlyph.svelte";
   import Hints from "./Hints.svelte";
@@ -23,7 +24,7 @@
   // The View button's menu, from the left: on top the player as a small
   // widget (the sleeve and the record, the song, its line, its buttons), and
   // under it strips straight to avalon's main places, and under those the way
-  // out: Exit avalon and Shut down computer. A on the player opens it
+  // out: the computer asleep or restarted, avalon left, the computer off. A on the player opens it
   // out into a whole player: the record bigger, the time line (left and right
   // seek), the volume under the buttons (up and down), and previous, play /
   // pause and next with the buttons that do them.
@@ -32,11 +33,12 @@
     games: Map<string, Game>;
     onTravel: (to: Destination) => void;
     /** Out of avalon, or the computer off: the same goodbye as the main menu's. */
-    onPower: (next: "exit" | "shutdown") => void;
+    onPower: (next: GoingAway) => void;
+    onSleep: () => void;
     onClose: () => void;
   }
 
-  let { games, onTravel, onPower, onClose }: Props = $props();
+  let { games, onTravel, onPower, onSleep, onClose }: Props = $props();
 
   /** One step of seeking (s), and of the volume. */
   const SEEK_S = 10;
@@ -49,7 +51,10 @@
     { to: "wishlist", place: "wishlist", name: "Wishlist" },
     { to: "settings", place: "settings", name: "Settings" },
   ];
-  const POWER_OFF: { next: "exit" | "shutdown"; icon: string; name: string }[] = [
+  // Exit avalon last but one: two presses up from where the menu opens.
+  const POWER_OFF: { next: GoingAway | "sleep"; icon: string; name: string }[] = [
+    { next: "sleep", icon: SLEEP, name: "Sleep" },
+    { next: "restart", icon: RESTART, name: "Restart computer" },
     { next: "exit", icon: EXIT, name: "Exit avalon" },
     { next: "shutdown", icon: POWER, name: "Shut down computer" },
   ];
@@ -145,7 +150,10 @@
         return;
       }
       case "confirm":
-        if (focus > PLACES.length) return onPower(POWER_OFF[focus - 1 - PLACES.length].next);
+        if (focus > PLACES.length) {
+          const { next } = POWER_OFF[focus - 1 - PLACES.length];
+          return next === "sleep" ? onSleep() : onPower(next);
+        }
         if (focus > 0) return onTravel(PLACES[focus - 1].to);
         if (!now) return cue("bump");
         cue("enter");
@@ -528,7 +536,7 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.8vh;
+    gap: 0.6vh;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -546,7 +554,7 @@
     display: flex;
     align-items: center;
     gap: 1.8vh;
-    height: 5.4vh;
+    height: 4.9vh;
     padding: 0 2vh;
     font-size: 2.2vh;
     font-weight: 700;
@@ -570,7 +578,7 @@
 
   /* The way out stands apart from the places. */
   li.first {
-    margin-top: 2.4vh;
+    margin-top: 2vh;
   }
 
   .line {

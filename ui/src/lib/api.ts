@@ -110,6 +110,9 @@ export const api = {
   browserForget: () => invoke<void>("browser_forget"),
   exitApp: () => invoke<void>("exit_app"),
   shutDown: () => invoke<void>("shut_down"),
+  restart: () => invoke<void>("restart"),
+  /** The computer sleeps; it wakes with avalon as it was left. */
+  sleep: () => invoke<void>("sleep"),
 };
 
 /**

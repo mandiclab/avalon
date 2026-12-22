@@ -194,8 +194,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   opet nastavlja. Zakačena muzika se pušta tek kad je pauzirana i izabere se druga igra.
   **View** (M) otvara meni sleva: gore plejer kao widget (omot i ploča, pesma, linija,
   mala dugmad), ispod trake za brz odlazak (Home, Library, Wishlist, Settings), a ispod njih, malo odvojeno,
-  Exit avalon i Shut down computer, isto kao u glavnom meniju (Vuk, 2026-12-10). Meni ide ukrug: gore sa vrha
-  je dno, pa je Exit avalon dva puta gore od otvaranja, a dole sa dna je opet vrh (Vuk, 2026-12-21). A na plejeru
+  Sleep, Restart computer, Exit avalon i Shut down computer, isto kao u glavnom meniju (Vuk, 2026-12-10; Sleep i Restart 2026-12-22). Meni ide ukrug: gore sa vrha
+  je dno, pa je Exit avalon i dalje dva puta gore od otvaranja, a dole sa dna je opet vrh (Vuk, 2026-12-21). A na plejeru
   ga uveća u pravi plejer: veća ploča, linija sa vremenima (levo/desno premotava po 10 s),
   prethodna / play-pauza / sledeća sa dugmetom ispod svake (LB, X, RB), sve tri na istoj
   srednjoj liniji; dugme se blago pritisne kad se upotrebi. Ispod njih je jačina plejera
@@ -389,14 +389,18 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Slova A i B su iz Montserrata, krupna u krugu. Dok se ništa ne pritisne, prikazuje se Xbox.
 - Povratak iz drugog ekrana vraća izbor na pločicu sa koje se otišlo.
 - **Sistemski meni:** glavno dugme kontrolera (Xbox, PS...) ili Home na tastaturi otvara
-  i zatvara meni preko svega: "Exit avalon" i "Shut down computer". Gore/dole bira,
+  i zatvara meni preko svega: "Sleep", "Restart computer", "Exit avalon" i "Shut down computer"; kursor je kad se otvori na
+  Exit avalon. Gore/dole bira,
   **A** izvršava, **B** zatvara. Pozadina se zatamni (to ostaje), meni se nežno pojavi.
   Svaka opcija je pravougaonik od tamnog stakla sa tankom belom linijom, a ikonica i tekst su beli. Izabrana je
   malo veća i svetlija, u belom okviru (Vuk, 2026-12-21: skroz bela dugmad previše upadaju u oči, avalon je taman).
   Isto važi za opcije igre, meni addona, View meni i spiskove u Browseru. Beli su ostali samo Play na strani igre, kao
   glavno dugme, i prekidači kad su upaljeni. Kvadratići u meniju addona su isto tamno staklo: upaljen svetli, ugašen je
   prigušen. Crvena je i dalje samo za Uninstall.
-  Ikonice: vrata sa strelicom (Exit avalon) i znak za gašenje (Shut down computer).
+  Ikonice: mesec (Sleep), kružna strelica (Restart), vrata sa strelicom (Exit avalon) i znak za gašenje (Shut down computer).
+  **Sleep** nema oproštaj: meni se skloni, muzika se pauzira i računar zaspi, a kad se probudi avalon (i igra iza njega) je kako je i ostavljen.
+  **Restart** ima isti oproštaj kao gašenje, sa natpisom "restarting". Na laptopovima koji nemaju pravi sleep (Modern Standby)
+  avalon ugasi ekran, i oni onda sami odu na spavanje.
   Xbox dugme na Windowsu čita Rust (XInput), jer ga pregledač ne vidi.
 - **Paljenje:** crn ekran, polako se pojavi **avalon** uz tihi zvuk paljenja, dok se iza
   učitavaju igre i pozadine; onda se upale svetla teme i ekran se pretopi u početni.

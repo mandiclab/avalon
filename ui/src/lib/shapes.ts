@@ -9,5 +9,11 @@ export const TROPHY =
 /** Leaving avalon: a door frame and an arrow out of it. */
 export const EXIT = "M10 4H4v16h6M14.5 8l4 4-4 4M18.5 12H9";
 
+/** The computer asleep: the moon. */
+export const SLEEP = "M19.5 14.5A8.5 8.5 0 0 1 9.5 4.5a8.5 8.5 0 1 0 10 10z";
+
+/** The computer off and on again: once around. */
+export const RESTART = "M20 12a8 8 0 1 1-2.6-5.9M20 3.5v4h-4";
+
 /** Shutting the computer down: the power symbol. */
 export const POWER = "M12 3v8.5M6.5 6.5a8 8 0 1 0 11 0";
