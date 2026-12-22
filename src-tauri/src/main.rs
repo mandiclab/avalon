@@ -4,8 +4,10 @@
 #[cfg(feature = "addons")]
 mod addons;
 mod artwork;
+mod backup;
 mod browser;
 mod commands;
+mod desktop;
 mod drives;
 mod feed;
 mod film;
@@ -130,6 +132,9 @@ macro_rules! handler {
             film::film_control,
             film::film_end,
             film::film_hide,
+            backup::backup_save,
+            backup::backup_open,
+            backup::backup_restore,
             system::exit_app,
             system::shut_down,
             system::restart,
@@ -185,6 +190,8 @@ fn main() {
         .setup(|app| {
             let paths = app.path();
             log::begin(&paths.app_log_dir()?);
+            // Before anything of the user's is read.
+            let restored = backup::take_over(&paths.app_data_dir()?);
 
             let mut catalog = Catalog::new();
             if let Some(steam) = SteamSource::discover() {
@@ -231,7 +238,11 @@ fn main() {
                 app.path().app_config_dir()?.join("screen.json"),
             )));
             let window = app.config().app.windows.first().expect("avalon's window");
-            let main = WebviewWindowBuilder::from_config(app.handle(), window)?.build()?;
+            let mut window = WebviewWindowBuilder::from_config(app.handle(), window)?;
+            if let Some(script) = restored.and_then(|kept| backup::script(&kept, backup::now())) {
+                window = window.initialization_script(script);
+            }
+            let main = window.build()?;
             screens::watch(app.handle(), &main);
             log::watch(&main);
 

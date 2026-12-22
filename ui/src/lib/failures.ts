@@ -2,6 +2,7 @@
 // so that it can be looked into afterwards. What a command answers with has been noted there already.
 
 import { invoke } from "@tauri-apps/api/core";
+import { forFileName } from "./format";
 import { settings } from "./settings.svelte";
 
 export function noteFailure(cause: unknown): void {
@@ -16,19 +17,15 @@ export function noteFailures(): void {
   window.addEventListener("unhandledrejection", (event) => noteFailure(event.reason));
 }
 
-const two = (n: number) => String(n).padStart(2, "0");
-
 /** Puts what was written down on the desktop as one text file; returns its name. */
 export function saveReport(): Promise<string> {
-  const now = new Date();
-  const when = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} ${two(now.getHours())}-${two(now.getMinutes())}`;
   const about = [
     `screen ${Math.round(screen.width * devicePixelRatio)} x ${Math.round(screen.height * devicePixelRatio)}, scale ${devicePixelRatio}`,
     `graphics card ${graphicsCard()}`,
     `processor threads ${navigator.hardwareConcurrency}`,
     `settings ${JSON.stringify(settings)}`,
   ].join("\n");
-  return invoke<string>("save_report", { when, about });
+  return invoke<string>("save_report", { when: forFileName(new Date()), about });
 }
 
 function graphicsCard(): string {

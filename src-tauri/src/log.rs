@@ -7,7 +7,7 @@
 use std::{
     fs::{self, File},
     io::Write,
-    path::{Path, PathBuf},
+    path::Path,
     sync::{Mutex, OnceLock, PoisonError},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -15,7 +15,10 @@ use std::{
 use avalon_core::calendar;
 use tauri::{AppHandle, Manager};
 
-use crate::commands::{CommandError, CommandResult};
+use crate::{
+    commands::{CommandError, CommandResult},
+    desktop,
+};
 
 const NOW: &str = "now.log";
 const BEFORE: &str = "before.log";
@@ -161,18 +164,8 @@ pub fn save_report(app: AppHandle, when: String, about: String) -> CommandResult
         report = without_home(&report, &home.to_string_lossy());
     }
 
-    let folder: PathBuf = paths
-        .desktop_dir()
-        .ok()
-        .filter(|desktop| desktop.is_dir())
-        .or_else(|| paths.home_dir().ok())
-        .ok_or_else(|| failed("there is no folder for it".into()))?;
-    let when: String = when
-        .chars()
-        .filter(|c| c.is_ascii_digit() || matches!(c, ' ' | '-'))
-        .collect();
-    let name = format!("avalon report {when}.txt");
-    fs::write(folder.join(&name), report).map_err(|e| failed(e.to_string()))?;
+    let (file, name) = desktop::file(&app, "report", &when, "txt").map_err(failed)?;
+    fs::write(file, report).map_err(|e| failed(e.to_string()))?;
     Ok(name)
 }
 

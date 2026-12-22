@@ -249,9 +249,15 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Zapisuje se samo greška (iz interfejsa, komandi, web engine-a i samog avalona kad pukne) i kad su avalon i igra počeli i završili.
     Ako se avalon prošli put nije sam ugasio, i to piše. Zapis je mali (najviše 2000 redova) i ne raste sam od sebe.
   - U fajlu su i verzija, sistem, ekran, grafička, addoni i podešavanja. Umesto putanje korisnikovog foldera piše `~`.
+- **Rezervna kopija** (Vuk, 2026-12-22): Settings > System > **Back up avalon** sačuva na desktop jedan fajl (zip) za novi računar,
+  a **Restore a backup** ga vrati: izabere se fajl, avalon pita, pa se ugasi i ponovo upali sa svim iz njega.
+  - U njemu su Home i shelfovi, sopstvene slike i manuali, dnevnik igranja, folderi i odgledano iz Media, podešavanja, sajtovi iz browsera.
+    Nisu: izbor ekrana, preuzete slike (skinu se opet), prijave na sajtovima, addoni (oni su programi, instaliraju se ručno) i sačuvane igre.
+  - Fajl se prvo ceo raspakuje i proveri sa strane, pa se tek na paljenju zameni. Ono što je bilo pre ostaje u avalonovom
+    folderu pod `before-restore`. Ako nešto pukne usput, ostaje sve kako je bilo.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
   (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, 24-hour clock, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
-  (D-pad: Vibration, Invert rotation), **System** (čip: Hidden games, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
+  (D-pad: Vibration, Invert rotation), **System** (čip: Hidden games, Back up avalon, Restore a backup, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz
   kolone nazad na Home. Podešavanja nove kategorije se blago podignu na mesto. **Theme**: sedam

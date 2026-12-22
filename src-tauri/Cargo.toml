@@ -21,6 +21,7 @@ serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2", features = ["protocol-asset"] }
 ureq = "3"
+zip = { version = "6", default-features = false, features = ["deflate"] }
 
 # The browser (src/browser): Windows' own web engine, and uBlock Origin's package.
 # Films (src/film): VLC's engine, loaded from the VLC on this computer. Small pictures (src/thumbnail.rs).
@@ -45,7 +46,6 @@ windows = { version = "0.62", features = [
     "Win32_UI_Shell_PropertiesSystem",
     "Win32_UI_WindowsAndMessaging",
 ] }
-zip = { version = "6", default-features = false, features = ["deflate"] }
 
 # Its page let go of while a game is played (src/sleep.rs); the version is Tauri's own.
 [target.'cfg(target_os = "linux")'.dependencies]

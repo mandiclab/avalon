@@ -14,6 +14,7 @@
   import Hints, { type Hint } from "../components/Hints.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import Switch from "../components/Switch.svelte";
+  import { saveBackup } from "../backup";
   import { saveReport } from "../failures";
   import { feed } from "../feed.svelte";
   import { onAction, type Action } from "../input";
@@ -43,12 +44,14 @@
     onScreen: () => void;
     /** Opens the list of what sound can come out of. */
     onOutput: () => void;
+    /** Lets the user pick a backup, and asks before it is put back. */
+    onRestore: () => void;
     /** Runs a task, showing its error if it fails (the Addons tab). */
     run: (task: () => Promise<unknown>) => Promise<void>;
     onBack: () => void;
   }
 
-  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onOutput, run, onBack }: Props = $props();
+  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onOutput, onRestore, run, onBack }: Props = $props();
 
   type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
   // A row flips a setting with its switch, sets a volume, picks the theme or opens a screen of its own.
@@ -256,6 +259,27 @@
     icon: "M5 3h9.5L19 7.5V21H5zM14.5 3v4.5H19M12 10.5v4.5M12 16.6v1.4",
   };
 
+  /** The name of the backup just saved. */
+  let backup = $state<string | null>(null);
+  let saving = false;
+  const backupRow: Row = {
+    act: () => {
+      if (saving) return;
+      saving = true;
+      run(async () => {
+        backup = await saveBackup();
+        cue("add");
+      }).finally(() => (saving = false));
+    },
+    label: "Save",
+    name: "Back up avalon",
+    get description() {
+      return backup ? `On the desktop: ${backup}` : "Shelves, artwork, play journal and settings in one file on the desktop, for a new computer";
+    },
+    // An arrow down into a box.
+    icon: "M12 3v11M8 10l4 4 4-4M4 14v6h16v-6",
+  };
+
   // Line icons on a 24 grid.
   const categories: Category[] = [
     {
@@ -353,6 +377,15 @@
           name: "Hidden games",
           description: "Games you hid. Show them again from here",
           icon: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4",
+        },
+        backupRow,
+        {
+          act: () => onRestore(),
+          label: "Choose",
+          name: "Restore a backup",
+          description: "Puts one in place of what avalon has here. Addons are installed again by hand",
+          // An arrow up out of a box.
+          icon: "M12 14V3M8 7l4-4 4 4M4 14v6h16v-6",
         },
         reportRow,
       ],

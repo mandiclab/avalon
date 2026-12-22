@@ -80,3 +80,10 @@ export function size(bytes: number): string {
   if (gigabytes >= 1) return `${gigabytes.toFixed(1)} GB`;
   return `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`;
 }
+
+const two = (n: number) => String(n).padStart(2, "0");
+
+/** A time as it is put in a file's name: 2026-12-23 01-05. */
+export function forFileName(at: Date): string {
+  return `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())} ${two(at.getHours())}-${two(at.getMinutes())}`;
+}

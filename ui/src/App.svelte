@@ -28,6 +28,7 @@
   import ShelfScene from "./lib/components/ShelfScene.svelte";
   import Warmup from "./lib/components/Warmup.svelte";
   import ViewMenu, { type Destination } from "./lib/components/ViewMenu.svelte";
+  import { openBackup, restoreBackup } from "./lib/backup";
   import { forgetVisited, toggleSite, type Site } from "./lib/browser/sites.svelte";
   import { EXIT, POWER, RESTART, SLEEP } from "./lib/shapes";
   import TopBar from "./lib/components/TopBar.svelte";
@@ -123,6 +124,10 @@
   let screenMenu = $state<"choose" | "keep" | null>(null);
   /** The menu with what sound can come out of (Settings > Audio). */
   let outputMenu = $state(false);
+  /** A backup was picked (Settings > System): whether it is to be put back. */
+  let backupMenu = $state(false);
+  /** It is: avalon goes away to start again with it. */
+  let restoring = false;
   // It goes back by itself after this many seconds: a screen that shows nothing cannot be answered on.
   let screenSeconds = $state(0);
   let shelfEditor = $state<ReturnType<typeof ShelfEditor>>();
@@ -207,7 +212,7 @@
   // going out at once.
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
-    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || wishSortMenu || browserMenu !== null || mediaMenu !== null,
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || backupMenu || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
   const covering = $derived(menuOpen || optionsOpen || dark);
   // Behind every screen but Home the scene steps back, so what is being set or
@@ -1005,6 +1010,26 @@
       },
     }));
 
+  async function pickBackup() {
+    await run(async () => {
+      if (!(await openBackup())) return;
+      cue("menuOpen");
+      backupMenu = true;
+    });
+  }
+
+  const backupOptions = (): MenuOption[] => [
+    {
+      label: "Restore and start again",
+      icon: ICONS.restart,
+      run: () => {
+        restoring = true;
+        powerOff("restart");
+      },
+    },
+    { label: "Keep what is here", icon: ICONS.verify, run: () => (backupMenu = false) },
+  ];
+
   function screenOptions(): MenuOption[] {
     return [null, ...screens.connected].map((screen) => ({
       label: screen ? screenName(screen) : "Main screen",
@@ -1076,6 +1101,7 @@
     versionMenu = null;
     screenMenu = null;
     outputMenu = false;
+    backupMenu = false;
     browserMenu = null;
     mediaMenu = null;
     power = next;
@@ -1084,8 +1110,9 @@
   // After the goodbye screen. Turning the computer off can fail (no permission): avalon comes back.
   async function finishPowerOff() {
     try {
-      await (power === "exit" ? api.exitApp() : power === "restart" ? api.restart() : api.shutDown());
+      await (restoring ? restoreBackup() : power === "exit" ? api.exitApp() : power === "restart" ? api.restart() : api.shutDown());
     } catch (cause) {
+      restoring = false;
       power = "on";
       dark = false;
       powerUp();
@@ -1385,6 +1412,7 @@
         onHiddenMedia={() => openMediaList("mediaHidden")}
         onScreen={chooseScreen}
         onOutput={openOutputs}
+        onRestore={pickBackup}
         {run}
         onBack={() => go("home")}
       />
@@ -1594,6 +1622,18 @@
     onClose={() => {
       cue("menuClose");
       outputMenu = false;
+    }}
+  />
+{/if}
+
+{#if backupMenu}
+  <Menu
+    title="Restore this backup?"
+    options={backupOptions()}
+    start={1}
+    onClose={() => {
+      cue("menuClose");
+      backupMenu = false;
     }}
   />
 {/if}
