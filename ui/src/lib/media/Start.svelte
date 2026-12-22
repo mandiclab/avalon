@@ -11,10 +11,11 @@
   import { onAction, type Action } from "../input";
   import Card from "./Card.svelte";
   import { CARD, GAP_VH, NAME_VH, type Item, type Section } from "./item";
+  import PartCard from "./PartCard.svelte";
 
   // Media's start page: what is chosen is told of large, on top, and under it
-  // are the user's rows, the chosen one always in the same place. The row
-  // before it has gone up out of sight; the next one looks in from below.
+  // are its parts and the user's rows, the chosen one always in the same place.
+  // The row before it has gone up out of sight; the next one looks in from below.
   interface Props {
     rows: Section[];
     focus: StartFocus;
@@ -101,7 +102,8 @@
 
 <div class="told">
   <h2>{item.title}</h2>
-  <p class="line">{item.line}</p>
+  <!-- A part says it on its card. -->
+  {#if !item.part}<p class="line">{item.line}</p>{/if}
   {#if item.text}<p class="text">{item.text}</p>{/if}
 </div>
 
@@ -114,7 +116,11 @@
           <div class="track" style:transform="translateX({-shift(row)}vh)">
             {#each near(row) as { item: one, x } (one.key)}
               <div class="slot" style:left="{x}vh" style:width="{CARD[row.shape].width}vh" style:height="{cardHeight(row)}vh">
-                <Card item={one} named={CARD[row.shape].named} focused={i === at && one === item} />
+                {#if one.part}
+                  <PartCard item={one} focused={i === at && one === item} />
+                {:else}
+                  <Card item={one} named={CARD[row.shape].named} focused={i === at && one === item} />
+                {/if}
               </div>
             {/each}
           </div>

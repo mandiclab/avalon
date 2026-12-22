@@ -6,6 +6,8 @@ import type { Kind } from "./library.svelte";
 
 export interface Item {
   kind: Kind;
+  /** It stands for all of its kind: a part of Media, which A goes into. */
+  part?: true;
   /** What it is known by among its kind: an id, or a video's path. */
   key: string;
   title: string;
@@ -26,7 +28,7 @@ export interface Item {
   on?: boolean;
 }
 
-export type CardShape = "poster" | "square" | "wide";
+export type CardShape = "part" | "poster" | "square" | "wide";
 
 export interface Section {
   key: string;
@@ -38,6 +40,7 @@ export interface Section {
 
 /** Of a card, in hundredths of the screen's height. */
 export const CARD = {
+  part: { width: 37, height: 20.8, named: false },
   poster: { width: 20, height: 30, named: false },
   square: { width: 23, height: 23, named: true },
   wide: { width: 37, height: 20.8, named: true },

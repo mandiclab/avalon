@@ -19,6 +19,8 @@
   import { refreshFriends } from "../friends.svelte";
   import { onAction, type Action } from "../input";
   import { media, setTotalVolume, setVolume } from "../media.svelte";
+  import { KIND, KINDS } from "../media/kinds";
+  import type { Kind } from "../media/library.svelte";
   import { duration } from "../motion";
   import { canChooseScreen, chosenIsThere, readScreens, screenName, screens } from "../screens.svelte";
   import { setSetting, settings, type Settings } from "../settings.svelte";
@@ -33,8 +35,8 @@
   interface Props {
     /** Opens the hidden games, where they can be shown again. */
     onHiddenGames: () => void;
-    /** Opens the folders Media looks in, and what the user hid in it. */
-    onMediaFolders: () => void;
+    /** Opens the folders of a part of Media, and what the user hid in it. */
+    onMediaFolders: (kind: Kind) => void;
     onHiddenMedia: () => void;
     /** Opens the list of screens avalon can be on. */
     onScreen: () => void;
@@ -276,12 +278,12 @@
   ];
 
   const mediaRows: Row[] = [
-    {
-      open: () => onMediaFolders(),
-      name: "Folders",
-      description: "Media shows only what is in the folders you add",
-      icon: "M3 5.5h6l2 2.5h10v11H3z",
-    },
+    ...KINDS.map((kind) => ({
+      open: () => onMediaFolders(kind),
+      name: KIND[kind].folders,
+      description: `${KIND[kind].name} shows only what is in these folders`,
+      icon: KIND[kind].icon,
+    })),
     {
       open: () => onHiddenMedia(),
       name: "Hidden",

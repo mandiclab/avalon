@@ -36,7 +36,7 @@
   import Backdrop from "../media/Backdrop.svelte";
   import FilmPage from "../media/FilmPage.svelte";
   import type { Item, Section } from "../media/item";
-  import { counted, FOLDER, KIND, KINDS } from "../media/kinds";
+  import { counted, FOLDER, FOLDERS, KIND, KINDS } from "../media/kinds";
   import {
     albumLine,
     begun,
@@ -72,20 +72,19 @@
   import Start from "../media/Start.svelte";
   import Tabs from "../media/Tabs.svelte";
   import ViewPanel, { type Choice } from "../media/ViewPanel.svelte";
-  import Welcome from "../media/Welcome.svelte";
   import { duration } from "../motion";
   import { stage } from "../stage.svelte";
 
-  // The user's films, series, music and videos, from the folders they added and
-  // from nowhere else. First its start page, with the rows they like; then all
-  // of each kind. The bumpers go between them, X changes how the one that is
-  // open looks. A film plays in a window of its own over avalon
+  // The user's films, series, music and videos: four parts, each with folders of
+  // its own that the user added, and nothing from anywhere else. First its start
+  // page, with the parts to go into and the rows they like under them; the
+  // bumpers go from part to part, X changes how the one that is open looks. A film plays in a window of its own over avalon
   // (film/Film.svelte), music in avalon's player, wherever you go.
   interface Props {
     onShow: (programme: Programme) => void;
     onMenu: (title: string, options: MenuOption[]) => void;
-    /** The folders it looks in; with a kind, straight to adding one. */
-    onFolders: (adding: Kind | null) => void;
+    /** The folders of a part, or straight to adding one. */
+    onFolders: (kind: Kind, adding?: boolean) => void;
     /** A menu is open over it. */
     covered: boolean;
     run: (task: () => Promise<unknown>) => Promise<void>;
@@ -102,8 +101,9 @@
     music: albums.length,
     videos: all?.clips.length ?? 0,
   });
-  /** The kinds there is a folder for, or something of. */
-  const kinds = $derived(KINDS.filter((kind) => count[kind] > 0 || all?.sources.some((source) => source.kind === kind)));
+  const foldersOf = (kind: Kind) => all?.sources.filter((source) => source.kind === kind).length ?? 0;
+  /** The kinds there is a folder for. */
+  const kinds = $derived(KINDS.filter((kind) => foldersOf(kind) > 0));
   // All of them, so what Media can also hold is there to be found: one without a folder asks for it.
   const tabs = [{ id: "start", name: "Start" }, ...KINDS.map((kind) => ({ id: kind, name: KIND[kind].name }))];
 
@@ -215,7 +215,22 @@
     return { id: ALL_SONGS, title: "All songs", artist: "Everything there is", year: null, cover: songs.find((song) => song.cover)?.cover ?? null, songs };
   });
 
-  // The start page: its rows as the user arranged them, without those that are empty.
+  // The start page: the parts, then its rows as the user arranged them, without those that are empty.
+
+  const PARTS = "parts";
+  /** What is counted in a part. */
+  const COUNTED = { ...KIND, music: { one: "album", many: "albums" } };
+  const partItem = (kind: Kind): Item => {
+    const folders = foldersOf(kind);
+    return {
+      kind,
+      part: true,
+      key: kind,
+      title: KIND[kind].name,
+      line: folders > 0 ? `${counted(count[kind], COUNTED[kind])} · ${counted(folders, FOLDERS)}` : "No folder yet",
+      text: KIND[kind].about,
+    };
+  };
 
   const ROW_NAMES: Record<string, string> = { continue: "Continue watching", films: "New films", series: "New series", music: "Music", videos: "New videos" };
   const newest = <T extends { added: number }>(them: T[]) => [...them].sort((a, b) => b.added - a.added).slice(0, NEWEST);
@@ -240,7 +255,10 @@
       }
     }
   }
-  const rows = $derived(looks.rows.flatMap(({ id, on }) => (on ? (startRow(id) ?? []) : [])).filter(({ items }) => items.length > 0));
+  const rows = $derived<Section[]>([
+    { key: PARTS, heading: null, shape: "part", items: KINDS.map(partItem) },
+    ...looks.rows.flatMap(({ id, on }) => (on ? (startRow(id) ?? []) : [])).filter(({ items }) => items.length > 0),
+  ]);
 
   // Everything of a kind.
 
@@ -270,8 +288,7 @@
   const summary = $derived.by(() => {
     if (tab === "start") return "";
     const cards = sections.reduce((sum, { items }) => sum + items.length, 0) - (tab === "music" && everySong ? 1 : 0);
-    const what = tab === "music" ? { one: "album", many: "albums" } : KIND[tab];
-    return [showing !== ALL && (SHOWN[showing] ?? showing), counted(cards, what)].filter(Boolean).join(" · ");
+    return [showing !== ALL && (SHOWN[showing] ?? showing), counted(cards, COUNTED[tab])].filter(Boolean).join(" · ");
   });
 
   // What is chosen, and what is done with it.
@@ -287,6 +304,7 @@
   const page = $derived(film ?? series ?? album);
 
   function choose(item: Item) {
+    if (item.part) return enter(item.kind);
     const clip = item.kind === "videos" && clipOf(item.key);
     if (clip) return show(clipProgramme(clip));
     cue("enter");
@@ -323,13 +341,27 @@
     picked = next.id as Tab;
   }
 
+  function enter(kind: Kind) {
+    cue("enter");
+    way = 1;
+    picked = kind;
+  }
+
+  /** Back to the parts, onto the one that was open. */
+  function leave(kind: Kind) {
+    cue("leave");
+    way = -1;
+    start = { row: PARTS, cards: { ...start.cards, [PARTS]: kind } };
+    picked = "start";
+  }
+
   function act(action: Action, item?: Item, row?: Section) {
     switch (action) {
       case "previous":
       case "next":
         return turn(action === "previous" ? -1 : 1);
       case "back":
-        return onBack();
+        return tab === "start" ? onBack() : leave(tab);
       case "options":
         return options(item, row?.key === "continue" && item?.kind !== "videos");
       case "pause":
@@ -417,10 +449,11 @@
 
   /** `about`: its page is not a press away, for A plays it. */
   function options(item?: Item, about = false) {
-    onMenu(item?.title ?? "Media", [
+    const kind = item?.kind ?? (tab as Kind);
+    onMenu(item?.title ?? KIND[kind].name, [
       ...(item && about ? [{ label: item.kind === "series" ? "All episodes" : "About it", icon: ICONS.about, run: () => (cue("enter"), (open = { kind: item.kind, key: item.key })) }] : []),
-      ...(item ? ownOptions(item) : []),
-      ...(page ? [] : [{ label: "Folders", icon: FOLDER, run: () => onFolders(null) }]),
+      ...(item && !item.part ? ownOptions(item) : []),
+      ...(page ? [] : [{ label: KIND[kind].folders, icon: FOLDER, run: () => onFolders(kind) }]),
     ]);
   }
 
@@ -491,30 +524,27 @@
       })),
   );
 
-  // Nothing to show: no folder yet, or nothing in those there are.
-  const welcome = $derived(all !== null && all.sources.length === 0);
-  const nothing = $derived(all !== null && !welcome && (tab === "start" ? rows.length === 0 : sections.length === 0));
-  const EMPTY: Record<Tab, { heading: string; text: string }> = {
-    start: { heading: "Nothing here yet", text: "There is nothing in your folders, or every row is turned off. X turns them on again." },
-    films: { heading: "No films", text: "None were found in your folders. Add the folder they are in." },
-    series: { heading: "No series", text: "None were found in your folders. Episodes are known by names like Dark S01E01.mkv" },
-    music: { heading: "No music", text: "No songs were found in your folders. Add the folder they are in." },
-    videos: { heading: "No videos", text: "None were found in your folders. Add the folder they are in." },
+  // Nothing in a part: no folder yet, or nothing in those there are.
+  const nothing = $derived(all !== null && tab !== "start" && sections.length === 0);
+  const EMPTY: Record<Kind, string> = {
+    films: "None were found in its folders. Episodes are shown in Series, once their folder is added there.",
+    series: "None were found in its folders. Episodes are known by names like Dark S01E01.mkv",
+    music: "No songs were found in its folders. Add the folder they are in.",
+    videos: "None were found in its folders. Add the folder they are in.",
   };
-  /** Why there is nothing: no folder of that kind yet, still looking, or none were found. */
+  /** Why there is nothing: no folder of its own yet, still looking, or none were found. */
   const empty = $derived.by(() => {
-    if (tab !== "start" && !kinds.includes(tab)) {
-      const name = KIND[tab].name.toLowerCase();
-      return { heading: `No ${name} yet`, text: `Choose the folder your ${name} ${tab === "music" ? "is" : "are"} in, and it all comes here.` };
-    }
-    return library.looking ? { heading: "Looking through your folders…", text: "" } : EMPTY[tab];
+    if (tab === "start") return { heading: "", text: "" };
+    const name = KIND[tab].name.toLowerCase();
+    if (!kinds.includes(tab)) return { heading: `No ${name} yet`, text: `Choose the folder your ${name} ${tab === "music" ? "is" : "are"} in, and it all comes here.` };
+    return library.looking ? { heading: "Looking through its folders…", text: "" } : { heading: `No ${name}`, text: EMPTY[tab] };
   });
   $effect(() => {
     if (!nothing || covered || page || changing) return;
-    return onAction((action) => (action === "confirm" ? onFolders(tab === "start" ? null : tab) : act(action)));
+    return onAction((action) => (action === "confirm" ? onFolders(tab as Kind, true) : act(action)));
   });
   $effect(() => {
-    if (nothing || welcome) chosen = null;
+    if (nothing) chosen = null;
   });
 
   const resting = $derived(covered || changing || !!page);
@@ -523,12 +553,11 @@
     const back: Hint = { button: "back", label: "Back" };
     const menu: Hint = { button: "options", label: "Options" };
     const view: Hint = { button: "pause", label: "View" };
-    if (welcome) return [{ button: "confirm", label: "Choose a folder" }, back];
     if (film) return [{ button: "confirm", label: "Play" }, menu, back];
     if (series) return [{ button: "confirm", label: "Play" }, ...(series.seasons.length > 1 ? [{ button: "bumpers" as const, label: "Season" }] : []), menu, back];
     if (album) return [{ button: "confirm", label: "Play" }, { button: "pause", label: "Shuffle" }, ...(on ? [{ button: "media" as const, label: "Player" }] : []), menu, back];
-    if (nothing) return [{ button: "confirm", label: tab === "start" ? "Folders" : "Add a folder" }, view, back];
-    const plays = chosen?.kind === "videos" || (tab === "start" && (start.row ?? rows[0]?.key) === "continue");
+    if (nothing) return [{ button: "confirm", label: "Add a folder" }, view, ...(kinds.includes(tab as Kind) ? [menu] : []), back];
+    const plays = (chosen?.kind === "videos" && !chosen.part) || (tab === "start" && start.row === "continue");
     return [{ button: "confirm", label: plays ? "Play" : "Open" }, view, menu, back];
   });
 
@@ -542,9 +571,7 @@
 
 <!-- What is open stands over the shelf it was chosen from, which waits as it was. -->
 <div class="shelves" class:behind={page}>
-  {#if welcome}
-    <Welcome covered={resting} onAdd={onFolders} {onBack} />
-  {:else if all}
+  {#if all}
     {#key tab}
       <div class="part" in:arrive out:fade={{ duration: duration.micro }}>
         {#if nothing}
@@ -592,7 +619,7 @@
 
 <header>
   <ScreenTitle place="media" name="Media" />
-  {#if !page && !welcome && all}
+  {#if !page && all}
     <div class="tabs" transition:fade={{ duration: duration.micro }}><Tabs {tabs} chosen={tab} /></div>
   {/if}
   <div class="hints"><Hints {hints} /></div>

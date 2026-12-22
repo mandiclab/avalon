@@ -110,9 +110,9 @@
   let wishSortMenu = $state(false);
   /** The options of the browser: of a site put on its page, or (`site` null) its own. `sure`: forgetting was chosen once. */
   let browserMenu = $state.raw<{ site: Site | null; sure: boolean } | null>(null);
-  /** Where the folders of Media (or what is hidden in it) were opened from, and what was to be added. */
+  /** Where the folders of a part of Media (or what is hidden in it) were opened from, and whose they are. */
   let mediaFrom: View = "media";
-  let mediaAdding = $state.raw<Kind | null>(null);
+  let mediaFolders = $state.raw<{ kind: Kind; adding: boolean }>({ kind: "films", adding: false });
   /** The options of something in Media. */
   let mediaMenu = $state.raw<{ title: string; options: MenuOption[] } | null>(null);
   // The merged game whose version to play is being chosen, if any.
@@ -1154,11 +1154,14 @@
     });
   }
 
-  /** The folders Media looks in, or what the user hid in it; back to where it was opened. */
-  function openMediaList(list: "mediaFolders" | "mediaHidden", adding: Kind | null = null) {
+  /** The folders of a part of Media, or what the user hid in it; back to where it was opened. */
+  function openMediaList(list: "mediaFolders" | "mediaHidden") {
     mediaFrom = view;
-    mediaAdding = adding;
     go(list);
+  }
+  function openMediaFolders(kind: Kind, adding = false) {
+    mediaFolders = { kind, adding };
+    openMediaList("mediaFolders");
   }
   function closeMediaList() {
     cue("leave");
@@ -1345,7 +1348,7 @@
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <Settings
         onHiddenGames={openHidden}
-        onMediaFolders={() => openMediaList("mediaFolders")}
+        onMediaFolders={openMediaFolders}
         onHiddenMedia={() => openMediaList("mediaHidden")}
         onScreen={chooseScreen}
         {run}
@@ -1365,7 +1368,7 @@
       <Media
         onShow={show}
         onMenu={openMediaMenu}
-        onFolders={(adding) => openMediaList("mediaFolders", adding)}
+        onFolders={openMediaFolders}
         covered={mediaMenu !== null}
         {run}
         onBack={() => go("home")}
@@ -1373,7 +1376,7 @@
     </div>
   {:else if view === "mediaFolders"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
-      <MediaFolders adding={mediaAdding} onMenu={openMediaMenu} covered={mediaMenu !== null} {run} onBack={closeMediaList} />
+      <MediaFolders {...mediaFolders} onMenu={openMediaMenu} covered={mediaMenu !== null} {run} onBack={closeMediaList} />
     </div>
   {:else if view === "mediaHidden"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>

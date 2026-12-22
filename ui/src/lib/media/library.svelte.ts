@@ -7,7 +7,7 @@ import { settings } from "../settings.svelte";
 import type { Image } from "../types";
 import type { Programme, Showing } from "../film/film";
 
-/** What the user says is in a folder; "videos" are their own recordings. */
+/** A part of Media, each with folders of its own; "videos" are the user's own recordings. */
 export type Kind = "films" | "series" | "music" | "videos";
 
 export interface Folder {
@@ -18,8 +18,10 @@ export interface Folder {
 export interface Source extends Folder {
   /** It can be reached; otherwise its disk is not connected. */
   here: boolean;
-  /** How many were found in it. */
+  /** How many of its kind were found in it. */
   files: number;
+  /** Those that are not, and so are not shown: episodes among films, or what is no episode among series. */
+  others: number;
 }
 
 /** What the user does not want to see: by its id, a video by its path, a folder of videos by the folder's. */

@@ -3,7 +3,7 @@
   import Hints, { type Hint } from "../components/Hints.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import { onAction, type Action } from "../input";
-  import { counted, FOLDER, KIND } from "./kinds";
+  import { counted, FOLDER, FOLDERS, KIND } from "./kinds";
   import { places, type Kind, type Place } from "./library.svelte";
   import ListRow from "./ListRow.svelte";
   import Rows from "./Rows.svelte";
@@ -83,7 +83,6 @@
     onPick(place.path);
   }
 
-  const FOLDERS = { one: "folder", many: "folders" };
   /** Of a folder only what is right in it is counted: "14 videos · 3 folders". */
   const FILES = $derived(kind === "music" ? KIND.music : KIND.videos);
   const inIt = ({ files, folders }: Place) =>

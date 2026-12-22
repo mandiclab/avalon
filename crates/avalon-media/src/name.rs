@@ -111,6 +111,18 @@ pub fn episode_in(root: &Path, path: &Path) -> Option<Guess> {
     Some(told.unwrap_or(Guess::Clip))
 }
 
+/// A film or an episode, in a folder that has both. Only a number is an episode's
+/// where it is first in the name and in a folder of its own: "Naruto/05.mkv" is
+/// one, "Rocky 2.avi" is a film.
+pub fn either_in(root: &Path, path: &Path) -> Option<Guess> {
+    let (name, folders) = names(root, path);
+    let sure = episode(&name, &folders).or_else(|| film(&name, &folders));
+    if sure.is_none() && !folders.is_empty() && NUMBER.is_match(&name) {
+        return episode_in(root, path);
+    }
+    film_in(root, path)
+}
+
 /// The file's name, and those of the folders it is in, the nearest first.
 fn names(root: &Path, path: &Path) -> (String, Vec<String>) {
     let within = path.strip_prefix(root).unwrap_or(path);
@@ -404,6 +416,20 @@ mod tests {
             ("Dark/on the set.mkv", Guess::Clip),
         ] {
             assert_eq!(of_series(path), expected, "{path}");
+        }
+    }
+
+    #[test]
+    fn films_and_series_in_one_folder() {
+        for (path, expected) in [
+            ("Naruto/05.mkv", episode("Naruto", 1, 5, None)),
+            ("Dark S02E03.mkv", episode("Dark", 2, 3, None)),
+            ("Rocky 2.avi", film("Rocky 2", None)),
+            ("Drama/12 Angry Men (1957).mkv", film("12 Angry Men", 1957)),
+            ("Klopka/Klopka.avi", film("Klopka", None)),
+        ] {
+            let guess = either_in(Path::new("root"), &Path::new("root").join(path));
+            assert_eq!(guess, Some(expected), "{path}");
         }
     }
 

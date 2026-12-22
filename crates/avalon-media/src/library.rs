@@ -17,14 +17,14 @@ use crate::{
     details::{Abouts, Asked, Sort},
     kept,
     music::Index,
-    name::{Guess, comparable, episode_in, film_in},
+    name::{Guess, comparable, either_in, episode_in, film_in},
     pictures::Pictures,
     scan::{self, Found},
     watched::Diary,
 };
 
-/// What the user says is in a folder.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+/// A part of Media, and what the user says is in the folders they added to it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     Films,
@@ -40,6 +40,103 @@ pub struct Folder {
     pub kind: Kind,
 }
 
+/// The folders of each part: its own, so what is in one shows only there.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+struct Folders {
+    films: Vec<PathBuf>,
+    series: Vec<PathBuf>,
+    music: Vec<PathBuf>,
+    videos: Vec<PathBuf>,
+}
+
+impl Folders {
+    fn of(&mut self, kind: Kind) -> &mut Vec<PathBuf> {
+        match kind {
+            Kind::Films => &mut self.films,
+            Kind::Series => &mut self.series,
+            Kind::Music => &mut self.music,
+            Kind::Videos => &mut self.videos,
+        }
+    }
+
+    fn add(&mut self, Folder { path, kind }: Folder) {
+        let own = self.of(kind);
+        if !own.contains(&path) {
+            own.push(path);
+        }
+    }
+
+    fn all(&self) -> Vec<Folder> {
+        let folders = |kind, paths: &[PathBuf]| {
+            let folder = |path: &PathBuf| Folder {
+                path: path.clone(),
+                kind,
+            };
+            paths.iter().map(folder).collect::<Vec<_>>()
+        };
+        [
+            folders(Kind::Films, &self.films),
+            folders(Kind::Series, &self.series),
+            folders(Kind::Music, &self.music),
+            folders(Kind::Videos, &self.videos),
+        ]
+        .concat()
+    }
+
+    /// Films and series are together in it, and each part takes its own.
+    fn is_mixed(&self, root: &PathBuf) -> bool {
+        self.films.contains(root) && self.series.contains(root)
+    }
+
+    /// What a video is; none for what only comes with a film (its trailer, a sample).
+    fn tell(
+        &self,
+        Video {
+            kind, root, path, ..
+        }: &Video,
+    ) -> Option<Guess> {
+        self.tell_in(*kind, root, path)
+    }
+
+    fn tell_in(&self, kind: Kind, root: &PathBuf, path: &Path) -> Option<Guess> {
+        match kind {
+            Kind::Films | Kind::Series if self.is_mixed(root) => either_in(root, path),
+            Kind::Films => film_in(root, path),
+            Kind::Series => episode_in(root, path),
+            Kind::Videos | Kind::Music => Some(Guess::Clip),
+        }
+    }
+
+    /// Until 3.0.0-beta they were one list, and the episodes in a folder of
+    /// films were shown among the series, as were the films in one of series.
+    /// So that those are not gone, such a folder is now in both parts.
+    fn from_one_list(list: Vec<Folder>, videos: &mut Vec<Video>) -> Self {
+        let mut folders = Self::default();
+        for folder in list {
+            folders.add(folder);
+        }
+        let elsewhere: Vec<Video> = videos
+            .iter()
+            .filter_map(|video| {
+                let kind = part_of(&folders.tell(video)?);
+                (kind != video.kind && kind != Kind::Videos).then(|| Video {
+                    kind,
+                    ..video.clone()
+                })
+            })
+            .collect();
+        for Video { root, kind, .. } in &elsewhere {
+            folders.add(Folder {
+                path: root.clone(),
+                kind: *kind,
+            });
+        }
+        videos.extend(elsewhere);
+        folders
+    }
+}
+
 /// A folder of the user's, and how it is with it.
 #[derive(Debug, Serialize)]
 pub struct Source {
@@ -47,8 +144,11 @@ pub struct Source {
     pub folder: Folder,
     /// It can be reached; otherwise its disk is not connected.
     pub here: bool,
-    /// Files found in it.
+    /// Files found in it that its part shows.
     pub files: usize,
+    /// Those that are not for its part, and so are not shown: episodes among
+    /// films, or what is no episode among series.
+    pub others: usize,
 }
 
 /// What the user does not want to see: a film, a series or an album by its id,
@@ -61,7 +161,7 @@ pub struct Hidden {
     pub name: String,
 }
 
-/// A video, as it was found.
+/// A video, as it was found for one part; there is one for each its folder is in.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct Video {
     /// The user's folder it is in, and what they said is there.
@@ -73,6 +173,12 @@ struct Video {
     /// Pictures beside it, as other media centers keep them.
     poster: Option<PathBuf>,
     background: Option<PathBuf>,
+}
+
+impl Video {
+    fn is_in(&self, folder: &Folder) -> bool {
+        self.kind == folder.kind && self.root == folder.path
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -141,7 +247,7 @@ pub struct Library {
 }
 
 pub struct MediaLibrary {
-    folders: Mutex<Vec<Folder>>,
+    folders: Mutex<Folders>,
     folders_file: PathBuf,
     hidden: Mutex<Vec<Hidden>>,
     hidden_file: PathBuf,
@@ -163,12 +269,23 @@ impl MediaLibrary {
         let hidden_file = data.join("hidden.json");
         let videos_file = cache.join("videos.json");
         let covers = cache.join("covers");
+        let mut videos = kept::read(&videos_file).unwrap_or_default();
+        let folders = kept::read(&folders_file).unwrap_or_else(|| {
+            let Some(list) = kept::read(&folders_file) else {
+                return Folders::default();
+            };
+            let folders = Folders::from_one_list(list, &mut videos);
+            // The videos first, for it is told by them; a failed write only costs doing this again.
+            let _ = kept::write(&videos_file, &videos)
+                .and_then(|()| kept::write(&folders_file, &folders));
+            folders
+        });
         Self {
-            folders: Mutex::new(kept::read(&folders_file).unwrap_or_default()),
+            folders: Mutex::new(folders),
             folders_file,
             hidden: Mutex::new(kept::read(&hidden_file).unwrap_or_default()),
             hidden_file,
-            videos: Mutex::new(kept::read(&videos_file).unwrap_or_default()),
+            videos: Mutex::new(videos),
             videos_file,
             songs: Mutex::new(Index::open(cache.join("songs.json"), covers.clone())),
             covers,
@@ -184,27 +301,20 @@ impl MediaLibrary {
     }
 
     pub fn folders(&self) -> Vec<Folder> {
-        lock(&self.folders).clone()
+        lock(&self.folders).all()
     }
 
-    /// The same folder added as another kind of videos is that kind from now on.
+    /// One folder can be in several parts; each shows of it what is its own.
     pub fn add_folder(&self, folder: Folder) -> io::Result<()> {
         let mut folders = lock(&self.folders);
-        let music = |kind| kind == Kind::Music;
-        let same = folders
-            .iter_mut()
-            .find(|other| other.path == folder.path && music(other.kind) == music(folder.kind));
-        match same {
-            Some(same) => *same = folder,
-            None => folders.push(folder),
-        }
+        folders.add(folder);
         kept::write(&self.folders_file, &*folders)
     }
 
-    /// avalon no longer looks in it; the folder itself is not touched.
+    /// That part no longer looks in it; the folder itself is not touched.
     pub fn remove_folder(&self, folder: &Folder) -> io::Result<()> {
         let mut folders = lock(&self.folders);
-        folders.retain(|other| other != folder);
+        folders.of(folder.kind).retain(|path| *path != folder.path);
         kept::write(&self.folders_file, &*folders)
     }
 
@@ -227,8 +337,9 @@ impl MediaLibrary {
     /// a folder that cannot be reached now stays: its disk may be back. Blocking.
     pub fn look(&self) {
         let _one = lock(&self.looking);
-        let (music, films): (Vec<_>, Vec<_>) = self
-            .folders()
+        let folders = lock(&self.folders).clone();
+        let (music, films): (Vec<_>, Vec<_>) = folders
+            .all()
             .into_iter()
             .partition(|folder| folder.kind == Kind::Music);
 
@@ -251,18 +362,13 @@ impl MediaLibrary {
         let mut videos = Vec::new();
         for folder in &films {
             if folder.path.is_dir() {
-                find_videos(folder, &mut pictures, &mut videos);
+                find_videos(&folders, folder, &mut pictures, &mut videos);
             } else {
                 let before = lock(&self.videos);
-                videos.extend(before.iter().filter(|one| one.root == folder.path).cloned());
+                videos.extend(before.iter().filter(|one| one.is_in(folder)).cloned());
             }
         }
-        // One in two of the folders is what the inner of them says it is.
-        videos.sort_by(|a, b| {
-            let inner = |video: &Video| Reverse(video.root.as_os_str().len());
-            (&a.path, inner(a)).cmp(&(&b.path, inner(b)))
-        });
-        videos.dedup_by(|a, b| a.path == b.path);
+        innermost(&mut videos);
         // A failed write only costs looking again.
         let _ = kept::write(&self.videos_file, &videos);
         *lock(&self.videos) = videos;
@@ -310,8 +416,13 @@ impl MediaLibrary {
         let mut films = Films::default();
         let mut series = AllSeries::default();
         let mut clips = Vec::new();
+        let folders = lock(&self.folders).clone();
         for video in lock(&self.videos).iter() {
-            let Some(told) = tell(video.kind, &video.root, &video.path) else {
+            // What is not for this part shows only where its folder was added for it.
+            let Some(told) = folders
+                .tell(video)
+                .filter(|told| part_of(told) == video.kind)
+            else {
                 continue;
             };
             match told {
@@ -358,24 +469,31 @@ impl MediaLibrary {
 
     /// The user's folders, and how it is with each.
     pub fn sources(&self) -> Vec<Source> {
-        let files = |folder: &Folder| match folder.kind {
-            Kind::Music => lock(&self.songs).within(&folder.path).len(),
-            _ => {
-                let videos = lock(&self.videos);
-                videos
-                    .iter()
-                    .filter(|video| video.root == folder.path)
-                    .count()
+        let folders = lock(&self.folders).clone();
+        let files = |folder: &Folder| {
+            if folder.kind == Kind::Music {
+                return (lock(&self.songs).within(&folder.path).len(), 0);
+            }
+            let videos = lock(&self.videos);
+            let (own, others): (Vec<_>, Vec<_>) = videos
+                .iter()
+                .filter(|video| video.is_in(folder))
+                .filter_map(|video| folders.tell(video))
+                .partition(|told| part_of(told) == folder.kind);
+            // In a mixed one the others are in their own part.
+            let left_out = !folders.is_mixed(&folder.path);
+            (own.len(), if left_out { others.len() } else { 0 })
+        };
+        let source = |folder: Folder| {
+            let (files, others) = files(&folder);
+            Source {
+                here: folder.path.is_dir(),
+                files,
+                others,
+                folder,
             }
         };
-        self.folders()
-            .into_iter()
-            .map(|folder| Source {
-                here: folder.path.is_dir(),
-                files: files(&folder),
-                folder,
-            })
-            .collect()
+        folders.all().into_iter().map(source).collect()
     }
 
     fn add_film(&self, films: &mut Films, video: &Video, title: String, year: Option<u32>) {
@@ -459,10 +577,15 @@ impl MediaLibrary {
     }
 }
 
-fn find_videos(folder: &Folder, pictures: &mut Pictures, videos: &mut Vec<Video>) {
+fn find_videos(
+    folders: &Folders,
+    folder: &Folder,
+    pictures: &mut Pictures,
+    videos: &mut Vec<Video>,
+) {
     let Folder { path: root, kind } = folder;
     for found in scan::videos(root) {
-        let (poster, background) = match tell(*kind, root, &found.path) {
+        let (poster, background) = match folders.tell_in(*kind, root, &found.path) {
             None => continue,
             Some(Guess::Clip) => (None, None),
             Some(Guess::Film { .. }) => pictures.of_film(root, &found.path),
@@ -480,13 +603,24 @@ fn find_videos(folder: &Folder, pictures: &mut Pictures, videos: &mut Vec<Video>
     }
 }
 
-/// What a video is, in a folder the user said has this `kind` of them; none for
-/// what only comes with a film (its trailer, a sample).
-fn tell(kind: Kind, root: &Path, path: &Path) -> Option<Guess> {
-    match kind {
-        Kind::Films => film_in(root, path),
-        Kind::Series => episode_in(root, path),
-        Kind::Videos | Kind::Music => Some(Guess::Clip),
+/// One in a folder that is within another is only in the parts the inner of them is in.
+fn innermost(videos: &mut Vec<Video>) {
+    let length = |video: &Video| video.root.as_os_str().len();
+    let mut inner: HashMap<PathBuf, usize> = HashMap::new();
+    for video in videos.iter() {
+        let longest = inner.entry(video.path.clone()).or_default();
+        *longest = length(video).max(*longest);
+    }
+    videos.retain(|video| length(video) == inner[&video.path]);
+    videos.sort_by(|a, b| (&a.path, a.kind).cmp(&(&b.path, b.kind)));
+}
+
+/// The part of Media that shows it.
+fn part_of(told: &Guess) -> Kind {
+    match told {
+        Guess::Film { .. } => Kind::Films,
+        Guess::Episode { .. } => Kind::Series,
+        Guess::Clip => Kind::Videos,
     }
 }
 
@@ -600,6 +734,22 @@ mod tests {
             .collect();
         assert_eq!(films, [("Heat", 1), ("Klopka", 0), ("The Matrix", 1)]);
         assert!(library.films[2].path.ends_with("The.Matrix.1999.1080p.mkv"));
+        // What is no film is only said of the folder, until it is a folder of series too.
+        assert!(library.series.is_empty());
+        let counts = |library: &Library| -> Vec<_> {
+            let sources = library.sources.iter();
+            sources.map(|one| (one.files, one.others)).collect()
+        };
+        assert_eq!(counts(&library), [(3, 3), (2, 0)]);
+        let series = Folder {
+            path: videos.clone(),
+            kind: Kind::Series,
+        };
+        media.add_folder(series.clone()).unwrap();
+        media.look();
+        let library = media.library();
+        assert_eq!(counts(&library), [(3, 0), (3, 0), (2, 0)]);
+        assert_eq!(library.films.len(), 3);
         assert_eq!(library.series.len(), 1);
         assert_eq!(library.series[0].poster.len(), 1);
         let numbers: Vec<Vec<_>> = library.series[0]
@@ -641,7 +791,60 @@ mod tests {
         again.remove_folder(&folder).unwrap();
         again.look();
         assert_eq!(again.library().films.len(), 0);
-        assert_eq!(open().folders(), [recorded]);
+        assert_eq!(again.library().series.len(), 1);
+        assert_eq!(open().folders(), [series, recorded]);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn one_list_of_folders_becomes_a_list_for_each_part() {
+        let root = std::env::temp_dir().join(format!("avalon-one-list-{}", std::process::id()));
+        let (data, cache) = (root.join("data"), root.join("cache"));
+        let video = |root: &str, kind, path: &str| Video {
+            root: root.into(),
+            kind,
+            path: Path::new(root).join(path),
+            size: 1,
+            modified: 1,
+            poster: None,
+            background: None,
+        };
+        let videos = [
+            video("films", Kind::Films, "Heat (1995).mkv"),
+            video("films", Kind::Films, "Dark S01E01.mkv"),
+            video("series", Kind::Series, "Naruto/05.mkv"),
+            video("series", Kind::Series, "Naruto/on the set.mkv"),
+        ];
+        kept::write(&cache.join("videos.json"), &videos).unwrap();
+        let folder = |path: &str, kind| Folder {
+            path: path.into(),
+            kind,
+        };
+        let list = [
+            folder("songs", Kind::Music),
+            folder("films", Kind::Films),
+            folder("series", Kind::Series),
+        ];
+        kept::write(&data.join("sources.json"), &list).unwrap();
+
+        // The second time from what the first one wrote.
+        for _ in 0..2 {
+            let media = MediaLibrary::open(&data, &cache);
+            assert_eq!(
+                media.folders(),
+                [
+                    folder("films", Kind::Films),
+                    folder("series", Kind::Series),
+                    folder("films", Kind::Series),
+                    folder("songs", Kind::Music),
+                ]
+            );
+        }
+        let media = MediaLibrary::open(&data, &cache);
+        media.look();
+        let library = media.library();
+        assert_eq!((library.films.len(), library.series.len()), (1, 2));
+        assert!(library.clips.is_empty());
         fs::remove_dir_all(root).unwrap();
     }
 }

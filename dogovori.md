@@ -524,13 +524,20 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
 
 **Biblioteka**
 - Gleda **samo u foldere koje korisnik sam doda** (Vuk, 2026-12-21; ranije je sam gledao u Music i Videos, pa je bilo krša).
-  Dok nema nijednog, Media pita šta želiš da imaš: Films, Series, Music ili Videos. Avalon nijedan fajl ne menja i ne briše.
-- Uz folder se kaže šta je u njemu, pa se ne pogađa: u folderu filmova sve je film, u folderu snimaka sve je snimak. Ako je
-  jedan folder u drugom, važi ono što je rečeno za unutrašnji. Uzorci, trejleri i dodaci uz film se preskaču.
+  Avalon nijedan fajl ne menja i ne briše.
+- **Četiri dela: Films, Series, Music i Videos, i svaki ima svoje foldere** (Vuk, 2026-12-22). Folder dodat u Films vidi se samo
+  u Films, i tako za svaki. Isti folder može da se doda u više delova, pa svaki iz njega uzme svoje: ako su filmovi i serije
+  zajedno, doda se i u Films i u Series. Epizode u folderu koji je samo u Films se ne prikazuju, a spisak foldera kaže koliko
+  ih je i da folder treba dodati u Series; isto tako u Series ono što po imenu nije epizoda.
+- U folderu snimaka sve je snimak. Ako je jedan folder u drugom, važi samo ono gde je dodat unutrašnji. Uzorci, trejleri i
+  dodaci uz film se preskaču.
+- Folderi dodati pre ove podele ostaju u delu za koji su dodati. Folder filmova u kome je bilo i epizoda sam se doda i u
+  Series (i obrnuto), da ništa ne nestane.
 - Folder se bira u avalonu, gamepadom, a ne u Windows-ovom prozoru: A otvara, X dodaje, B ide nazad.
 - Folder čiji disk nije priključen ostaje na spisku kao "Not connected", a njegovi filmovi se ne zaboravljaju.
 - **Sakrivanje** (opcije na stavci > Hide): film, serija, album, snimak ili ceo folder snimaka. Ništa se ne briše, a vraća se
-  u Settings > Media > Hidden. Folderi su u Settings > Media > Folders i u opcijama na ekranu Media.
+  u Settings > Media > Hidden. Folderi svakog dela su u opcijama u tom delu i u Settings > Media (Film folders, Series folders,
+  Music folders, Video folders).
 - Epizoda se prepoznaje po oznaci (S01E02, 1x02, "Ime - 05"). Snimci su po folderima; mala slika im je ona koju pravi Windows.
 - Posteri, opisi, ocene i imena epizoda dolaze sa Cinemeta, bez ključa i naloga. Pita se samo za naslov filma ili serije,
   nikad za snimke i muziku. Gasi se u Settings > Media > "Details from the internet".
@@ -538,10 +545,12 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
 
 **Ekran**
 - LB i RB: **Start**, pa Films, Series, Music i Videos, uvek svi (Vuk, 2026-12-21: Music se nije video dok nema foldera). Vrsta za
-  koju još nema foldera to i kaže, a A odmah bira folder za nju. Otvara se tamo gde je ostavljen.
+  koju još nema foldera to i kaže, a A odmah bira folder za nju. Otvara se tamo gde je ostavljen. B iz dela vraća na Start, na
+  njegovu karticu, a sa Starta na Home.
 - Prelaz između tabova: izabrano ime naraste i posvetli, ostala se skupe i pomere, a sadržaj blago uklizi sa te strane.
   Nema crte ispod imena (Vuk, 2026-12-21: crta je izgledala jeftino).
-- **Start** ima redove: Continue watching (filmovi, serije i snimci zajedno, poslednji gledan prvi; A odmah nastavlja), New
+- **Start** prvo pokazuje četiri dela kao četiri velike kartice, sa tim koliko čega ima i koliko je foldera, ili "No folder yet"
+  (Vuk, 2026-12-22); A ulazi u deo. One su uvek tu. Ispod su redovi: Continue watching (filmovi, serije i snimci zajedno, poslednji gledan prvi; A odmah nastavlja), New
   films, New series, Music, New videos i folderi snimaka koje korisnik stavi na Start.
 - **X** (Space) otvara **View**, panel sa desne strane, a promene se odmah vide iza njega. Na Startu: koji redovi se vide i
   kojim redom (X pa gore i dole pomera). Na ostalima: šta se vidi (sve, negledano ili žanr), redosled, veličina, i za filmove
@@ -549,7 +558,7 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
 - Pozadina je slika izabranog filma ili serije, kad kursor malo stane; dok se leti kroz filmove ne menja se.
 - Pogledano ima kvačicu, započeto traku pri dnu slike.
 - Film i serija imaju svoju stranu, sa nacrtanim logom. Serija se otvara na epizodi koja je na redu; LB i RB menjaju sezonu.
-- Opcije: od početka, gledano ili negledano (i cela sezona), Hide, folder snimaka na Start, Folders.
+- Opcije: od početka, gledano ili negledano (i cela sezona), Hide, folder snimaka na Start, folderi tog dela.
 
 **Film**
 - Pušta ga VLC-ov pogon (libVLC) iz VLC-a koji je već na računaru, pa radi svaki format; avalon ga ne nosi sa sobom. Bez
