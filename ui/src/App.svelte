@@ -42,8 +42,6 @@
   import { watchSongs } from "./lib/media/songs.svelte";
   import type { Programme } from "./lib/film/film";
   import Settings from "./lib/views/Settings.svelte";
-  import Friends from "./lib/views/Friends.svelte";
-  import { followFriends, forgetFriends } from "./lib/friends.svelte";
   import { DESIGNED_VOLUME, setSetting, settings } from "./lib/settings.svelte";
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { SHADE } from "./lib/sheet";
@@ -52,7 +50,7 @@
   import { perfectGames, totalHours } from "./lib/stats";
   import { played } from "./lib/versions";
 
-  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "friends" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden";
+  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden";
 
   let view = $state<View>("home");
   let power = $state<Power>("booting");
@@ -1055,12 +1053,6 @@
     }
   }
 
-  // Friends turned on: asked of Steam now and then, for the top bar and their screen. While avalon is away nobody is
-  // looking: they and the downloads wait, and are asked for at once when it is back.
-  $effect(() => {
-    if (!settings.friends) forgetFriends();
-    else if (!stage.away) return followFriends();
-  });
   // The feed under the home row: shown as it was left, then made anew once
   // avalon is up, now and then while it is, and after a game.
   let feedLevel = $state<FeedLevel>("closed");
@@ -1381,10 +1373,6 @@
   {:else if view === "mediaHidden"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <MediaHidden {run} onBack={closeMediaList} />
-    </div>
-  {:else if view === "friends"}
-    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
-      <Friends onBack={() => go("home")} />
     </div>
   {:else if view === "hidden"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>

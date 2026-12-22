@@ -27,7 +27,6 @@ mod binvdf;
 mod cache;
 mod collections;
 mod details;
-pub mod friends;
 mod kept;
 mod locate;
 mod manifest;
@@ -100,7 +99,7 @@ impl SteamSource {
     }
 
     /// The signed-in account's 64-bit Steam id, if there is an account.
-    pub fn steam_id(&self) -> Option<u64> {
+    fn steam_id(&self) -> Option<u64> {
         account::Account::current(&self.root).map(|account| account.steam_id())
     }
 

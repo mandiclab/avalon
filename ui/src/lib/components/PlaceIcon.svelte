@@ -1,7 +1,7 @@
 <script lang="ts" module>
   /** The places of the home row that are not games (and the addons, found in
       Settings), each with its line icon. */
-  export type Place = "addons" | "settings" | "library" | "home" | "add" | "friends" | "store" | "wishlist" | "browser" | "media";
+  export type Place = "addons" | "settings" | "library" | "home" | "add" | "store" | "wishlist" | "browser" | "media";
 </script>
 
 <script lang="ts">
@@ -46,9 +46,6 @@
     <Globe {active} />
   {:else if place === "media"}
     <Clapper {active} />
-  {:else if place === "friends"}
-    <!-- Two people, one a step behind the other. -->
-    <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.5a3.5 3.5 0 0 1 0 6.3M18 14.3c2 .7 3.5 2.8 3.5 5.7" />
   {:else if place === "settings"}
     <!-- Two sliders, their square knobs set at different places. Each track
          is two lines meeting the knob, so it can glide along. -->

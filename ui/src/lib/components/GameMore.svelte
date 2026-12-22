@@ -9,11 +9,9 @@
   import { imageSources } from "../api";
   import { cue } from "../audio";
   import { day, size } from "../format";
-  import { friends } from "../friends.svelte";
   import { onAction, type Action } from "../input";
   import { duration } from "../motion";
-  import { settings } from "../settings.svelte";
-  import type { Achievement, Friend, Game, GameDetails, Manual, PatchNotes, Screenshot, StorePage } from "../types";
+  import type { Achievement, Game, GameDetails, Manual, PatchNotes, Screenshot, StorePage } from "../types";
   import type { PageLevel } from "../views/GamePage.svelte";
   import AchievementMenu from "./AchievementMenu.svelte";
   import FallbackImage from "./FallbackImage.svelte";
@@ -23,10 +21,9 @@
   import Strip from "./Strip.svelte";
 
   // The second level of a game's page, over its frosted art: a row each for
-  // its achievements, the player's screenshots, its manual, what the game is,
-  // and (with Steam friends on) the friends in it now. Up and down go between the rows,
-  // left and right within one; up from the first, or B, goes back to Play.
-  type Row = "achievements" | "screenshots" | "manual" | "about" | "friends";
+  // its achievements, the player's screenshots, its manual and what the
+  // game is. Up and down go between the rows, left and right within one; up from the first, or B, goes back to Play.
+  type Row = "achievements" | "screenshots" | "manual" | "about";
 
   interface Props {
     game: Game;
@@ -42,23 +39,15 @@
     left?: boolean;
   }
 
-  let { left = false, game, rows: own, achievements, details, store, notes, manual, level = $bindable() }: Props = $props();
+  let { left = false, game, rows, achievements, details, store, notes, manual, level = $bindable() }: Props = $props();
 
   const shown = $derived(level === "more" || level === "screenshot");
-
-  /** The friends in this very game now. */
-  const playing = $derived(
-    settings.friends
-      ? (friends.list ?? []).filter((f) => f.playingAppId !== null && game.id === `steam:${f.playingAppId}`)
-      : [],
-  );
-  const rows = $derived<Row[]>(playing.length > 0 ? [...own, "friends"] : own);
 
   let row = $state<Row | null>(null);
   const index = $derived(Math.max(0, row === null ? 0 : rows.indexOf(row)));
   const active = $derived(rows[index]);
   /** The cursor's place in each row. */
-  const at = $state({ achievements: 0, screenshots: 0, friends: 0 });
+  const at = $state({ achievements: 0, screenshots: 0 });
 
   const unlocked = $derived(achievements.filter((a) => a.unlockedAt !== null).length);
   const counts = $derived({ all: achievements.length, unlocked, locked: achievements.length - unlocked });
@@ -127,7 +116,7 @@
 
   function step(by: 1 | -1) {
     if (active === "about" || active === "manual") return cue("bump");
-    const count = { achievements: badges, screenshots: shots, friends: playing }[active].length;
+    const count = { achievements: badges, screenshots: shots }[active].length;
     const next = at[active] + by;
     if (next < 0 || next >= count) return cue("bump");
     at[active] = next;
@@ -203,13 +192,6 @@
   </div>
 {/snippet}
 
-{#snippet friend(f: Friend, i: number)}
-  <div class="friend" class:focused={shown && active === "friends" && i === at.friends}>
-    <div class="face"><FallbackImage sources={imageSources(f.avatar ? [f.avatar] : [])} alt="" /></div>
-    {f.name}
-  </div>
-{/snippet}
-
 <div class="level" class:shown class:reading class:choosing aria-hidden={!shown}>
   <h1>{game.title}</h1>
 
@@ -253,7 +235,7 @@
                 <div class="sheets"></div>
                 <div class="front"><FallbackImage sources={imageSources(game.artwork.cover)} alt="" /></div>
               </div>
-            {:else if name === "about"}
+            {:else}
               <h2>About</h2>
               <div class="about" class:focused={shown && active === "about"}>
                 {#if description}<p class="description">{description}</p>{/if}
@@ -274,9 +256,6 @@
                   {/if}
                 </dl>
               </div>
-            {:else}
-              <h2>Friends<em>{playing.length} playing now</em></h2>
-              <Strip items={playing} key={(f) => f.steamId} at={at.friends} item={friend} />
             {/if}
           </section>
         {/each}
@@ -420,7 +399,6 @@
 
   .badge,
   .shot,
-  .friend,
   .about {
     position: relative;
     background-color: rgb(255 255 255 / 0.07);
@@ -430,7 +408,6 @@
   /* The cursor: by its opacity, so the motion stays on the GPU (as in Tile). */
   .badge::before,
   .shot::before,
-  .friend::before,
   .booklet::before,
   .about::before {
     content: "";
@@ -445,7 +422,6 @@
 
   .badge.focused,
   .shot.focused,
-  .friend.focused,
   .booklet.focused,
   .about.focused {
     z-index: 1;
@@ -453,7 +429,6 @@
 
   .badge.focused::before,
   .shot.focused::before,
-  .friend.focused::before,
   .booklet.focused::before,
   .about.focused::before {
     opacity: 1;
@@ -609,21 +584,6 @@
     fill: none;
     stroke: currentColor;
     stroke-width: 2.4;
-  }
-
-  .friend {
-    display: flex;
-    align-items: center;
-    gap: 1.6vh;
-    height: 7.6vh;
-    padding-right: 2.6vh;
-    font-size: 2vh;
-    font-weight: 600;
-  }
-
-  .face {
-    width: 7.6vh;
-    height: 7.6vh;
   }
 
   .hints {

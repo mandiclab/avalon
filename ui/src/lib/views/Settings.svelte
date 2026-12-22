@@ -14,9 +14,7 @@
   import Hints, { type Hint } from "../components/Hints.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import Switch from "../components/Switch.svelte";
-  import { api } from "../api";
   import { feed } from "../feed.svelte";
-  import { refreshFriends } from "../friends.svelte";
   import { onAction, type Action } from "../input";
   import { media, setTotalVolume, setVolume } from "../media.svelte";
   import { KIND, KINDS } from "../media/kinds";
@@ -58,92 +56,6 @@
   );
   // The Addons tab has no rows of its own: the addon manager stands in their place.
   type Category = { name: string; icon: string; rows: Row[]; addons?: true };
-
-  // Steam friends need the player's own Web API key: whether one is saved,
-  // and what became of the last try to save one.
-  let keySaved = $state(false);
-  let keyNote = $state<string | null>(null);
-  let checking = $state(false);
-  api.steamKeySaved().then((saved) => (keySaved = saved), () => {});
-
-  /** Saves the key pasted (`text`) or on the clipboard (null), once Steam accepts it. */
-  async function saveKey(text: string | null) {
-    if (checking) return cue("bump");
-    checking = true;
-    keyNote = "Checking with Steam…";
-    try {
-      await api.steamKeySave(text);
-      keySaved = true;
-      keyNote = "Saved. Steam accepted it";
-      if (!settings.friends) setSetting("friends", true);
-      cue("toggleOn");
-      refreshFriends();
-    } catch (cause) {
-      keyNote = String(cause);
-      cue("bump");
-    } finally {
-      checking = false;
-    }
-  }
-
-  async function removeKey() {
-    await api.steamKeyRemove().catch(() => {});
-    keySaved = false;
-    keyNote = null;
-    setSetting("friends", false);
-    index = 0;
-    cue("toggleOff");
-  }
-
-  // Pasting with the keyboard (Ctrl+V) while in Friends saves the key too.
-  $effect(() => {
-    if (!inFriends) return;
-    const paste = (event: ClipboardEvent) => {
-      const text = event.clipboardData?.getData("text") ?? "";
-      if (text) saveKey(text);
-    };
-    window.addEventListener("paste", paste);
-    return () => window.removeEventListener("paste", paste);
-  });
-
-  const friendRows: Row[] = [
-    {
-      key: "friends",
-      name: "Steam friends",
-      description: "Who is online and what they play, on Home and in the View menu",
-      icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.5a3.5 3.5 0 0 1 0 6.3M18 14.3c2 .7 3.5 2.8 3.5 5.7",
-    },
-    {
-      act: () => {
-        api.steamKeyPage().catch(() => {});
-        cue("enter");
-      },
-      label: "Open",
-      name: "Get a key",
-      description: "Opens Steam's key page in your browser. Sign in there if asked, write avalon as the domain and Register",
-      // A key.
-      icon: "M7.5 7a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 11.5h9M18 11.5V15M21 11.5V14",
-    },
-    {
-      act: () => saveKey(null),
-      label: "Paste",
-      name: "Paste your key",
-      get description() {
-        return keyNote ?? "Copy the key on Steam's page, then press A here. It can only read: no sign-in, no buying";
-      },
-      value: () => (keySaved ? "Saved" : "Not set"),
-      // A clipboard.
-      icon: "M8 4.5H5.5v16h13v-16H16M8.5 3h7v3h-7zM9 11h6M9 15h6",
-    },
-    {
-      act: () => removeKey(),
-      label: "Remove",
-      name: "Remove the key",
-      description: "avalon forgets it. Revoke it on Steam's key page to end it there too",
-      // A bin.
-      icon: "M4 6.5h16M9.5 6.5V4h5v2.5M6.5 6.5l1 14h9l1-14M10 10.5v6.5M14 10.5v6.5",
-    },
-  ];
 
   const audioRows: Row[] = [
     {
@@ -301,7 +213,6 @@
   ];
 
   // Line icons on a 24 grid.
-  // Line icons on a 24 grid.
   const categories: Category[] = [
     {
       name: "Audio",
@@ -384,14 +295,6 @@
       ],
     },
     {
-      name: "Friends",
-      icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.5a3.5 3.5 0 0 1 0 6.3M18 14.3c2 .7 3.5 2.8 3.5 5.7",
-      // Remove only once there is a key.
-      get rows() {
-        return keySaved ? friendRows : friendRows.slice(0, 3);
-      },
-    },
-    {
       name: "System",
       // A chip with its pins.
       icon: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
@@ -429,7 +332,6 @@
 
   const rows = $derived(categories[category].rows);
   const inAddons = $derived(categories[category].addons === true);
-  const inFriends = $derived(categories[category].name === "Friends");
   // The addon manager while it is the tab shown, and what its buttons do.
   let manager = $state<{ handle: (action: Action) => void } | null>(null);
   let addonHints = $state<Hint[]>([]);
@@ -494,8 +396,6 @@
         if (!("key" in row)) return cue("bump");
         setSetting(row.key, !settings[row.key]);
         cue(settings[row.key] ? "toggleOn" : "toggleOff");
-        // Friends turned on without a key: on to where one is got.
-        if (row.key === "friends" && settings.friends && !keySaved) index = 1;
         break;
       }
       case "back":

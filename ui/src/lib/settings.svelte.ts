@@ -21,8 +21,6 @@ export interface Settings {
   clock24: boolean;
   /** Exploring the scene, the right stick turns and tilts it the other way round. */
   invertRotation: boolean;
-  /** Steam friends on the top bar and their own screen (needs the player's Web API key). */
-  friends: boolean;
   /** The + at the end of each shelf pinned on Home. */
   addCards: boolean;
   /** Shelves in the Library stand in their theme's boxes too. */
@@ -52,7 +50,7 @@ export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
 const PLAYER_VOLUME = 0.3;
 
-const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, friends: false, addCards: true, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, mediaDetails: true, wishlistSort: "discount", theme: "avalon", graphics: null };
+const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, addCards: true, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, mediaDetails: true, wishlistSort: "discount", theme: "avalon", graphics: null };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());

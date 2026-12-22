@@ -9,7 +9,6 @@ mod commands;
 mod drives;
 mod feed;
 mod film;
-mod friends;
 mod front;
 mod game_window;
 mod layers;
@@ -83,11 +82,6 @@ macro_rules! handler {
             feed::feed_renew,
             feed::feed_saw,
             feed::wishlist,
-            friends::steam_key_saved,
-            friends::steam_key_page,
-            friends::steam_key_save,
-            friends::steam_key_remove,
-            friends::friends,
             overlay::overlay_playing,
             overlay::overlay_close,
             overlay::overlay_to_avalon,
@@ -213,11 +207,13 @@ fn main() {
             });
             app.manage(Arc::new(images));
             app.manage(manuals);
-            app.manage(friends::FriendsCache::default());
             app.manage(browser::Asked::default());
             app.manage(film::Asked::default());
             app.manage(media::Media::new(app.handle())?);
             app.manage(feed::Feeds::open(&paths.app_data_dir()?));
+
+            // Up to 4.0 avalon could keep a Steam Web API key here, for friends. Nothing uses it any more.
+            let _ = std::fs::remove_file(paths.app_config_dir()?.join("steam-web-api-key"));
 
             // The screen first, then the window, which opens on it.
             app.manage(Arc::new(Screens::open(

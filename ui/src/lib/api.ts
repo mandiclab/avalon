@@ -6,7 +6,6 @@ import type {
   ArtworkKind,
   Download,
   FeedCard,
-  Friend,
   Game,
   GameDetails,
   GameId,
@@ -58,15 +57,6 @@ export const api = {
   wishlist: () => invoke<Wished[] | null>("wishlist"),
   /** A card was under the cursor: seen on three days, it goes. */
   feedSaw: (key: string) => invoke<void>("feed_saw", { offset: hourOffset(), key }),
-  /** Whether a Steam Web API key is saved (for friends). */
-  steamKeySaved: () => invoke<boolean>("steam_key_saved"),
-  /** Opens Steam's page where a key is made, in the browser. */
-  steamKeyPage: () => invoke<void>("steam_key_page"),
-  /** Saves the key in `text` (pasted), or on the clipboard when null, once Steam accepts it. */
-  steamKeySave: (text: string | null) => invoke<void>("steam_key_save", { text }),
-  steamKeyRemove: () => invoke<void>("steam_key_remove"),
-  /** The friends, in a game first; null without a key. */
-  friends: () => invoke<Friend[] | null>("friends"),
   /** More about a game, read from this computer. */
   gameDetails: (id: GameId) => invoke<GameDetails | null>("game_details", { id }),
   /** What its public store page says (kept on disk; asked of the network now and then). */

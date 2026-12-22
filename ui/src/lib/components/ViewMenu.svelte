@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** Where the menu's strips go. */
-  export type Destination = "home" | "library" | "browser" | "media" | "wishlist" | "friends" | "settings";
+  export type Destination = "home" | "library" | "browser" | "media" | "wishlist" | "settings";
 </script>
 
 <script lang="ts">
@@ -41,16 +41,14 @@
   /** One step of seeking (s), and of the volume. */
   const SEEK_S = 10;
   const VOLUME_STEP = 0.1;
-  // Friends only for those who turned them on.
-  const PLACES: { to: Destination; place: Destination; name: string }[] = $derived([
+  const PLACES: { to: Destination; place: Destination; name: string }[] = [
     { to: "home", place: "home", name: "Home" },
     { to: "library", place: "library", name: "Library" },
     { to: "browser", place: "browser", name: "Browser" },
     { to: "media", place: "media", name: "Media" },
     { to: "wishlist", place: "wishlist", name: "Wishlist" },
-    ...(settings.friends ? [{ to: "friends" as const, place: "friends" as const, name: "Friends" }] : []),
     { to: "settings", place: "settings", name: "Settings" },
-  ]);
+  ];
   const POWER_OFF: { next: "exit" | "shutdown"; icon: string; name: string }[] = [
     { next: "exit", icon: EXIT, name: "Exit avalon" },
     { next: "shutdown", icon: POWER, name: "Shut down computer" },

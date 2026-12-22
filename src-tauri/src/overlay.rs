@@ -1,6 +1,6 @@
 //! avalon's own overlay: while a game is played, the Xbox button brings up a
 //! see-through avalon window over it (the game's name, how long it has been
-//! played, its achievements, friends, and the way back), and the button or B
+//! played, its achievements, and the way back), and the button or B
 //! takes it away again, handing the game the front.
 //!
 //! Nothing is put into the game itself (as Steam's overlay is): anti-cheat

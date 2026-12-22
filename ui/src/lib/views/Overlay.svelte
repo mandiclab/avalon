@@ -8,7 +8,6 @@
   import Hints from "../components/Hints.svelte";
   import { inOrder } from "../achievements";
   import { clock as clockOf } from "../format";
-  import { doing, friends, refreshFriends } from "../friends.svelte";
   import { onAction, startInput, type Action } from "../input";
   import { settings } from "../settings.svelte";
   import type { Achievement, Game, GameId } from "../types";
@@ -16,9 +15,8 @@
   // avalon's own overlay, in its own see-through window over the game (see
   // src-tauri/src/overlay.rs): the Xbox button brings it up while a game is
   // played. Over the game, dimmed, a panel from the left: the time, the game,
-  // how long it has been played, its newest achievements, the friends in a
-  // game, and the way back: to the game (B, or the Xbox button again) or to
-  // avalon, the game left running.
+  // how long it has been played, its newest achievements, and the way back:
+  // to the game (B, or the Xbox button again) or to avalon, the game left running.
 
   type Playing = { id: GameId; since: number };
 
@@ -45,7 +43,6 @@
     const games = await api.allGames().catch(() => [] as Game[]);
     game = games.find((g) => g.id === id || g.merged.includes(id)) ?? null;
     achievements = inOrder(await api.achievements(game ? [game.id, ...game.merged] : [id]).catch(() => []));
-    if (settings.friends) refreshFriends();
   }
 
   onMount(() => {
@@ -97,7 +94,6 @@
   });
 
   const unlocked = $derived(achievements.filter((a) => a.unlockedAt !== null));
-  const inGame = $derived(settings.friends ? (friends.list ?? []).filter((f) => f.playing).slice(0, 4) : []);
 </script>
 
 <div class="overlay">
@@ -131,25 +127,6 @@
                 <div class="text">
                   <span class="name">{achievement.name}</span>
                   <span class="quiet">{achievement.description}</span>
-                </div>
-              </li>
-            {/each}
-          </ul>
-        </section>
-      {/if}
-
-      {#if inGame.length > 0}
-        <section>
-          <h2>Friends in a game</h2>
-          <ul class="list">
-            {#each inGame as friend (friend.steamId)}
-              <li>
-                <div class="badge round">
-                  <FallbackImage sources={imageSources(friend.avatar ? [friend.avatar] : [])} alt="" />
-                </div>
-                <div class="text">
-                  <span class="name">{friend.name}</span>
-                  <span class="quiet">{doing(friend)}</span>
                 </div>
               </li>
             {/each}

@@ -81,18 +81,11 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Igre koje idu preko svog launchera (EA, Ubisoft...) Steam prijavi pod imenom launchera: zato
   se računa svaka nova igra koju Steam javi, launcherovi prozori se preskaču, a igra traje dok
   radi program njenog prozora (Vuk, 2026-12-14).
-- **Steam prijatelji (opciono):** Settings ima kategoriju **Friends**: prekidač "Steam friends",
-  "Get a key" (otvara Steamovu stranicu za Web API ključ u browseru), "Paste your key" (A uzme
-  ključ iz clipboarda, a radi i Ctrl+V) i, kad je ključ sačuvan, "Remove the key". Ključ se
-  proveri kod Steama pre čuvanja, čuva se samo na ovom kompjuteru (u avalonovom folderu, ne u
-  interfejsu) i može samo da čita. Lozinku avalon nikad ne traži. Kad su prijatelji uključeni:
-  gore desno pre sata ikonica dve osobe i broj prijatelja online, a u View meniju strip
-  **Friends** vodi na listu (prvo oni u igri, pa online, pa ostali; slika, ime, šta rade).
-  Osvežava se na minut. Chata nema (Vuk, 2026-12-14).
+- **Steam prijatelji i Steam ključ su izbačeni** (Vuk, 2026-12-22): nema ekrana Friends, mesta za ključ ni broja prijatelja gore desno.
+  Ključ sačuvan u ranijoj verziji avalon obriše sa diska. Prijatelji mogu da se vrate samo kao addon.
 - **Naš overlay:** dok se igra igra (avalon sakriven), **Xbox dugme** otvara avalonov providan
   prozor preko igre: igra se zatamni, a sleva uklizi panel sa satom, logom igre, koliko se igra
-  ova sesija, achievementima (x / y i tri najnovija) i prijateljima koji su u igri (ako su
-  uključeni). Dole: **Back to game** i **Go to avalon** (igra ostaje upaljena). **B** ili opet
+  ova sesija i achievementima (x / y i tri najnovija). Dole: **Back to game** i **Go to avalon** (igra ostaje upaljena). **B** ili opet
   Xbox dugme vraća u igru. Ništa se ne ubacuje u igru (anti-cheat nema na šta da se buni), pa
   radi preko igara u prozoru i borderless fullscreenu, a preko pravog exclusive fullscreena ne
   može. Igra i dalje čuje kontroler dok je overlay otvoren (većina igara se pauzira ili ne
@@ -109,7 +102,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Settings, sa slagalicom, a u njoj je sam addon manager; levo sa prekidača ili **B** vraća na
   kategorije (Vuk, 2026-12-14).
 - Naslov ekrana Settings ima levo od imena istu ikonicu kao njegova pločica
-  na početnom redu (Vuk, 2026-12-10). Isto važi za Media, Browser, Friends i Shelves. Ikonica je 5,6vh a ime 4,4vh, da se
+  na početnom redu (Vuk, 2026-12-10). Isto važi za Media, Browser i Shelves. Ikonica je 5,6vh a ime 4,4vh, da se
   čitaju sa kauča (Vuk, 2026-12-21: bilo je premalo, pogotovo na TV-u); `ScreenTitle.svelte`.
 - **Strana igre** (nova, odobrena: Vuk, 2026-12-15): **A** na igri (na redu ili u Library) otvara njenu
   stranu, u dva nivoa. Tekst je na engleskom. Nisu odobreni i nema ih: pokretanje držanjem A,
@@ -134,8 +127,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     meni ostaje dok se ne zatvori sa B; izbor važi i na drugim igrama dok je avalon upaljen, a pored
     broja piše šta se gleda (Vuk, 2026-12-15)), **Screenshots** (tvoje Steam slike; A otvara
     sliku preko celog ekrana, levo/desno dalje), **Manual** (uputstvo igre, opisano niže), **About** (kratak opis, Developer, Released,
-    Controller, On disk, Updated, Patch notes; A otvara tekst poslednjeg patcha) i, samo ako su
-    Steam prijatelji uključeni i neko je baš u toj igri, **Friends**. Prazan red se ne prikazuje.
+    Controller, On disk, Updated, Patch notes; A otvara tekst poslednjeg patcha). Prazan red se ne prikazuje.
     Gore/dole menja red, levo/desno ide kroz njega, gore sa prvog ili **B** vraća na prvi nivo.
   - **Opcije na strani:** Quit game (samo dok igra radi, pita "Are you sure?", pa zatvori igru kao X na
     prozoru), Change artwork, Manual (ili "Add a manual" ako ga igra nema), Move (na redu i na shelfu u Library), Hide game, Properties in Steam,
@@ -365,7 +357,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   udesno da se vide dve levo od nje, a red ga prati tek kad igra stigne do te dve s kraja
   (nije zaključana na sredini). Kad se spusti, red se vrati na levu ivicu.
 - **Pozadina iza ekrana** (Vuk, 2026-12-21; ranije je iza svega bila samo boja): iza ekrana sa igrama i slikama (Library, Add games,
-  Wishlist, Merge, Hidden games, Media, Browser, Friends) vidi se **zamućen svemir**: kad se uđe, svemir priđe bliže i nežno
+  Wishlist, Merge, Hidden games, Media, Browser) vidi se **zamućen svemir**: kad se uđe, svemir priđe bliže i nežno
   izađe iz fokusa (700 ms), **pa se tu i dalje polako vrti** (Vuk, 2026-12-21; ranije je mirovao); kad se izađe, izoštri se. Tako
   je i kad se ulazi i izlazi brzo, i kad se usred toga otvori meni. Iza ekrana gde se nešto podešava (Settings, Shelves, folderi i
   sakriveno iz Media) planete nestanu i ostane **samo boja teme**. Preko oba ide blago zatamnjenje. Zamućenje radi sam svemir,
@@ -469,7 +461,6 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 - Feed se pokaže odmah sa diska, a pravi se iz početka kad se avalon upali, posle igre, posle ponoći i na šest sati.
   Dok si u feedu, kartice se ne menjaju.
 - Settings > Feed: ceo feed i svaka vrsta kartice se gase posebno. Ugašen wishlist se i ne pita od Steama.
-- Feed ne zavisi od prijatelja ni od Steam ključa.
 
 ## Browser
 
@@ -868,7 +859,7 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
 
 **Mirovanje**
 - Kad ništa ne diraš, ne radi ništa osim onog što se vidi da se kreće.
-- Kad je avalon iza igre ili sakriven (`stage.away`), staje sve: animacije, zvuk, preuzimanja, prijatelji. Po povratku
+- Kad je avalon iza igre ili sakriven (`stage.away`), staje sve: animacije, zvuk, preuzimanja. Po povratku
   se odmah pita iz početka. Svaki novi tajmer mora da poštuje to i da se ugasi kad njegov ekran ode.
 - Sa prozorom se sakrije i njegova stranica (`front.rs`), inače pregledač i dalje čita kontrolere dok igraš. Iza
   igre avalon sme da troši najviše oko 1 % jednog jezgra.
