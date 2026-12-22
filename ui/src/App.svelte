@@ -56,6 +56,8 @@
 
   let view = $state<View>("home");
   let power = $state<Power>("booting");
+  /** Made anew after a game that had all the memory (src-tauri/src/sleep.rs): it is not a start. */
+  const back = new URLSearchParams(location.search).has("back");
   // The first start: the graphics that suit this computer are found out while the name is on the screen.
   let suits = $state(settings.graphics !== null);
   if (settings.graphics === null)
@@ -1652,7 +1654,7 @@
 
 {#if power === "booting" || power === "waking"}
   <Warmup themes={wornThemes} game={allGames[0] ?? null} />
-  <Boot ready={loaded && profileRead && suits} name={profile?.name ?? null} onLeave={() => (power = "waking")} onDone={() => power === "waking" && (power = "on")} />
+  <Boot {back} ready={loaded && profileRead && suits} name={profile?.name ?? null} onLeave={() => (power = "waking")} onDone={() => power === "waking" && (power = "on")} />
 {/if}
 
 {#if goingAway}

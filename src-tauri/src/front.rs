@@ -8,6 +8,8 @@
 
 use tauri::{Emitter, Webview, WebviewWindow};
 
+use crate::sleep;
+
 const EVENT: &str = "aside";
 
 /// Hides avalon: what it stepped aside for has the screen.
@@ -16,16 +18,18 @@ pub fn step_aside(window: &WebviewWindow) {
     hide(window);
 }
 
-/// Hides a window and the page in it, which rests until it is shown.
+/// Hides a window and the page in it, which rests, and soon sleeps, until it is shown.
 pub fn hide(window: &WebviewWindow) {
     let page: &Webview = window.as_ref();
     let _ = window.hide();
     let _ = page.hide();
+    sleep::hidden(window);
 }
 
 /// Shows a window, its page first.
 pub fn show(window: &WebviewWindow) {
     let page: &Webview = window.as_ref();
+    sleep::shown(window);
     let _ = page.show();
     let _ = window.show();
 }

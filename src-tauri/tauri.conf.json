@@ -16,6 +16,7 @@
         "create": false,
         "fullscreen": true,
         "backgroundColor": "#000000",
+        "backgroundThrottling": "suspend",
         "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required"
       }
     ],

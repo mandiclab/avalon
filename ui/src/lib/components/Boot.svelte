@@ -10,19 +10,22 @@
   // Then the name goes and the theme's scene lights up (`onLeave`), and as it
   // does "welcome back" and your name come in where the name was. They go just
   // before the home screen arrives (`onDone`). The name stays at least MIN_MS,
-  // longer only if loading is slower.
+  // longer only if loading is slower. Coming back from a game that had all the
+  // memory (src-tauri/src/sleep.rs) there is no name and no greeting: only the light.
   interface Props {
     /** The home screen and the scene have what they need. */
     ready: boolean;
     /** Who is signed in (Steam), greeted by name; null greets without one. */
     name: string | null;
+    /** Back from a game, not started. */
+    back: boolean;
     /** The name is going: the scene lights up. */
     onLeave: () => void;
     /** The scene has lit up and the home screen is there: input may reach it. */
     onDone: () => void;
   }
 
-  let { ready, name, onLeave, onDone }: Props = $props();
+  let { ready, name, back, onLeave, onDone }: Props = $props();
 
   const MIN_MS = 1500;
   /** Drawing the startup sound takes a moment; the name does not wait longer than this for it. */
@@ -35,7 +38,8 @@
 
   let lifted = $state(false);
   let shown = $state(false);
-  let minimumPassed = $state(false);
+  // svelte-ignore state_referenced_locally
+  let minimumPassed = $state(back);
   let leaving = $state(false);
   let welcoming = $state(false);
   let greeted = $state(false);
@@ -46,6 +50,7 @@
   onMount(() => {
     // A frame later, so the black and the name start from their first state.
     requestAnimationFrame(() => (lifted = true));
+    if (back) return;
     const timers = [setTimeout(() => (minimumPassed = true), MIN_MS)];
     // Only the startup sound is waited for; the others are drawn after it.
     const sounds = soundDrawn("startup").then(() => true);
@@ -61,7 +66,7 @@
     if (!ready || !minimumPassed || leaving) return;
     leaving = true;
     onLeave();
-    setTimeout(() => (welcoming = true), GREET_AT_MS);
+    if (!back) setTimeout(() => (welcoming = true), GREET_AT_MS);
     setTimeout(() => (greeted = true), GREET_GONE_MS - GREET_OUT_MS);
     setTimeout(onDone, duration.wake);
   });

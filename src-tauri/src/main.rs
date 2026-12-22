@@ -19,6 +19,7 @@ mod overlay;
 mod play;
 mod remote_images;
 mod screens;
+mod sleep;
 mod sound;
 mod store;
 mod system;

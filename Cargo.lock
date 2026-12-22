@@ -132,6 +132,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "ureq",
+ "webkit2gtk",
  "webview2-com",
  "windows",
  "zip",

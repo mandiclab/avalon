@@ -47,6 +47,10 @@ windows = { version = "0.62", features = [
 ] }
 zip = { version = "6", default-features = false, features = ["deflate"] }
 
+# Its page let go of while a game is played (src/sleep.rs); the version is Tauri's own.
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "3", features = ["v2_34"] }
+
 [features]
 default = ["addons"]
 # Addons and the addon manager. The Steam edition is built without them

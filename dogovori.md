@@ -874,6 +874,12 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
 
 **Mirovanje**
 - Kad ništa ne diraš, ne radi ništa osim onog što se vidi da se kreće.
+- **Dok se igra, avalonova stranica spava** (Vuk, 2026-12-22): 4 s pošto se sakrije ništa se u njoj ne izvršava, a memorija bez koje
+  može ide igri (`src-tauri/src/sleep.rs`). Izmereno: avalon sa svim svojim procesima sa 677 na 475 MB, sama stranica sa 201 na 33 MB,
+  a memorija koju drži za grafičku sa 434 na 205 MB. Po povratku je odmah tu, ista kakva je i ostavljena. Isto spava i overlay dok se ne pozove.
+  - Na Macu to radi sam sistem (macOS 14 i noviji). Linux nema takvo spavanje: tamo se stranica skroz pusti, a po izlasku iz igre
+    napravi ponovo, bez imena i pozdrava, pa pravo na Home posle kratkog čekanja.
+  - Zato ništa u interfejsu ne sme da računa na to da radi dok je avalon iza igre: šta mora da se beleži tada, radi Rust.
 - Kad je avalon iza igre ili sakriven (`stage.away`), staje sve: animacije, zvuk, preuzimanja. Po povratku
   se odmah pita iz početka. Svaki novi tajmer mora da poštuje to i da se ugasi kad njegov ekran ode.
 - Sa prozorom se sakrije i njegova stranica (`front.rs`), inače pregledač i dalje čita kontrolere dok igraš. Iza
