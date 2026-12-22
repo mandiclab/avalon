@@ -46,6 +46,7 @@
   import { DESIGNED_VOLUME, setSetting, settings } from "./lib/settings.svelte";
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { SHADE } from "./lib/sheet";
+  import { chooseOutput, readSound, sound } from "./lib/sound.svelte";
   import { stage, type GoingAway, type Power } from "./lib/stage.svelte";
   import { suited } from "./lib/strength";
   import { perfectGames, totalHours } from "./lib/stats";
@@ -118,6 +119,8 @@
   let versionMenu = $state.raw<Game | null>(null);
   // The screen being chosen (Settings > Display), or one gone to, until it is kept.
   let screenMenu = $state<"choose" | "keep" | null>(null);
+  /** The menu with what sound can come out of (Settings > Audio). */
+  let outputMenu = $state(false);
   // It goes back by itself after this many seconds: a screen that shows nothing cannot be answered on.
   let screenSeconds = $state(0);
   let shelfEditor = $state<ReturnType<typeof ShelfEditor>>();
@@ -202,7 +205,7 @@
   // going out at once.
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
-    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || wishSortMenu || browserMenu !== null || mediaMenu !== null,
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
   const covering = $derived(menuOpen || optionsOpen || dark);
   // Behind every screen but Home the scene steps back, so what is being set or
@@ -823,6 +826,8 @@
     verify: "M4 12.5l5 5L20 6.5",
     // A TV on its two feet.
     screen: "M3 5h18v12H3zM7.5 17L6 20M16.5 17l1.5 3",
+    // A loudspeaker.
+    output: "M4 9.5h4L13 5v14l-5-4.5H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11",
     // The orders of the wishlist: a percent sign, prices going up and down, a calendar, letters, a list.
     discount: "M18.5 5.5l-13 13M7.5 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M16.5 14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5",
     cheapest: "M4 19v-4M10 19v-8M16 19V7M21 19V4",
@@ -981,6 +986,23 @@
     screenMenu = "choose";
   }
 
+  async function openOutputs() {
+    await run(readSound);
+    cue("menuOpen");
+    outputMenu = true;
+  }
+
+  const outputOptions = (): MenuOption[] =>
+    sound.outputs.map(({ id, name }) => ({
+      label: name,
+      icon: id === sound.chosen ? ICONS.verify : ICONS.output,
+      run: () => {
+        outputMenu = false;
+        // Heard from the new one, once it is in use.
+        run(() => chooseOutput(id)).then(() => cue("add"));
+      },
+    }));
+
   function screenOptions(): MenuOption[] {
     return [null, ...screens.connected].map((screen) => ({
       label: screen ? screenName(screen) : "Main screen",
@@ -1051,6 +1073,7 @@
     pageMenu = null;
     versionMenu = null;
     screenMenu = null;
+    outputMenu = false;
     browserMenu = null;
     mediaMenu = null;
     power = next;
@@ -1359,6 +1382,7 @@
         onMediaFolders={openMediaFolders}
         onHiddenMedia={() => openMediaList("mediaHidden")}
         onScreen={chooseScreen}
+        onOutput={openOutputs}
         {run}
         onBack={() => go("home")}
       />
@@ -1556,6 +1580,18 @@
     onClose={() => {
       cue("menuClose");
       versionMenu = null;
+    }}
+  />
+{/if}
+
+{#if outputMenu}
+  <Menu
+    title="Sound output"
+    options={outputOptions()}
+    start={Math.max(sound.outputs.findIndex(({ id }) => id === sound.chosen), 0)}
+    onClose={() => {
+      cue("menuClose");
+      outputMenu = false;
     }}
   />
 {/if}

@@ -17,6 +17,7 @@ import type {
   Profile,
   Screen,
   Shelf,
+  Sound,
   StorePage,
   Wished,
 } from "./types";
@@ -104,6 +105,10 @@ export const api = {
   /** Goes to a screen (null: the main one); kept only once `screenKeep` says so. */
   screenTry: (screen: Screen | null) => invoke<void>("screen_try", { screen }),
   screenKeep: () => invoke<void>("screen_keep"),
+  /** How loud the computer is, and what its sound comes out of. */
+  sound: () => invoke<Sound>("sound"),
+  soundVolume: (level: number) => invoke<void>("sound_volume", { level }),
+  soundOutput: (id: string) => invoke<Sound>("sound_output", { id }),
   /** Opens a web page in avalon's browser (src-tauri/src/browser). */
   browserOpen: (url: string) => invoke<void>("browser_open", { url }),
   /** Forgets every page visited, with its cookies and sign-ins. */

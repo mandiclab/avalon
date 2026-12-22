@@ -155,6 +155,15 @@ export interface Playing {
   since: number;
 }
 
+/** The computer's own sound. */
+export interface Sound {
+  /** 0 to 1; null where it cannot be read. */
+  volume: number | null;
+  /** What it can come out of; empty where that cannot be chosen. */
+  outputs: { id: string; name: string }[];
+  chosen: string | null;
+}
+
 /** One achievement of a game, as the player stands with it. */
 export interface Achievement {
   id: string;

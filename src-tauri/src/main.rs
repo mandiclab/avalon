@@ -19,6 +19,7 @@ mod overlay;
 mod play;
 mod remote_images;
 mod screens;
+mod sound;
 mod store;
 mod system;
 mod thumbnail;
@@ -89,6 +90,9 @@ macro_rules! handler {
             screens::screens,
             screens::screen_try,
             screens::screen_keep,
+            sound::sound,
+            sound::sound_volume,
+            sound::sound_output,
             store::open_store,
             play::start_game,
             play::stop_waiting,

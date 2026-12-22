@@ -23,6 +23,8 @@
   import { duration } from "../motion";
   import { canChooseScreen, chosenIsThere, readScreens, screenName, screens } from "../screens.svelte";
   import { setSetting, settings, type Settings } from "../settings.svelte";
+  import { outputName, readSound, setComputerVolume, sound } from "../sound.svelte";
+  import { stage } from "../stage.svelte";
   import { THEMES } from "../themes";
 
   // Settings: the categories in a column on the left, the chosen one's
@@ -39,18 +41,21 @@
     onHiddenMedia: () => void;
     /** Opens the list of screens avalon can be on. */
     onScreen: () => void;
+    /** Opens the list of what sound can come out of. */
+    onOutput: () => void;
     /** Runs a task, showing its error if it fails (the Addons tab). */
     run: (task: () => Promise<unknown>) => Promise<void>;
     onBack: () => void;
   }
 
-  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, run, onBack }: Props = $props();
+  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onOutput, run, onBack }: Props = $props();
 
   type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
   // A row flips a setting with its switch, sets a volume, picks the theme or opens a screen of its own.
   type Row = { name: string; description: string; icon: string } & (
     | { key: KeysOf<boolean> }
     | { volume: KeysOf<number> }
+    | { computer: true }
     | { theme: true }
     | { open: () => void }
     | { act: () => void; label: string; value?: () => string }
@@ -79,6 +84,27 @@
       icon: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
     },
   ];
+  // The computer's own, above avalon's: each where the system lets it be set.
+  const computerRow: Row = {
+    computer: true,
+    name: "Computer volume",
+    description: "Everything on this computer, games too",
+    // A loudspeaker: its box, a small cone and a large one.
+    icon: "M6 3h12v18H6zM12 5.8a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2M12 11.2a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2",
+  };
+  const outputRow: Row = {
+    act: () => onOutput(),
+    label: "Choose",
+    name: "Sound output",
+    description: "What it all comes out of: a TV, speakers or headphones",
+    value: outputName,
+    // A plug on its cable.
+    icon: "M8.5 3v5M15.5 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4",
+  };
+  // It may have been changed elsewhere, or something plugged in, since the last time.
+  $effect(() => {
+    if (stage.front) readSound().catch(() => {});
+  });
   // What plays music now (an addon, or the user's own songs), under its own name.
   const playerRow: Row = {
     volume: "player",
@@ -238,7 +264,12 @@
       icon: "M4 16v-4a8 8 0 0 1 16 0v4M4 15h3.5v6H4zM16.5 15H20v6h-3.5z",
       // The player's only while something fills it.
       get rows() {
-        return media.source ? [...audioRows, playerRow] : audioRows;
+        return [
+          ...(sound.volume !== null ? [computerRow] : []),
+          ...(sound.outputs.length > 0 ? [outputRow] : []),
+          ...audioRows,
+          ...(media.source ? [playerRow] : []),
+        ];
       },
     },
     {
@@ -404,6 +435,7 @@
       case "right": {
         const step = action === "left" ? -1 : 1;
         if ("volume" in row) return stepVolume(row.volume, step);
+        if ("computer" in row) return stepComputer(step);
         if ("theme" in row) return stepTheme(step);
         if (action === "left") return leaveRows();
         cue("bump");
@@ -440,6 +472,18 @@
     if (key === "sounds" || key === "volume") setTimeout(() => play("move"));
   }
 
+  /** Finer than avalon's own: how loud half of it is depends on what it comes out of. */
+  const COMPUTER_STEPS = 20;
+  function stepComputer(step: number) {
+    const next = clamp(Math.round((sound.volume ?? 0) * COMPUTER_STEPS) + step, COMPUTER_STEPS) / COMPUTER_STEPS;
+    if (next === sound.volume) return cue("bump");
+    cue(null);
+    run(async () => {
+      await setComputerVolume(next);
+      play("move");
+    });
+  }
+
   function stepTheme(step: number) {
     const next = clamp(themeIndex + step, THEMES.length - 1);
     if (next === themeIndex) return cue("bump");
@@ -474,7 +518,7 @@
           { button: "back", label: "Back" },
         ]
       : [
-          "volume" in focusedRow
+          "volume" in focusedRow || "computer" in focusedRow
             ? { button: "move", label: "Volume" }
             : "theme" in focusedRow
               ? { button: "move", label: "Theme" }
@@ -515,10 +559,11 @@
             </div>
             {#if "key" in row}
               <Switch on={settings[row.key]} label={row.name} />
-            {:else if "volume" in row}
-              <div class="control" role="meter" aria-label={row.name} aria-valuenow={settings[row.volume] * 100}>
-                <span class="value">{settings[row.volume] === 0 ? "Off" : `${Math.round(settings[row.volume] * 100)}%`}</span>
-                <div class="track"><div class="fill" style:transform="scaleX({settings[row.volume]})"></div></div>
+            {:else if "volume" in row || "computer" in row}
+              {@const level = "volume" in row ? settings[row.volume] : (sound.volume ?? 0)}
+              <div class="control" role="meter" aria-label={row.name} aria-valuenow={level * 100}>
+                <span class="value">{level === 0 ? "Off" : `${Math.round(level * 100)}%`}</span>
+                <div class="track"><div class="fill" style:transform="scaleX({level})"></div></div>
               </div>
             {:else if "theme" in row}
               <!-- The themes as small squares of their own light, the chosen one raised and ringed. -->
