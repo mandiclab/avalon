@@ -587,7 +587,7 @@ export class Space {
       order.push(i);
       if (!names) continue;
       discs.push({ x, y, r });
-      labels.push({ id: live.body.game.id, title: live.body.game.title, line: live.body.line, x, y, r, priority: live.radius });
+      labels.push({ id: live.body.game.id, title: live.body.game.title, line: live.body.line, x, y, r, priority: live.radius, main: live.body.tier === 0 });
     }
     order.sort((a, b) => screen[b * 4 + 3] - screen[a * 4 + 3]);
 

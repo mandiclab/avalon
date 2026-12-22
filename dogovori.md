@@ -836,6 +836,9 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
   stotinama sati su planete, svaka na svojoj orbiti (orbite zbijene, planete raspoređene zlatnim
   uglom i kruže zajedno da se nikad ne sudare); igre sa desetinama sati su njihovi meseci, a
   igre sa 3 h i više mali meseci tih meseci (dublje ne ide). Razdaljine nisu realne, sve staje na ekran.
+- **Ime i sati uz planete su veći** (Vuk, 2026-12-22): ime 2vh, sati 1.7vh (bili su 1.5 i 1.25, najsitniji tekst u avalonu). Sav ostali
+  tekst je isti. Pošto veće ime traži više mesta, prvo ga dobijaju sunce i planete, pa tek onda meseci,
+  a ime može da stane i ukoso od planete (na sva četiri ugla), ne samo sa strane, ispod i iznad.
 - **Lutajuće planete** (Vuk, 2026-12-10): igre igrane manje od 3 h nemaju orbitu nego lutaju:
   svaka ide pravo svojim pravcem i svojim tempom (preko ekrana za oko 2,5 min), ali nikad ne
   ulazi u sunčev sistem: lutaju oko njega i sa strane, nežno ga zaobilaze, kao i jedna drugu

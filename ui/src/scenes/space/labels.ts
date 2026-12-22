@@ -16,6 +16,8 @@ export interface Label {
   r: number;
   /** Names of bigger bodies are placed first. */
   priority: number;
+  /** The sun or a planet: named before any moon is. */
+  main: boolean;
 }
 
 /** A body a name should not cover. */
@@ -32,9 +34,11 @@ export interface Band {
 }
 
 /** Where a name sits around its body. */
-type Side = "right" | "left" | "below" | "above";
-/** Tried in this order: beside first (it reads best), then under, then over. */
-const SIDES: Side[] = ["right", "left", "below", "above"];
+type Side = "right" | "left" | "below" | "above" | "right below" | "right above" | "left below" | "left above";
+/** Tried in this order: beside first (it reads best), then under, then over, then at its corners. */
+const SIDES: Side[] = ["right", "left", "below", "above", "right below", "right above", "left below", "left above"];
+/** Where a body's edge is at its corners, of its radius. */
+const CORNER = Math.SQRT1_2;
 
 interface Box {
   left: number;
@@ -50,8 +54,8 @@ interface Shown {
   side: Side;
 }
 
-const NAME_VH = 1.5;
-const LINE_VH = 1.25;
+const NAME_VH = 2;
+const LINE_VH = 1.7;
 /** Between the name and the line under it. */
 const LINES_GAP_VH = 0.3;
 /** Between a body and its name. */
@@ -114,9 +118,12 @@ export class Labels {
 
     for (const entry of this.shown.values()) entry.placed = false;
     if (visible > 0) {
-      // Names already showing keep their place first, so they do not flicker.
+      // The sun and the planets first. Then names already showing keep their place, so they do not flicker.
       const order = [...labels].sort(
-        (a, b) => Number(this.shown.has(b.id)) - Number(this.shown.has(a.id)) || b.priority - a.priority,
+        (a, b) =>
+          Number(b.main) - Number(a.main) ||
+          Number(this.shown.has(b.id)) - Number(this.shown.has(a.id)) ||
+          b.priority - a.priority,
       );
       for (const label of order) {
         const entry = this.shown.get(label.id);
@@ -167,9 +174,10 @@ export class Labels {
     const vh = this.height / 100;
     const width = this.measure(label);
     const height = this.lineHeight(NAME_VH) + LINES_GAP_VH * vh + this.lineHeight(LINE_VH);
-    const away = label.r + BESIDE_VH * vh;
-    const left = side === "right" ? label.x + away : side === "left" ? label.x - away - width : label.x - width / 2;
-    const top = side === "below" ? label.y + away : side === "above" ? label.y - away - height : label.y - height / 2;
+    const corner = side.includes(" ");
+    const away = label.r * (corner ? CORNER : 1) + (corner ? 0.5 : 1) * BESIDE_VH * vh;
+    const left = side.startsWith("right") ? label.x + away : side.startsWith("left") ? label.x - away - width : label.x - width / 2;
+    const top = side.endsWith("below") ? label.y + away : side.endsWith("above") ? label.y - away - height : label.y - height / 2;
     return { left, right: left + width, top, bottom: top + height };
   }
 
@@ -203,7 +211,7 @@ export class Labels {
 
   /** The name and its line, drawn once, aligned toward the body. */
   private picture(label: Label, side: Side): HTMLCanvasElement {
-    const align: CanvasTextAlign = side === "right" ? "left" : side === "left" ? "right" : "center";
+    const align: CanvasTextAlign = side.startsWith("right") ? "left" : side.startsWith("left") ? "right" : "center";
     const key = `${label.id}:${align}:${label.line}`;
     let picture = this.pictures.get(key);
     if (picture) return picture;
