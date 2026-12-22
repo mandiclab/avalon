@@ -479,6 +479,9 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 **Pogon**
 - WebView2 (isti na kom radi i avalon) sa pravim uBlock Origin Lite, skinutim sa njihovog GitHub-a i proverenim po
   otisku. Jednom dnevno se gleda ima li nove verzije; ona se stavi kad se browser sledeći put otvori.
+- Prva stranica čeka da uBlock zaista proradi (oko 0,8 s, najviše 5 s; 2026-12-22). Ranije se otvarala čim je dodat, pre
+  njegovih skripti, pa je YouTube otvoren sa početne strane imao reklame dok se ne izađe. Ako ne proradi, štit u traci je
+  precrtan.
 - Zašto ne Firefox: bio bi tuđ prozor preko avalona, bez naše trake, kursora i tastature. Pun uBlock Origin više ne radi
   ni u jednom browseru na Chromiumu, a Lite je od istog autora i čisti i reklame na YouTube-u.
 - Dva prozora: dole stranice, preko njih providan prozor avalona sa trakom, kursorom, tastaturom i menijem. Stranica

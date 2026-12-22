@@ -13,6 +13,7 @@ use std::{
     cell::RefCell,
     fs,
     path::{Path, PathBuf},
+    rc::Rc,
     thread,
     time::Duration,
 };
@@ -44,6 +45,17 @@ type Result<T, E> = std::result::Result<T, E>;
 const ENGINE_ARGS: &str = "--disable-features=CalculateNativeWinOcclusion,msWebOOUI,msPdfOOUI \
                            --autoplay-policy=no-user-gesture-required";
 const PAGE_SCRIPT: &str = include_str!("page.js");
+/// Run among uBlock Origin's own files: true once its scripts are in place for
+/// the pages to come, false if they are not in five seconds.
+const SHIELD_UP: &str = "new Promise((done) => {
+    const late = Date.now() + 5000;
+    const look = async () => {
+        const scripts = await chrome.scripting.getRegisteredContentScripts();
+        if (scripts.length || Date.now() > late) done(scripts.length > 0);
+        else setTimeout(look, 30);
+    };
+    look();
+})";
 /// Windows opened over one another; from then on links open in the one on top.
 const MOST_PAGES: usize = 8;
 const BLACK: COREWEBVIEW2_COLOR = COREWEBVIEW2_COLOR {
@@ -59,6 +71,8 @@ struct Browser {
     engine: Option<ICoreWebView2Environment>,
     /// The last one is on top.
     pages: Vec<Page>,
+    /// Sees uBlock Origin come up, before the first page is asked for. Never shown.
+    lookout: Option<ICoreWebView2Controller>,
     /// The strip of the window the pages have.
     top: i32,
     bottom: i32,
@@ -158,6 +172,7 @@ fn start(app: &AppHandle, dir: &Path, shield: Option<PathBuf>, url: &str, top: i
         frame: window,
         engine: None,
         pages: Vec::new(),
+        lookout: None,
         top,
         bottom: height,
         zoom: 1.0,
@@ -190,22 +205,116 @@ fn start(app: &AppHandle, dir: &Path, shield: Option<PathBuf>, url: &str, top: i
     }
 }
 
-/// uBlock Origin is in before the first page is asked for.
+/// uBlock Origin is in, and at work, before the first page is asked for. That it
+/// was added is not enough: the engine then forgets the scripts it had, and it
+/// puts them back a moment later. A page that came first would go without them,
+/// and YouTube, which never loads itself anew, would show ads until it is left.
 fn first_page(page: &Page, shield: Option<PathBuf>, url: String) -> Com {
     let view = page.view.clone();
     let Some(shield) = shield else {
         return navigate(&view, &url);
     };
+    let profile: ICoreWebView2Profile7 =
+        unsafe { view.cast::<ICoreWebView2_13>()?.Profile()?.cast()? };
+    let open: Rc<dyn Fn(bool)> = Rc::new(move |shielded| {
+        // Left meanwhile, or left and opened again.
+        if !with(|browser| browser.pages.iter().any(|page| page.view == view)).unwrap_or(false) {
+            return;
+        }
+        emit("browser-shield", shielded);
+        let _ = navigate(&view, &url);
+        dismiss_lookout();
+    });
     unsafe {
-        let profile: ICoreWebView2Profile7 = view.cast::<ICoreWebView2_13>()?.Profile()?.cast()?;
         profile.AddBrowserExtension(
             &HSTRING::from(shield.as_path()),
-            &ProfileAddBrowserExtensionCompletedHandler::create(Box::new(move |added, _| {
-                emit("browser-shield", added.is_ok());
-                navigate(&view, &url)
+            &ProfileAddBrowserExtensionCompletedHandler::create(Box::new(move |added, shield| {
+                let looking = added.and_then(|()| {
+                    let shield = shield.ok_or_else(windows::core::Error::empty)?;
+                    look_out(&shield, open.clone())
+                });
+                if looking.is_err() {
+                    open(false);
+                }
+                Ok(())
             })),
         )
     }
+}
+
+/// In a moment: it may be the one speaking now, and the engine hangs when a page
+/// is closed from within its own answer.
+fn dismiss_lookout() {
+    let Some(app) = with(|browser| browser.app.clone()) else {
+        return;
+    };
+    thread::spawn(move || {
+        app.run_on_main_thread(|| {
+            if let Some(lookout) = with(|browser| browser.lookout.take()).flatten() {
+                let _ = unsafe { lookout.Close() };
+            }
+        })
+    });
+}
+
+/// Tells `then` whether uBlock Origin came up. Only its own files may ask the
+/// engine about it, so one of them is opened, out of sight.
+fn look_out(shield: &ICoreWebView2BrowserExtension, then: Rc<dyn Fn(bool)>) -> Com {
+    let mut id = PWSTR::null();
+    unsafe { shield.Id(&mut id)? };
+    let file = format!("chrome-extension://{}/manifest.json", take_pwstr(id));
+    let Some((Some(engine), frame)) = with(|browser| (browser.engine.clone(), browser.frame))
+    else {
+        return Ok(());
+    };
+    let made =
+        CreateCoreWebView2ControllerCompletedHandler::create(Box::new(move |made, controller| {
+            let asked = made.and_then(|()| {
+                let controller = controller.ok_or_else(windows::core::Error::empty)?;
+                let view = unsafe { controller.CoreWebView2()? };
+                if with(|browser| browser.lookout = Some(controller.clone())).is_none() {
+                    return unsafe { controller.Close() };
+                }
+                ask_when_there(&view, &file, then.clone())
+            });
+            if asked.is_err() {
+                then(false);
+            }
+            Ok(())
+        }));
+    unsafe { engine.CreateCoreWebView2Controller(frame, &made) }
+}
+
+fn ask_when_there(view: &ICoreWebView2, file: &str, then: Rc<dyn Fn(bool)>) -> Com {
+    let mut token = 0;
+    unsafe {
+        view.add_NavigationCompleted(
+            &NavigationCompletedEventHandler::create(Box::new(move |view, _| {
+                let Some(view) = view else { return Ok(()) };
+                let then = then.clone();
+                view.CallDevToolsProtocolMethod(
+                    &HSTRING::from("Runtime.evaluate"),
+                    &HSTRING::from(
+                        json!({
+                            "expression": SHIELD_UP,
+                            "awaitPromise": true,
+                            "returnByValue": true,
+                        })
+                        .to_string(),
+                    ),
+                    &CallDevToolsProtocolMethodCompletedHandler::create(Box::new(
+                        move |_, answer| {
+                            let answer: Value = serde_json::from_str(&answer).unwrap_or_default();
+                            then(answer["result"]["value"] == true);
+                            Ok(())
+                        },
+                    )),
+                )
+            })),
+            &mut token,
+        )?;
+    }
+    navigate(view, file)
 }
 
 fn profile(dir: &Path) -> PathBuf {
@@ -823,6 +932,9 @@ pub fn end() {
         return;
     };
     unsafe {
+        if let Some(lookout) = &browser.lookout {
+            let _ = lookout.Close();
+        }
         for page in browser.pages.iter().rev() {
             let _ = page.controller.Close();
         }
