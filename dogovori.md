@@ -880,5 +880,5 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
   - miruje: Home 5 i 2,4 %, igra na Home 3,7 i 1,6 %, shelf sa PS2 pozadinom 6,6 i 2,9 %, Library 3,6 i 3,7 %;
   - brzo kretanje: gore/dole kroz shelfove 6 i 4,9 %, feed 11 i 9 %, Library gore/dole 7,8 i 6,8 %, ulaz i izlaz iz Library 12 i 8 %.
   Kartica tada radi usporeno, pa su brojevi veći nego što posao jeste. GT 1030 je oko 7 puta slabija: po proceni najviše
-  oko 60 % na High u 1080p. Na pravoj GT 1030 nije probano.
+  oko 60 do 75 % na High u 1080p (feed u brzom kretanju). Na pravoj GT 1030 nije probano.
   Ako nova stvar ovo primetno podigne, nije gotova.
