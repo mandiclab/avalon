@@ -238,9 +238,14 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   **Rezolucija je uvek rezolucija ekrana**, na oba: slab računar dobija manje sličica, nikad mutniju sliku. Sve ostalo je isto.
   Pri prvom paljenju avalon sam izabere: dok stoji ime, grafička nacrta nekoliko slika veličine ekrana, pa ako joj treba
   predugo (ili procesor ima manje od 3 niti), bira Low (`lib/strength.ts`). Posle se menja samo rukom, i važi odmah.
+- **Zapis o grešci** (Vuk, 2026-12-22): Settings > System > **Error report**. **A** sačuva na desktop jedan tekst fajl sa svim što je
+  pošlo naopako u ovom i u prethodnom radu avalona, da može da se pošalje uz opis. avalon sam ništa nigde ne šalje.
+  - Zapisuje se samo greška (iz interfejsa, komandi, web engine-a i samog avalona kad pukne) i kad su avalon i igra počeli i završili.
+    Ako se avalon prošli put nije sam ugasio, i to piše. Zapis je mali (najviše 2000 redova) i ne raste sam od sebe.
+  - U fajlu su i verzija, sistem, ekran, grafička, addoni i podešavanja. Umesto putanje korisnikovog foldera piše `~`.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
   (slušalice: Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, 24-hour clock, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
-  (D-pad: Vibration, Invert rotation), **System** (čip: Hidden games), **Addons** (slagalica: addon manager). Izabrana kategorija
+  (D-pad: Vibration, Invert rotation), **System** (čip: Hidden games, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz
   kolone nazad na Home. Podešavanja nove kategorije se blago podignu na mesto. **Theme**: sedam

@@ -11,6 +11,7 @@
   import type { FeedLevel } from "./lib/components/Feed.svelte";
   import { onSale, readWishlist, wishLine, wishlist, wishlistSections, wishTag } from "./lib/wishlist.svelte";
   import { WISH_SORTS, WISH_SORT_NAMES, type WishSort } from "./lib/wishSort";
+  import { noteFailure } from "./lib/failures";
   import { fresh } from "./lib/fresh";
   import { onContinue, onMedia, onMenu, startInput } from "./lib/input";
   import { command, heard, media } from "./lib/media.svelte";
@@ -1205,6 +1206,7 @@
   const ERROR_VISIBLE_MS = 6000;
 
   function showError(cause: unknown) {
+    noteFailure(cause);
     error = String(cause);
     setTimeout(() => (error = null), ERROR_VISIBLE_MS);
   }

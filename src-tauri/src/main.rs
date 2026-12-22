@@ -12,6 +12,7 @@ mod film;
 mod front;
 mod game_window;
 mod layers;
+mod log;
 mod manual;
 mod media;
 mod overlay;
@@ -126,6 +127,8 @@ macro_rules! handler {
             film::film_hide,
             system::exit_app,
             system::shut_down,
+            log::note_failure,
+            log::save_report,
             $($extra),*
         ]
     };
@@ -174,6 +177,7 @@ fn main() {
         })
         .setup(|app| {
             let paths = app.path();
+            log::begin(&paths.app_log_dir()?);
 
             let mut catalog = Catalog::new();
             if let Some(steam) = SteamSource::discover() {
@@ -222,6 +226,7 @@ fn main() {
             let window = app.config().app.windows.first().expect("avalon's window");
             let main = WebviewWindowBuilder::from_config(app.handle(), window)?.build()?;
             screens::watch(app.handle(), &main);
+            log::watch(&main);
 
             overlay::setup(app.handle())?;
             system::watch_guide_button(app.handle().clone());
@@ -234,6 +239,7 @@ fn main() {
         .run(|app, event| {
             if let RunEvent::Exit = event {
                 app.state::<Arc<Screens>>().close();
+                log::end();
             }
         });
 }

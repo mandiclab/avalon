@@ -29,7 +29,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::{
     commands::{CommandError, CommandResult},
-    layers,
+    layers, log,
 };
 
 /// The window over the pages.
@@ -132,7 +132,9 @@ pub fn browser_asked(asked: State<'_, Asked>) -> Option<String> {
 #[tauri::command(async)]
 pub fn browser_begin(app: AppHandle, url: String, top: i32) -> CommandResult<bool> {
     let dir = folder(&app)?;
-    let shield = pages::shield(&dir).ok();
+    let shield = pages::shield(&dir)
+        .inspect_err(|error| log::note("browser", format!("no uBlock Origin: {error}")))
+        .ok();
     let blocks = shield.is_some();
     let handle = app.clone();
     layers::on_main(&app, move || pages::begin(&handle, &dir, shield, &url, top))??;

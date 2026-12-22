@@ -15,7 +15,7 @@ use avalon_media::Tags;
 use include_dir::{Dir, DirEntry, include_dir};
 use tauri::{Manager, Runtime, State};
 
-use crate::commands::CommandError;
+use crate::{commands::CommandError, log};
 
 type CommandResult<T> = Result<T, CommandError>;
 
@@ -69,10 +69,27 @@ pub fn setup<R: Runtime>(app: &tauri::App<R>) -> Result<(), Box<dyn std::error::
     let mut addons = Addons::load(&app.path().app_data_dir()?)?;
     if let Err(error) = addons.bring(built_in()) {
         // The disk is full, or a file is held: avalon starts all the same.
-        eprintln!("the addons that come with avalon could not be laid out: {error}");
+        log::note(
+            "addons",
+            format!("those that come with avalon could not be laid out: {error}"),
+        );
     }
     app.manage(AddonState(Mutex::new(addons)));
     Ok(())
+}
+
+/// The installed addons in one line, for a report.
+pub fn names(app: &tauri::AppHandle) -> String {
+    let name = |addon: Addon| {
+        let off = if addon.enabled { "" } else { " (off)" };
+        format!("{} {}{off}", addon.manifest.id, addon.manifest.version)
+    };
+    let names: Vec<_> = lock(&app.state::<AddonState>())
+        .list()
+        .into_iter()
+        .map(name)
+        .collect();
+    names.join(", ")
 }
 
 #[tauri::command(async)]

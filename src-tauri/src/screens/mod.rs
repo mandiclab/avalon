@@ -42,7 +42,10 @@ use std::{
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 
-use crate::commands::{CommandError, CommandResult};
+use crate::{
+    commands::{CommandError, CommandResult},
+    log,
+};
 
 /// Screens coming and going are told of several times in a row: it is over
 /// once nothing more is heard for this long.
@@ -97,7 +100,9 @@ impl Screens {
             }),
         };
         // On failure avalon opens on the main screen, as without a choice.
-        let _ = screens.settle(&mut screens.lock());
+        if let Err(error) = screens.settle(&mut screens.lock()) {
+            log::note("screens", error);
+        }
         screens
     }
 
@@ -174,7 +179,9 @@ impl Screens {
             .as_ref()
             .is_some_and(|screen| find(&system::connected(), screen).is_some());
         if present && !now.present {
-            let _ = self.settle(&mut now);
+            if let Err(error) = self.settle(&mut now) {
+                log::note("screens", error);
+            }
         }
         now.present = present;
     }

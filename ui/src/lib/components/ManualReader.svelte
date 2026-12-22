@@ -4,6 +4,7 @@
   import { fade } from "svelte/transition";
   import { api, imageSources } from "../api";
   import { cue } from "../audio";
+  import { noteFailure } from "../failures";
   import { holdPage, onAction, pulled, steer, takeSteering, type Action } from "../input";
   import type { Book } from "../manual/book";
   import { duration } from "../motion";
@@ -52,7 +53,7 @@
     };
     open().catch((cause) => {
       if (gone) return;
-      console.warn("the manual cannot be opened", cause);
+      noteFailure(cause);
       failed = true;
     });
     const lost = () => {

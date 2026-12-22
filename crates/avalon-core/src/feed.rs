@@ -216,8 +216,8 @@ fn day_number(year: i64, month: i64, day: i64) -> i64 {
     era * 146_097 + of_era * 365 + of_era / 4 - of_era / 100 + of_year - 719_468
 }
 
-/// The year, month and day of a day's number.
-fn calendar(day: i64) -> (i64, i64, i64) {
+/// The year, month and day of a day's number (counted from the first of 1970).
+pub fn calendar(day: i64) -> (i64, i64, i64) {
     let day = day + 719_468;
     let era = day.div_euclid(146_097);
     let of_era = day - era * 146_097;

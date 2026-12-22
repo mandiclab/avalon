@@ -14,6 +14,7 @@
   import Hints, { type Hint } from "../components/Hints.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import Switch from "../components/Switch.svelte";
+  import { saveReport } from "../failures";
   import { feed } from "../feed.svelte";
   import { onAction, type Action } from "../input";
   import { media, setTotalVolume, setVolume } from "../media.svelte";
@@ -212,6 +213,23 @@
     },
   ];
 
+  /** The report saved just now. */
+  let report = $state<string | null>(null);
+  const reportRow: Row = {
+    act: () =>
+      run(async () => {
+        report = await saveReport();
+        cue("add");
+      }),
+    label: "Save",
+    name: "Error report",
+    get description() {
+      return report ? `On the desktop: ${report}` : "What went wrong lately, as a text file on the desktop. Nothing is sent by itself";
+    },
+    // A page with an exclamation mark.
+    icon: "M5 3h9.5L19 7.5V21H5zM14.5 3v4.5H19M12 10.5v4.5M12 16.6v1.4",
+  };
+
   // Line icons on a 24 grid.
   const categories: Category[] = [
     {
@@ -305,6 +323,7 @@
           description: "Games you hid. Show them again from here",
           icon: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4",
         },
+        reportRow,
       ],
     },
     ...(__ADDONS__

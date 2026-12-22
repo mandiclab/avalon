@@ -23,6 +23,7 @@ use crate::{
     feed::{self, Feeds},
     front,
     game_window::{self, Found, Search},
+    log,
 };
 
 /// How often the store is asked whether the game runs yet, while starting...
@@ -110,6 +111,7 @@ pub fn start_game(
     // What Steam says runs now: a game that starts changes it.
     let running_before = state.catalog.running();
     let _ = window.set_always_on_top(true);
+    log::note("game", format!("{id} is started"));
     if let Err(error) = state.catalog.launch(&id) {
         let _ = window.set_always_on_top(false);
         return Err(error.into());
@@ -178,12 +180,21 @@ fn watch(
         let found = match wait_for_game(&mut search, after_launcher, &current, &anything_running) {
             Start::Up(found) => found,
             Start::Gone => {
+                log::note("game", format!("{id} was gone before it had a window"));
                 let _ = window.set_always_on_top(false);
                 let _ = app.emit("game-closed", &id);
                 return;
             }
             Start::Replaced => return,
         };
+        log::note(
+            "game",
+            match found {
+                Some(found) if found.full => format!("{id} is up"),
+                Some(_) => format!("{id} is up, in a small window"),
+                None => format!("{id} runs, but its window was not found"),
+            },
+        );
         if let Some(found) = found {
             game_window::bring_forward(found.window);
         }
@@ -199,6 +210,7 @@ fn watch(
         // Back, whether the game closed or another start took over (which then
         // decides for itself).
         *PLAYING.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        log::note("game", format!("{id} is over"));
         crate::overlay::hide(&app);
         front::come_back(&window);
         let write_down = || {

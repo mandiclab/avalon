@@ -7,15 +7,21 @@ use avalon_core::{
     Achievement, ArrangedShelf, Download, Game, GameDetails, GameId, Library, Manage, PatchNotes,
     Profile, StorePage,
 };
-use serde::Serialize;
+use serde::{Serialize, Serializer};
 use tauri::State;
 
-use crate::AppState;
+use crate::{AppState, log};
 
-/// Errors reach the UI as plain messages.
-#[derive(Debug, Serialize)]
-#[serde(transparent)]
+/// Errors reach the UI as plain messages, and are written down on their way there.
+#[derive(Debug)]
 pub struct CommandError(String);
+
+impl Serialize for CommandError {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        log::note("command", &self.0);
+        serializer.serialize_str(&self.0)
+    }
+}
 
 impl From<String> for CommandError {
     fn from(message: String) -> Self {
