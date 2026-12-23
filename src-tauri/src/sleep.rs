@@ -7,6 +7,10 @@
 //! of sight. On Linux there is no such thing: there avalon's page is let go of
 //! altogether, and made anew when the game is left (`?back`: without the
 //! greeting, straight to Home).
+//!
+//! Run from the sources (`npm run dev`) nothing sleeps: asleep, a page loses its
+//! line to the server it comes from, and makes itself anew as it wakes. avalon
+//! would start again after every game, on Home, and the browser come up empty.
 
 use std::{
     collections::HashMap,
@@ -35,6 +39,9 @@ fn turn(window: &WebviewWindow, on: bool) -> u64 {
 
 /// The window has just been hidden.
 pub fn hidden(window: &WebviewWindow) {
+    if tauri::is_dev() {
+        return;
+    }
     let hidden = turn(window, true);
     let window = window.clone();
     thread::spawn(move || {

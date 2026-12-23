@@ -989,6 +989,9 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
   a memorija koju drži za grafičku sa 434 na 205 MB. Po povratku je odmah tu, ista kakva je i ostavljena. Isto spava i overlay dok se ne pozove.
   - Na Macu to radi sam sistem (macOS 14 i noviji). Linux nema takvo spavanje: tamo se stranica skroz pusti, a po izlasku iz igre
     napravi ponovo, bez imena i pozdrava, pa pravo na Home posle kratkog čekanja.
+  - Kad se avalon pokreće iz koda (`open.bat`, `npm run dev`), ništa ne spava (2026-12-23): uspavana stranica izgubi vezu sa
+    Vite serverom i kad se probudi učita se iz početka, pa je avalon posle igre kretao od pozdrava na Home, a browser se
+    otvarao prazan. Zato se memorija za vreme igre vraća samo u instaliranoj verziji.
   - Zato ništa u interfejsu ne sme da računa na to da radi dok je avalon iza igre: šta mora da se beleži tada, radi Rust.
 - Kad je avalon iza igre ili sakriven (`stage.away`), staje sve: animacije, zvuk, preuzimanja. Po povratku
   se odmah pita iz početka. Svaki novi tajmer mora da poštuje to i da se ugasi kad njegov ekran ode.
