@@ -57,6 +57,8 @@
     onScreen: () => void;
     /** Looks for controllers to pair. */
     onPair: () => void;
+    /** Opens the light of the controllers. */
+    onPadLight: () => void;
     /** Opens the list of languages. */
     onLanguage: () => void;
     /** Opens the list of what sound can come out of. */
@@ -72,7 +74,7 @@
     onBack: () => void;
   }
 
-  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onPair, onLanguage, onOutput, onGalleryKey, onRestore, onUpdate, run, onBack }: Props = $props();
+  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onPair, onPadLight, onLanguage, onOutput, onGalleryKey, onRestore, onUpdate, run, onBack }: Props = $props();
 
   type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
   // A row flips a setting with its switch, sets a volume, picks the theme or opens a screen of its own.
@@ -81,7 +83,7 @@
     | { volume: KeysOf<number> }
     | { computer: true }
     | { theme: true }
-    | { open: () => void }
+    | { open: () => void; value?: () => string }
     | { act: () => void; label: string; value?: () => string }
   );
   // The Addons tab has no rows of its own: the addon manager stands in their place.
@@ -469,7 +471,8 @@
           icon: "M9 8h6c1.8 0 3 1.2 3.3 3l.8 4.6c.2 1.3-.7 2.4-2 2.4-.8 0-1.5-.5-1.8-1.2l-.7-.8H9.4l-.7.8c-.3.7-1 1.2-1.8 1.2-1.3 0-2.2-1.1-2-2.4l.8-4.6C6 9.2 7.2 8 9 8zM8.6 10.9v2.6M7.3 12.2h2.6M15.3 11.3h1v1h-1zM16.8 12.8h1v1h-1zM3.1 10.8q-.8 1.6 0 3.2M20.9 10.8q.8 1.6 0 3.2M1.6 9.6q-1.4 2.8 0 5.6M22.4 9.6q1.4 2.8 0 5.6",
         },
         {
-          key: "padLight",
+          open: () => onPadLight(),
+          value: () => say.padLight.ways[!settings.padLight ? "off" : settings.padOwn ? "own" : "auto"],
           name: say.settings.light.name,
           description: say.settings.light.about,
           // A lamp and its rays.
@@ -733,6 +736,9 @@
                 <span class="value">{row.value()}</span>
               {/if}
             {:else}
+              {#if "value" in row && row.value}
+                <span class="value">{row.value()}</span>
+              {/if}
               <svg class="open" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
             {/if}
           </li>

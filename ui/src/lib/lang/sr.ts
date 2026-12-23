@@ -631,6 +631,16 @@ export const sr: Texts = {
     goBack: (seconds) => `Vrati se (${seconds})`,
   },
 
+  padLight: {
+    colour: "Boja",
+    ways: { off: "Isključeno", auto: "Tema i igre", own: "Moja" },
+    hue: "Nijansa",
+    strength: "Jačina boje",
+    brightness: "Osvetljenost",
+    mix: "Podesi",
+    players: "Sa dva ili više kontrolera svaki igrač ima svoju boju.",
+  },
+
   settings: {
     audio: "Zvuk",
     display: "Prikaz",
@@ -710,7 +720,7 @@ export const sr: Texts = {
     boxes: { name: "Teme u Biblioteci", about: "Police sa temom i u Biblioteci stoje u svojim kutijama" },
     pairing: { name: "Upari kontroler", about: "Preko Bluetootha, samo njegovim dugmićima", pair: "Upari" },
     vibration: { name: "Vibracija", about: "Blaga vibracija kontrolera pri kretanju i biranju" },
-    light: { name: "Svetlo kontrolera", about: "U boji teme ili igre. Sa dva kontrolera, svaki igrač ima svoju" },
+    light: { name: "Svetlo kontrolera", about: "U boji teme i igara, ili u tvojoj" },
     fullPads: {
       name: "Pun PlayStation kontroler preko Bluetootha",
       about: "Svetlo, baterija, vibracija i touchpad bez kabla. Ako ga posle neka starija igra ne vidi, isključi ga i uključi",

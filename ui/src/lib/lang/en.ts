@@ -637,6 +637,17 @@ export const en = {
     goBack: (seconds: number) => `Go back (${seconds})`,
   },
 
+  /** The light of a PlayStation controller. */
+  padLight: {
+    colour: "Colour",
+    ways: { off: "Off", auto: "Theme and games", own: "My own" },
+    hue: "Hue",
+    strength: "Strength",
+    brightness: "Brightness",
+    mix: "Mix",
+    players: "With two or more controllers, each player has a colour of their own.",
+  },
+
   settings: {
     audio: "Audio",
     display: "Display",
@@ -716,7 +727,7 @@ export const en = {
     boxes: { name: "Themes in the Library", about: "Shelves with a theme stand in its boxes in the Library too" },
     pairing: { name: "Pair a controller", about: "Over Bluetooth, with nothing but its own buttons", pair: "Pair" },
     vibration: { name: "Vibration", about: "Light controller vibration as you move and choose" },
-    light: { name: "Controller light", about: "In the colour of the theme or the game. With two controllers, each player has their own" },
+    light: { name: "Controller light", about: "In the colour of the theme and the games, or in one of your own" },
     fullPads: {
       name: "Full PlayStation controller over Bluetooth",
       about: "Light, battery, vibration and touchpad with no cable. If an older game then does not see it, turn it off and on",

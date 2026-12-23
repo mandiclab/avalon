@@ -45,6 +45,7 @@
   import GamePage, { type PageLevel } from "./lib/views/GamePage.svelte";
   import Browser from "./lib/views/Browser.svelte";
   import Media, { openOn } from "./lib/views/Media.svelte";
+  import PadLight from "./lib/views/PadLight.svelte";
   import MediaFolders from "./lib/views/MediaFolders.svelte";
   import MediaHidden from "./lib/views/MediaHidden.svelte";
   import Trophies from "./lib/views/Trophies.svelte";
@@ -52,7 +53,7 @@
   import { readTrophies } from "./lib/trophies.svelte";
   import { clipProgramme, getPlayer, showFilm, type Kind } from "./lib/media/library.svelte";
   import { pairAgain, pairControllers, pairing, pairingLines, turnBluetoothOn } from "./lib/pairing.svelte";
-  import { gameLamp, themeLamp } from "./lib/padLight";
+  import { gameLamp, ownLamp, themeLamp } from "./lib/padLight";
   import { watchIntros } from "./lib/media/intros";
   import { playSongs, watchSongs } from "./lib/media/songs.svelte";
   import type { Thing } from "./lib/search";
@@ -70,7 +71,7 @@
   import { getUpdate, lookNowAndThen, putUpdate, updates } from "./lib/updates.svelte";
   import { played } from "./lib/versions";
 
-  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden" | "trophies" | "downloads";
+  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden" | "padLight" | "trophies" | "downloads";
 
   let view = $state<View>(spokeAnew ? "settings" : "home");
   let power = $state<Power>("booting");
@@ -255,7 +256,7 @@
   // looked for reads clearly: out of focus behind games and pictures, gone
   // behind lists and the trophies, where only the theme's colours stay. Going away, or with a
   // game starting, it is itself again.
-  const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden", "trophies", "downloads"];
+  const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden", "padLight", "trophies", "downloads"];
   const look = $derived(view === "home" || goingAway || starting || stage.journey ? "clear" : LISTS.includes(view) ? "plain" : "soft");
   // It has settled once that long has passed since the look last changed, and,
   // out of focus, once the scene says it is there: gone through quickly, or with
@@ -295,20 +296,23 @@
     stage.quiet = aside || starting !== null;
   });
   $effect(() => setAside(aside));
-  // The controllers' light: of the game that is chosen, open or starting, or
-  // else the theme's. Going by many games it waits for one to be stayed on. In
+  // The controllers' light: the user's own, or of the game that is chosen, open
+  // or starting, or else the theme's. Going by many games it waits for one to be stayed on. In
   // a game it stays as it was, unless the game has one of its own.
   const LAMP_SETTLE_MS = 300;
+  /** Being mixed it is seen at once, but not told of every step of a bar that runs. */
+  const LAMP_MIX_MS = 30;
   const lampGame = $derived(starting ?? stage.game ?? (stage.page ? (gamesById.get(stage.page) ?? null) : null));
   $effect(() => {
     if (aside) return;
     const { padLight, fullPads } = settings;
+    const own = padLight && settings.padOwn ? ownLamp(settings.padColour) : null;
     const [game, theme] = [lampGame, themeById(settings.theme)];
     let old = false;
     const settle = setTimeout(async () => {
-      const lamp = !padLight ? null : game ? await gameLamp(game) : themeLamp(theme);
+      const lamp = !padLight ? null : own ? own : game ? await gameLamp(game) : themeLamp(theme);
       if (!old) dressPads(lamp, fullPads);
-    }, LAMP_SETTLE_MS);
+    }, own ? LAMP_MIX_MS : LAMP_SETTLE_MS);
     return () => {
       old = true;
       clearTimeout(settle);
@@ -1649,6 +1653,7 @@
           onMediaFolders={openMediaFolders}
           onHiddenMedia={() => openMediaList("mediaHidden")}
           onScreen={chooseScreen}
+          onPadLight={() => go("padLight")}
           onPair={() => {
             cue("menuOpen");
             pairMenu = true;
@@ -1694,6 +1699,15 @@
   {:else if view === "mediaFolders"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <MediaFolders {...mediaFolders} onMenu={openMediaMenu} covered={mediaMenu !== null} {run} onBack={closeMediaList} />
+    </div>
+  {:else if view === "padLight"}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <PadLight
+        onBack={() => {
+          cue("leave");
+          view = "settings";
+        }}
+      />
     </div>
   {:else if view === "mediaHidden"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>

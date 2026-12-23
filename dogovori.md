@@ -762,7 +762,9 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   `bluetoothctl`; na Macu se otvore sistemska podešavanja, jer drugačije ne može.
 - **Svetlo džojstika** (Vuk, 2026-12-23): DualSense (i DualShock 4) svetli bojom teme, a na igri (izabrana, otvorena ili se
   pali) njenom bojom, prvom pravom bojom iz njene palete. Kad su povezana dva ili više, svaki igrač ima svoju: plava, crvena,
-  zelena, roze. Menja se tek kad se na igri stane. Settings > Controls > **Controller light** ga gasi. Dok se kuca na avalonovoj
+  zelena, roze. Menja se tek kad se na igri stane. Settings > Controls > **Controller light** otvara ekran
+  sa crtežom džojstika: Off, Theme and games, ili **My own** (Vuk, 2026-12-23), gde se svoja boja meša sa tri trake (nijansa,
+  jačina, osvetljenost), a džojstik u ruci odmah svetli njom. Svoja boja važi svuda, i na igrama; sa dva džojstika opet boje igrača. Dok se kuca na avalonovoj
   tastaturi, okidači DualSense-a kvrcnu na svako slovo. Motorići im se čuju kad se spremaju, pa se spreme tek kad palac krene preko
   slova džojstikom; ko kuca krstićem i A, ne čuje ih (2026-12-23).
 - **Vibracije:** uz svaki zvuk kontroler koji je poslednji korišćen diskretno zavibrira,
