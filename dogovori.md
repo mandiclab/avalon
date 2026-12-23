@@ -592,7 +592,7 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - Profil (prijave, kolačići) je svoj, u podacima avalona (`browser/profile`). Lozinke se ne pamte.
 
 **Početna strana**
-- Pretraga gore, pod njom devet aplikacija: YouTube, YouTube on TV, YouTube Music, TikTok, Twitch, Netflix, Spotify, Instagram, Reddit.
+- Pretraga gore, pod njom osam aplikacija: YouTube, YouTube Music, TikTok, Twitch, Netflix, Spotify, Instagram, Reddit.
 - "My sites": šta god se doda iz menija dok je stranica otvorena. Skida se dugmetom opcija.
 - Opcije na aplikaciji imaju i **Pin to home**: njena kocka stoji pored Home.
 - Opcije > "Forget history and sign-ins" briše sve posećeno i sve prijave, posle "Are you sure?".
@@ -611,7 +611,9 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - Prozor koji otvori link dolazi preko prethodnog i B ga zatvara. Prozor koji niko nije tražio se ne otvara.
 - Stranice nemaju kameru, mikrofon, lokaciju ni obaveštenja, ne skidaju fajlove i ne pokreću druge programe.
 
-**YouTube on TV** (Vuk, 2026-12-23; za probu, običan YouTube ostaje kakav je)
+**YouTube on TV** (Vuk, 2026-12-23: „avalonu mnogo lepše stoji onaj običan sa našom tastaturom”)
+- Početno isključen. Ko ga hoće, upali ga u Settings > **Browser** > YouTube on TV i dobije njegovu pločicu, devetu, odmah iza običnog.
+  Kad se isključi, nestane i iz predloga u pretrazi i sa Home ako je bio zakačen (i ne zauzima mesto); kad se upali, vrati se.
 - To je YouTube kakav je na televizorima i konzolama (youtube.com/tv), svoja pločica pored običnog. YouTube ga daje samo
   televizorima, pa mu se avalon tu predstavlja kao PS4 (sa drugim predstavljanjima je najviše 720p, sa ovim do 4K). Važi samo za tu
   stranu i za prijavu sa nje; sve ostalo i dalje vidi običan browser.

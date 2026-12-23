@@ -421,6 +421,20 @@
       rows: mediaRows,
     },
     {
+      name: say.places.browser,
+      // The globe.
+      icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9s1.3-6.5 3.9-9z",
+      rows: [
+        {
+          key: "youtubeTv",
+          name: say.settings.youtubeTv.name,
+          description: say.settings.youtubeTv.about,
+          // A television on its stand, playing.
+          icon: "M3 5h18v12H3zM8.5 20.5h7M12 17v3.5M10.3 8.6v4.8l4-2.4z",
+        },
+      ],
+    },
+    {
       name: say.settings.feedTab,
       // Cards, one behind the other.
       icon: "M3 9.5h14v10H3zM6 9.5V6.5h14v10h-3M9 6.5V3.5h12",

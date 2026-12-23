@@ -2,7 +2,7 @@
 // to suggest while an address is written. Kept on this computer; avalon's two
 // windows (the browser's page, and the one over the web pages) share them.
 
-import { APPS } from "./apps";
+import { apps } from "./apps";
 
 export interface Site {
   url: string;
@@ -96,7 +96,7 @@ export function directly(text: string): string | null {
 export function suggestions(text: string): Site[] {
   const written = text.trim().toLowerCase();
   if (!written) return [];
-  const known: Site[] = [...APPS.map((app) => ({ url: app.url, title: app.name, icon: "" })), ...kept.sites, ...kept.visited];
+  const known: Site[] = [...apps().map((app) => ({ url: app.url, title: app.name, icon: "" })), ...kept.sites, ...kept.visited];
   const rank = (site: Site) => {
     const [title, host] = [site.title.toLowerCase(), hostOf(site.url)];
     if (title.startsWith(written) || host.startsWith(written)) return 0;

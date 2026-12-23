@@ -6,7 +6,7 @@
 <script lang="ts">
   import { cue } from "../audio";
   import Address from "../browser/Address.svelte";
-  import { APPS, type WebApp } from "../browser/apps";
+  import { apps, type WebApp } from "../browser/apps";
   import SiteIcon from "../browser/SiteIcon.svelte";
   import { hostOf, kept, type Site } from "../browser/sites.svelte";
   import Hints from "../components/Hints.svelte";
@@ -32,7 +32,8 @@
   let writing = $state(false);
   let root = $state<HTMLElement>();
 
-  const app = $derived(APPS.find((app) => app.id === chosen));
+  const shown = $derived(apps());
+  const app = $derived(shown.find((app) => app.id === chosen));
   const own = $derived(kept.sites.find((site) => site.url === chosen));
   // A chosen site that was taken off leaves the cursor on the search.
   const focus = $derived(app || own ? chosen : "search");
@@ -69,7 +70,7 @@
     // From the search, which is over all of them, to the first.
     if (focus === "search" && direction === "down") {
       cue("move");
-      chosen = APPS[0].id;
+      chosen = shown[0].id;
       return;
     }
     const within = root;
@@ -119,8 +120,8 @@
       {say.browser.hint}
     </div>
 
-    <div class="apps">
-      {#each APPS as app (app.id)}
+    <div class="apps" class:nine={shown.length > 8}>
+      {#each shown as app (app.id)}
         <div class="app" class:focused={focus === app.id} data-key={app.id} style:--light={app.light} style:--depth={app.depth}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={app.mark} /></svg>
           <span>{app.name}</span>
@@ -235,7 +236,7 @@
     stroke-width: 1.6;
   }
 
-  /* Five over four, both as wide as the search. */
+  /* Four over four, or five over four; each row as wide as the search. */
   .apps {
     display: grid;
     grid-template-columns: repeat(20, 1fr);
@@ -251,7 +252,7 @@
     background: radial-gradient(130% 150% at 22% 0%, var(--light), var(--depth) 85%);
   }
 
-  .app:nth-child(-n + 5) {
+  .nine .app:nth-child(-n + 5) {
     grid-column: span 4;
   }
 

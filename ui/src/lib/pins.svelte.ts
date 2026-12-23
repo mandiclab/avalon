@@ -4,7 +4,7 @@
 
 import { imageSources } from "./api";
 import { cue } from "./audio";
-import { APPS } from "./browser/apps";
+import { apps } from "./browser/apps";
 import type { MenuOption } from "./components/Menu.svelte";
 import type { PinnedCube } from "./cubes";
 import { say } from "./lang";
@@ -41,8 +41,8 @@ function save(pins: Pin[]): void {
 }
 
 const seriesOf = (id: string) => library.all?.series.find((one) => one.id === id);
-/** Not (any more) in the user's folders: it waits for them, and takes no room. */
-const gone = ({ kind, id }: Pin) => (kind === "app" ? !APPS.some((app) => app.id === id) : library.all !== null && !seriesOf(id));
+/** A series not (any more) in the user's folders, or an app that is off in Settings: it waits, and takes no room. */
+const gone = ({ kind, id }: Pin) => (kind === "app" ? !apps().some((app) => app.id === id) : library.all !== null && !seriesOf(id));
 
 export const isPinned = (pin: Pin) => all.some((one) => keyOf(one) === keyOf(pin));
 const unpin = (pin: Pin) => save(all.filter((one) => keyOf(one) !== keyOf(pin)));
@@ -104,7 +104,7 @@ export const pinnedCubes = (): PinnedCube[] =>
     .sort((a, b) => roomOf(b) - roomOf(a))
     .map((pin) => {
       const cube = { id: `pin ${keyOf(pin)}`, name: pin.name, span: roomOf(pin), pin };
-      if (pin.kind === "app") return { ...cube, app: APPS.find(({ id }) => id === pin.id) };
+      if (pin.kind === "app") return { ...cube, app: apps().find(({ id }) => id === pin.id) };
       const series = seriesOf(pin.id);
       if (!series) return { ...cube, picture: [] };
       const { season, episode } = next(series);
