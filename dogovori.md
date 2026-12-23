@@ -255,6 +255,17 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     Nisu: izbor ekrana, preuzete slike (skinu se opet), prijave na sajtovima, addoni (oni su programi, instaliraju se ručno) i sačuvane igre.
   - Fajl se prvo ceo raspakuje i proveri sa strane, pa se tek na paljenju zameni. Ono što je bilo pre ostaje u avalonovom
     folderu pod `before-restore`. Ako nešto pukne usput, ostaje sve kako je bilo.
+- **Ažuriranje iz avalona** (Vuk, 2026-12-22): avalon sam nađe novu verziju, a stavi je tek kad mu se kaže. Pogleda kad se upali i
+  kad mu se vratiš posle pola dana. Bez interneta ćuti.
+  - Kad je ima, prva stavka sistemskog menija je **Update to ...** i vodi na prvi red u Settings > System: "avalon 4.1.0 is here",
+    dugme **Install**. Red pokazuje koliko je skinuto, avalon se pozdravi, instaler ga zameni i upali novog. Dok nove nema, isti red
+    pogleda odmah (**Look now**). Dok je igra uključena ne stavlja se.
+  - Skida se samo ono što je potpisano Vukovim ključem, i to baš za tu verziju; sve drugo avalon odbije. **Tajni deo ključa je samo
+    kod Vuka i nikad ne ide u repo.** Javni deo i adresa stoje na jednom mestu (`plugins.updater` u `tauri.conf.json`). Dok tu nema
+    javnog ključa, avalon ništa ne traži i red se ne vidi.
+  - Spisak je `updates.json` u repou, a pravi ga `npm run build:release`. Ako repo postane privatan, menja se adresa tu i
+    `AVALON_DOWNLOADS` pri pravljenju; verzija sa novom adresom mora da izađe **pre** nego što stara prestane da radi.
+  - Steam verzija nema ništa od ovoga (Steam je ažurira). Na Linuxu važi samo za AppImage, pakete ažurira sistem.
 - **Pretraga** (Vuk, 2026-12-22): jedno polje za igre, filmove, serije, albume, pesme, snimke, poznate sajtove i web. Prva je u View meniju
   (**Search**), a na tastaturi je otvara **F**, gde god da si. Piše se istom tastaturom za dva palca kao u browseru.
   - Ispod polja je najviše šest redova: šta je nađeno, sa sličicom i time šta je, i na kraju "Search the web for ...". Najviše tri iste

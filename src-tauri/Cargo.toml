@@ -20,6 +20,7 @@ rfd = "0.18.0"
 serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-updater = { version = "2", optional = true }
 ureq = "3"
 zip = { version = "6", default-features = false, features = ["deflate"] }
 
@@ -52,7 +53,10 @@ windows = { version = "0.62", features = [
 webkit2gtk = { version = "3", features = ["v2_34"] }
 
 [features]
-default = ["addons"]
+default = ["addons", "updates"]
 # Addons and the addon manager. The Steam edition is built without them
 # (scripts/build-steam.mjs), so not a trace of them is left in it.
 addons = ["dep:avalon-addons", "dep:include_dir"]
+# avalon finds and installs its own new versions (src/updates.rs). In the Steam
+# edition Steam does that.
+updates = ["dep:tauri-plugin-updater"]

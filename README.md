@@ -27,6 +27,10 @@ npm run dev     # development, with hot reload
 npm run build   # release build and installer
 ```
 
+`npm run build:release` also signs the installer and writes `updates.json`, from which avalon learns of its new versions.
+Where it looks and the public key are under `plugins.updater` in `src-tauri/tauri.conf.json`; without a key it looks for
+none. How to make the key is at the top of [scripts/build-release.mjs](scripts/build-release.mjs).
+
 ## Controls
 
 | Gamepad | Keyboard   | Action                |
@@ -35,11 +39,12 @@ npm run build   # release build and installer
 | A       | Enter      | Open, start, choose |
 | B       | Esc        | Back |
 | Menu    | Tab        | Options of what is chosen |
-| View    | M          | View menu: Home, Library, Browser, Media, Wishlist, Settings |
+| View    | M          | View menu: Search, Home, Library, Browser, Media, Wishlist, Settings |
 | LB / RB | Page Up / Page Down | Previous / next |
 | RT held | Shift held | Carry a game or a shelf |
 | X       | Space      | Pause the music; on the Store tile, the wishlist; in Media, how it looks |
 | Y       | C          | Keep the music playing |
+| View, then Search | F | Search everything you have, and the web |
 | Xbox button | Home   | System menu; over a game (Xbox button only), avalon's overlay |
 
 ## Addons

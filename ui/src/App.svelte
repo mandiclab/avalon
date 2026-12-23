@@ -45,7 +45,7 @@
   import { playSongs, watchSongs } from "./lib/media/songs.svelte";
   import type { Thing } from "./lib/search";
   import type { Programme } from "./lib/film/film";
-  import Settings from "./lib/views/Settings.svelte";
+  import Settings, { openOnUpdate } from "./lib/views/Settings.svelte";
   import { DESIGNED_VOLUME, setSetting, settings } from "./lib/settings.svelte";
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { SHADE } from "./lib/sheet";
@@ -53,6 +53,7 @@
   import { stage, type GoingAway, type Power } from "./lib/stage.svelte";
   import { suited } from "./lib/strength";
   import { perfectGames, totalHours } from "./lib/stats";
+  import { getUpdate, lookNowAndThen, putUpdate, updates } from "./lib/updates.svelte";
   import { played } from "./lib/versions";
 
   type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden";
@@ -97,6 +98,7 @@
   let searching = $state(false);
   /** Media is made anew when the search opens something in it while it is open. */
   let mediaTurn = $state(0);
+  let settingsTurn = $state(0);
   const gamesById = $derived(new Map(allGames.map((game) => [game.id, game])));
   // The game whose options are open (the options button on a game), if any.
   let gameMenu = $state.raw<Game | null>(null);
@@ -131,8 +133,8 @@
   let outputMenu = $state(false);
   /** A backup was picked (Settings > System): whether it is to be put back. */
   let backupMenu = $state(false);
-  /** It is: avalon goes away to start again with it. */
-  let restoring = false;
+  /** What avalon goes away for, when it is to start again by itself: a backup put back, a new version. */
+  let startAgain: (() => Promise<void>) | null = null;
   // It goes back by itself after this many seconds: a screen that shows nothing cannot be answered on.
   let screenSeconds = $state(0);
   let shelfEditor = $state<ReturnType<typeof ShelfEditor>>();
@@ -299,8 +301,10 @@
       stage.front = true;
       refresh();
       readRunning();
+      lookNowAndThen();
     };
     readRunning();
+    lookNowAndThen();
     const onBlur = () => (stage.front = false);
     window.addEventListener("focus", onFocus);
     window.addEventListener("blur", onBlur);
@@ -815,6 +819,7 @@
     exit: EXIT,
     power: POWER,
     restart: RESTART,
+    update: "M12 3v11M7.5 10l4.5 4.5 4.5-4.5M4 20h16",
     sleep: SLEEP,
     merge: "M6 3v6l6 6v6M18 3v6l-6 6",
     unmerge: "M12 3v6l-6 6v6M12 9l6 6v6",
@@ -858,12 +863,27 @@
   };
 
   // In the same order as in the View menu; the cursor starts on Exit avalon.
-  const systemOptions: MenuOption[] = [
+  const systemOptions = $derived<MenuOption[]>([
+    ...(updates.found
+      ? [
+          {
+            label: `Update to ${updates.found}`,
+            icon: ICONS.update,
+            run: () => {
+              menuOpen = false;
+              openOnUpdate();
+              // Already there, it has to be opened anew to stand on it.
+              settingsTurn += 1;
+              travel("settings");
+            },
+          },
+        ]
+      : []),
     { label: "Sleep", icon: ICONS.sleep, run: sleep },
     { label: "Restart computer", icon: ICONS.restart, run: () => powerOff("restart") },
     { label: "Exit avalon", icon: ICONS.exit, run: () => powerOff("exit") },
     { label: "Shut down computer", icon: ICONS.power, run: () => powerOff("shutdown") },
-  ];
+  ]);
 
   function openGameMenu(game: Game, movable = false, onShelf = false, section: string | null = null) {
     cue("menuOpen");
@@ -1022,6 +1042,19 @@
       },
     }));
 
+  /** Downloads the new version, and avalon goes away for it. */
+  async function update() {
+    if (running) return showError("A game is still on. Quit it first");
+    cue("confirm");
+    await run(async () => {
+      await getUpdate();
+      // Something else was begun meanwhile: it waits, downloaded, for the next time it is asked for.
+      if (running || starting || goingAway || aside) return;
+      startAgain = putUpdate;
+      powerOff("restart");
+    });
+  }
+
   async function pickBackup() {
     await run(async () => {
       if (!(await openBackup())) return;
@@ -1035,7 +1068,7 @@
       label: "Restore and start again",
       icon: ICONS.restart,
       run: () => {
-        restoring = true;
+        startAgain = restoreBackup;
         powerOff("restart");
       },
     },
@@ -1122,9 +1155,9 @@
   // After the goodbye screen. Turning the computer off can fail (no permission): avalon comes back.
   async function finishPowerOff() {
     try {
-      await (restoring ? restoreBackup() : power === "exit" ? api.exitApp() : power === "restart" ? api.restart() : api.shutDown());
+      await (startAgain ? startAgain() : power === "exit" ? api.exitApp() : power === "restart" ? api.restart() : api.shutDown());
     } catch (cause) {
-      restoring = false;
+      startAgain = null;
       power = "on";
       dark = false;
       powerUp();
@@ -1452,18 +1485,21 @@
       />
     </div>
   {:else if view === "settings"}
-    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
-      <Settings
-        onHiddenGames={openHidden}
-        onMediaFolders={openMediaFolders}
-        onHiddenMedia={() => openMediaList("mediaHidden")}
-        onScreen={chooseScreen}
-        onOutput={openOutputs}
-        onRestore={pickBackup}
-        {run}
-        onBack={() => go("home")}
-      />
-    </div>
+    {#key settingsTurn}
+      <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+        <Settings
+          onHiddenGames={openHidden}
+          onMediaFolders={openMediaFolders}
+          onHiddenMedia={() => openMediaList("mediaHidden")}
+          onScreen={chooseScreen}
+          onOutput={openOutputs}
+          onRestore={pickBackup}
+          onUpdate={update}
+          {run}
+          onBack={() => go("home")}
+        />
+      </div>
+    {/key}
   {:else if view === "browser"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <Browser

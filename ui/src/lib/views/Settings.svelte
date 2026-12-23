@@ -1,6 +1,12 @@
 <script lang="ts" module>
   // Where Settings was left, so coming back to it (from Hidden games) lands on the same row.
   const remembered = { category: 0, row: 0, inRows: false };
+  let toUpdate = false;
+
+  /** Settings opens on the new version the next time it comes. */
+  export function openOnUpdate(): void {
+    toUpdate = true;
+  }
 
   // The Addons tab, only in editions with addons; otherwise this code is
   // dropped from the bundle (see vite.config.ts).
@@ -27,6 +33,7 @@
   import { outputName, readSound, setComputerVolume, sound } from "../sound.svelte";
   import { stage } from "../stage.svelte";
   import { THEMES } from "../themes";
+  import { lookForUpdate, updates } from "../updates.svelte";
 
   // Settings: the categories in a column on the left, the chosen one's
   // settings on the right, one long row each, like the addon manager: its
@@ -46,12 +53,14 @@
     onOutput: () => void;
     /** Lets the user pick a backup, and asks before it is put back. */
     onRestore: () => void;
+    /** Installs the new version there is. */
+    onUpdate: () => void;
     /** Runs a task, showing its error if it fails (the Addons tab). */
     run: (task: () => Promise<unknown>) => Promise<void>;
     onBack: () => void;
   }
 
-  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onOutput, onRestore, run, onBack }: Props = $props();
+  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onOutput, onRestore, onUpdate, run, onBack }: Props = $props();
 
   type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
   // A row flips a setting with its switch, sets a volume, picks the theme or opens a screen of its own.
@@ -259,6 +268,30 @@
     icon: "M5 3h9.5L19 7.5V21H5zM14.5 3v4.5H19M12 10.5v4.5M12 16.6v1.4",
   };
 
+  const updateRow: Row = {
+    act: () => {
+      if (updates.doing === "looking" || updates.doing === "getting") return cue("bump");
+      if (updates.found) return onUpdate();
+      cue("add");
+      run(lookForUpdate);
+    },
+    get label() {
+      return updates.found ? "Install" : "Look now";
+    },
+    get name() {
+      return updates.found ? `avalon ${updates.found} is here` : "Updates";
+    },
+    get description() {
+      if (updates.doing === "getting") return "Downloading. avalon starts again by itself";
+      if (updates.found) return `You have ${updates.own}. Your shelves and settings stay as they are`;
+      if (updates.doing === "looking") return "Looking for a new version";
+      return updates.doing === "looked" ? `avalon ${updates.own} is the newest` : `avalon ${updates.own}. It says so when there is a new one`;
+    },
+    value: () => (updates.doing === "getting" ? `${updates.percent}%` : ""),
+    // Round and round.
+    icon: "M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18.5 3v4.5H14M5.5 21v-4.5H10",
+  };
+
   /** The name of the backup just saved. */
   let backup = $state<string | null>(null);
   let saving = false;
@@ -279,6 +312,25 @@
     // An arrow down into a box.
     icon: "M12 3v11M8 10l4 4 4-4M4 14v6h16v-6",
   };
+
+  const systemRows: Row[] = [
+    {
+      open: () => onHiddenGames(),
+      name: "Hidden games",
+      description: "Games you hid. Show them again from here",
+      icon: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4",
+    },
+    backupRow,
+    {
+      act: () => onRestore(),
+      label: "Choose",
+      name: "Restore a backup",
+      description: "Puts one in place of what avalon has here. Addons are installed again by hand",
+      // An arrow up out of a box.
+      icon: "M12 14V3M8 7l4-4 4 4M4 14v6h16v-6",
+    },
+    reportRow,
+  ];
 
   // Line icons on a 24 grid.
   const categories: Category[] = [
@@ -371,24 +423,9 @@
       name: "System",
       // A chip with its pins.
       icon: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
-      rows: [
-        {
-          open: () => onHiddenGames(),
-          name: "Hidden games",
-          description: "Games you hid. Show them again from here",
-          icon: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4",
-        },
-        backupRow,
-        {
-          act: () => onRestore(),
-          label: "Choose",
-          name: "Restore a backup",
-          description: "Puts one in place of what avalon has here. Addons are installed again by hand",
-          // An arrow up out of a box.
-          icon: "M12 14V3M8 7l4-4 4 4M4 14v6h16v-6",
-        },
-        reportRow,
-      ],
+      get rows() {
+        return __UPDATES__ && updates.renewable ? [updateRow, ...systemRows] : systemRows;
+      },
     },
     ...(__ADDONS__
       ? [
@@ -404,6 +441,10 @@
   ];
 
   const VOLUME_STEP = 0.1;
+
+  // The new version is the first row of its tab.
+  if (toUpdate) Object.assign(remembered, { category: categories.findIndex(({ name }) => name === "System"), row: 0, inRows: true });
+  toUpdate = false;
 
   let category = $state(remembered.category);
   let index = $state(remembered.row);

@@ -8,6 +8,7 @@
     "ui:dev": "vite --config ui/vite.config.ts",
     "ui:build": "vite build --config ui/vite.config.ts",
     "check": "svelte-check --tsconfig ui/tsconfig.json",
+    "build:release": "node scripts/build-release.mjs",
     "build:steam": "node scripts/build-steam.mjs"
   },
   "dependencies": {

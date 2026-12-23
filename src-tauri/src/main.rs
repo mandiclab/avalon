@@ -26,6 +26,8 @@ mod sound;
 mod store;
 mod system;
 mod thumbnail;
+#[cfg(feature = "updates")]
+mod updates;
 
 use std::sync::{
     Arc, Mutex,
@@ -139,6 +141,14 @@ macro_rules! handler {
             system::shut_down,
             system::restart,
             system::sleep,
+            #[cfg(feature = "updates")]
+            updates::update_own,
+            #[cfg(feature = "updates")]
+            updates::update_look,
+            #[cfg(feature = "updates")]
+            updates::update_get,
+            #[cfg(feature = "updates")]
+            updates::update_put,
             log::note_failure,
             log::save_report,
             $($extra),*
@@ -163,6 +173,10 @@ fn main() {
     ]);
     #[cfg(not(feature = "addons"))]
     let builder = builder.invoke_handler(handler![]);
+    #[cfg(feature = "updates")]
+    let builder = builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::Updates::default());
     builder
         .register_asynchronous_uri_scheme_protocol(
             remote_images::SCHEME,

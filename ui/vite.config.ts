@@ -27,9 +27,11 @@ export default defineConfig({
   root: import.meta.dirname,
   plugins: [svelte()],
   // Editions: the Steam one (AVALON_EDITION=steam, scripts/build-steam.mjs) is
-  // built without addons; their code is dropped from the bundle entirely.
+  // built without addons and without updating itself (Steam does that); their
+  // code is dropped from the bundle entirely.
   define: {
     __ADDONS__: JSON.stringify(process.env.AVALON_EDITION !== "steam"),
+    __UPDATES__: JSON.stringify(process.env.AVALON_EDITION !== "steam"),
     __PACES__: JSON.stringify([...paces].map((pair) => pair.split(" "))),
   },
   css: { postcss: { plugins: [stepped] } },
