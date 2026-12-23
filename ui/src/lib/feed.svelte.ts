@@ -1,10 +1,12 @@
-// The feed under the home row: the cards (made by src-tauri/src/feed.rs), when
-// they are made anew, and what each says.
+// The feed under the home row: the cards (made by src-tauri/src/feed.rs, and
+// media/feedCard.ts), when they are made anew, and what each says.
 
 import { finds } from "../scenes";
 import { api } from "./api";
 import { ago } from "./format";
 import { say } from "./lang";
+import { saw, seenEnough, seriesAsGame, seriesCard, type SeriesCard } from "./media/feedCard";
+import { begun, episodeName, library, nameOf, readAgain } from "./media/library.svelte";
 import { settings, type Settings } from "./settings.svelte";
 import type { FeedCard, Game, GameId, Wished } from "./types";
 import { asGame, onSale, readWishlist } from "./wishlist.svelte";
@@ -18,7 +20,7 @@ interface WishlistCard {
   top: Wished[];
 }
 
-export type ShownCard = FeedCard | WishlistCard;
+export type ShownCard = FeedCard | WishlistCard | SeriesCard;
 
 /** A card with the game it is about (a wished one only as far as the store tells of it). */
 export interface FeedItem {
@@ -38,6 +40,9 @@ export const FEED_KINDS = {
   feedWeek: "week",
 } as const satisfies Partial<Record<keyof Settings, string>>;
 
+/** Whether series are in it. */
+const withSeries = () => settings.feed && settings.feedSeries;
+
 /** The kinds the user turned off; every one of them without the feed. */
 const off = $derived(
   (Object.keys(FEED_KINDS) as (keyof typeof FEED_KINDS)[]).filter((key) => !settings.feed || !settings[key]).map((key) => FEED_KINDS[key]),
@@ -45,6 +50,8 @@ const off = $derived(
 
 let cards = $state.raw<FeedCard[]>([]);
 let wishes = $state<number | null>(null);
+/** Goes up each time the feed is made anew: another day has another idea. */
+let made = $state(0);
 
 export const feed = {
   get cards() {
@@ -57,6 +64,11 @@ export const feed = {
   /** Changes whenever other kinds are to be shown. */
   get off() {
     return off.join();
+  },
+  /** That about a series, when there is one. */
+  get series() {
+    void made;
+    return withSeries() && library.all ? seriesCard(library.all, seenEnough()) : null;
   },
 };
 
@@ -103,9 +115,22 @@ async function renew(): Promise<void> {
   try {
     await ask(api.feedRenew);
     if (settings.feed && settings.feedWishlist) await readWishlist();
+    if (withSeries()) await readSeries();
+    made++;
   } catch {
     due = Date.now() + RETRY_MS;
   }
+}
+
+/** What is known of the user's films and series, for their card. Their folders are not gone through. */
+export async function readSeries(): Promise<void> {
+  if (withSeries()) await readAgain().catch(() => {});
+}
+
+/** The user has looked at a card. */
+export function sawCard({ kind, key }: ShownCard): void {
+  if (kind === "series") saw(key);
+  else if (kind !== "wishlist") api.feedSaw(key).catch(() => {});
 }
 
 /** Keeps it fresh; returns the function that stops. */
@@ -126,8 +151,8 @@ export function keepFeed(): () => void {
 }
 
 /** Each card with its game; one whose game is not there (hidden since, or merged into another, which tells its news)
-    is left out. Where there is news, the way to the wishlist ends it. */
-export function feedItems(cards: FeedCard[], games: Map<GameId, Game>, wished: Wished[] | null): FeedItem[] {
+    is left out. The series comes second, and where there is news, the way to the wishlist ends it. */
+export function feedItems(cards: FeedCard[], games: Map<GameId, Game>, wished: Wished[] | null, series: SeriesCard | null): FeedItem[] {
   const joined = new Map([...games.values()].flatMap((game) => game.merged.map((id) => [id, game] as const)));
   const items = cards.flatMap((card): FeedItem[] => {
     if (card.kind === "sale" || card.kind === "release") return [{ card, game: asGame(card.wished), own: false }];
@@ -137,6 +162,7 @@ export function feedItems(cards: FeedCard[], games: Map<GameId, Game>, wished: W
         : joined.has(card.game) ? undefined : games.get(card.game);
     return game ? [{ card, game, own: true }] : [];
   });
+  if (series) items.splice(1, 0, { card: series, game: seriesAsGame(series.series), own: false });
   if (items.length > 0 && wished && wished.length > 0 && settings.feedWishlist) {
     const card: WishlistCard = { kind: "wishlist", key: "wishlist", count: wished.length, sales: wished.filter(onSale).length, top: wished.slice(0, 8) };
     items.push({ card, game: asGame(wished[0]), own: false });
@@ -149,6 +175,8 @@ export function labelOf(card: ShownCard): string {
   switch (card.kind) {
     case "wishlist":
       return say.places.wishlist;
+    case "series":
+      return !card.seen ? (card.fresh ? say.feed.newSeries : say.feed.fromSeries) : begun(card.episode.watched) ? say.feed.goesOn : say.film.nextEpisode;
     case "sale":
     case "release":
       return say.feed.fromWishlist;
@@ -172,6 +200,8 @@ export function headlineOf({ card, game: { title } }: FeedItem): string {
   switch (card.kind) {
     case "wishlist":
       return say.feed.wishlist;
+    case "series":
+      return card.seen ? say.feed.nextIn(nameOf(card.series), episodeName(card.episode)) : say.feed.idea(nameOf(card.series));
     case "sale":
       return say.feed.sale(title, card.wished.price?.percent ?? 0, card.lowest);
     case "release":
@@ -196,6 +226,8 @@ export function actionOf(card: ShownCard): string {
   switch (card.kind) {
     case "wishlist":
       return say.common.open;
+    case "series":
+      return card.seen ? say.feed.watch : say.common.open;
     case "sale":
     case "release":
       return say.wishlist.inStore;

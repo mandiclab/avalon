@@ -5,6 +5,7 @@
   import { ago, dayOf, daysSince, ending, lasting } from "../format";
   import { backdropSources } from "../images";
   import { say } from "../lang";
+  import { begun, episodeName, left } from "../media/library.svelte";
   import { settings } from "../settings.svelte";
   import { TROPHY } from "../shapes";
   import FallbackImage from "./FallbackImage.svelte";
@@ -55,7 +56,7 @@
       <span>{labelOf(card)}</span>
       {#if card.kind !== "wishlist"}
         <div class="logo">
-          <TrimmedImage sources={imageSources(game.artwork.logo)} alt={game.title} stands="top-right" lit>
+          <TrimmedImage sources={card.kind === "series" ? game.artwork.logo.map(({ value }) => value) : imageSources(game.artwork.logo)} alt={game.title} stands="top-right" lit>
             {#snippet fallback()}<span class="name">{game.title}</span>{/snippet}
           </TrimmedImage>
         </div>
@@ -132,6 +133,22 @@
           <b class="long">{lasting(sum(card.bars) * 60)}</b>
           <p>{say.feed.mostly(game.title)}</p>
         </div>
+      {:else if card.kind === "series"}
+        {@const { series, season, episode, seen } = card}
+        {#if seen}
+          <div>
+            <b class="words">{say.feed.episode(season, episode.number)}<em>{episodeName(episode)}</em></b>
+            <div class="episodes">
+              {#each seen as one, i (i)}<i class:seen={one}></i>{/each}
+            </div>
+            <p>{begun(episode.watched) ? left(episode.watched) : say.feed.watched(seen.filter((one) => one).length, seen.length)}</p>
+          </div>
+        {:else}
+          <div>
+            <b class="words">{say.counted.seasons(series.seasons.length)} · {say.counted.episodes(series.seasons.reduce((all, { episodes }) => all + episodes.length, 0))}</b>
+            {#if series.about?.description}<p class="lines">{series.about.description}</p>{/if}
+          </div>
+        {/if}
       {:else if card.kind === "wishlist"}
         <div>
           <b>{card.count}<em>{say.feed.game(card.count)}</em></b>
@@ -401,6 +418,24 @@
 
   .whole {
     opacity: 0.22;
+  }
+
+  /* A season, an episode after another. */
+  .episodes {
+    display: flex;
+    gap: calc(0.4 * var(--u));
+    margin-top: calc(1.2 * var(--u));
+  }
+
+  .episodes i {
+    flex: 1;
+    height: calc(0.5 * var(--u));
+    background: var(--accent);
+    opacity: 0.28;
+  }
+
+  .episodes .seen {
+    opacity: 1;
   }
 
   .bars {

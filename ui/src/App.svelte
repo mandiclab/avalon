@@ -1,13 +1,13 @@
 <script lang="ts">
   import { listen } from "@tauri-apps/api/event";
   import { getCurrentWindow } from "@tauri-apps/api/window";
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { api } from "./lib/api";
   import { cue, powerUp, setAmbient, setAside, setMasterVolume, setVolumes } from "./lib/audio";
   import { watchDownloads } from "./lib/downloads.svelte";
-  import { feed, feedIsOld, feedItems, keepFeed, readFeed } from "./lib/feed.svelte";
+  import { feed, feedIsOld, feedItems, keepFeed, readFeed, readSeries } from "./lib/feed.svelte";
   import type { FeedLevel } from "./lib/components/Feed.svelte";
   import { hoursOf } from "./lib/format";
   import { explain, language, LANGUAGES, say, type Language } from "./lib/lang";
@@ -51,7 +51,8 @@
   import Trophies from "./lib/views/Trophies.svelte";
   import Downloads from "./lib/views/Downloads.svelte";
   import { readTrophies } from "./lib/trophies.svelte";
-  import { clipProgramme, getPlayer, showFilm, type Kind } from "./lib/media/library.svelte";
+  import type { SeriesCard } from "./lib/media/feedCard";
+  import { clipProgramme, getPlayer, seriesProgramme, showFilm, type Kind } from "./lib/media/library.svelte";
   import { pairAgain, pairControllers, pairing, pairingLines, turnBluetoothOn } from "./lib/pairing.svelte";
   import { gameLamp, ownLamp, themeLamp } from "./lib/padLight";
   import { watchIntros } from "./lib/media/intros";
@@ -679,6 +680,29 @@
     pageLevel = left ? "more" : "page";
     page = { game, row: [game.id], section: null, box: null, movable: false, feed: { left }, closing: false };
   }
+
+  /** From the feed: where a series goes on, or the page of one not begun. */
+  function openFeedSeries({ series, episode, seen }: SeriesCard) {
+    if (page || starting) return cue("bump");
+    if (!seen) {
+      openOn("series", series.id);
+      feedLevel = "closed";
+      return go("media");
+    }
+    cue("launch");
+    watching = true;
+    show(seriesProgramme(series, episode.path));
+  }
+  /** An episode was put on from the feed: how far it was watched is new once it is over. */
+  let watching = false;
+  let wasAway = false;
+  $effect(() => {
+    if (wasAway && !stage.away && watching) {
+      watching = false;
+      untrack(readSeries);
+    }
+    wasAway = stage.away;
+  });
 
   /** What was chosen on the screen of downloads. */
   let downloadsFocus = $state<string | null>(null);
@@ -1314,7 +1338,7 @@
   // The feed under the home row: shown as it was left, then made anew once
   // avalon is up, now and then while it is, and after a game.
   let feedLevel = $state<FeedLevel>("closed");
-  const feedCards = $derived(feedItems(feed.cards, gamesById, wishlist.games));
+  const feedCards = $derived(feedItems(feed.cards, gamesById, wishlist.games, feed.series));
   let feedAt = $state(0);
 
   /** The whole wishlist, from the Store tile, the feed's last card or the View menu; back goes where it came from. */
@@ -1563,6 +1587,7 @@
         onWishlist={openWishlist}
         owned={gamesById}
         onFeedGame={openFeedGame}
+        onFeedSeries={openFeedSeries}
         onTrophies={toTrophies}
         above={atTrophies}
         onOptions={openGameMenu}

@@ -6,11 +6,11 @@
 
 <script lang="ts">
   import { untrack } from "svelte";
-  import { api } from "../api";
   import { cue } from "../audio";
-  import { actionOf, headlineOf, type FeedItem } from "../feed.svelte";
+  import { actionOf, headlineOf, sawCard, type FeedItem } from "../feed.svelte";
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
+  import type { SeriesCard } from "../media/feedCard";
   import { duration, textRise } from "../motion";
   import type { Game, GameId } from "../types";
   import { cardAt, layOut } from "../feedLayout";
@@ -48,6 +48,8 @@
     onFind: (game: Game) => void;
     /** To the whole wishlist. */
     onWishlist: () => void;
+    /** Its next episode plays, or its page opens. */
+    onSeries: (card: SeriesCard) => void;
   }
 
   let {
@@ -62,6 +64,7 @@
     onLeft,
     onFind,
     onWishlist,
+    onSeries,
   }: Props = $props();
 
   const open = $derived(level !== "closed");
@@ -98,9 +101,9 @@
   // Seen once the cursor has rested on it: passing by is not reading.
   const READ_MS = 700;
   $effect(() => {
-    if (!open || !card || card.kind === "wishlist") return;
-    const { key } = card;
-    const seen = setTimeout(() => api.feedSaw(key).catch(() => {}), READ_MS);
+    if (!open || !card) return;
+    const read = card;
+    const seen = setTimeout(() => sawCard(read), READ_MS);
     return () => clearTimeout(seen);
   });
 
@@ -148,6 +151,8 @@
         return onStore(card.wished.game);
       case "wishlist":
         return onWishlist();
+      case "series":
+        return onSeries(card);
       case "milestone":
         return finds ? onFind(game) : onGame(game);
       case "almost":

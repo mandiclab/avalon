@@ -510,7 +510,8 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
   (Vuk, 2026-12-17).
 - Pozadina prati izabranu karticu, kao što prati igru u redu. Naslov iznad kartica je cela vest u jednoj rečenici.
 - Najviše jedanaest kartica, i samo kad ima šta da se kaže. Ništa se ne izmišlja da bi feed bio pun: kad nema vesti, nema
-  feeda, i red stoji kao i pre. Bez reklama, bez preporuka, bez tuđih vesti.
+  feeda, i red stoji kao i pre. Bez reklama i bez tuđih vesti. Preporučuje se samo ono što već imaš: serija iz tvojih
+  foldera (Vuk, 2026-12-23).
 - Karticu koja je viđena u tri dana više ne pokazuje.
 - Spojene igre su u feedu jedna igra: pokazuje se samo glavna, a vesti spojenih su njene (Vuk, 2026-12-17).
 
@@ -528,6 +529,10 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 - **Skoro savršeno** (dve igre najviše): ostalo je još par achievementa. A otvara samo one koji fale, najlakši prvi.
 - **Update**: igra koju igraš je dobila update. A otvara patch notes, LB/RB ide na sledeći.
 - **Tvoja nedelja**: ponedeljkom, koliko si i šta igrao po danima; krajem decembra cela godina.
+- **Serija** (Vuk, 2026-12-23), jedna, na drugom mestu: sledeća epizoda serije koja se gleda (ili ona koja je ostala na pola),
+  sa crticom za svaku epizodu sezone; A je odmah pušta. Kad se nijedna ne gleda, jedna serija iz tvojih foldera koja još nije
+  počela, svaki dan druga, a nedavno dodate prve; A otvara njenu stranicu. Ne prebacuje: o seriji ostavljenoj duže od
+  45 dana se ne pita. Pravi se od onoga što avalon već zna, diskovi se zbog nje ne pregledaju. Settings > Feed > Series.
 
 - **Cela wishlist**: poslednja kartica, vodi na njen ekran.
 

@@ -13,6 +13,7 @@
   import PlaceIcon, { type Place } from "../components/PlaceIcon.svelte";
   import Tile from "../components/Tile.svelte";
   import { markSteered, onAction, takeSteering, type Action } from "../input";
+  import type { SeriesCard } from "../media/feedCard";
   import type { FeedItem } from "../feed.svelte";
   import { Hurry } from "../hurry.svelte";
   import { prefetchBackdrop, prepareBackdrop } from "../images";
@@ -53,6 +54,8 @@
     owned?: Map<GameId, Game>;
     /** A game of the feed: its page, or (`left`) the achievements left in it. */
     onFeedGame?: (game: Game, left: boolean) => void;
+    /** The feed's series: its next episode, or its page. */
+    onFeedSeries?: (card: SeriesCard) => void;
     /** To the whole wishlist, from the feed's last card or with X on the Store tile. */
     onWishlist?: () => void;
     /** Up from the row's own games: to the trophies, top right; false when there are none. */
@@ -114,6 +117,7 @@
     cardAt = $bindable(0),
     owned = new Map(),
     onFeedGame,
+    onFeedSeries,
     onWishlist,
   }: Props = $props();
 
@@ -761,6 +765,7 @@
       onLeft={(game) => onFeedGame?.(game, true)}
       onFind={find}
       onWishlist={() => onWishlist?.()}
+      onSeries={(card) => onFeedSeries?.(card)}
     />
   {/if}
 

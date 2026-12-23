@@ -262,6 +262,12 @@
       description: say.settings.feedWeek.about,
       icon: "M4 20.5h16M6.5 20.5v-6M12 20.5v-15M17.5 20.5v-10",
     },
+    {
+      key: "feedSeries",
+      name: say.settings.feedSeries.name,
+      description: say.settings.feedSeries.about,
+      icon: KIND.series.icon,
+    },
   ];
 
   const mediaRows: Row[] = [

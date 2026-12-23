@@ -372,6 +372,14 @@ export const en = {
     game: (n: number): string => (n === 1 ? "game" : "games"),
     salesNow: (n: number) => (n > 0 ? `${n} on sale now` : "None on sale now"),
     others: (n: number) => `and ${n} more`,
+    goesOn: "Go on watching",
+    fromSeries: "From your series",
+    newSeries: "New in your series",
+    nextIn: (series: string, episode: string) => `Next in ${series}: ${episode}`,
+    idea: (series: string) => `In the mood for a series? ${series}`,
+    watch: "Watch",
+    episode: (season: number, episode: number) => (season === 0 ? `E${episode}` : `S${season} E${episode}`),
+    watched: (seen: number, all: number) => `${seen} of ${all} watched`,
   },
 
   controllers: {
@@ -696,6 +704,7 @@ export const en = {
     feedAlmost: { name: "Almost perfect", about: "Games with only a few achievements left" },
     feedUpdates: { name: "Updates", about: "What changed in a game you play, once its update is in" },
     feedWeek: { name: "Your week", about: "On Mondays the week you had, and at the end of December the year" },
+    feedSeries: { name: "Series", about: "The next episode of what you watch, or a series from your own folders to begin" },
     hiddenMedia: { name: "Hidden", about: "Films, series, albums and videos you hid; show them again" },
     details: { name: "Details from the internet", about: "Posters, stories and episode names. Only the title of a film or series is asked about" },
     report: { name: "Error report", about: "What went wrong lately, as a text file on the desktop. Nothing is sent by itself" },
