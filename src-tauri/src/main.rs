@@ -93,6 +93,8 @@ macro_rules! handler {
             overlay::overlay_playing,
             overlay::overlay_close,
             overlay::overlay_to_avalon,
+            pads::pads_click,
+            pads::pads_dress,
             pads::pads_follow,
             pads::pads_rumble,
             screens::screens,

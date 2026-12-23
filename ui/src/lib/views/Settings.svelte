@@ -412,6 +412,20 @@
           icon: "M9 8h6c1.8 0 3 1.2 3.3 3l.8 4.6c.2 1.3-.7 2.4-2 2.4-.8 0-1.5-.5-1.8-1.2l-.7-.8H9.4l-.7.8c-.3.7-1 1.2-1.8 1.2-1.3 0-2.2-1.1-2-2.4l.8-4.6C6 9.2 7.2 8 9 8zM8.6 10.9v2.6M7.3 12.2h2.6M15.3 11.3h1v1h-1zM16.8 12.8h1v1h-1zM3.1 10.8q-.8 1.6 0 3.2M20.9 10.8q.8 1.6 0 3.2M1.6 9.6q-1.4 2.8 0 5.6M22.4 9.6q1.4 2.8 0 5.6",
         },
         {
+          key: "padLight",
+          name: "Controller light",
+          description: "In the colour of the theme or the game. With two controllers, each player has their own",
+          // A lamp and its rays.
+          icon: "M9 18h6M10 21h4M12 6.5a5 5 0 0 0-3 9V18h6v-2.5a5 5 0 0 0-3-9zM12 1.5v2M4.2 4.7l1.4 1.4M19.8 4.7l-1.4 1.4M1.5 11.5h2M20.5 11.5h2",
+        },
+        {
+          key: "fullPads",
+          name: "Full PlayStation controller over Bluetooth",
+          description: "Light, battery, vibration and touchpad with no cable. If an older game then does not see it, turn it off and on",
+          // Bluetooth's rune.
+          icon: "M6.5 7.5l11 9L12 21V3l5.5 4.5-11 9",
+        },
+        {
           key: "invertRotation",
           name: "Invert rotation",
           description: "Exploring the theme, the right stick turns and tilts the other way",

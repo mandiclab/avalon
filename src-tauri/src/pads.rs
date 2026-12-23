@@ -15,7 +15,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use avalon_pads::{Button, Family, Pad, Pads};
+use avalon_pads::{Button, Family, Pad, Pads, Triggers};
 use tauri::{AppHandle, Emitter, WebviewWindow};
 
 use crate::{log, overlay, play};
@@ -31,6 +31,9 @@ const NONE: Duration = Duration::from_millis(500);
 /// Sticks alone are told of this often: more than a screen can show.
 const STICKS: Duration = Duration::from_millis(8);
 
+/// The lights of the players when there are two or more: blue, red, green, pink.
+const PLAYERS: [[u8; 3]; 4] = [[0, 70, 255], [255, 16, 16], [20, 220, 40], [255, 40, 160]];
+
 /// The pages that follow the controllers now, by the names of their windows.
 static FOLLOWING: Mutex<Vec<String>> = Mutex::new(Vec::new());
 static TASKS: OnceLock<Sender<Task>> = OnceLock::new();
@@ -44,6 +47,29 @@ enum Task {
         weak: f32,
         milliseconds: u32,
     },
+    Dress(Dress),
+    Click(bool),
+}
+
+/// What the interface wants of the controllers beside being told of them.
+#[derive(Clone, Copy, serde::Deserialize)]
+pub struct Dress {
+    /// The colour of their light when only one is there; none: no light at all.
+    light: Option<[u8; 3]>,
+    /// A PlayStation one over Bluetooth may be had to speak in full (see avalon-pads).
+    full: bool,
+}
+
+/// How they are to look and feel from now on.
+#[tauri::command]
+pub fn pads_dress(dress: Dress) {
+    ask(Task::Dress(dress));
+}
+
+/// Whether the triggers click, as keys do: something is being typed with them.
+#[tauri::command]
+pub fn pads_click(on: bool) {
+    ask(Task::Click(on));
 }
 
 fn ask(task: Task) {
@@ -99,6 +125,9 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
     let mut told = Vec::new();
     let mut told_at = Instant::now();
     let mut main_held = false;
+    let mut dress: Option<Dress> = None;
+    let mut full = false;
+    let mut click = false;
     loop {
         let changed = pads.read();
 
@@ -121,6 +150,28 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
             }
         }
 
+        if let Some(dress) = dress {
+            // One turned off and on during a game comes back as every game can
+            // read it, and stays so until avalon is in front again.
+            let allowed = dress.full && (!pages.is_empty() || play::playing().is_none());
+            if allowed != full {
+                full = allowed;
+                pads.set_full(full);
+            }
+            let several = pads.all().len() > 1;
+            pads.light(|player| match dress.light {
+                Some(_) if several => PLAYERS[player % PLAYERS.len()],
+                Some(colour) => colour,
+                None => [0; 3],
+            });
+        }
+        // Never left clicking in a game.
+        pads.triggers(if click && !pages.is_empty() {
+            Triggers::Click
+        } else {
+            Triggers::Free
+        });
+
         // A short sleep that is kept to, and then whatever was asked; with
         // nothing to read, it waits to be asked.
         let first = if pads.all().is_empty() {
@@ -138,6 +189,7 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
                 Task::Tell(page) => {
                     told = pads.all().iter().map(Told::of).collect();
                     tell(app, &page, &told);
+                    pads.forget_lights();
                 }
                 Task::Rumble {
                     id,
@@ -145,6 +197,8 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
                     weak,
                     milliseconds,
                 } => pads.rumble(id, strong, weak, milliseconds),
+                Task::Dress(wanted) => dress = Some(wanted),
+                Task::Click(on) => click = on,
             }
         }
     }

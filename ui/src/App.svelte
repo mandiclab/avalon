@@ -13,7 +13,7 @@
   import { WISH_SORTS, WISH_SORT_NAMES, type WishSort } from "./lib/wishSort";
   import { noteFailure } from "./lib/failures";
   import { fresh } from "./lib/fresh";
-  import { input, onContinue, onMedia, onMenu, onSearch, startInput } from "./lib/input";
+  import { dressPads, input, onContinue, onMedia, onMenu, onSearch, startInput } from "./lib/input";
   import { command, heard, media } from "./lib/media.svelte";
   import type { ArtworkKind, Game, GameId, Manage, Manual, Playing, Profile, Screen, Shelf } from "./lib/types";
   import { duration, viewSwap } from "./lib/motion";
@@ -42,6 +42,7 @@
   import MediaFolders from "./lib/views/MediaFolders.svelte";
   import MediaHidden from "./lib/views/MediaHidden.svelte";
   import { clipProgramme, getPlayer, showFilm, type Kind } from "./lib/media/library.svelte";
+  import { gameLamp, themeLamp } from "./lib/padLight";
   import { playSongs, watchSongs } from "./lib/media/songs.svelte";
   import type { Thing } from "./lib/search";
   import type { Programme } from "./lib/film/film";
@@ -49,6 +50,7 @@
   import { DESIGNED_VOLUME, setSetting, settings } from "./lib/settings.svelte";
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { SHADE } from "./lib/sheet";
+  import { themeById } from "./lib/themes";
   import { chooseOutput, readSound, sound } from "./lib/sound.svelte";
   import { stage, type GoingAway, type Power } from "./lib/stage.svelte";
   import { suited } from "./lib/strength";
@@ -266,6 +268,25 @@
     stage.quiet = aside || starting !== null;
   });
   $effect(() => setAside(aside));
+  // The controllers' light: of the game that is chosen, open or starting, or
+  // else the theme's. Going by many games it waits for one to be stayed on. In
+  // a game it stays as it was, unless the game has one of its own.
+  const LAMP_SETTLE_MS = 300;
+  const lampGame = $derived(starting ?? stage.game ?? (stage.page ? (gamesById.get(stage.page) ?? null) : null));
+  $effect(() => {
+    if (aside) return;
+    const { padLight, fullPads } = settings;
+    const [game, theme] = [lampGame, themeById(settings.theme)];
+    let old = false;
+    const settle = setTimeout(async () => {
+      const lamp = !padLight ? null : game ? await gameLamp(game) : themeLamp(theme);
+      if (!old) dressPads(lamp, fullPads);
+    }, LAMP_SETTLE_MS);
+    return () => {
+      old = true;
+      clearTimeout(settle);
+    };
+  });
   let hidden = $state(document.hidden);
   $effect(() => {
     stage.away = aside || hidden;

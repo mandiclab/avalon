@@ -23,7 +23,7 @@
   import { cubicOut } from "svelte/easing";
   import { cue } from "../audio";
   import Hints from "../components/Hints.svelte";
-  import { input, onAction, STICK_DEAD_ZONE, takePad, type PadButton, type Stick } from "../input";
+  import { clickingTriggers, input, onAction, STICK_DEAD_ZONE, takePad, type PadButton, type Stick } from "../input";
   import { duration, easing } from "../motion";
   import { beside, HALF, keyAt, leaned, LAYOUTS, REST, ROWS, settle, type KeyCap, type Layout, type PlacedKey, type Side, type Spot } from "./keys";
 
@@ -238,6 +238,12 @@
     else steps[event.key]?.();
     return true;
   }
+
+  // Where a trigger types it gives way under the finger, as a key does (a DualSense can).
+  $effect(() => {
+    clickingTriggers(true);
+    return () => clickingTriggers(false);
+  });
 
   $effect(() => {
     const stops = [

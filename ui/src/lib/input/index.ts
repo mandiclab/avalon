@@ -6,6 +6,7 @@ export type { Action, Direction } from "./actions";
 export { onAction, onContinue, onMedia, onMenu, onSearch, watchActions } from "./actions";
 export { input, type Device } from "./device.svelte";
 export { takePad, type PadButton, type Stick } from "./pad";
+export { clickingTriggers, dressPads } from "./pads";
 export { curve, holdPage, markSteered, pulled, steer, STICK_DEAD_ZONE, takeSteering, type Steer } from "./steer";
 
 /** Starts every input device; returns a function that stops them. */

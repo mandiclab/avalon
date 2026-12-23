@@ -89,6 +89,9 @@ pub struct Pad {
     pub battery: Option<Battery>,
     wireless: bool,
     sony: bool,
+    /// What it was last given; none: nothing yet.
+    lit: Option<[u8; 3]>,
+    feels: Triggers,
     handle: sdl::Handle,
 }
 
@@ -141,8 +144,7 @@ impl Pads {
                 continue;
             }
             if let Some(handle) = sdl::Handle::open(instance) {
-                let next = self.known.len() as u32;
-                let id = *self.known.entry(handle.identity()).or_insert(next);
+                let id = self.number(&handle.identity());
                 self.pads.push(Pad {
                     id,
                     name: handle.name(),
@@ -151,6 +153,8 @@ impl Pads {
                     battery: None,
                     wireless: handle.wireless(),
                     sony: handle.sony(),
+                    lit: None,
+                    feels: Triggers::Free,
                     handle,
                 });
                 changed = true;
@@ -161,6 +165,20 @@ impl Pads {
             pad.battery = pad.handle.battery();
         }
         changed
+    }
+
+    /// The number of the one known by `identity`. Two that cannot be told apart
+    /// are two all the same.
+    fn number(&mut self, identity: &str) -> u32 {
+        let mut identity = identity.to_owned();
+        loop {
+            let next = self.known.len() as u32;
+            let id = *self.known.entry(identity.clone()).or_insert(next);
+            if self.pads.iter().all(|pad| pad.id != id) {
+                return id;
+            }
+            identity.push('+');
+        }
     }
 
     pub fn all(&self) -> &[Pad] {
@@ -187,15 +205,40 @@ impl Pads {
         }
     }
 
-    /// Sets its light, if it has one; false when it cannot be sent there (yet).
-    pub fn light(&self, id: u32, colour: [u8; 3]) -> bool {
-        self.open(id).is_some_and(|pad| pad.handle.light(colour))
+    /// Gives each its light, where it has one that can be reached: `colour` is
+    /// asked with the player's number, from 0. Only what is new is sent.
+    pub fn light(&mut self, colour: impl Fn(usize) -> [u8; 3]) {
+        // The one that was there first is the first player, also when it comes back.
+        let mut players: Vec<u32> = self.pads.iter().map(|pad| pad.id).collect();
+        players.sort_unstable();
+        for pad in &mut self.pads {
+            if !pad.open_to_effects(self.full) {
+                pad.lit = None;
+                continue;
+            }
+            let player = players.iter().position(|id| *id == pad.id).unwrap_or(0);
+            let colour = colour(player);
+            if pad.lit != Some(colour) {
+                pad.handle.light(colour);
+                pad.lit = Some(colour);
+            }
+        }
     }
 
-    /// How the triggers feel, on one that can do that.
-    pub fn triggers(&self, id: u32, feel: Triggers) {
-        if let Some(pad) = self.open(id) {
-            pad.handle.triggers(feel);
+    /// Someone else (a game) may have lit them meanwhile: each is given its light anew.
+    pub fn forget_lights(&mut self) {
+        for pad in &mut self.pads {
+            pad.lit = None;
+        }
+    }
+
+    /// How the triggers feel, on those that can do that. Only what is new is sent.
+    pub fn triggers(&mut self, feel: Triggers) {
+        for pad in &mut self.pads {
+            if pad.feels != feel && pad.open_to_effects(self.full) {
+                pad.handle.triggers(feel);
+                pad.feels = feel;
+            }
         }
     }
 }

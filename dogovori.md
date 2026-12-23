@@ -275,7 +275,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Traži se samo u onome što avalon već zna: ništa se ne čita sa diska ni sa interneta dok se kuca.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
   (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, 24-hour clock, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
-  (D-pad: Vibration, Invert rotation), **System** (čip: Hidden games, Back up avalon, Restore a backup, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
+  (D-pad: Vibration, Controller light, Full PlayStation controller over Bluetooth, Invert rotation), **System** (čip: Hidden games, Back up avalon, Restore a backup, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz
   kolone nazad na Home. Podešavanja nove kategorije se blago podignu na mesto. **Theme**: sedam
@@ -678,10 +678,17 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   fajlova), svaki zasebno, a stranici javlja samo kad se nešto promeni. Zato glavno dugme radi isto na svakom (Xbox, PS,
   Steam), i preko igre. Pregledač ih više ne čita.
   DualSense preko Bluetooth-a ima dva načina rada: običan, koji svaka igra vidi, i pun (svetlo, vibracija, baterija,
-  touchpad), posle kog ga neke starije igre ne vide dok se ne ugasi i upali. avalon ga sam ne prebacuje u pun.
+  touchpad), posle kog ga neke starije igre ne vide dok se ne ugasi i upali. avalon ga sam ne prebacuje u pun, nego tek kad se
+  u Settings > Controls upali **Full PlayStation controller over Bluetooth** (početno ugašeno, dok se ne proba sa starim
+  igrama). Ako ga je Steam već prebacio, ili je na kablu, sve radi i bez toga. Džojstik koji se ugasi i upali usred igre
+  ostaje običan dok se avalon ne vrati napred, da ga igra vidi.
   **Novi Steam Controller** radi kao običan džojstik (dugmići kao na Xboxu), kablom, preko svog prijemnika i Bluetooth-a, i kad
   Steam nije upaljen. Dok Steam radi, on od svakog pritiska pravi i taster; avalon taj taster prepozna i ne računa ga
   (`steam-keys.ts`), pa jedan pritisak ostaje jedan.
+- **Svetlo džojstika** (Vuk, 2026-12-23): DualSense (i DualShock 4) svetli bojom teme, a na igri (izabrana, otvorena ili se
+  pali) njenom bojom, prvom pravom bojom iz njene palete. Kad su povezana dva ili više, svaki igrač ima svoju: plava, crvena,
+  zelena, roze. Menja se tek kad se na igri stane. Settings > Controls > **Controller light** ga gasi. Dok se kuca na avalonovoj
+  tastaturi, okidači DualSense-a kvrcnu na svako slovo.
 - **Vibracije:** uz svaki zvuk kontroler koji je poslednji korišćen diskretno zavibrira,
   kratko i lagano, različito za svaku radnju (najjače pri pokretanju igre). Prekidač
   zavibrira kad kuglica stigne. Nema vibracija dok se koristi tastatura ili avalon nije

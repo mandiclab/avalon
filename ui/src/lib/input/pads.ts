@@ -100,6 +100,16 @@ export function follow(on: boolean, anew = false): void {
   invoke("pads_follow", { on }).catch(() => {});
 }
 
+/** Their light when only one is there (null: none), and whether a PlayStation one over Bluetooth may speak in full. */
+export function dressPads(light: [number, number, number] | null, full: boolean): void {
+  invoke("pads_dress", { dress: { light, full } }).catch(() => {});
+}
+
+/** Whether the triggers click under the finger, as keys do. */
+export function clickingTriggers(on: boolean): void {
+  invoke("pads_click", { on }).catch(() => {});
+}
+
 /** Vibrates one: the heavy motor and the light one, 0 to 1. */
 export function rumble(id: number, strong: number, weak: number, milliseconds: number): void {
   invoke("pads_rumble", { id, strong, weak, milliseconds }).catch(() => {});

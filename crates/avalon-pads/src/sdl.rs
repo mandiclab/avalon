@@ -103,7 +103,7 @@ fn text(from: *const c_char) -> Option<String> {
     }
     // SAFETY: SDL's strings end, and live at least until its next call.
     let text = unsafe { CStr::from_ptr(from) }.to_string_lossy();
-    (!text.is_empty()).then(|| text.into_owned())
+    Some(text.into_owned()).filter(|text| !text.is_empty())
 }
 
 /// An open controller; closed when dropped.
@@ -230,8 +230,8 @@ impl Handle {
         unsafe { SDL_RumbleGamepad(self.pad, force(strong), force(weak), milliseconds) };
     }
 
-    pub fn light(&self, [red, green, blue]: [u8; 3]) -> bool {
-        unsafe { SDL_SetGamepadLED(self.pad, red, green, blue) }
+    pub fn light(&self, [red, green, blue]: [u8; 3]) {
+        unsafe { SDL_SetGamepadLED(self.pad, red, green, blue) };
     }
 
     pub fn triggers(&self, feel: Triggers) {
@@ -283,6 +283,8 @@ impl Drop for Handle {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Mutex;
+
     use super::*;
 
     #[test]
@@ -301,6 +303,13 @@ mod tests {
         assert_eq!(dualsense_triggers(Triggers::Free)[10], 0x05);
     }
 
+    static LIGHTS: Mutex<Vec<[u8; 3]>> = Mutex::new(Vec::new());
+
+    unsafe extern "C" fn lit(_: *mut std::ffi::c_void, red: u8, green: u8, blue: u8) -> bool {
+        LIGHTS.lock().unwrap().push([red, green, blue]);
+        true
+    }
+
     /// Through all of SDL, with a controller that is not there.
     #[test]
     fn a_controller_comes_is_held_and_goes() {
@@ -315,6 +324,7 @@ mod tests {
             desc.vendor_id = vendor;
             desc.product_id = product;
             desc.name = c"made up".as_ptr();
+            desc.SetLED = Some(lit);
             let instance = SDL_AttachVirtualJoystick(&desc);
             assert_ne!(instance.0, 0);
             (instance, SDL_OpenJoystick(instance))
@@ -359,5 +369,19 @@ mod tests {
         attach(0x28de, 0x1302);
         pads.read();
         assert!(pads.all().iter().any(|pad| pad.family == Family::Steam));
+
+        // Each player has a light of their own, sent once.
+        attach(0x054c, 0x0ce6);
+        pads.read();
+        LIGHTS.lock().unwrap().clear();
+        for _ in 0..3 {
+            pads.light(|player| [player as u8, 9, 9]);
+            pads.read();
+        }
+        let first = (pads.all().len() - 2) as u8;
+        assert_eq!(*LIGHTS.lock().unwrap(), [[first, 9, 9], [first + 1, 9, 9]]);
+        pads.forget_lights();
+        pads.light(|_| [1, 2, 3]);
+        assert_eq!(LIGHTS.lock().unwrap().len(), 4);
     }
 }

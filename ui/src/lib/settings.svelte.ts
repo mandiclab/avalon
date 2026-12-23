@@ -17,6 +17,10 @@ export interface Settings {
   player: number;
   /** Light controller vibration with the interface sounds. */
   vibration: boolean;
+  /** The light of the controllers that have one: the theme's colour, the game's, or each player's own. */
+  padLight: boolean;
+  /** A PlayStation controller over Bluetooth may be switched to its full way of speaking (crates/avalon-pads). */
+  fullPads: boolean;
   /** The clock shows 24 hours (21:40); off: 12 hours with AM/PM (9:40 PM). */
   clock24: boolean;
   /** Exploring the scene, the right stick turns and tilts it the other way round. */
@@ -50,7 +54,7 @@ export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
 const PLAYER_VOLUME = 0.3;
 
-const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, clock24: true, invertRotation: false, addCards: true, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, mediaDetails: true, wishlistSort: "discount", theme: "avalon", graphics: null };
+const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, padLight: true, fullPads: false, clock24: true, invertRotation: false, addCards: true, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, mediaDetails: true, wishlistSort: "discount", theme: "avalon", graphics: null };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());
