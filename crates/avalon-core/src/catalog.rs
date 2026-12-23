@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use crate::{
     Achievement, Download, Error, Game, GameDetails, GameId, GameSource, Manage, PatchNotes,
-    Pictures, Profile, Result, Shelf, StorePage, Wishlist,
+    Pictures, Profile, Result, Shelf, Storage, StorePage, Wishlist,
 };
 
 /// Every registered [`GameSource`] behind a single interface.
@@ -55,6 +55,14 @@ impl Catalog {
         self.sources
             .iter()
             .flat_map(|source| source.downloads())
+            .collect()
+    }
+
+    /// Every folder games are kept in, from all sources.
+    pub fn storage(&self) -> Vec<Storage> {
+        self.sources
+            .iter()
+            .flat_map(|source| source.storage())
             .collect()
     }
 

@@ -27,6 +27,7 @@ mod remote_images;
 mod screens;
 mod sleep;
 mod sound;
+mod storage;
 mod store;
 mod system;
 mod thumbnail;
@@ -91,6 +92,7 @@ macro_rules! handler {
             commands::set_played_version,
             commands::launch_game,
             commands::downloads,
+            storage::storage,
             feed::feed,
             feed::feed_renew,
             feed::feed_saw,

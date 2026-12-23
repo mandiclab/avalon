@@ -290,7 +290,7 @@ pub fn launch_game(state: State<'_, AppState>, id: GameId) -> CommandResult<()> 
     Ok(())
 }
 
-/// Games being downloaded right now; the UI asks every few seconds.
+/// Games being downloaded right now, or waiting to be; the UI asks every few seconds.
 #[tauri::command(async)]
 pub fn downloads(state: State<'_, AppState>) -> Vec<Download> {
     state.catalog.downloads()

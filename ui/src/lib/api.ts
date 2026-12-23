@@ -16,6 +16,7 @@ import type {
   Pictures,
   Playing,
   Profile,
+  Room,
   Screen,
   Shelf,
   Sound,
@@ -105,6 +106,8 @@ export const api = {
   resumeGame: () => invoke<void>("resume_game"),
   /** Asks that game to close. */
   quitGame: () => invoke<void>("quit_game"),
+  /** The disks games are on, and what each game takes up. */
+  storage: () => invoke<Room>("storage"),
   downloads: () => invoke<Download[]>("downloads"),
   /** The screens connected, and the one chosen for avalon (null: the main one). */
   screens: () => invoke<{ connected: Screen[]; chosen: Screen | null }>("screens"),

@@ -43,6 +43,7 @@
   import MediaFolders from "./lib/views/MediaFolders.svelte";
   import MediaHidden from "./lib/views/MediaHidden.svelte";
   import Trophies from "./lib/views/Trophies.svelte";
+  import Downloads from "./lib/views/Downloads.svelte";
   import { readTrophies } from "./lib/trophies.svelte";
   import { clipProgramme, getPlayer, showFilm, type Kind } from "./lib/media/library.svelte";
   import { pairAgain, pairControllers, pairing, pairingLines, turnBluetoothOn } from "./lib/pairing.svelte";
@@ -63,7 +64,7 @@
   import { getUpdate, lookNowAndThen, putUpdate, updates } from "./lib/updates.svelte";
   import { played } from "./lib/versions";
 
-  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden" | "trophies";
+  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden" | "trophies" | "downloads";
 
   let view = $state<View>("home");
   let power = $state<Power>("booting");
@@ -241,7 +242,7 @@
   // looked for reads clearly: out of focus behind games and pictures, gone
   // behind lists and the trophies, where only the theme's colours stay. Going away, or with a
   // game starting, it is itself again.
-  const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden", "trophies"];
+  const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden", "trophies", "downloads"];
   const look = $derived(view === "home" || goingAway || starting || stage.journey ? "clear" : LISTS.includes(view) ? "plain" : "soft");
   // It has settled once that long has passed since the look last changed, and,
   // out of focus, once the scene says it is there: gone through quickly, or with
@@ -659,12 +660,30 @@
     page = { game, row: [game.id], section: null, box: null, movable: false, feed: { left }, closing: false };
   }
 
-  /** A game's page from its trophy: on its achievements. */
-  function openTrophy(game: Game) {
+  /** What was chosen on the screen of downloads. */
+  let downloadsFocus = $state<string | null>(null);
+
+  /** A game's page from a screen without covers: from its trophy (on its achievements), or from the downloads. */
+  function openFrom(screen: "trophies" | "downloads", game: Game) {
     openFeedGame(game, false);
     if (!page) return;
-    page.section = "trophies";
-    pageLevel = "more";
+    page.section = screen;
+    if (screen === "trophies") pageLevel = "more";
+  }
+
+  /** What Steam does with a game that is downloading, or here. */
+  function openStorageMenu(game: Game, downloading: boolean) {
+    const asked = (action: Manage) => () => run(() => api.manageGame(game.id, action));
+    openMediaMenu(
+      game.title,
+      downloading
+        ? [{ label: "Pause or reorder in Steam", icon: ICONS.update, run: asked("downloads") }]
+        : [
+            { label: "Uninstall", icon: ICONS.uninstall, run: asked("uninstall") },
+            { label: "Verify files", icon: ICONS.verify, run: asked("verify") },
+            { label: "Properties in Steam", icon: ICONS.properties, run: asked("properties") },
+          ],
+    );
   }
 
   /** Up from the games on Home. By the time the cabinet is opened it knows what is in it. */
@@ -1418,6 +1437,10 @@
     pageLevel = "page";
     if (to === "library") openLibrary();
     else if (to === "wishlist" && view !== to) openWishlist();
+    else if (to === "downloads" && view !== to) {
+      downloadsFocus = null;
+      go(to);
+    }
     else if (view !== to) go(to);
     else cue("leave");
   }
@@ -1623,7 +1646,11 @@
     </div>
   {:else if view === "trophies"}
     <div class="view" class:paged={page && !page.closing} class:returning={page?.closing} in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
-      <Trophies games={gamesById} bind:focus={trophyFocus} {run} onOpen={openTrophy} onBack={() => go("home")} />
+      <Trophies games={gamesById} bind:focus={trophyFocus} {run} onOpen={(game) => openFrom("trophies", game)} onBack={() => go("home")} />
+    </div>
+  {:else if view === "downloads"}
+    <div class="view" class:paged={page && !page.closing} class:returning={page?.closing} in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <Downloads games={gamesById} {reads} bind:focus={downloadsFocus} {run} onOpen={(game) => openFrom("downloads", game)} onOptions={openStorageMenu} onBack={() => go("home")} />
     </div>
   {:else if view === "hidden"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>

@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
 use crate::{
-    Achievement, Download, Game, GameDetails, GameId, Manage, PatchNotes, Pictures, Profile, Result, Shelf,
-    StorePage, Wishlist,
+    Achievement, Download, Game, GameDetails, GameId, Manage, PatchNotes, Pictures, Profile,
+    Result, Shelf, Storage, StorePage, Wishlist,
 };
 
 /// A provider of games: a store client, an emulator collection, an addon.
@@ -33,14 +33,19 @@ pub trait GameSource: Send + Sync {
         false
     }
 
-    /// Games being downloaded right now. Polled every few seconds, so it must
+    /// Games being downloaded right now, or waiting to be. Polled every few seconds, so it must
     /// only read what it needs.
     fn downloads(&self) -> Vec<Download> {
         Vec::new()
     }
 
-    /// Opens the source's own window for something about an installed game
-    /// (its properties, checking its files, uninstalling it).
+    /// The folders this source keeps games in, and what each game takes up.
+    fn storage(&self) -> Vec<Storage> {
+        Vec::new()
+    }
+
+    /// Opens the source's own window for something about a game
+    /// (its properties, checking its files, uninstalling it, its download).
     fn manage(&self, id: &GameId, action: Manage) -> Result<()>;
 
     /// Local directories that contain this source's artwork and the player's

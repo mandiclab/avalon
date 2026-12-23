@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** Where the menu's strips go. */
-  export type Destination = "search" | "home" | "library" | "browser" | "media" | "wishlist" | "settings";
+  export type Destination = "search" | "home" | "library" | "browser" | "media" | "wishlist" | "downloads" | "settings";
 </script>
 
 <script lang="ts">
@@ -50,6 +50,7 @@
     { to: "browser", place: "browser", name: "Browser" },
     { to: "media", place: "media", name: "Media" },
     { to: "wishlist", place: "wishlist", name: "Wishlist" },
+    { to: "downloads", place: "downloads", name: "Downloads" },
     { to: "settings", place: "settings", name: "Settings" },
   ];
   // Exit avalon last but one: two presses up from where the menu opens.
@@ -537,7 +538,7 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.6vh;
+    gap: 0.5vh;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -555,9 +556,9 @@
     display: flex;
     align-items: center;
     gap: 1.8vh;
-    height: 4.9vh;
+    height: 4.5vh;
     padding: 0 2vh;
-    font-size: 2.2vh;
+    font-size: 2.1vh;
     font-weight: 700;
     background: rgb(255 255 255 / 0.04);
     outline: 0.3vh solid transparent;
@@ -579,7 +580,7 @@
 
   /* The way out stands apart from the places. */
   li.first {
-    margin-top: 2vh;
+    margin-top: 1.7vh;
   }
 
   .line {

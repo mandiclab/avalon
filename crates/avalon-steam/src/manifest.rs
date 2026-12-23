@@ -5,7 +5,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use avalon_core::Result;
+use avalon_core::{Phase, Result};
 use keyvalues_parser::Obj;
 
 use crate::{kept::Kept, vdf};
@@ -18,7 +18,8 @@ pub struct InstalledApp {
     pub last_played: Option<u64>,
 }
 
-/// `StateFlags` bit set once an app is fully installed.
+/// `StateFlags` bits: there is something to download for it; it is fully installed.
+const STATE_UPDATE_REQUIRED: u32 = 2;
 const STATE_FULLY_INSTALLED: u32 = 4;
 
 /// Apps that Steam installs as dependencies or tools, not games.
@@ -69,8 +70,22 @@ pub fn library_folders(root: &Path) -> Result<Vec<PathBuf>> {
 pub struct Manifest {
     /// None for apps that are not (yet) fully installed.
     installed: Option<InstalledApp>,
-    /// The app and how much of it is done, while it downloads.
-    download: Option<(u32, f32)>,
+    /// While it downloads, or waits to.
+    download: Option<Downloading>,
+    /// The app and what it takes up on the disk, in bytes.
+    stored: Option<(u32, u64)>,
+}
+
+/// How far an app's download is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Downloading {
+    pub app_id: u32,
+    pub phase: Phase,
+    /// Of all there is to do, from 0 to 1.
+    pub progress: f32,
+    /// Bytes that have come, of all that are to come.
+    pub downloaded: u64,
+    pub size: u64,
 }
 
 /// Fully installed apps in one `steamapps` folder. Unreadable manifests are skipped:
@@ -119,10 +134,17 @@ pub fn folder_of(root: &Path, app_id: u32) -> Option<PathBuf> {
     })
 }
 
+/// What every app in one `steamapps` folder takes up there.
+pub fn stored(folder: &Path, kept: &Kept<Manifest>) -> Vec<(u32, u64)> {
+    app_manifests(folder, kept)
+        .filter_map(|manifest| manifest.stored)
+        .collect()
+}
+
 /// Apps in one `steamapps` folder that are being downloaded (installed or
-/// updated), with how much is done, from 0 to 1. Steam writes the byte counts
-/// into the manifest while it downloads and then while it stages the files.
-pub fn downloads(folder: &Path, kept: &Kept<Manifest>) -> Vec<(u32, f32)> {
+/// updated), or are to be. Steam writes the byte counts into the manifest while
+/// it downloads and then while it stages the files.
+pub fn downloads(folder: &Path, kept: &Kept<Manifest>) -> Vec<Downloading> {
     app_manifests(folder, kept)
         .filter_map(|manifest| manifest.download)
         .collect()
@@ -146,6 +168,7 @@ fn read_manifest(path: &Path) -> Option<Manifest> {
         Some(Manifest {
             installed: installed(state),
             download: download(state),
+            stored: stored_app(state),
         })
     })
     .ok()
@@ -165,19 +188,45 @@ fn installed(state: &Obj) -> Option<InstalledApp> {
     })
 }
 
-fn download(state: &Obj) -> Option<(u32, f32)> {
-    let bytes = |key| {
-        vdf::str(state, key)
-            .and_then(|value| value.parse::<u64>().ok())
-            .unwrap_or(0)
-    };
-    let total = bytes("BytesToDownload") + bytes("BytesToStage");
-    let done = bytes("BytesDownloaded") + bytes("BytesStaged");
-    if total == 0 || done >= total {
-        return None;
-    }
+fn stored_app(state: &Obj) -> Option<(u32, u64)> {
+    let size = number(state, "SizeOnDisk");
+    (size > 0).then_some((vdf::str(state, "appid")?.parse().ok()?, size))
+}
+
+fn number(state: &Obj, key: &str) -> u64 {
+    vdf::str(state, key)
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0)
+}
+
+fn download(state: &Obj) -> Option<Downloading> {
     let app_id = vdf::str(state, "appid")?.parse().ok()?;
-    Some((app_id, done as f32 / total as f32))
+    let size = number(state, "BytesToDownload");
+    let downloaded = number(state, "BytesDownloaded").min(size);
+    let total = size + number(state, "BytesToStage");
+    let done = downloaded + number(state, "BytesStaged");
+    if done < total {
+        return Some(Downloading {
+            app_id,
+            phase: match () {
+                () if done == 0 => Phase::Waiting,
+                () if downloaded < size => Phase::Downloading,
+                () => Phase::Installing,
+            },
+            progress: done as f32 / total as f32,
+            downloaded,
+            size,
+        });
+    }
+    // Steam knows there is something new, but has not begun with it.
+    let waits = total == 0 && number(state, "StateFlags") as u32 & STATE_UPDATE_REQUIRED != 0;
+    waits.then_some(Downloading {
+        app_id,
+        phase: Phase::Waiting,
+        progress: 0.0,
+        downloaded: 0,
+        size: 0,
+    })
 }
 
 fn same_dir(a: &Path, b: &Path) -> bool {

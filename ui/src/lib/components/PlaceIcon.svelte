@@ -1,7 +1,7 @@
 <script lang="ts" module>
   /** The places of the home row that are not games (and the addons, found in
       Settings), each with its line icon. */
-  export type Place = "addons" | "settings" | "library" | "home" | "add" | "store" | "wishlist" | "browser" | "media" | "search" | "trophies";
+  export type Place = "addons" | "settings" | "library" | "home" | "add" | "store" | "wishlist" | "browser" | "media" | "search" | "trophies" | "downloads";
 </script>
 
 <script lang="ts">
@@ -47,6 +47,9 @@
     <path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L21 21" />
   {:else if place === "trophies"}
     <path class="solid" d={TROPHY} />
+  {:else if place === "downloads"}
+    <!-- An arrow down, onto a tray. -->
+    <path d="M12 3v12M7 10.5l5 5 5-5M3.5 16v4.5h17V16" />
   {:else if place === "browser"}
     <Globe {active} />
   {:else if place === "media"}

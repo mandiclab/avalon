@@ -239,6 +239,8 @@ pub enum Manage {
     /// Check its files, and mend them.
     Verify,
     Uninstall,
+    /// Everything it is downloading, to be paused or put in another order.
+    Downloads,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -281,12 +283,35 @@ pub struct Version {
     pub installed: bool,
 }
 
-/// A game that is being downloaded (installed or updated) right now.
+/// A game that is being downloaded (installed or updated) right now, or waits to be.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Download {
     pub id: GameId,
-    /// How much is done, from 0 to 1.
+    pub phase: Phase,
+    /// How much of all of it is done, from 0 to 1.
     pub progress: f32,
+    /// Bytes that have come, of all that are to come.
+    pub downloaded: u64,
+    pub size: u64,
+}
+
+/// How far a download is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Phase {
+    /// It has not begun: others are before it, or its time has not come.
+    Waiting,
+    Downloading,
+    /// All of it is here and is being put in its place.
+    Installing,
+}
+
+/// A folder games are kept in, and what each takes up there.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Storage {
+    pub folder: PathBuf,
+    /// Bytes, by game; tools of the source among them.
+    pub games: Vec<(GameId, u64)>,
 }
 
 /// A shelf the user keeps in a source (a Steam collection): a named group of games.

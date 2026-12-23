@@ -54,6 +54,10 @@ windows = { version = "0.62", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
+# How much room there is on a disk (src/drives.rs).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 # The mouse from a controller (src/mouse). Its page let go of while a game is
 # played (src/sleep.rs); that version is Tauri's own.
 [target.'cfg(target_os = "linux")'.dependencies]

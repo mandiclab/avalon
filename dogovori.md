@@ -206,7 +206,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   **Y** (C na tastaturi) bilo gde: muzika nastavlja gde god da odeš; Y opet pauzira, pa
   opet nastavlja. Zakačena muzika se pušta tek kad je pauzirana i izabere se druga igra.
   **View** (M) otvara meni sleva: gore plejer kao widget (omot i ploča, pesma, linija,
-  mala dugmad), ispod trake za brz odlazak (Home, Library, Wishlist, Settings), a ispod njih, malo odvojeno,
+  mala dugmad), ispod trake za brz odlazak (Search, Home, Library, Browser, Media, Wishlist, Downloads, Settings), a ispod njih, malo odvojeno,
   Sleep, Restart computer, Exit avalon i Shut down computer, isto kao u glavnom meniju (Vuk, 2026-12-10; Sleep i Restart 2026-12-22). Meni ide ukrug: gore sa vrha
   je dno, pa je Exit avalon i dalje dva puta gore od otvaranja, a dole sa dna je opet vrh (Vuk, 2026-12-21). A na plejeru
   ga uveća u pravi plejer: veća ploča, linija sa vremenima (levo/desno premotava po 10 s),
@@ -251,6 +251,11 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   **Rezolucija je uvek rezolucija ekrana**, na oba: slab računar dobija manje sličica, nikad mutniju sliku. Sve ostalo je isto.
   Pri prvom paljenju avalon sam izabere: dok stoji ime, grafička nacrta nekoliko slika veličine ekrana, pa ako joj treba
   predugo (ili procesor ima manje od 3 niti), bira Low (`lib/strength.ts`). Posle se menja samo rukom, i važi odmah.
+- **Preuzimanja i prostor** (Vuk, 2026-12-23): jedan ekran, **Downloads** u View meniju. Levo su diskovi na kojima su igre: koliko je
+  slobodno i traka (igre belo, ostalo sivo). Desno je lista: prvo šta se skida (koliko je stiglo od koliko, brzina, koliko još
+  traje, traka; pa "Downloaded, installing" dok Steam raspakuje, i "Waiting in Steam" dok čeka red), a ispod sve instalirane igre od
+  najveće. A otvara stranicu igre, Options: Uninstall, Verify files, Properties, a kod skidanja Steamov ekran za pauzu i red
+  (to radi samo Steam). Sve se čita sa diska; brzina je prosek poslednjih 30 s, jer Steam upisuje na nekoliko sekundi.
 - **Mirni ekran** (Vuk, 2026-12-23): Settings > Display > **Quiet screen**: posle 2, 5, 10 ili 20 minuta bez ijednog dodira (početno 5, može
   i Off) sve nestane i ostane samo svemir koji polako putuje, uz sat i tvoje slike iz igara. Ništa na njemu nikad ne stoji, pa čuva OLED.
   - Kamera putuje sama: ide od igre do igre (jedna od 14 najigranijih, oko 42 s po igri), stalno se malo okreće, a svaki treći put se

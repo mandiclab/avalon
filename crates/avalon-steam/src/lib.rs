@@ -49,7 +49,7 @@ use std::{
 use appinfo::{AppInfo, Apps};
 use avalon_core::{
     Achievement, Achievements, Download, Error, Game, GameDetails, GameId, GameSource, Manage,
-    PatchNotes, Pictures, Profile, Result, Shelf, StorePage, Wishlist,
+    PatchNotes, Pictures, Profile, Result, Shelf, Storage, StorePage, Wishlist,
 };
 use cache::Cache;
 use kept::Kept;
@@ -113,7 +113,12 @@ impl SteamSource {
     /// Has the Steam client open `steam://<action>/<appid>`.
     fn open(&self, action: &str, id: &GameId) -> Result<()> {
         let app_id = app_id(id)?;
-        open::that_detached(format!("steam://{action}/{app_id}")).map_err(|e| Error::Launch {
+        self.open_page(&format!("steam://{action}/{app_id}"), id)
+    }
+
+    /// Has the Steam client open one of its own pages, for the sake of a game.
+    fn open_page(&self, page: &str, id: &GameId) -> Result<()> {
+        open::that_detached(page).map_err(|e| Error::Launch {
             id: id.to_string(),
             message: e.to_string(),
         })
@@ -225,6 +230,7 @@ impl GameSource for SteamSource {
             Manage::Properties => "gameproperties",
             Manage::Verify => "validate",
             Manage::Uninstall => "uninstall",
+            Manage::Downloads => return self.open_page("steam://open/downloads", id),
         };
         self.open(action, id)
     }
@@ -248,9 +254,26 @@ impl GameSource for SteamSource {
         folders
             .iter()
             .flat_map(|folder| manifest::downloads(folder, &self.read.manifests))
-            .map(|(app_id, progress)| Download {
-                id: GameId::new(SOURCE_NAME, &app_id.to_string()),
-                progress,
+            .map(|one| Download {
+                id: GameId::new(SOURCE_NAME, &one.app_id.to_string()),
+                phase: one.phase,
+                progress: one.progress,
+                downloaded: one.downloaded,
+                size: one.size,
+            })
+            .collect()
+    }
+
+    fn storage(&self) -> Vec<Storage> {
+        let folders = manifest::library_folders(&self.root).unwrap_or_default();
+        folders
+            .into_iter()
+            .map(|folder| Storage {
+                games: manifest::stored(&folder, &self.read.manifests)
+                    .into_iter()
+                    .map(|(app_id, size)| (GameId::new(SOURCE_NAME, &app_id.to_string()), size))
+                    .collect(),
+                folder,
             })
             .collect()
     }
@@ -338,6 +361,8 @@ impl GameSource for SteamSource {
 #[cfg(test)]
 mod tests {
     use std::fs;
+
+    use avalon_core::Phase;
 
     use super::*;
 
@@ -435,14 +460,29 @@ mod tests {
         )
         .unwrap();
         fs::write(main.join("appmanifest_30.acf"), manifest(30, "Old", 4, 0)).unwrap();
+        fs::write(main.join("appmanifest_40.acf"), manifest(40, "New", 6, 0)).unwrap();
+        fs::write(
+            main.join("appmanifest_50.acf"),
+            bytes(50, 1026, [300, 300, 100, 50]),
+        )
+        .unwrap();
 
-        let downloads = SteamSource::at(&root).downloads();
+        let mut downloads = SteamSource::at(&root).downloads();
+        downloads.sort_by(|a, b| a.id.cmp(&b.id));
+        let download = |app_id: &str, phase, progress, downloaded, size| Download {
+            id: GameId::new(SOURCE_NAME, app_id),
+            phase,
+            progress,
+            downloaded,
+            size,
+        };
         assert_eq!(
             downloads,
-            [Download {
-                id: GameId::new(SOURCE_NAME, "10"),
-                progress: 0.5
-            }]
+            [
+                download("10", Phase::Downloading, 0.5, 150, 300),
+                download("40", Phase::Waiting, 0.0, 0, 0),
+                download("50", Phase::Installing, 0.875, 300, 300),
+            ]
         );
 
         fs::remove_dir_all(root).unwrap();

@@ -16,8 +16,20 @@ export interface Artwork {
 /** A game being downloaded right now. */
 export interface Download {
   id: GameId;
-  /** How much is done, from 0 to 1. */
+  /** It has not begun; it is coming; all of it is here and is being put in its place. */
+  phase: "waiting" | "downloading" | "installing";
+  /** How much of all of it is done, from 0 to 1. */
   progress: number;
+  /** Bytes that have come, of all that are to come. */
+  downloaded: number;
+  size: number;
+}
+
+/** What games take up on the disks they are on, in bytes. */
+export interface Room {
+  drives: { name: string; size: number; free: number; games: number }[];
+  /** The largest first; `drive` is which of the drives it is on. */
+  games: { game: GameId; size: number; drive: number }[];
 }
 
 export interface Game {
@@ -156,7 +168,7 @@ export type FeedCard = { key: string; until: number | null } & (
 );
 
 /** Something about a game that Steam does, in its own windows. */
-export type Manage = "properties" | "verify" | "uninstall";
+export type Manage = "properties" | "verify" | "uninstall" | "downloads";
 
 /** Which of a game's pictures. */
 export type ArtworkKind = "cover" | "hero" | "logo";

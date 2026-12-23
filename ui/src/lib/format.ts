@@ -76,6 +76,7 @@ function startOfDay(date: Date): number {
 /** A size on disk, as Steam counts it (1024 at a time): "22.6 GB". */
 export function size(bytes: number): string {
   const gigabytes = bytes / 1024 ** 3;
+  if (gigabytes >= 1000) return `${(gigabytes / 1024).toFixed(2)} TB`;
   if (gigabytes >= 100) return `${Math.round(gigabytes)} GB`;
   if (gigabytes >= 1) return `${gigabytes.toFixed(1)} GB`;
   return `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`;
