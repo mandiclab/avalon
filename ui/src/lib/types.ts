@@ -25,6 +25,15 @@ export interface Download {
   size: number;
 }
 
+/** A picture for a game's art that others made. */
+export interface GalleryPicture {
+  url: string;
+  /** The same one, small. */
+  thumb: string;
+  width: number;
+  height: number;
+}
+
 /** What games take up on the disks they are on, in bytes. */
 export interface Room {
   drives: { name: string; size: number; free: number; games: number }[];

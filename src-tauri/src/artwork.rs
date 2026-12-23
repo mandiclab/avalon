@@ -82,23 +82,34 @@ impl CustomArt {
         }
     }
 
-    /// Makes a copy of `picture` the game's art. Every copy has a new name, so
-    /// the old picture is never shown from a cache.
+    /// Makes a copy of `picture` the game's art.
     fn set(&self, id: &GameId, kind: Kind, picture: &Path) -> io::Result<()> {
+        let extension = picture
+            .extension()
+            .and_then(|extension| extension.to_str())
+            .unwrap_or("png")
+            .to_lowercase();
+        self.put(id, kind, &extension, &fs::read(picture)?)
+    }
+
+    /// Makes a picture the game's art. Every one has a new name, so the old
+    /// picture is never shown from a cache.
+    pub fn put(
+        &self,
+        id: &GameId,
+        kind: Kind,
+        extension: &str,
+        picture: &[u8],
+    ) -> io::Result<()> {
         let folder = self.dir.join(folder_name(id));
         fs::create_dir_all(&folder)?;
         let before = files(&folder, kind);
         let when = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |time| time.as_millis());
-        let extension = picture
-            .extension()
-            .and_then(|extension| extension.to_str())
-            .unwrap_or("png")
-            .to_lowercase();
-        fs::copy(
-            picture,
+        fs::write(
             folder.join(format!("{}-{when:015}.{extension}", kind.name())),
+            picture,
         )?;
         for old in before {
             let _ = fs::remove_file(old);

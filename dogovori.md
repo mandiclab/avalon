@@ -145,7 +145,11 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **Opcije na strani:** Quit game (samo dok igra radi, pita "Are you sure?", pa zatvori igru kao X na
     prozoru), Change artwork, Manual (ili "Add a manual" ako ga igra nema), Move (na redu i na shelfu u Library), Hide game, Properties in Steam,
     Verify files, Uninstall (poslednja tri otvaraju Steam). Za Move i Hide se strana prvo zatvori.
-  - **Change artwork:** Cover, Background ili Logo sa ovog računara. avalon pravi svoju kopiju
+  - **Change artwork:** Cover, Background ili Logo. Svaki otvara mrežu slika (Vuk, 2026-12-23): prvo mesto je "From this
+    computer", a ostalo su slike koje su igrači napravili, sa **SteamGridDB**-a (samo mirne, bez nsfw, u obliku koji avalon koristi).
+    A je odmah stavlja na igru, Options menja ključ. Ključ je besplatan sa njihovog sajta: upisuje se tu ili u Settings > System
+    (SteamGridDB key), proverava se odmah, čuva samo na ovom računaru (nije u backup-u ni u izveštaju o greškama) i tamo se i briše.
+    Bez ključa na drugom mestu stoji "From SteamGridDB, with a free key". Sa ovog računara: avalon pravi svoju kopiju
     (`artwork` u njegovom folderu), važi svuda u avalonu, a Steamove slike se ne diraju. "Use Steam's
     own" vraća Steamove.
   - **Manual** (Vuk, 2026-12-16: da se uputstvo igre čita u avalonu i lista kao sveska): knjižica sa

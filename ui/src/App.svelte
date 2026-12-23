@@ -24,6 +24,9 @@
   import PowerOff from "./lib/components/PowerOff.svelte";
   import Starting from "./lib/components/Starting.svelte";
   import Menu, { type MenuOption } from "./lib/components/Menu.svelte";
+  import ArtworkPicker from "./lib/components/ArtworkPicker.svelte";
+  import GalleryKey from "./lib/components/GalleryKey.svelte";
+  import { KEY_PAGE } from "./lib/gallery.svelte";
   import QuietScreen from "./lib/components/QuietScreen.svelte";
   import MiniPlayer from "./lib/components/MiniPlayer.svelte";
   import ShelfScene from "./lib/components/ShelfScene.svelte";
@@ -120,6 +123,10 @@
   let pageMenu = $state<"main" | "artwork" | "manual" | null>(null);
   // Quit game asked once: the same option now asks to be sure.
   let quitting = $state(false);
+  /** Another picture for a game is being chosen (Change artwork). */
+  let picking = $state.raw<{ game: Game; kind: ArtworkKind } | null>(null);
+  /** The key of SteamGridDB is being written. */
+  let givingKey = $state(false);
   // The shelf whose options are open (Shelves: Move, Pin to home), if any.
   let shelfMenu = $state.raw<Shelf | null>(null);
   // The shelf whose theme is being chosen, if any.
@@ -235,7 +242,7 @@
   // going out at once.
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
-    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || pairMenu || backupMenu || wishSortMenu || browserMenu !== null || mediaMenu !== null,
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || pairMenu || backupMenu || picking !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
   const covering = $derived(!stage.journey && (menuOpen || optionsOpen || searching || dark));
   // Behind every screen but Home the scene steps back, so what is being set or
@@ -798,9 +805,22 @@
   }
 
   function changeArtwork(game: Game, kind: ArtworkKind) {
+    cue("enter");
     pageMenu = null;
+    picking = { game, kind };
+  }
+
+  /** The game has other art: it is seen on its page at once. */
+  async function artworkChanged() {
+    await refresh();
+    cue("add");
+    picking = null;
+  }
+
+  /** Another picture, from a file of the user's. */
+  function chooseArtwork({ game, kind }: { game: Game; kind: ArtworkKind }) {
     run(async () => {
-      if (await api.artworkChoose(game.id, kind)) await refresh();
+      if (await api.artworkChoose(game.id, kind)) await artworkChanged();
     });
   }
 
@@ -1243,6 +1263,8 @@
     outputMenu = false;
     pairMenu = false;
     backupMenu = false;
+    picking = null;
+    givingKey = false;
     browserMenu = null;
     mediaMenu = null;
     power = next;
@@ -1608,6 +1630,10 @@
             pairMenu = true;
           }}
           onOutput={openOutputs}
+          onGalleryKey={() => {
+            cue("enter");
+            givingKey = true;
+          }}
           onRestore={pickBackup}
           onUpdate={update}
           {run}
@@ -1924,6 +1950,33 @@
     title={{ main: pageGame.title, artwork: "Change artwork", manual: "Manual" }[pageMenu]}
     options={{ main: pageOptions, artwork: artworkOptions, manual: manualOptions }[pageMenu](pageGame)}
     onClose={closePageMenu}
+  />
+{/if}
+
+{#if picking}
+  <ArtworkPicker
+    {...picking}
+    covered={givingKey}
+    onOwn={() => picking && chooseArtwork(picking)}
+    onKey={() => {
+      cue("enter");
+      givingKey = true;
+    }}
+    onTaken={() => run(artworkChanged)}
+    onClose={() => {
+      cue("leave");
+      picking = null;
+    }}
+  />
+{/if}
+
+{#if givingKey}
+  <GalleryKey
+    onSite={() => {
+      cue("enter");
+      run(() => api.browserOpen(KEY_PAGE));
+    }}
+    onClose={() => (givingKey = false)}
   />
 {/if}
 

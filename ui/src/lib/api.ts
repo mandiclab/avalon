@@ -6,6 +6,7 @@ import type {
   ArtworkKind,
   Download,
   FeedCard,
+  GalleryPicture,
   Game,
   GameDetails,
   GameId,
@@ -76,6 +77,13 @@ export const api = {
   /** Asks for a picture from this computer for the game; false when none was picked. */
   artworkChoose: (id: GameId, kind: ArtworkKind) => invoke<boolean>("artwork_choose", { id, kind }),
   /** Back to Steam's own art. */
+  /** Art others made (SteamGridDB): whether there is a key for it, and one to try and keep (empty: forgotten). */
+  galleryReady: () => invoke<boolean>("gallery_ready"),
+  galleryKey: (key: string) => invoke<void>("gallery_key", { key }),
+  galleryPictures: (id: GameId, kind: ArtworkKind, page: number) =>
+    invoke<{ pictures: GalleryPicture[]; more: boolean }>("gallery_pictures", { id, kind, page }),
+  /** Makes one of them the game's art. */
+  galleryTake: (id: GameId, kind: ArtworkKind, url: string) => invoke<void>("gallery_take", { id, kind, url }),
   artworkReset: (id: GameId) => invoke<void>("artwork_reset", { id }),
   /** The manual of a game (`ids`: it and the ones merged into it); null when it has none. */
   manual: (ids: GameId[]) => invoke<Manual | null>("manual", { ids }),

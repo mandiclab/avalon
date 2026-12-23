@@ -12,6 +12,7 @@ mod drives;
 mod feed;
 mod film;
 mod front;
+mod gallery;
 mod game_window;
 mod layers;
 mod log;
@@ -79,6 +80,10 @@ macro_rules! handler {
             commands::manage_game,
             artwork::artwork_choose,
             artwork::artwork_reset,
+            gallery::gallery_ready,
+            gallery::gallery_key,
+            gallery::gallery_pictures,
+            gallery::gallery_take,
             manual::manual,
             manual::manual_files,
             manual::manual_choose,
@@ -262,6 +267,9 @@ fn main() {
             });
             app.manage(Arc::new(images));
             app.manage(manuals);
+            app.manage(gallery::Gallery::new(
+                paths.app_config_dir()?.join("steamgriddb-key"),
+            ));
             app.manage(browser::Asked::default());
             app.manage(film::Asked::default());
             app.manage(media::Media::new(app.handle())?);

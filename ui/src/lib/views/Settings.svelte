@@ -23,6 +23,7 @@
   import { saveBackup } from "../backup";
   import { saveReport } from "../failures";
   import { feed } from "../feed.svelte";
+  import { gallery, giveKey, readGallery } from "../gallery.svelte";
   import { onAction, type Action } from "../input";
   import { media, setTotalVolume, setVolume } from "../media.svelte";
   import { KIND, KINDS } from "../media/kinds";
@@ -54,6 +55,8 @@
     onPair: () => void;
     /** Opens the list of what sound can come out of. */
     onOutput: () => void;
+    /** Asks for the key of SteamGridDB. */
+    onGalleryKey: () => void;
     /** Lets the user pick a backup, and asks before it is put back. */
     onRestore: () => void;
     /** Installs the new version there is. */
@@ -63,7 +66,7 @@
     onBack: () => void;
   }
 
-  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onPair, onOutput, onRestore, onUpdate, run, onBack }: Props = $props();
+  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onPair, onOutput, onGalleryKey, onRestore, onUpdate, run, onBack }: Props = $props();
 
   type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
   // A row flips a setting with its switch, sets a volume, picks the theme or opens a screen of its own.
@@ -190,6 +193,7 @@
   };
   // Screens may have come or gone since the last time.
   readScreens().catch(() => {});
+  if (gallery.ready === null) readGallery().catch(() => {});
 
   const feedRow: Row = {
     key: "feed",
@@ -334,6 +338,21 @@
       name: "Hidden games",
       description: "Games you hid. Show them again from here",
       icon: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4",
+    },
+    {
+      act: () => (gallery.ready ? run(() => giveKey("")).then(() => cue("remove")) : onGalleryKey()),
+      get label() {
+        return gallery.ready ? "Remove" : "Enter";
+      },
+      name: "SteamGridDB key",
+      get description() {
+        return gallery.ready
+          ? "Change artwork on a game's page offers covers, backgrounds and logos made by players"
+          : "For covers, backgrounds and logos made by players, in Change artwork on a game's page. It is free";
+      },
+      value: () => (gallery.ready ? "Saved" : ""),
+      // A key.
+      icon: "M8.5 11a4 4 0 1 0 0 .01M12.5 11H21v4M17 11v3",
     },
     backupRow,
     {
