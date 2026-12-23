@@ -24,8 +24,8 @@
   // the cursor, the keyboard, the menu; everything between is seen through, down
   // to the page. It has the focus, and the page feels only what it is sent.
   //
-  // The left stick (or the touchpad) moves the cursor and A clicks (held, it drags); the right
-  // stick scrolls; the D-pad is the arrow keys, which go through films and
+  // The left stick (or a finger on the touchpad) moves the cursor and A (or a
+  // tap) clicks (held, it drags); the right stick (or two fingers) scrolls; the D-pad is the arrow keys, which go through films and
   // volumes by themselves. X pauses a film, the bumpers go ten seconds back and
   // on, the triggers make the page smaller and larger. Y: where to go. B: back,
   // and from the first page out, to the browser's own. Pressing the right stick
@@ -250,7 +250,11 @@
         press,
         release,
         sticks: (left, right, seconds) => cursor?.steer(lean(left), lean(right), seconds),
-        slide: (x, y) => cursor?.slide(x, y),
+        touch: {
+          slide: (x, y) => cursor?.touch.slide(x, y),
+          scroll: (x, y) => cursor?.touch.scroll(x, y),
+          tap: () => cursor?.touch.tap(),
+        },
         key,
       }),
     ];

@@ -7,7 +7,10 @@ use std::{
 
 use sdl3_sys::everything::*;
 
-use crate::{Battery, Button, Family, State, TOUCHPAD, Triggers};
+use crate::{
+    Battery, Button, Family, State, Triggers,
+    touch::{Fingers, Touch},
+};
 
 /// Below this a stick is taken as resting: it never lies quite still. The
 /// interface's own dead zone is larger.
@@ -173,6 +176,7 @@ impl Handle {
         })
     }
 
+    /// All but the touchpad, which is told by what fingers did on it since before.
     pub fn state(&self) -> State {
         let axis = |axis| f32::from(unsafe { SDL_GetGamepadAxis(self.pad, axis) }) / 32767.0;
         let stick = |across, down| {
@@ -203,27 +207,30 @@ impl Handle {
             buttons,
             sticks: [left_x, left_y, right_x, right_y],
             triggers,
-            finger: self.finger(),
+            touch: Touch::default(),
         }
     }
 
-    fn finger(&self) -> Option<[i16; 2]> {
-        let (mut down, mut x, mut y) = (false, 0.0, 0.0);
+    /// The fingers on the touchpad.
+    pub fn fingers(&self) -> Fingers {
         // The Steam Controller has two: the right one is for pointing.
         let touchpad = c_int::from(self.family() == Family::Steam);
-        let told = unsafe {
-            SDL_GetGamepadTouchpadFinger(
-                self.pad,
-                touchpad,
-                0,
-                &mut down,
-                &mut x,
-                &mut y,
-                ptr::null_mut(),
-            )
-        };
-        (told && down)
-            .then(|| [x, y].map(|way| (way.clamp(0.0, 1.0) * f32::from(TOUCHPAD)).round() as i16))
+        [0, 1].map(|finger| {
+            let (mut down, mut x, mut y) = (false, 0.0, 0.0);
+            let told = unsafe {
+                SDL_GetNumGamepadTouchpadFingers(self.pad, touchpad) > finger
+                    && SDL_GetGamepadTouchpadFinger(
+                        self.pad,
+                        touchpad,
+                        finger,
+                        &mut down,
+                        &mut x,
+                        &mut y,
+                        ptr::null_mut(),
+                    )
+            };
+            (told && down).then(|| [x, y].map(|way| way.clamp(0.0, 1.0)))
+        })
     }
 
     pub fn rumble(&self, strong: f32, weak: f32, milliseconds: u32) {

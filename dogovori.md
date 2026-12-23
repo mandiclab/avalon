@@ -117,6 +117,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   avalonov biser i na Windowsu zameni sistemsku strelicu tek kad se džojstik pomeri, a vrati je čim posao prestane. Na
   Linuxu i Macu ostaje sistemski kursor. Miš ne beži na drugi ekran. Iz Steamovog prozora glavno dugme vraća u avalon.
   Kroz prozore pokrenute kao administrator ne može (Windows ne da). Touchpad pomera i kursor u avalonovom browseru.
+- **Touchpad kao na laptopu** (Vuk, 2026-12-23), u browseru i svuda gde je džojstik miš: kratak dodir je klik, a dva prsta
+  skroluju (ono što je pod prstima ide sa njima, i nastavi malo kad se puste; prst ga zaustavi). Prst koji se samo spusti ne
+  pomera kursor dok ne krene, da klik ne sklizne sa onog na čemu je. Pritisnut touchpad i dalje je klik i prevlačenje.
 - **Store:** pločica Store (levo od Library) otvara Steamov **Big Picture** pa u njemu store
   (`steam://open/bigpicture`, pa `steam://store`). Prijava, kupovina, wishlist i instalacija su
   Steamovi. Kad se Big Picture pojavi, avalon se sakrije; kad se Big Picture zatvori, avalon se

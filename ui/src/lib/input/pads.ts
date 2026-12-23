@@ -18,8 +18,19 @@ export interface Pad {
   axes: [number, number, number, number];
   /** Left and right, 0 to 1. */
   triggers: [number, number];
-  /** Where a finger is on the touchpad, each way 0 to 1; null: nowhere. */
-  finger: [number, number] | null;
+  touch: Touch;
+}
+
+/** What was done on the touchpad, in totals since the controller came: two readings compared tell what is new.
+    Across and down, in widths of the pad. */
+export interface Touch {
+  /** A finger is on it. */
+  on: boolean;
+  /** How far one finger went. */
+  slid: [number, number];
+  /** How far two went together, and what they scrolled went on by itself. */
+  scrolled: [number, number];
+  taps: number;
 }
 
 /** The buttons by number, in Xbox naming: the order of crates/avalon-pads. */
@@ -47,9 +58,9 @@ export const BUTTON = {
 export const holds = (pad: Pad, button: number) => (pad.held & (1 << button)) !== 0;
 
 /** Whether anything of it is held, pushed or touched. */
-export const inUse = (pad: Pad) => pad.held !== 0 || pad.finger !== null || [...pad.axes, ...pad.triggers].some((way) => way !== 0);
+export const inUse = (pad: Pad) => pad.held !== 0 || pad.touch.on || [...pad.axes, ...pad.triggers].some((way) => way !== 0);
 
-type Told = [number, PadFamily, number, Pad["axes"], Pad["triggers"], [number, number] | null];
+type Told = [number, PadFamily, number, Pad["axes"], Pad["triggers"], [boolean, [number, number], [number, number], number]];
 
 let all: Pad[] = [];
 let following = false;
@@ -72,13 +83,13 @@ export function onPads(then: (first: boolean) => void): () => void {
   const listening = listen<Told[]>("pads", ({ payload }) => {
     if (!following) return;
     const part = (ways: number[], of: number) => ways.map((way) => way / of);
-    all = payload.map(([id, family, held, axes, triggers, finger]) => ({
+    all = payload.map(([id, family, held, axes, triggers, [on, slid, scrolled, taps]]) => ({
       id,
       family,
       held,
       axes: part(axes, 100) as Pad["axes"],
       triggers: part(triggers, 100) as Pad["triggers"],
-      finger: finger && (part(finger, 5000) as [number, number]),
+      touch: { on, slid: part(slid, 5000) as Touch["slid"], scrolled: part(scrolled, 5000) as Touch["scrolled"], taps },
     }));
     const first = awaiting;
     awaiting = false;

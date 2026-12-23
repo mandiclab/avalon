@@ -313,21 +313,30 @@ fn tell(app: &AppHandle, page: &str, pads: &[Told]) {
 }
 
 /// A controller as a page is told of it (ui/src/lib/input/pads.ts): its number,
-/// whose it is, the buttons held, the sticks and the triggers, the finger on
-/// its touchpad.
+/// whose it is, the buttons held, the sticks and the triggers, and its
+/// touchpad: touched or not, how far one finger slid, how far two scrolled,
+/// and how many taps, all since it came.
 #[derive(Clone, PartialEq, serde::Serialize)]
-struct Told(u32, &'static str, u32, [i8; 4], [i8; 2], Option<[i16; 2]>);
+struct Told(
+    u32,
+    &'static str,
+    u32,
+    [i8; 4],
+    [i8; 2],
+    (bool, [i32; 2], [i32; 2], u32),
+);
 
 impl Told {
     fn of(pad: &Pad) -> Self {
         let state = pad.state;
+        let touch = state.touch;
         Self(
             pad.id,
             family(pad.family),
             state.buttons,
             state.sticks,
             state.triggers,
-            state.finger,
+            (touch.on, touch.slid, touch.scrolled, touch.taps),
         )
     }
 }

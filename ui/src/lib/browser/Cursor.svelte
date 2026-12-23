@@ -21,9 +21,11 @@
   /** Screen heights a second, the stick pushed all the way. */
   const SPEED = 1.15;
   const SCROLL_SPEED = 2.4;
-  /** A finger across the whole touchpad, in screen heights; the pad is lower than it is wide. */
+  /** A finger across the whole touchpad, in screen heights; and two of them, scrolling. */
   const SLIDE = 1.5;
-  const PAD_SHAPE = 0.45;
+  const SLIDE_SCROLLS = 3.6;
+  /** How long a tap is seen pressing. */
+  const TAP_MS = 70;
   const TELL_MS = 15;
   /** Two presses this near each other, in time and place (vh), are a double click. */
   const DOUBLE_MS = 420;
@@ -85,8 +87,17 @@
     else tell();
   }
 
-  /** From a finger on the touchpad. */
-  export const slide = (byX: number, byY: number) => put(x + byX * innerHeight * SLIDE, y + byY * innerHeight * SLIDE * PAD_SHAPE);
+  /** From the touchpad: one finger moves it, two take the page with them, a tap is a click. */
+  export const touch = {
+    slide: (byX: number, byY: number) => put(x + byX * innerHeight * SLIDE, y + byY * innerHeight * SLIDE),
+    scroll: (byX: number, byY: number) => scroll(-byX * innerHeight * SLIDE_SCROLLS, -byY * innerHeight * SLIDE_SCROLLS),
+    tap: () => {
+      // The pad is being pressed already.
+      if (held) return;
+      press();
+      setTimeout(release, TAP_MS);
+    },
+  };
 
   export function press() {
     // Asleep it was not seen: the first press only shows where it is.

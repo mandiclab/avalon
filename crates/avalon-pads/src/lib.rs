@@ -6,8 +6,11 @@
 //! All of it happens on one thread: the one that called [`Pads::start`].
 
 mod sdl;
+mod touch;
 
-use std::{collections::HashMap, marker::PhantomData};
+use std::{collections::HashMap, marker::PhantomData, time::Instant};
+
+pub use touch::{ACROSS, Touch};
 
 /// Whose buttons it has, for what is shown on the screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,9 +49,6 @@ pub enum Button {
     Touchpad,
 }
 
-/// The far edge of a touchpad.
-pub const TOUCHPAD: i16 = 5000;
-
 /// How a controller stands. Coarse enough that one lying on a table does not change.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct State {
@@ -57,8 +57,8 @@ pub struct State {
     pub sticks: [i8; 4],
     /// Left and right, 0 to 100.
     pub triggers: [i8; 2],
-    /// Where a finger is on the touchpad, each way 0 to [`TOUCHPAD`].
-    pub finger: Option<[i16; 2]>,
+    /// What was done on the touchpad.
+    pub touch: Touch,
 }
 
 impl State {
@@ -95,6 +95,7 @@ pub struct Pad {
     /// What it was last given; none: nothing yet.
     lit: Option<[u8; 3]>,
     feels: Triggers,
+    fingers: touch::Follower,
     handle: sdl::Handle,
 }
 
@@ -158,13 +159,17 @@ impl Pads {
                     sony: handle.sony(),
                     lit: None,
                     feels: Triggers::Free,
+                    fingers: touch::Follower::default(),
                     handle,
                 });
                 changed = true;
             }
         }
+        let now = Instant::now();
         for pad in &mut self.pads {
             pad.state = pad.handle.state();
+            let pressed = pad.state.holds(Button::Touchpad);
+            pad.state.touch = pad.fingers.read(pad.handle.fingers(), pressed, now);
             pad.battery = pad.handle.battery();
         }
         changed

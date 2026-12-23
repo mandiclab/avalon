@@ -1,9 +1,9 @@
 //! The mouse and the keyboard from a controller, over what only knows those: a
 //! game's launcher, a window of Steam's, a game's own menu. The left stick (or
 //! a finger on the touchpad) moves the system's own mouse, A (or the touchpad
-//! pressed) clicks, X is the right button, the right stick scrolls, the D-pad
-//! is the arrows, B is Escape, and Y brings avalon's keyboard, which writes
-//! into whatever has the front.
+//! pressed or tapped) clicks, X is the right button, the right stick (or two
+//! fingers) scrolls, the D-pad is the arrows, B is Escape, and Y brings
+//! avalon's keyboard, which writes into whatever has the front.
 //!
 //! It is on by itself over a small window that comes before a game and over a
 //! window avalon had Steam open; over a game it is turned on in the overlay.
@@ -28,7 +28,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use avalon_pads::{Button, Family, Pad};
+use avalon_pads::{ACROSS, Button, Family, Pad, Touch};
 
 /// Screen heights a second, the stick pushed all the way: as in avalon's browser.
 const SPEED: f32 = 1.15;
@@ -36,8 +36,10 @@ const SPEED: f32 = 1.15;
 const SCROLL_SPEED: f32 = 22.0;
 /// Across the whole touchpad the mouse goes this many screen heights.
 const SLIDE: f32 = 1.5;
-/// How much lower a touchpad is than it is wide.
-const PAD_SHAPE: f32 = 0.45;
+/// And two fingers going as far turn the wheel this many notches.
+const SLIDE_SCROLLS: f32 = 40.0;
+/// How long the button is down for a tap: a program that only looks now and then sees it too.
+const TAPPED: Duration = Duration::from_millis(40);
 /// As in ui/src/lib/input/steer.ts.
 const DEAD_ZONE: f32 = 0.16;
 const CURVE: f32 = 1.7;
@@ -144,8 +146,10 @@ pub struct Mouse {
     left: bool,
     right: bool,
     arrow: Option<(Key, Instant)>,
-    /// Where the finger was, and on which controller.
-    finger: Option<(u32, [i16; 2])>,
+    /// How the touchpads stood, by their controllers.
+    touches: Vec<(u32, Touch)>,
+    /// A tap holds the left button until then.
+    tapped: Option<Instant>,
     /// Less than a whole step, kept for the next.
     owed: [f32; 2],
     owed_scroll: [f32; 2],
@@ -163,7 +167,8 @@ impl Mouse {
             left: false,
             right: false,
             arrow: None,
-            finger: None,
+            touches: Vec::new(),
+            tapped: None,
             owed: [0.0; 2],
             owed_scroll: [0.0; 2],
         }
@@ -196,7 +201,8 @@ impl Mouse {
         }
         self.working = false;
         let (left, right, arrow) = (self.left, self.right, self.arrow.take());
-        (self.left, self.right, self.finger) = (false, false, None);
+        (self.left, self.right, self.tapped) = (false, false, None);
+        self.touches.clear();
         if let Some(system) = self.system() {
             if left {
                 system.click(false, false);
@@ -232,14 +238,22 @@ impl Mouse {
         let is = |button: Button| held & (1 << button as u32) != 0;
         let pressed = |button: Button| is(button) && before & (1 << button as u32) == 0;
 
-        let left = is(Button::A) || is(Button::Touchpad);
+        let Touched {
+            slid,
+            scrolled,
+            tapped,
+        } = self.touched(pads);
+        if tapped {
+            self.tapped = Some(now + TAPPED);
+        }
+        self.tapped = self.tapped.filter(|until| *until > now);
+        let left = is(Button::A) || is(Button::Touchpad) || self.tapped.is_some();
         let right = is(Button::X);
         let (was_left, was_right) = (self.left, self.right);
         (self.left, self.right) = (left, right);
 
         let [x, y] = lean(pads, 0);
         let [scroll_x, scroll_y] = lean(pads, 2);
-        let slid = self.slid(pads);
 
         let arrow = [
             (Button::Up, Key::Up),
@@ -271,7 +285,7 @@ impl Mouse {
         let mut owed = self.owed;
         let mut owed_scroll = self.owed_scroll;
         let system = self.system()?;
-        let used = held != 0 || x != 0.0 || y != 0.0 || slid != [0.0; 2];
+        let used = held != 0 || left || x != 0.0 || y != 0.0 || slid != [0.0; 2];
         if used {
             // Whoever has a real mouse in hand keeps their own cursor.
             system.dress(true);
@@ -287,9 +301,10 @@ impl Mouse {
                 system.keep_on_screen(window);
             }
         }
-        if scroll_x != 0.0 || scroll_y != 0.0 {
-            owed_scroll[0] += scroll_x * SCROLL_SPEED * seconds;
-            owed_scroll[1] += scroll_y * SCROLL_SPEED * seconds;
+        if scroll_x != 0.0 || scroll_y != 0.0 || scrolled != [0.0; 2] {
+            // What is under the fingers goes with them.
+            owed_scroll[0] += scroll_x * SCROLL_SPEED * seconds - scrolled[0];
+            owed_scroll[1] += scroll_y * SCROLL_SPEED * seconds - scrolled[1];
             owed_scroll = system.scroll(owed_scroll);
         }
         if left != was_left {
@@ -324,22 +339,34 @@ impl Mouse {
             .flatten()
     }
 
-    /// How far the finger went on the touchpad since the last reading, in screen heights.
-    fn slid(&mut self, pads: &[Pad]) -> [f32; 2] {
-        let now = pads
-            .iter()
-            .find_map(|pad| pad.state.finger.map(|finger| (pad.id, finger)));
-        let before = std::mem::replace(&mut self.finger, now);
-        match (before, now) {
-            (Some((old, from)), Some((new, to))) if old == new => {
-                let part = |way: usize| {
-                    f32::from(to[way] - from[way]) / f32::from(avalon_pads::TOUCHPAD) * SLIDE
-                };
-                [part(0), part(1) * PAD_SHAPE]
+    /// What was done on the touchpads since the last reading.
+    fn touched(&mut self, pads: &[Pad]) -> Touched {
+        let now = pads.iter().map(|pad| (pad.id, pad.state.touch)).collect();
+        let before = std::mem::replace(&mut self.touches, now);
+        let mut done = Touched::default();
+        for (id, touch) in &self.touches {
+            let Some((_, was)) = before.iter().find(|(old, _)| old == id) else {
+                continue;
+            };
+            for way in 0..2 {
+                let part = |now: i32, was: i32| (now - was) as f32 / ACROSS;
+                done.slid[way] += part(touch.slid[way], was.slid[way]) * SLIDE;
+                done.scrolled[way] += part(touch.scrolled[way], was.scrolled[way]) * SLIDE_SCROLLS;
             }
-            _ => [0.0; 2],
+            done.tapped |= touch.taps != was.taps;
         }
+        done
     }
+}
+
+/// Done on the touchpads between two readings.
+#[derive(Default)]
+struct Touched {
+    /// By one finger, in screen heights.
+    slid: [f32; 2],
+    /// By two, in notches of a wheel.
+    scrolled: [f32; 2],
+    tapped: bool,
 }
 
 impl Drop for Mouse {
