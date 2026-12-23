@@ -85,7 +85,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Ključ sačuvan u ranijoj verziji avalon obriše sa diska. Prijatelji mogu da se vrate samo kao addon.
 - **Naš overlay:** dok se igra igra (avalon sakriven), **glavno dugme** (Xbox, PS, Steam) otvara avalonov providan
   prozor preko igre: igra se zatamni, a sleva uklizi panel sa satom, logom igre, koliko se igra
-  ova sesija i achievementima (x / y i tri najnovija). Dole: **Back to game** i **Go to avalon** (igra ostaje upaljena). **B** ili opet
+  ova sesija i achievementima (x / y i tri najnovija). Pored sata su
+  baterije džojstika koji ih javljaju. Dole: **Back to game**, **Volume** (jačina celog računara, levo/desno), **Go to avalon**
+  (igra ostaje upaljena) i **Quit game** (prvo pita "Are you sure?"; igra još može da pita za čuvanje) (Vuk, 2026-12-23). **B** ili opet
   glavno dugme vraća u igru. Ništa se ne ubacuje u igru (anti-cheat nema na šta da se buni), pa
   radi preko igara u prozoru i borderless fullscreenu, a preko pravog exclusive fullscreena ne
   može. Igra i dalje čuje kontroler dok je overlay otvoren (većina igara se pauzira ili ne

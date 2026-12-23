@@ -1,6 +1,6 @@
 //! avalon's own overlay: while a game is played, the main button (Xbox, PS)
 //! brings up a see-through avalon window over it (the game's name, how long it
-//! has been played, its achievements, and the way back), and the button or B
+//! has been played, its achievements, how loud it is, the way back and out), and the button or B
 //! takes it away again, handing the game the front.
 //!
 //! Nothing is put into the game itself (as Steam's overlay is): anti-cheat
@@ -12,6 +12,7 @@ use tauri::{
 };
 
 use crate::{
+    commands::CommandResult,
     front,
     play::{self, Playing},
 };
@@ -81,6 +82,14 @@ pub fn overlay_playing() -> Option<Playing> {
 pub fn overlay_close(app: AppHandle) {
     hide(&app);
     play::back_to_game();
+}
+
+/// Asks the game to close, and goes: it may still ask to save, in front.
+#[tauri::command]
+pub fn overlay_quit(app: AppHandle) -> CommandResult<()> {
+    play::quit_game()?;
+    overlay_close(app);
+    Ok(())
 }
 
 /// To avalon, the game left running: avalon comes back over it.

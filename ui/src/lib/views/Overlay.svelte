@@ -8,15 +8,17 @@
   import Hints from "../components/Hints.svelte";
   import { inOrder } from "../achievements";
   import { clock as clockOf } from "../format";
-  import { onAction, startInput, type Action } from "../input";
+  import { onAction, padBatteries, startInput, type Action, type Charge } from "../input";
   import { settings } from "../settings.svelte";
+  import { readSound, setComputerVolume, sound } from "../sound.svelte";
   import type { Achievement, Game, GameId } from "../types";
 
   // avalon's own overlay, in its own see-through window over the game (see
-  // src-tauri/src/overlay.rs): the Xbox button brings it up while a game is
-  // played. Over the game, dimmed, a panel from the left: the time, the game,
-  // how long it has been played, its newest achievements, and the way back:
-  // to the game (B, or the Xbox button again) or to avalon, the game left running.
+  // src-tauri/src/overlay.rs): the main button brings it up while a game is
+  // played. Over the game, dimmed, a panel from the left: the time and the
+  // controllers' batteries, the game, how long it has been played, its newest
+  // achievements, how loud the computer is, and the way back: to the game (B, or
+  // the main button again), to avalon with the game left running, or out of it.
 
   type Playing = { id: GameId; since: number };
 
@@ -28,15 +30,50 @@
   let shown = $state(0);
   let focus = $state(0);
 
-  const ACTIONS = [
-    { name: "Back to game", run: () => invoke("overlay_close") },
+  let batteries = $state.raw<Charge[]>([]);
+  /** Quit game was chosen once: it asks to be sure. */
+  let quitting = $state(false);
+  let error = $state<string | null>(null);
+
+  type Row = { name: string } & ({ run: () => void } | { volume: true });
+
+  const back = () => invoke("overlay_close");
+  const rows = $derived<Row[]>([
+    { name: "Back to game", run: back },
+    // Where the system lets it be set.
+    ...(sound.volume === null ? [] : [{ name: "Volume", volume: true as const }]),
     { name: "Go to avalon", run: () => invoke("overlay_to_avalon") },
-  ];
+    { name: quitting ? "Are you sure?" : "Quit game", run: quit },
+  ]);
+
+  function quit() {
+    if (!quitting) {
+      quitting = true;
+      return;
+    }
+    quitting = false;
+    invoke("overlay_quit").catch((cause) => (error = String(cause)));
+  }
+
+  /** How loud the computer is, the game with it. */
+  const VOLUME_STEPS = 20;
+  function louder(step: number) {
+    const next = Math.min(Math.max(Math.round((sound.volume ?? 0) * VOLUME_STEPS) + step, 0), VOLUME_STEPS) / VOLUME_STEPS;
+    if (next === sound.volume) return cue("bump");
+    setComputerVolume(next).catch(() => {});
+    cue("move");
+  }
+
+  const readBatteries = () => padBatteries().then((read) => (batteries = read), () => {});
 
   async function load() {
     shown++;
     focus = 0;
+    quitting = false;
+    error = null;
     now = Date.now();
+    readBatteries();
+    readSound().catch(() => {});
     playing = await invoke<Playing | null>("overlay_playing").catch(() => null);
     if (!playing) return;
     const id = playing.id;
@@ -50,7 +87,11 @@
     document.documentElement.style.background = "transparent";
     document.body.style.background = "transparent";
     const stopInput = startInput();
-    const clock = setInterval(() => (now = Date.now()), 15_000);
+    const clock = setInterval(() => {
+      if (document.hidden) return;
+      now = Date.now();
+      readBatteries();
+    }, 15_000);
     const off = listen("overlay-shown", load);
     load();
     return () => {
@@ -66,19 +107,28 @@
     switch (action) {
       case "up":
       case "down": {
-        const next = Math.min(Math.max(focus + (action === "up" ? -1 : 1), 0), ACTIONS.length - 1);
+        const next = Math.min(Math.max(focus + (action === "up" ? -1 : 1), 0), rows.length - 1);
         if (next === focus) return cue("bump");
         focus = next;
+        quitting = false;
         cue("move");
         break;
       }
-      case "confirm":
-        cue("enter");
-        ACTIONS[focus].run();
+      case "left":
+      case "right":
+        if (!("volume" in rows[focus])) return cue("bump");
+        louder(action === "left" ? -1 : 1);
         break;
+      case "confirm": {
+        const row = rows[focus];
+        if (!("run" in row)) return cue("bump");
+        cue("enter");
+        row.run();
+        break;
+      }
       case "back":
         cue("leave");
-        ACTIONS[0].run();
+        back();
         break;
       default:
         cue("bump");
@@ -100,7 +150,21 @@
   {#key shown}
     <div class="scrim"></div>
     <aside class="panel">
-      <p class="clock">{clock}</p>
+      <header>
+        <p class="clock">{clock}</p>
+        <ul class="batteries">
+          {#each batteries as { id, name, percent, charging } (id)}
+            <li aria-label="{name}: {percent}%{charging ? ', charging' : ''}">
+              <svg viewBox="0 0 28 14" aria-hidden="true">
+                <path d="M1 1h23v12H1zM24.5 5h2.5v4h-2.5" />
+                <rect x="3" y="3" width={(19 * percent) / 100} height="8" />
+              </svg>
+              {#if charging}<svg class="bolt" viewBox="0 0 8 14" aria-hidden="true"><path d="M5 0L0.5 8H4L3 14l4.5-8H4z" /></svg>{/if}
+              {percent}%
+            </li>
+          {/each}
+        </ul>
+      </header>
 
       {#if game}
         <div class="game">
@@ -134,11 +198,20 @@
         </section>
       {/if}
 
+      {#if error}<p class="error">{error}</p>{/if}
+
       <ul class="actions">
-        {#each ACTIONS as action, i (action.name)}
+        {#each rows as row, i (i)}
           <li class:focused={focus === i}>
             <div class="plate"></div>
-            <span>{action.name}</span>
+            <span>{row.name}</span>
+            {#if "volume" in row}
+              {@const level = sound.volume ?? 0}
+              <div class="volume" role="meter" aria-label="Volume" aria-valuenow={level * 100}>
+                <div class="track"><div class="fill" style:transform="scaleX({level})"></div></div>
+                <span class="value">{level === 0 ? "Off" : `${Math.round(level * 100)}%`}</span>
+              </div>
+            {/if}
           </li>
         {/each}
       </ul>
@@ -146,7 +219,7 @@
       <div class="hints">
         <Hints
           hints={[
-            { button: "confirm", label: "Select" },
+            "volume" in (rows[focus] ?? rows[0]) ? { button: "move", label: "Volume" } : { button: "confirm", label: "Select" },
             { button: "back", label: "Back to game" },
           ]}
         />
@@ -177,9 +250,9 @@
     left: 0;
     display: flex;
     flex-direction: column;
-    gap: 3.6vh;
+    gap: 2.8vh;
     width: 56vh;
-    padding: 6vh 4.5vh 5vh;
+    padding: 5vh 4.5vh 4.5vh;
     background: rgb(8 8 10 / 0.88);
     box-shadow: 1vh 0 4vh rgb(0 0 0 / 0.5);
     animation: slide-in var(--motion-scene) var(--ease-scene) both;
@@ -198,6 +271,56 @@
     }
   }
 
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .batteries {
+    display: flex;
+    gap: 2vh;
+  }
+
+  .batteries li {
+    display: flex;
+    align-items: center;
+    gap: 0.9vh;
+    font-size: 1.8vh;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .batteries svg {
+    width: 3.6vh;
+    height: 1.8vh;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+  }
+
+  .batteries rect {
+    fill: currentColor;
+    stroke: none;
+  }
+
+  .batteries .bolt {
+    width: 1vh;
+    margin: 0 -0.3vh;
+    fill: currentColor;
+    stroke: none;
+  }
+
+  .error {
+    margin: auto 0 0;
+    font-size: 1.7vh;
+    font-weight: 500;
+  }
+
+  .error + .actions {
+    margin-top: 0;
+  }
+
   .clock {
     margin: 0;
     font-size: 4.4vh;
@@ -213,7 +336,7 @@
 
   .logo {
     width: 40vh;
-    height: 11vh;
+    height: 10vh;
   }
 
   .logo :global(img) {
@@ -300,7 +423,7 @@
   .actions {
     display: flex;
     flex-direction: column;
-    gap: 1.2vh;
+    gap: 0.8vh;
     margin-top: auto;
   }
 
@@ -308,7 +431,8 @@
     position: relative;
     display: flex;
     align-items: center;
-    height: 6.6vh;
+    justify-content: space-between;
+    height: 5.2vh;
     padding: 0 2.4vh;
     font-size: 2.2vh;
     font-weight: 700;
@@ -318,6 +442,34 @@
 
   .actions li span {
     position: relative;
+  }
+
+  .volume {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1.6vh;
+  }
+
+  .value {
+    min-width: 5.5vh;
+    font-size: 1.8vh;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .track {
+    width: 18vh;
+    height: 0.5vh;
+    overflow: hidden;
+    background: rgb(255 255 255 / 0.18);
+  }
+
+  .fill {
+    height: 100%;
+    background: #fff;
+    transform-origin: left;
+    transition: transform var(--motion-micro) var(--ease-out);
   }
 
   .plate {

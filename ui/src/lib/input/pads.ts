@@ -110,6 +110,17 @@ export function clickingTriggers(on: boolean): void {
   invoke("pads_click", { on }).catch(() => {});
 }
 
+export interface Charge {
+  id: number;
+  name: string;
+  /** 0 to 100. */
+  percent: number;
+  charging: boolean;
+}
+
+/** The batteries of the controllers that tell of them. */
+export const padBatteries = () => invoke<Charge[]>("pads_batteries");
+
 /** Vibrates one: the heavy motor and the light one, 0 to 1. */
 export function rumble(id: number, strong: number, weak: number, milliseconds: number): void {
   invoke("pads_rumble", { id, strong, weak, milliseconds }).catch(() => {});

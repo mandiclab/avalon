@@ -28,6 +28,8 @@ const FOLLOWED: Duration = Duration::from_millis(4);
 const BEHIND: Duration = Duration::from_millis(16);
 /// With none connected, how soon a new one is noticed.
 const NONE: Duration = Duration::from_millis(500);
+/// Batteries go down slowly.
+const BATTERY: Duration = Duration::from_secs(2);
 /// Sticks alone are told of this often: more than a screen can show.
 const STICKS: Duration = Duration::from_millis(8);
 
@@ -36,7 +38,26 @@ const PLAYERS: [[u8; 3]; 4] = [[0, 70, 255], [255, 16, 16], [20, 220, 40], [255,
 
 /// The pages that follow the controllers now, by the names of their windows.
 static FOLLOWING: Mutex<Vec<String>> = Mutex::new(Vec::new());
+/// How full their batteries are, those that say.
+static BATTERIES: Mutex<Vec<Charge>> = Mutex::new(Vec::new());
 static TASKS: OnceLock<Sender<Task>> = OnceLock::new();
+
+#[derive(Clone, PartialEq, serde::Serialize)]
+pub struct Charge {
+    id: u32,
+    name: String,
+    /// 0 to 100.
+    percent: u8,
+    charging: bool,
+}
+
+#[tauri::command]
+pub fn pads_batteries() -> Vec<Charge> {
+    BATTERIES
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone()
+}
 
 enum Task {
     /// A page has begun to follow: it is told how things stand.
@@ -128,6 +149,7 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
     let mut dress: Option<Dress> = None;
     let mut full = false;
     let mut click = false;
+    let mut charged_at: Option<Instant> = None;
     loop {
         let changed = pads.read();
 
@@ -148,6 +170,12 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
                 told = now;
                 told_at = Instant::now();
             }
+        }
+
+        if changed || charged_at.is_none_or(|at| at.elapsed() >= BATTERY) {
+            charged_at = Some(Instant::now());
+            *BATTERIES.lock().unwrap_or_else(PoisonError::into_inner) =
+                pads.all().iter().filter_map(Charge::of).collect();
         }
 
         if let Some(dress) = dress {
@@ -245,6 +273,17 @@ impl Told {
             state.triggers,
             state.finger,
         )
+    }
+}
+
+impl Charge {
+    fn of(pad: &Pad) -> Option<Self> {
+        pad.battery.map(|battery| Self {
+            id: pad.id,
+            name: pad.name.clone(),
+            percent: battery.percent,
+            charging: battery.charging,
+        })
     }
 }
 
