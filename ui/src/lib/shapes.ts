@@ -21,3 +21,7 @@ export const POWER = "M12 3v8.5M6.5 6.5a8 8 0 1 0 11 0";
 /** Out of sight: an eye struck through. */
 export const HIDE = "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4";
 export const SHOW = "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5";
+
+/** The house of the Home tile with a plus or a minus in it: onto Home, off it. */
+export const TO_HOME = "M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12M9 14.5h6M12 11.5v6";
+export const OFF_HOME = "M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12M9 14.5h6";

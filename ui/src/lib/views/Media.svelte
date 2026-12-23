@@ -74,6 +74,7 @@
     type Series,
     type Watched,
   } from "../media/library.svelte";
+  import { pinOption } from "../pins.svelte";
   import { ALL, isPinned, looks, OWN_ROWS, pin, setBackground, setLook, setRows, SHAPES, SIZES, SORTS, UNSEEN, type Shape, type Size, type Sort } from "../media/looks.svelte";
   import MediaGrid from "../media/MediaGrid.svelte";
   import SeriesPage from "../media/SeriesPage.svelte";
@@ -455,7 +456,7 @@
       case "series": {
         const paths = seriesOf(key)!.seasons.flatMap(({ episodes }) => episodes.map(({ path }) => path));
         const seen = isSeen(seriesOf(key)!);
-        return [seenOption(seen ? say.media.markNotSeen : say.media.markSeen, paths, !seen), hideOption(kind, key, title)];
+        return [pinOption({ kind: "series", id: key, name: title }, onMenu), seenOption(seen ? say.media.markNotSeen : say.media.markSeen, paths, !seen), hideOption(kind, key, title)];
       }
       case "music":
         return [...songOptions(albumOf(key)!), ...(key === ALL_SONGS ? [] : [hideOption(kind, key, title)])];

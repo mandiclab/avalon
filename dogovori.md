@@ -137,7 +137,14 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   reda na prazno mesto ide na Settings. **Gore** iz gornjeg reda (i sa Settings) vodi u svemir, kao sa Home.
   Izabrana kocka malo poraste (1,08) i dobije beli okvir. Dok je kursor na Home ili igrama, sa leve strane viri samo ivica stakla, bez ikonica,
   da nijedna ne bude presečena.
-  Addoni nemaju svoju kocku ni traku u View meniju: imaju svoju kategoriju (tab) **Addons** u
+- **Zakačeno na Home** (Vuk, 2026-12-23: da se "pinuje onda na home tipa youtube youtube music ili tako nesto, kao mozda i continue za gledanje
+  serije, ali sve opcionalno naravno"): u početku nema ničega. U Browseru (opcije na aplikaciji) i u Media (opcije na seriji) stoji
+  **Pin to home**, odnosno Unpin from home. Zakačeno stoji odmah levo od Home, između njega i kocki avalona: aplikacija je kocka u svojim bojama
+  sa svojim znakom, a serija dupla kocka sa slikom epizode na kojoj se nastavlja, znakom play i linijom dokle je gledana. Iznad piše
+  ime, za seriju i epizoda ("Dark · S1 E3"). Mesta ima za četiri kocke (serija zauzima dve); kad je puno, avalon pita šta da se skloni.
+  **A** otvara aplikaciju, odnosno odmah pušta epizodu; opcije na kocki su **All episodes** (serija) i Unpin from home.
+  Serija koje više nema u fasciklama se ne vidi i ne zauzima mesto. `pins.svelte.ts`; ulazi u backup.
+- Addoni nemaju svoju kocku ni traku u View meniju: imaju svoju kategoriju (tab) **Addons** u
   Settings, sa slagalicom, a u njoj je sam addon manager; levo sa prekidača ili **B** vraća na
   kategorije (Vuk, 2026-12-14).
 - Naslov ekrana Settings ima levo od imena istu ikonicu kao njegova kocka
@@ -587,6 +594,7 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 **Početna strana**
 - Pretraga gore, pod njom devet aplikacija: YouTube, YouTube on TV, YouTube Music, TikTok, Twitch, Netflix, Spotify, Instagram, Reddit.
 - "My sites": šta god se doda iz menija dok je stranica otvorena. Skida se dugmetom opcija.
+- Opcije na aplikaciji imaju i **Pin to home**: njena kocka stoji pored Home.
 - Opcije > "Forget history and sign-ins" briše sve posećeno i sve prijave, posle "Are you sure?".
 
 **Na stranici**

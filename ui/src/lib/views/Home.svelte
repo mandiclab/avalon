@@ -14,6 +14,7 @@
   import PlaceIcon from "../components/PlaceIcon.svelte";
   import Tile from "../components/Tile.svelte";
   import { blockWidth, GAP, homeCubes, step, type CubeStep } from "../cubes";
+  import { pinnedCubes, type Pin } from "../pins.svelte";
   import { isDirection, markSteered, onAction, takeSteering, type Action } from "../input";
   import type { SeriesCard } from "../media/feedCard";
   import type { FeedItem } from "../feed.svelte";
@@ -45,6 +46,9 @@
     onBrowser: () => void;
     onMedia: () => void;
     onTrophies: () => void;
+    /** Something pinned: it is opened, or what can be done with it is asked for. */
+    onPin: (pin: Pin) => void;
+    onPinOptions: (pin: Pin) => void;
     /** Opens Steam's store, in Steam's Big Picture; on a game's page, if one is given. */
     onStore: (id?: GameId) => void;
     /** The cards of the feed under the row; none: there is no feed. */
@@ -104,6 +108,8 @@
     onBrowser,
     onMedia,
     onTrophies,
+    onPin,
+    onPinOptions,
     onStore,
     onOptions,
     paged = false,
@@ -228,7 +234,7 @@
   // The row: the block of cubes (lib/cubes.ts), the Home tile, then the games.
   // Focus is kept by identity, so it survives games being added, removed or moved.
   // The block stands still while the cursor is anywhere in it.
-  const cubes = $derived(homeCubes({ trophies: settings.trophiesOnHome }));
+  const cubes = $derived(homeCubes(settings.trophiesOnHome, pinnedCubes()));
   const HOME_AT = $derived(cubes.length);
   /** The height of a cover, and the width of the Home tile (vh). */
   const COVER_VH = 30;
@@ -521,7 +527,10 @@
   /** A direction among the cubes, or from Home into them; false: it is none of theirs. */
   function amongCubes(to: "left" | "right" | "up" | "down"): boolean {
     if (position > HOME_AT || (position === HOME_AT && to !== "left")) return false;
-    const next = step(cubes, position === HOME_AT ? null : cubeAt, to, cubeAt.row);
+    const cube = cubes[position];
+    // Where it was come to, unless it has moved since.
+    if (cube && !(cubeAt.id === cube.id && cubeAt.row === cube.row && cubeAt.col >= cube.col && cubeAt.col < cube.col + cube.span)) cubeAt = { id: cube.id, row: cube.row, col: cube.col };
+    const next = step(cubes, cube ? cubeAt : null, to, cubeAt.row);
     if (next === null) {
       // Over the upper row there is the scene, as over Home.
       if (to === "up") return false;
@@ -563,6 +572,7 @@
         cue("move");
         break;
       case "options":
+        if (cubes[position]?.pin) onPinOptions(cubes[position].pin);
         if (!focusedGame) break;
         if (pinnedShelf) onShelfOptions?.(focusedGame, pinnedShelf.id);
         else onOptions(focusedGame);
@@ -593,6 +603,7 @@
         else if (slot === BROWSER) onBrowser();
         else if (slot === MEDIA) onMedia();
         else if (slot === TROPHIES) onTrophies();
+        else if (cubes[position]?.pin) onPin(cubes[position].pin);
         else cue("bump");
         break;
       }

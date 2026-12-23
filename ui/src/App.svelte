@@ -35,8 +35,9 @@
   import Warmup from "./lib/components/Warmup.svelte";
   import ViewMenu, { type Destination } from "./lib/components/ViewMenu.svelte";
   import { openBackup, restoreBackup } from "./lib/backup";
+  import { APPS, type WebApp } from "./lib/browser/apps";
   import { forgetVisited, toggleSite, type Site } from "./lib/browser/sites.svelte";
-  import { EXIT, HIDE, POWER, RESTART, SHOW, SLEEP } from "./lib/shapes";
+  import { EXIT, HIDE, OFF_HOME, POWER, RESTART, SHOW, SLEEP, TO_HOME } from "./lib/shapes";
   import Search from "./lib/components/Search.svelte";
   import TopBar from "./lib/components/TopBar.svelte";
   import GameGrid, { type GridSection } from "./lib/views/GameGrid.svelte";
@@ -50,6 +51,7 @@
   import MediaHidden from "./lib/views/MediaHidden.svelte";
   import Trophies from "./lib/views/Trophies.svelte";
   import Downloads from "./lib/views/Downloads.svelte";
+  import { pinnedProgramme, pinOption, readPinned, type Pin } from "./lib/pins.svelte";
   import { trophies } from "./lib/trophies.svelte";
   import type { SeriesCard } from "./lib/media/feedCard";
   import { clipProgramme, getPlayer, seriesProgramme, showFilm, type Kind } from "./lib/media/library.svelte";
@@ -139,7 +141,7 @@
   /** The menu with the orders of the wishlist. */
   let wishSortMenu = $state(false);
   /** The options of the browser: of a site put on its page, or (`site` null) its own. `sure`: forgetting was chosen once. */
-  let browserMenu = $state.raw<{ site: Site | null; sure: boolean } | null>(null);
+  let browserMenu = $state.raw<{ site: Site | null; app: WebApp | null; sure: boolean } | null>(null);
   /** Where the folders of a part of Media (or what is hidden in it) were opened from, and whose they are. */
   let mediaFrom: View = "media";
   let mediaFolders = $state.raw<{ kind: Kind; adding: boolean }>({ kind: "films", adding: false });
@@ -692,13 +694,13 @@
     watching = true;
     show(seriesProgramme(series, episode.path));
   }
-  /** An episode was put on from the feed: how far it was watched is new once it is over. */
+  /** An episode was put on from Home: how far it was watched is new once it is over. */
   let watching = false;
   let wasAway = false;
   $effect(() => {
     if (wasAway && !stage.away && watching) {
       watching = false;
-      untrack(readSeries);
+      untrack(() => (readSeries(), readPinned()));
     }
     wasAway = stage.away;
   });
@@ -970,8 +972,8 @@
     // The house of the Home tile.
     pin: "M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12",
     // That house with a plus or a minus in it: onto Home, off it.
-    toHome: "M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12M9 14.5h6M12 11.5v6",
-    offHome: "M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12M9 14.5h6",
+    toHome: TO_HOME,
+    offHome: OFF_HOME,
     quit: "M5 5l14 14M19 5L5 19",
     // A picture: a hill and the sun.
     artwork: "M3 5h18v14H3zM3 16l5.5-5.5L16 18M14 15l3-3 4 4M15.5 8.5h.01",
@@ -1381,6 +1383,7 @@
     return all === 0 ? "" : `${say.wishlist.summary(all, sales)} · ${WISH_SORT_NAMES[settings.wishlistSort]}`;
   });
 
+  readPinned();
   const feedOff = $derived(feed.off);
   $effect(() => {
     // Other kinds are to be shown: they may not have been asked for before.
@@ -1412,10 +1415,49 @@
   }
 
   /** On the browser's page: what can be done with a site put there, and with all that was visited. */
-  const browserOptions = ({ site, sure }: { site: Site | null; sure: boolean }): MenuOption[] => [
+  const browserOptions = ({ site, app, sure }: { site: Site | null; app: WebApp | null; sure: boolean }): MenuOption[] => [
+    ...(app ? [pinAppOption(app)] : []),
     ...(site ? [{ label: say.browser.removeSite, icon: ICONS.remove, run: () => dropSite(site) }] : []),
     { label: sure ? say.common.sure : say.browser.forget, icon: ICONS.uninstall, run: () => forgetBrowsing(site, sure) },
   ];
+
+  function pinAppOption({ id, name }: WebApp): MenuOption {
+    const option = pinOption({ kind: "app", id, name }, openMediaMenu);
+    return {
+      ...option,
+      run: () => {
+        browserMenu = null;
+        option.run();
+      },
+    };
+  }
+
+  /** What is pinned to Home is opened from there; a series goes on where it was left. */
+  function openPin(pin: Pin) {
+    if (page || starting) return cue("bump");
+    if (pin.kind === "app") {
+      cue("enter");
+      return run(() => api.browserOpen(APPS.find(({ id }) => id === pin.id)!.url));
+    }
+    const programme = pinnedProgramme(pin);
+    if (!programme) return cue("bump");
+    cue("launch");
+    watching = true;
+    show(programme);
+  }
+
+  function openPinMenu(pin: Pin) {
+    const all = {
+      label: say.media.allEpisodes,
+      icon: ICONS.choose,
+      run: () => {
+        cue("enter");
+        openOn("series", pin.id);
+        go("media");
+      },
+    };
+    openMediaMenu(pin.name, [...(pin.kind === "series" ? [all] : []), pinOption(pin, openMediaMenu)]);
+  }
 
   function dropSite(site: Site) {
     cue("remove");
@@ -1426,7 +1468,7 @@
   function forgetBrowsing(site: Site | null, sure: boolean) {
     if (!sure) {
       cue("bump");
-      browserMenu = { site, sure: true };
+      browserMenu = { site, app: null, sure: true };
       return;
     }
     cue("remove");
@@ -1596,6 +1638,8 @@
           trophyFocus = null;
           go("trophies");
         }}
+        onPin={openPin}
+        onPinOptions={openPinMenu}
         onStore={openStore}
         feed={feedCards}
         bind:feedLevel
@@ -1717,7 +1761,7 @@
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <Browser
         onOpen={(url) => run(() => api.browserOpen(url))}
-        onOptions={(site) => (browserMenu = { site, sure: false })}
+        onOptions={(site, app) => (browserMenu = { site, app, sure: false })}
         onBack={() => go("home")}
       />
     </div>
@@ -1914,7 +1958,7 @@
 
 {#if browserMenu}
   <Menu
-    title={browserMenu.site?.title ?? say.places.browser}
+    title={browserMenu.site?.title ?? browserMenu.app?.name ?? say.places.browser}
     options={browserOptions(browserMenu)}
     start={browserMenu.sure ? browserOptions(browserMenu).length - 1 : 0}
     onClose={() => {

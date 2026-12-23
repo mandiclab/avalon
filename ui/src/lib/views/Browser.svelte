@@ -6,7 +6,7 @@
 <script lang="ts">
   import { cue } from "../audio";
   import Address from "../browser/Address.svelte";
-  import { APPS } from "../browser/apps";
+  import { APPS, type WebApp } from "../browser/apps";
   import SiteIcon from "../browser/SiteIcon.svelte";
   import { hostOf, kept, type Site } from "../browser/sites.svelte";
   import Hints from "../components/Hints.svelte";
@@ -21,7 +21,7 @@
   interface Props {
     onOpen: (url: string) => void;
     /** The options button: on a site of the user's, or on the browser itself (null). */
-    onOptions: (site: Site | null) => void;
+    onOptions: (site: Site | null, app: WebApp | null) => void;
     onBack: () => void;
   }
 
@@ -57,7 +57,7 @@
         return open(app?.url ?? focus);
       case "options":
         cue("menuOpen");
-        return onOptions(own ?? null);
+        return onOptions(own ?? null, app ?? null);
       case "back":
         return onBack();
       default:

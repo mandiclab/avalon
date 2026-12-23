@@ -1,9 +1,12 @@
 <script lang="ts">
   import { cubeWidth, GAP, SIDE, type Cube } from "../cubes";
+  import FallbackImage from "./FallbackImage.svelte";
   import PlaceIcon from "./PlaceIcon.svelte";
 
   // One of the cubes left of the Home tile (lib/cubes.ts): glass with the line
-  // icon of its place, in the same cursor's frame as a tile.
+  // icon of its place, in the same cursor's frame as a tile. A pinned app has
+  // its mark on its colours; a series the picture of the episode it goes on
+  // with, and how much of it was seen.
   interface Props {
     cube: Cube;
     focused: boolean;
@@ -28,8 +31,19 @@
   style:top="{cube.row * (SIDE + GAP)}vh"
   style:width="{cubeWidth(cube)}vh"
   style:height="{SIDE}vh"
+  style:background={cube.app && `radial-gradient(120% 120% at 30% 0%, ${cube.app.light}, ${cube.app.depth})`}
 >
-  <span class="sign"><PlaceIcon place={cube.place} {active} /></span>
+  {#if cube.place}
+    <span class="sign"><PlaceIcon place={cube.place} {active} /></span>
+  {:else if cube.app}
+    <svg class="sign mark" viewBox="0 0 24 24" aria-hidden="true"><path d={cube.app.mark} /></svg>
+  {:else if cube.picture}
+    <FallbackImage sources={cube.picture} />
+    <svg class="sign play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z" /></svg>
+    {#if cube.seen !== undefined}
+      <span class="seen"><i style:transform="scaleX({cube.seen})"></i></span>
+    {/if}
+  {/if}
 </div>
 
 <style>
@@ -72,6 +86,39 @@
     height: 6.8vh;
     margin: auto;
     transition: opacity var(--motion-element) var(--ease-out);
+  }
+
+  svg {
+    fill: #fff;
+  }
+
+  .mark {
+    width: 5.6vh;
+    height: 5.6vh;
+  }
+
+  .play {
+    inset: auto auto 2vh 1.6vh;
+    width: 3vh;
+    height: 3vh;
+    margin: 0;
+    filter: drop-shadow(0 0.2vh 0.8vh rgb(0 0 0 / 0.7));
+  }
+
+  .seen {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 0.5vh;
+    background: rgb(0 0 0 / 0.55);
+  }
+
+  i {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    transform-origin: 0 50%;
   }
 
   .aside .sign {

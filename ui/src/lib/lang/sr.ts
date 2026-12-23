@@ -173,6 +173,10 @@ export const sr: Texts = {
     putAway: (n) => `${n} ${formOf(n, "sklonjen", "sklonjena", "sklonjenih")}`,
   },
 
+  pins: {
+    full: "Pored Početne više nema mesta. Šta da se skloni?",
+  },
+
   library: {
     otherGames: "Ostale igre",
     allGames: "Sve igre",

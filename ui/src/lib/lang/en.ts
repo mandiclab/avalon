@@ -171,6 +171,10 @@ export const en = {
     putAway: (n: number) => `${n} put away`,
   },
 
+  pins: {
+    full: "No more room beside Home. Which one makes way?",
+  },
+
   library: {
     otherGames: "Other games",
     allGames: "All games",
