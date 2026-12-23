@@ -7,21 +7,26 @@ import type { Game } from "../../lib/types";
 import { findPalettes, knownPalette, type Palette } from "./palette";
 import { hash } from "./random";
 
-/** The picture's side (px), and the body's radius in it: the rest is for its glow. */
-const SIZE = 288;
-const RADIUS = 104;
+/** The picture's side (px), unless another is asked for. */
+const SIDE = 288;
+/** The body's radius, as a share of the picture's side: the rest is for its glow. */
+export const BODY = 104 / 288;
 /** As in renderer.ts. */
 const BANDS = 1.3;
 const SWIRL = 0.95;
 
-/** Draws `game`'s body on `canvas`, once its colours are known; returns the function that stops looking for them. */
-export function drawBody(canvas: HTMLCanvasElement, game: Game): (() => void) | undefined {
+/**
+ * Draws `game`'s body on `canvas`, `side` px large, once its colours are known;
+ * returns the function that stops looking for them.
+ */
+export function drawBody(canvas: HTMLCanvasElement, game: Game, side = SIDE): (() => void) | undefined {
   const known = knownPalette(game);
-  if (known) draw(canvas, known, game);
-  else return findPalettes([game], (_, palette) => draw(canvas, palette, game));
+  if (known) draw(canvas, known, game, side);
+  else return findPalettes([game], (_, palette) => draw(canvas, palette, game, side));
 }
 
-function draw(canvas: HTMLCanvasElement, palette: Palette, game: Game): void {
+function draw(canvas: HTMLCanvasElement, palette: Palette, game: Game, SIZE: number): void {
+  const RADIUS = SIZE * BODY;
   canvas.width = canvas.height = SIZE;
   const context = canvas.getContext("2d");
   if (!context) return;

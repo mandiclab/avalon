@@ -127,6 +127,14 @@ pub struct Pictures {
     pub screenshots: Vec<Screenshot>,
 }
 
+/// The trophy of a game with every achievement unlocked.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Trophy {
+    pub game: GameId,
+    /// When the last of them was unlocked, in Unix seconds, if known.
+    pub won: Option<u64>,
+}
+
 /// What a game's public store page says about it.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]

@@ -42,6 +42,8 @@
   import Media, { openOn } from "./lib/views/Media.svelte";
   import MediaFolders from "./lib/views/MediaFolders.svelte";
   import MediaHidden from "./lib/views/MediaHidden.svelte";
+  import Trophies from "./lib/views/Trophies.svelte";
+  import { readTrophies } from "./lib/trophies.svelte";
   import { clipProgramme, getPlayer, showFilm, type Kind } from "./lib/media/library.svelte";
   import { pairAgain, pairControllers, pairing, pairingLines, turnBluetoothOn } from "./lib/pairing.svelte";
   import { gameLamp, themeLamp } from "./lib/padLight";
@@ -61,7 +63,7 @@
   import { getUpdate, lookNowAndThen, putUpdate, updates } from "./lib/updates.svelte";
   import { played } from "./lib/versions";
 
-  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden";
+  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden" | "trophies";
 
   let view = $state<View>("home");
   let power = $state<Power>("booting");
@@ -192,6 +194,12 @@
   // The pinned shelf it was on there, if it was on one.
   let homeShelf = $state<string | null>(null);
 
+  const perfect = $derived(ownedLoaded ? perfectGames(allGames) : null);
+  /** On Home the cursor is on the trophies, top right. */
+  let atTrophies = $state(false);
+  /** The trophy the cursor was on in their cabinet. */
+  let trophyFocus = $state<GameId | null>(null);
+
   const libraryIds = $derived(new Set(library.map((game) => game.id)));
   /** The games that are already where games are being added. */
   const addedIds = $derived(addingShelf ? new Set(addingShelf.games) : libraryIds);
@@ -231,9 +239,9 @@
   const covering = $derived(!stage.journey && (menuOpen || optionsOpen || searching || dark));
   // Behind every screen but Home the scene steps back, so what is being set or
   // looked for reads clearly: out of focus behind games and pictures, gone
-  // behind lists, where only the theme's colours stay. Going away, or with a
+  // behind lists and the trophies, where only the theme's colours stay. Going away, or with a
   // game starting, it is itself again.
-  const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden"];
+  const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden", "trophies"];
   const look = $derived(view === "home" || goingAway || starting || stage.journey ? "clear" : LISTS.includes(view) ? "plain" : "soft");
   // It has settled once that long has passed since the look last changed, and,
   // out of focus, once the scene says it is there: gone through quickly, or with
@@ -649,6 +657,21 @@
     cue("enter");
     pageLevel = left ? "more" : "page";
     page = { game, row: [game.id], section: null, box: null, movable: false, feed: { left }, closing: false };
+  }
+
+  /** A game's page from its trophy: on its achievements. */
+  function openTrophy(game: Game) {
+    openFeedGame(game, false);
+    if (!page) return;
+    page.section = "trophies";
+    pageLevel = "more";
+  }
+
+  /** Up from the games on Home. By the time the cabinet is opened it knows what is in it. */
+  function toTrophies(): boolean {
+    if (!perfect) return false;
+    run(readTrophies);
+    return (atTrophies = true);
   }
 
   function closePage(then: (() => void) | null = null) {
@@ -1368,6 +1391,7 @@
       return show(clipProgramme(thing.clip));
     }
     page = null;
+    atTrophies = false;
     feedLevel = "closed";
     if (thing.kind === "game") {
       // Its page stands over Home, with nothing beside it.
@@ -1389,6 +1413,7 @@
     if (to === "search") return openSearch();
     viewMenu = false;
     page = null;
+    atTrophies = false;
     feedLevel = "closed";
     pageLevel = "page";
     if (to === "library") openLibrary();
@@ -1466,6 +1491,8 @@
         onWishlist={openWishlist}
         owned={gamesById}
         onFeedGame={openFeedGame}
+        onTrophies={toTrophies}
+        above={atTrophies}
         onOptions={openGameMenu}
         pinned={pinnedShelves}
         onShelfOptions={(game, shelf) => openGameMenu(game, true, true, shelf)}
@@ -1594,6 +1621,10 @@
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <MediaHidden {run} onBack={closeMediaList} />
     </div>
+  {:else if view === "trophies"}
+    <div class="view" class:paged={page && !page.closing} class:returning={page?.closing} in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <Trophies games={gamesById} bind:focus={trophyFocus} {run} onOpen={openTrophy} onBack={() => go("home")} />
+    </div>
   {:else if view === "hidden"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <GameGrid
@@ -1665,10 +1696,16 @@
     <div transition:fade={{ duration: duration.screen, easing: cubicOut }}>
       <TopBar
         {profile}
-        perfect={ownedLoaded ? perfectGames(allGames) : null}
+        {perfect}
         hours={ownedLoaded ? totalHours(allGames) : null}
         ready={power === "on"}
         hidden={stage.exploring || pageLevel === "screenshot" || pageLevel === "manual" || feedLevel === "pictures"}
+        chosen={atTrophies && view === "home" && !page}
+        onOpen={() => {
+          trophyFocus = null;
+          go("trophies");
+        }}
+        onLeave={() => (atTrophies = false)}
       />
     </div>
   </div>

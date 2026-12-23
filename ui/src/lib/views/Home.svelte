@@ -54,6 +54,10 @@
     onFeedGame?: (game: Game, left: boolean) => void;
     /** To the whole wishlist, from the feed's last card or with X on the Store tile. */
     onWishlist?: () => void;
+    /** Up from the row's own games: to the trophies, top right; false when there are none. */
+    onTrophies?: () => boolean;
+    /** The cursor is up there. */
+    above?: boolean;
     /** The options button on a game. */
     onOptions: (game: Game) => void;
     /** The chosen game's page is open: the row steps down out of sight, its cover stays on the page. */
@@ -96,6 +100,8 @@
     onBrowser,
     onMedia,
     onStore,
+    onTrophies,
+    above = false,
     onOptions,
     paged = false,
     returning = false,
@@ -512,9 +518,10 @@
     switch (action) {
       case "up":
         // From the Home tile and the tiles left of it into the scene; from a
-        // game nowhere (the player is in the View menu).
+        // game to the trophies above.
         if (position < FIRST_GAME) exploring = true;
         else if (level > 0) toLane(level - 1);
+        else if (onTrophies?.()) cue("move");
         else cue("bump");
         break;
       case "down":
@@ -629,6 +636,7 @@
     class:over-feed={overFeed}
     class:reading
     class:paged={paged && !reading}
+    class:above
     class:returning
     bind:this={section}
     style:--lower="{ROW_LOWER_VH}vh"
@@ -783,6 +791,11 @@
     transition:
       transform var(--motion-scene) var(--ease-scene),
       opacity var(--motion-scene) var(--ease-scene);
+  }
+
+  /* The cursor is on the trophies: here only its place is kept. */
+  .bottom.above {
+    --accent: rgb(255 255 255 / 0.3);
   }
 
   .bottom.lowered {

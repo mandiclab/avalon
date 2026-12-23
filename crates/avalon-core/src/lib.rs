@@ -19,7 +19,7 @@ pub use error::{Error, Result};
 pub use feed::{Card, Clock, Feed, News, PlayedFor, calendar};
 pub use game::{
     Achievement, Achievements, Artwork, Controller, Download, Game, GameDetails, GameId, Image,
-    Manage, PatchNotes, Pictures, Price, Profile, Screenshot, Shelf, Soon, StorePage, Version, Wished,
+    Manage, PatchNotes, Pictures, Price, Profile, Screenshot, Shelf, Soon, StorePage, Trophy, Version, Wished,
     Wishlist, Within,
 };
 pub use journal::{Journal, Session};

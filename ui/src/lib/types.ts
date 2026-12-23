@@ -79,6 +79,13 @@ export interface Pictures {
   screenshots: Screenshot[];
 }
 
+/** The trophy of a game with every achievement. */
+export interface Trophy {
+  game: GameId;
+  /** When the last of them was unlocked, in Unix seconds, if known. */
+  won: number | null;
+}
+
 /** What a game's public store page says about it. */
 export interface StorePage {
   description: string | null;

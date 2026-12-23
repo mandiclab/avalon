@@ -4,14 +4,15 @@
   import type { Game } from "../types";
 
   // A game as the body it is in avalon's space.
-  let { game }: { game: Game } = $props();
+  // `side`: how large it is drawn (px), where it is small or there are many.
+  let { game, side }: { game: Game; side?: number } = $props();
 
   let canvas: HTMLCanvasElement;
   // Only for another game: the same one read again looks the same.
   const id = $derived(game.id);
   $effect(() => {
     void id;
-    return untrack(() => drawBody(canvas, game));
+    return untrack(() => drawBody(canvas, game, side));
   });
 </script>
 

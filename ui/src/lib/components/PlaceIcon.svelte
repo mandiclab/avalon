@@ -1,7 +1,7 @@
 <script lang="ts" module>
   /** The places of the home row that are not games (and the addons, found in
       Settings), each with its line icon. */
-  export type Place = "addons" | "settings" | "library" | "home" | "add" | "store" | "wishlist" | "browser" | "media" | "search";
+  export type Place = "addons" | "settings" | "library" | "home" | "add" | "store" | "wishlist" | "browser" | "media" | "search" | "trophies";
 </script>
 
 <script lang="ts">
@@ -22,6 +22,7 @@
   import Clapper from "./Clapper.svelte";
   import Globe from "./Globe.svelte";
   import ShopFront from "./ShopFront.svelte";
+  import { TROPHY } from "../shapes";
 
   interface Props {
     place: Place;
@@ -44,6 +45,8 @@
     <path d="M7 7h1.8v1.8H7z" />
   {:else if place === "search"}
     <path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L21 21" />
+  {:else if place === "trophies"}
+    <path class="solid" d={TROPHY} />
   {:else if place === "browser"}
     <Globe {active} />
   {:else if place === "media"}
@@ -80,6 +83,11 @@
     stroke: var(--text);
     stroke-width: var(--stroke, 1);
     stroke-linejoin: miter;
+  }
+
+  .solid {
+    fill: var(--text);
+    stroke: none;
   }
 
   /* Every moving part turns and scales around points of the 24 grid. */

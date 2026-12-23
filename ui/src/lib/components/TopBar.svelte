@@ -1,14 +1,20 @@
 <script lang="ts">
+  import { fade } from "svelte/transition";
   import { imageSources } from "../api";
   import { minuteClock } from "../minute.svelte";
+  import { duration } from "../motion";
   import type { Profile } from "../types";
+  import { cue } from "../audio";
+  import { onAction, type Action } from "../input";
   import { TROPHY } from "../shapes";
   import FallbackImage from "./FallbackImage.svelte";
+  import Hints from "./Hints.svelte";
 
   // Top right of the home screen: the time, then who is playing (Steam name
   // and square picture), the hours they have played over all their games (the
   // hidden ones left out), then their trophies: one for every game with all its
-  // achievements.
+  // achievements. The cursor comes to the trophies from the games on Home (up);
+  // A opens their cabinet.
   interface Props {
     profile: Profile | null;
     /** Games with every achievement; null until the games are known. */
@@ -19,9 +25,26 @@
     ready: boolean;
     /** Stepped away (exploring the scene, which then has the whole screen). */
     hidden: boolean;
+    /** The cursor is on the trophies. */
+    chosen: boolean;
+    onOpen: () => void;
+    /** The cursor goes back down. */
+    onLeave: () => void;
   }
 
-  let { profile, perfect, hours, ready, hidden }: Props = $props();
+  let { profile, perfect, hours, ready, hidden, chosen, onOpen, onLeave }: Props = $props();
+
+  $effect(() => {
+    if (chosen) return onAction(handle);
+  });
+
+  function handle(action: Action) {
+    if (action === "confirm") onOpen();
+    else if (action === "down" || action === "back") {
+      cue("move");
+      onLeave();
+    } else cue("bump");
+  }
 
   const time = minuteClock();
 
@@ -55,7 +78,7 @@
   {/if}
   {#if hours || perfect}
     <!-- The hours over all games, and under them the trophies. -->
-    <span class="totals">
+    <span class="totals" class:chosen>
       {#if hours}
         <span class="hours" aria-label="{hours} hours played">{hours.toLocaleString("en-US")} h</span>
       {/if}
@@ -77,6 +100,9 @@
           </span>
           {perfect}
         </span>
+      {/if}
+      {#if chosen}
+        <span class="hint" transition:fade={{ duration: duration.micro }}><Hints hints={[{ button: "confirm", label: "Trophies" }]} /></span>
       {/if}
     </span>
   {/if}
@@ -156,6 +182,24 @@
     align-items: center;
     gap: 0.5vh;
     font-size: 1.8vh;
+  }
+
+  /* The cursor's frame, a little clear of what it is on. */
+  .totals {
+    position: relative;
+    outline: 0.3vh solid transparent;
+    outline-offset: 0.8vh;
+    transition: outline-color var(--motion-micro) var(--ease-out);
+  }
+
+  .totals.chosen {
+    outline-color: var(--accent);
+  }
+
+  .hint {
+    position: absolute;
+    top: calc(100% + 2vh);
+    right: 0;
   }
 
   .cup {

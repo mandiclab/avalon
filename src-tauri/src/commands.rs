@@ -2,6 +2,7 @@
 //! thread (`async`) so the window never stutters while the disk is read.
 
 use std::{
+    cmp::Reverse,
     collections::HashSet,
     iter,
     sync::{MutexGuard, PoisonError},
@@ -9,7 +10,7 @@ use std::{
 
 use avalon_core::{
     Achievement, ArrangedShelf, Download, Game, GameDetails, GameId, Library, Manage, PatchNotes,
-    Pictures, Profile, StorePage,
+    Pictures, Profile, StorePage, Trophy,
 };
 use serde::{Serialize, Serializer};
 use tauri::State;
@@ -168,6 +169,37 @@ pub fn pictures(state: State<'_, AppState>) -> CommandResult<Vec<Pictures>> {
     let mut pictures = state.catalog.pictures();
     pictures.retain(|pictures| games.contains(&pictures.game));
     Ok(pictures)
+}
+
+/// A trophy for every game with all its achievements, the newest first; a
+/// game merged into another has it in that one. Read from this computer only.
+#[tauri::command(async)]
+pub fn trophies(state: State<'_, AppState>) -> CommandResult<Vec<Trophy>> {
+    let games = visible_games(&state)?;
+    let absorbed: HashSet<&GameId> = games.iter().flat_map(|game| &game.merged).collect();
+    let mut trophies: Vec<Trophy> = games
+        .iter()
+        .filter(|game| !absorbed.contains(&game.id))
+        .filter(|game| {
+            game.achievements
+                .is_some_and(|has| has.total > 0 && has.unlocked >= has.total)
+        })
+        .map(|game| Trophy {
+            game: game.id.clone(),
+            won: iter::once(&game.id)
+                .chain(&game.merged)
+                .filter_map(|id| won(&state.catalog.known_achievements(id).ok()?))
+                .min(),
+        })
+        .collect();
+    trophies.sort_by_key(|trophy| Reverse(trophy.won));
+    Ok(trophies)
+}
+
+/// When the last of a game's achievements was unlocked, if all of them are.
+fn won(achievements: &[Achievement]) -> Option<u64> {
+    let times: Option<Vec<u64>> = achievements.iter().map(|one| one.unlocked_at).collect();
+    times?.into_iter().max().filter(|&time| time > 0)
 }
 
 /// What the game's public store page says; may take as long as the network does.

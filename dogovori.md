@@ -214,7 +214,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   srednjoj liniji; dugme se blago pritisne kad se upotrebi. Ispod njih je jačina plejera
   (zvučnik i linija): gore/dole menja po 10%, čuva se, a addon svira tom jačinom (Vuk, 2026-12-10). Početno je 30%, da muzika iz igara bude diskretna; ista jačina stoji i u Settings > Audio, pod imenom addona koji pušta muziku (Vuk, 2026-12-15). U malom widgetu se dugmad ispod
   ne vide (Vuk, 2026-12-10). X, bumperi i Y rade bilo gde u meniju. Plejer se otvara
-  samo iz View menija; **D-pad gore** sa igre na redu ne radi ništa (Vuk, 2026-12-10). Dok svira muzika iz plejera, ambijentalna muzika ćuti. Addon koji pušta muziku može da sakrije mali gramofon u uglu (svoje podešavanje); plejer u View meniju ostaje (Vuk, 2026-12-14).
+  samo iz View menija; **D-pad gore** sa igre na redu ga ne otvara (Vuk, 2026-12-10), nego od 2026-12-23 vodi na pehare gore desno. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Addon koji pušta muziku može da sakrije mali gramofon u uglu (svoje podešavanje); plejer u View meniju ostaje (Vuk, 2026-12-14).
 - **Žive pločice** (Vuk, 2026-12-10): kad se pločica izabere, njena ikonica jednom, tiho pokaže
   čemu služi, i vrati se kad kursor ode.
   Settings: kvadratići na klizačima odu na nova mesta. Library: gornja dva
@@ -805,6 +805,11 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
     Isto i kad je pri izlasku izabrana igra: svemir se tada budi iza njene slike, pa i on
     dobije ceo ekran umesto da ostane zamrznut gore.
   - **Pehar** i broj Perfect igara stoje desno od avatara i blesnu jednom kad broj poraste.
+  - **Vitrina sa peharima** (Vuk, 2026-12-23): sa igre na redu **gore** vodi na pehar gore desno (dobije beli okvir), a A
+    otvara vitrinu: staklene police, po 6 pehara, i svaka igra sa 100% ima **svoj pehar**. U njegovoj čaši leži planeta te igre,
+    ista kao u svemiru, pa nema dva ista. Ispod su ime igre i dan kad je otključan poslednji achievement; najnoviji je prvi.
+    Izabran poraste i ivica police zasija ispod njega. A otvara stranicu igre na achievementima, B vraća. Spojene igre imaju
+    jedan pehar, sakrivene nijedan. Iza vitrine je samo boja teme, da se planete iz svemira ne mešaju sa onima u peharima.
   - Između avatara i pehara: bela peščanik ikonica i ukupni sati svih igara koje nisu
     sakrivene (spojene igre se broje jednom), npr. "5,012 h" (Vuk, 2026-12-10).
 - **Svetla igara (scena `lights`, sada isključena):** u temi za svaku igru iz reda na početnom ekranu
