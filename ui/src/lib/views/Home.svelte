@@ -8,11 +8,13 @@
   import Backdrop from "../components/Backdrop.svelte";
   import Cover from "../components/Cover.svelte";
   import BoxTile from "../components/BoxTile.svelte";
+  import Cube from "../components/Cube.svelte";
   import Feed, { type FeedLevel } from "../components/Feed.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
-  import PlaceIcon, { type Place } from "../components/PlaceIcon.svelte";
+  import PlaceIcon from "../components/PlaceIcon.svelte";
   import Tile from "../components/Tile.svelte";
-  import { markSteered, onAction, takeSteering, type Action } from "../input";
+  import { blockWidth, GAP, PLACES, step, type CubeStep } from "../cubes";
+  import { isDirection, markSteered, onAction, takeSteering, type Action } from "../input";
   import type { SeriesCard } from "../media/feedCard";
   import type { FeedItem } from "../feed.svelte";
   import { Hurry } from "../hurry.svelte";
@@ -29,7 +31,7 @@
   interface Props {
     games: Game[];
     launchingId: string | null;
-    /** What has focus: a game id, a tile id (`LEADING`, `ADD`), or null for
+    /** What has focus: a game id, a cube or a tile (`PLACES`, `HOME`, `ADD`), or null for
         the home tile, where avalon opens. Bindable so the parent can restore it when coming back. */
     focus?: string | null;
     /** The pinned shelf shown in the row; null for the row's own games. Bindable, for the same. */
@@ -56,7 +58,7 @@
     onFeedGame?: (game: Game, left: boolean) => void;
     /** The feed's series: its next episode, or its page. */
     onFeedSeries?: (card: SeriesCard) => void;
-    /** To the whole wishlist, from the feed's last card or with X on the Store tile. */
+    /** To the whole wishlist, from the feed's last card or with X on the Store cube. */
     onWishlist?: () => void;
     /** Up from the row's own games: to the trophies, top right; false when there are none. */
     onTrophies?: () => boolean;
@@ -122,7 +124,7 @@
   }: Props = $props();
 
   // The pinned shelves: lanes of games right of the Home tile, one at a time.
-  // The row itself stays put (the tiles up to Home never move up or down): from a game, down brings the next shelf's games up into the
+  // The row itself stays put (the cubes and Home never move up or down): from a game, down brings the next shelf's games up into the
   // lane and the ones there go up and away; up brings back the one before.
   // The cursor keeps its column, also past a shelf that is shorter. Left from any lane's first game is the Home
   // tile; B on a pinned lane comes back to the row's own games. `level` 0 is
@@ -169,7 +171,7 @@
   let draft = $state.raw<Game[] | null>(null);
   let grabbed = false;
   const editing = $derived(draft !== null);
-  // Up on the Home tile (or any tile left of it): the row steps down and the theme's scene can be
+  // Up on the Home tile (or the upper cubes left of it): the row steps down and the theme's scene can be
   // explored. The left stick moves, the right stick turns, the triggers zoom
   // (names show once zoomed in). While the row still peeks out, down or B
   // comes back; once anything is steered the row goes away completely, the
@@ -216,26 +218,28 @@
   const CARRY_ROOM = 2;
   let view = $state(0);
 
-  /** The first tile shown while a game is carried at `at`, moving on from `from`. */
+  /** The first tile shown while a game is carried at `at`, moving on from `from`: Home at the furthest. */
   function follow(at: number, from: number): number {
-    const [tile, next] = leading.children as HTMLCollectionOf<HTMLElement>;
-    if (!next?.offsetLeft) return at;
     // By the widest of what stands there: the 2:3 tiles, or this shelf's boxes.
-    const step = next.offsetLeft - tile.offsetLeft + Math.max(gameWidth - 2 / 3, 0) * tile.offsetHeight;
+    const step = ((Math.max(gameWidth * COVER_VH, HOME_WIDTH) + GAP) * screenHeight) / 100;
     const fit = Math.max(1, Math.floor((section.clientWidth - track.offsetLeft) / step));
     const room = Math.min(CARRY_ROOM, Math.floor((fit - 1) / 2));
     const first = Math.min(Math.max(from, at + room - (fit - 1)), at - room);
-    return Math.max(0, Math.min(first, slots.length - fit));
+    return Math.max(HOME_AT, Math.min(first, slots.length - fit));
   }
 
-  // The row: the tiles of the places, then the games. Focus is kept by
-  // identity, so it survives games being added, removed or moved.
-  // What belongs to games stands by them (Home, Library, Store), then what is
-  // there besides games (Media, Browser), and Settings at the very end (the
-  // addons are found there).
-  const LEADING: Place[] = [SETTINGS, BROWSER, MEDIA, STORE, LIBRARY, HOME];
-  const slots = $derived([...LEADING, ...lane.map((game) => game.id), ...(pinnedShelf && !settings.addCards ? [] : [ADD])]);
-  const FIRST_GAME = LEADING.length;
+  // The row: the block of cubes (lib/cubes.ts), the Home tile, then the games.
+  // Focus is kept by identity, so it survives games being added, removed or moved.
+  // The block stands still while the cursor is anywhere in it.
+  const cubes = PLACES;
+  const HOME_AT = $derived(cubes.length);
+  /** The height of a cover, and the width of the Home tile (vh). */
+  const COVER_VH = 30;
+  const HOME_WIDTH = (COVER_VH * 2) / 3;
+  /** How far into the row (vh) what stands at `at` begins, up to the first game. */
+  const lead = (at: number) => (at < HOME_AT ? 0 : blockWidth(cubes) + GAP + (at === HOME_AT ? 0 : HOME_WIDTH + GAP));
+  const slots = $derived([...cubes.map(({ id }) => id), HOME, ...lane.map((game) => game.id), ...(pinnedShelf && !settings.addCards ? [] : [ADD])]);
+  const FIRST_GAME = $derived(HOME_AT + 1);
   // Where focus was last, for when its game leaves the row (Remove from home,
   // hidden): focus moves on to the next game, or the one before at the end.
   let lastPosition = 0;
@@ -249,7 +253,7 @@
     lastPosition = position;
     if (focus !== null && focus !== slots[position]) focus = slots[position];
   });
-  // A chosen tile shows what its place is for (its icon comes alive), unless games are being moved.
+  // A chosen cube or tile shows what its place is for (its icon comes alive), unless games are being moved.
   const showing = (tile: string) => slots[position] === tile && !editing;
 
   // The tile the row is lined up on: the focused one, or while carrying the view.
@@ -261,15 +265,11 @@
     focus = slots[next];
   };
 
-  const tileTitles: Record<string, string> = {
-    [LIBRARY]: say.places.library,
+  const tileTitles: Record<string, string> = $derived({
     [HOME]: say.places.home,
     [ADD]: say.places.addGames,
-    [SETTINGS]: say.places.settings,
-    [STORE]: say.places.store,
-    [BROWSER]: say.places.browser,
-    [MEDIA]: say.places.media,
-  };
+    ...Object.fromEntries(cubes.map(({ id, name }) => [id, name])),
+  });
   const title = $derived(
     focusedGame?.title ??
       (pinnedShelf && slots[position] === ADD ? say.shelves.addTo(pinnedShelf.name) : tileTitles[slots[position]]),
@@ -291,7 +291,7 @@
           ]
         : [],
   );
-  /** What X does on the chosen tile, said right beside its name. */
+  /** What X does on the chosen cube, said right beside its name. */
   const second: Hint | null = $derived(slots[position] === STORE && hints.length === 0 ? { button: "pause", label: say.places.wishlist } : null);
 
   // The background follows focus after a short pause, so scrolling fast
@@ -335,29 +335,28 @@
   /** Room before the box that faces you; turned, it leaves as much after itself. */
   const FACING_ROOM = 1.6;
   const shelved = (box: Case | null | undefined): box is Case => settings.compactShelves && !!box;
-  const spineStep = (box: Case) => caseDepth(box) * COVER_HEIGHT * 100 + SPINE_GAP;
+  const spineStep = (box: Case) => caseDepth(box) * COVER_VH + SPINE_GAP;
   /** How far the boxes after the chosen one stand aside. */
-  const opening = (box: Case) => (caseWidth(box) - caseDepth(box)) * COVER_HEIGHT * 100 + FACING_ROOM;
+  const opening = (box: Case) => (caseWidth(box) - caseDepth(box)) * COVER_VH + FACING_ROOM;
   /** How many spines there is room for beside the box that faces you, and how many have slid off to the left. */
   function shelfView(box: Case, count: number, at = position): { fit: number; first: number } {
     const fit = Math.max(1, Math.floor(((screenWidth * 0.9) / screenHeight * 100 - opening(box)) / spineStep(box)));
     const column = Math.max(at - FIRST_GAME, 0);
     return { fit, first: Math.max(0, Math.min(column - Math.floor(fit / 2), count - fit)) };
   }
-  // One step = one tile width (2:3 of its height) plus the gap; among the games,
-  // the width of what the shown shelf's games stand in. Written as a transform,
+  // The cubes are one step however many, and Home one; among the games it is
+  // the width of what the shown shelf's games stand in, plus the gap. Written as a transform,
   // not as variables the CSS adds up: a variable changing here would have every
   // game in the row worked out again on every step.
   function placeAcross(box: Case | null | undefined, count: number, at: number, shown: number): string {
     if (at >= FIRST_GAME && shelved(box)) {
       const slid = shelfView(box, count, at).first * spineStep(box);
-      return `translateX(calc(${(-FIRST_GAME * 2) / 3} * var(--cover-height) - ${FIRST_GAME} * var(--gap) - ${slid}vh))`;
+      return `translateX(${-lead(FIRST_GAME) - slid}vh)`;
     }
     const games = Math.max(shown - FIRST_GAME, 0);
-    const covers = (Math.min(shown, FIRST_GAME) * 2) / 3 + games * (box ? caseWidth(box) : 2 / 3);
-    return `translateX(calc(${-covers} * var(--cover-height) - ${shown} * var(--gap)))`;
+    return `translateX(${-lead(shown) - games * ((box ? caseWidth(box) : 2 / 3) * COVER_VH + GAP)}vh)`;
   }
-  /** Where the shown lane is, and the tiles of the places with it. */
+  /** Where the shown lane is, and the cubes and Home with it. */
   const across = $derived(placeAcross(theme?.case, slots.length - FIRST_GAME, position, shown));
   /** Any other lane is already where it will be once the cursor steps to it: it only ever goes straight up or down. */
   function acrossOf(at: number, own: Game[], box?: Case | null): string {
@@ -406,7 +405,6 @@
   // come) are drawn, on the shelf shown and the ones next to it.
   let screenWidth = $state(window.innerWidth);
   let screenHeight = $state(window.innerHeight);
-  const COVER_HEIGHT = 0.3;
   function boxDrawn(at: number, i: number, box: Case, count: number): boolean {
     if (at < Math.min(level, passing[0]) - 1 || at > Math.max(level, passing[1]) + 1) return false;
     if (shelved(box)) {
@@ -415,7 +413,7 @@
     }
     const width = caseWidth(box);
     const column = Math.max(shown - FIRST_GAME, 0);
-    const fit = Math.ceil(screenWidth / (screenHeight * COVER_HEIGHT * width));
+    const fit = Math.ceil(screenWidth / ((screenHeight * COVER_VH * width) / 100));
     return i >= column - 2 && i <= column + fit + 1;
   }
 
@@ -444,7 +442,6 @@
   const ROW_GONE_VH = 30;
   let section: HTMLElement;
   let track: HTMLElement;
-  let leading: HTMLElement;
 
   $effect(() => {
     const at = shown;
@@ -453,13 +450,12 @@
     void exploring;
     void slots.length;
     const publish = () => {
-      const [first, second] = leading.children as HTMLCollectionOf<HTMLElement>;
-      const step = second.offsetLeft - first.offsetLeft;
+      const slid = ((lead(at) + Math.max(at - FIRST_GAME, 0) * (HOME_WIDTH + GAP)) * window.innerHeight) / 100;
       stage.shelf = {
         top: roaming ? window.innerHeight : section.offsetTop - (lift * window.innerHeight) / 100,
         // Into exploring (and away) the row descends slowly; back it comes at the usual pace.
         motion: exploring ? "descent" : "scene",
-        right: section.offsetLeft + stack.offsetLeft + stack.offsetWidth - at * step,
+        right: section.offsetLeft + stack.offsetLeft + stack.offsetWidth - slid,
       };
     };
     publish();
@@ -519,11 +515,33 @@
     else if (action !== "grab" && action !== "drop") cue("bump");
   }
 
+  /** Where the cursor was among the cubes last: from Home it goes back into the same row. */
+  let cubeAt: CubeStep = untrack(() => {
+    const cube = cubes.find(({ id }) => id === focus);
+    return cube ? { id: cube.id, row: cube.row, col: cube.col } : { id: "", row: 0, col: 0 };
+  });
+
+  /** A direction among the cubes, or from Home into them; false: it is none of theirs. */
+  function amongCubes(to: "left" | "right" | "up" | "down"): boolean {
+    if (position > HOME_AT || (position === HOME_AT && to !== "left")) return false;
+    const next = step(cubes, position === HOME_AT ? null : cubeAt, to, cubeAt.row);
+    if (next === null) {
+      // Over the upper row there is the scene, as over Home.
+      if (to === "up") return false;
+      cue("bump");
+    } else if (next === "home") focus = HOME;
+    else {
+      cubeAt = next;
+      focus = next.id;
+    }
+    return true;
+  }
+
   function browse(action: Action) {
+    if (isDirection(action) && amongCubes(action)) return;
     switch (action) {
       case "up":
-        // From the Home tile and the tiles left of it into the scene; from a
-        // game to the trophies above.
+        // From the Home tile and the upper cubes into the scene; from a game to the trophies above.
         if (position < FIRST_GAME) exploring = true;
         else if (level > 0) toLane(level - 1);
         else if (onTrophies?.()) cue("move");
@@ -554,7 +572,7 @@
         else onOptions(focusedGame);
         break;
       case "pause":
-        // X on the Store tile: what the player wishes for there.
+        // X on the Store cube: what the player wishes for there.
         if (slots[position] === STORE) onWishlist?.();
         break;
       case "grab":
@@ -669,16 +687,19 @@
       <!-- The focused tile stays anchored at the left edge and the row slides under
            it; a carried game keeps room on both sides (`shown`). -->
       <div class="track" class:rearranging={draft !== null} bind:this={track}>
-        <div class="leading across" style:transform={across} bind:this={leading}>
-          {#each LEADING as place (place)}
-            <Tile focused={slots[position] === place} dimmed={editing} label={tileTitles[place]}>
-              <span class="icon"><PlaceIcon {place} active={showing(place)} /></span>
-            </Tile>
-          {/each}
+        <div class="leading across" style:transform={across}>
+          <div class="cubes" style:width="{blockWidth(cubes)}vh">
+            {#each cubes as cube (cube.id)}
+              <Cube {cube} focused={slots[position] === cube.id} dimmed={editing} active={showing(cube.id)} aside={position >= HOME_AT} />
+            {/each}
+          </div>
+          <Tile focused={slots[position] === HOME} dimmed={editing} label={say.places.home}>
+            <span class="icon"><PlaceIcon place="home" active={showing(HOME)} /></span>
+          </Tile>
         </div>
         <!-- The lanes: the row's own games (and +), then each pinned shelf's,
              stacked; the one shown stands in the row, those before it have
-             gone up and away, the next wait below. On Home and the tiles left of
+             gone up and away, the next wait below. On Home and the cubes left of
              it, where the row stands higher, those are not shown: that room is not theirs. -->
         <div class="lanes" style:--lane="{LANE_VH}vh" bind:this={stack}>
           <div class="lane" class:across={level === 0} data-lane={0} style:transform={acrossOf(0, games)}>
@@ -983,7 +1004,13 @@
     z-index: 2;
   }
 
-  /* Line icons for the tiles left of the games, all equally thin. */
+  .cubes {
+    position: relative;
+    flex: none;
+    height: var(--cover-height);
+  }
+
+  /* The Home tile's line icon. */
   .icon {
     position: absolute;
     inset: 0;

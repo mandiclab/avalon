@@ -120,18 +120,25 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Touchpad kao na laptopu** (Vuk, 2026-12-23), u browseru i svuda gde je džojstik miš: kratak dodir je klik, a dva prsta
   skroluju (ono što je pod prstima ide sa njima, i nastavi malo kad se puste; prst ga zaustavi). Prst koji se samo spusti ne
   pomera kursor dok ne krene, da klik ne sklizne sa onog na čemu je. Pritisnut touchpad i dalje je klik i prevlačenje.
-- **Store:** pločica Store (levo od Library) otvara Steamov **Big Picture** pa u njemu store
+- **Store:** kocka Store (ispod Library) otvara Steamov **Big Picture** pa u njemu store
   (`steam://open/bigpicture`, pa `steam://store`). Prijava, kupovina, wishlist i instalacija su
   Steamovi. Kad se Big Picture pojavi, avalon se sakrije; kad se Big Picture zatvori, avalon se
   sam vrati napred. Ako se Big Picture ne pojavi za 25 s, avalon ostaje gde je (Vuk, 2026-12-14).
-  **X** (Space) na pločici Store otvara wishlist u avalonu, a odmah pored naslova piše "X Wishlist" dok je pločica izabrana.
-- Red na početnom ekranu: Settings (dva klizača sa kvadratnim dugmićima), **Browser** (globus), **Media** (filmska klapa sa znakom
-  play), **Store** (radnja sa tendom i roletnom), pločica biblioteke (4 kvadrata), pločica Home (kućica), igre, **+**. Uz Home stoji
-  ono što je za igre, pa tek onda Media i Browser, a Settings je skroz na kraju (Vuk, 2026-12-17: levo od Home, redosled je ostavio Claude-u). Addoni
-  nemaju svoju pločicu ni traku u View meniju: imaju svoju kategoriju (tab) **Addons** u
+  **X** (Space) na kocki Store otvara wishlist u avalonu, a odmah pored naslova piše "X Wishlist" dok je kocka izabrana.
+- Red na početnom ekranu: **kocke**, pločica Home (kućica), igre, **+**.
+- **Kocke** (Vuk, 2026-12-23: velika pločica sa malim simbolom je "glupo", neka se "redjaju kao kocke"): sve što je levo od Home su mali
+  kvadrati u dva reda, zajedno visoki kao omot (kocka 14,2vh, razmak 1,6vh, ikonica 6,8vh). Sleva: Settings (dva klizača sa kvadratnim
+  dugmićima) dole, pa **Media** (filmska klapa sa znakom play) iznad **Browser** (globus), pa **Library** (4 kvadrata) iznad **Store** (radnja
+  sa tendom i roletnom), pa Home. Uz Home stoji ono što je za igre, a Settings je skroz na kraju. Mesto iznad Settings je prazno.
+  Home je ostao iste veličine i na istom mestu. Dok je kursor među kockama, red se ne pomera.
+  Kursor: gore i dole menja red, desno iz poslednje kolone je Home, a levo sa Home vraća u onaj red kocki iz kog se izašlo. Levo iz gornjeg
+  reda na prazno mesto ide na Settings. **Gore** iz gornjeg reda (i sa Settings) vodi u svemir, kao sa Home.
+  Izabrana kocka malo poraste (1,08) i dobije beli okvir. Dok je kursor na Home ili igrama, sa leve strane viri samo ivica stakla, bez ikonica,
+  da nijedna ne bude presečena.
+  Addoni nemaju svoju kocku ni traku u View meniju: imaju svoju kategoriju (tab) **Addons** u
   Settings, sa slagalicom, a u njoj je sam addon manager; levo sa prekidača ili **B** vraća na
   kategorije (Vuk, 2026-12-14).
-- Naslov ekrana Settings ima levo od imena istu ikonicu kao njegova pločica
+- Naslov ekrana Settings ima levo od imena istu ikonicu kao njegova kocka
   na početnom redu (Vuk, 2026-12-10). Isto važi za Media, Browser i Shelves. Ikonica je 5,6vh a ime 4,4vh, da se
   čitaju sa kauča (Vuk, 2026-12-21: bilo je premalo, pogotovo na TV-u); `ScreenTitle.svelte`.
 - **Strana igre** (nova, odobrena: Vuk, 2026-12-15): **A** na igri (na redu ili u Library) otvara njenu
@@ -236,7 +243,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   (zvučnik i linija): gore/dole menja po 10%, čuva se, a addon svira tom jačinom (Vuk, 2026-12-10). Početno je 30%, da muzika iz igara bude diskretna; ista jačina stoji i u Settings > Audio, pod imenom addona koji pušta muziku (Vuk, 2026-12-15). U malom widgetu se dugmad ispod
   ne vide (Vuk, 2026-12-10). X, bumperi i Y rade bilo gde u meniju. Plejer se otvara
   samo iz View menija; **D-pad gore** sa igre na redu ga ne otvara (Vuk, 2026-12-10), nego od 2026-12-23 vodi na pehare gore desno. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Addon koji pušta muziku može da sakrije mali gramofon u uglu (svoje podešavanje); plejer u View meniju ostaje (Vuk, 2026-12-14).
-- **Žive pločice** (Vuk, 2026-12-10): kad se pločica izabere, njena ikonica jednom, tiho pokaže
+- **Žive ikonice** (Vuk, 2026-12-10): kad se kocka (ili Home, +) izabere, njena ikonica jednom, tiho pokaže
   čemu služi, i vrati se kad kursor ode.
   Settings: kvadratići na klizačima odu na nova mesta. Library: gornja dva
   kvadrata zamene mesta (levi podignut preko desnog), pa donja dva. Home: kućica se iscrta
@@ -371,10 +378,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   senku oko sebe i tamniju podlogu ispod linije, da se vidi i na belom omotu (Vuk, 2026-12-21). Pinovan shelf ima pored imena
   kućicu sa pločice Home, samo linija, bez pozadine.
 - **Shelfovi na Home** (Vuk, 2026-12-14): pinovani shelfovi su "trake" igara desno od pločice
-  Home, istim redom kao u Shelves (prazni se ne prikazuju). Red je zaključan: pločice do Home
+  Home, istim redom kao u Shelves (prazni se ne prikazuju). Red je zaključan: kocke
   i Home se nikad ne pomeraju gore-dole. Sa igre (ili +) **D-pad dole**: igre koje su bile
   tu odu gore i nestanu, a igre sledećeg shelfa klize gore na njihovo mesto; **gore** vraća
-  prethodni. Dok je kursor na Home ili pločicama levo od njega, shelfovi ispod se ne vide (tu će
+  prethodni. Dok je kursor na Home ili kockama levo od njega, shelfovi ispod se ne vide (tu će
   kasnije biti vesti); dolaze tek kad se uđe u igre i ide dole (Vuk, 2026-12-15). Kursor ostaje u istoj koloni (na kraćem shelfu na poslednju
   igru, a sa njega dalje opet u svoju kolonu, dok se ne ode levo ili desno; isto u Library, 2026-12-21). Kad se gore-dole drži,
   shelfovi prolaze u redu kao lista: svaki je ceo dok prolazi kroz red, kutije su okrenute hrptom, a izabrana se okrene tek na
@@ -469,7 +476,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Kružić je najveći od četiri znaka na DualSense-u, kao na samom džojstiku, da se ne zameni sa tačkom; kvadrat i
   trougao su malo porasli uz njega, a krstić je isti (Vuk, 2026-12-23).
   Slova A i B su iz Montserrata, krupna u krugu. Dok se ništa ne pritisne, prikazuje se Xbox.
-- Povratak iz drugog ekrana vraća izbor na pločicu sa koje se otišlo.
+- Povratak iz drugog ekrana vraća izbor na kocku ili pločicu sa koje se otišlo.
 - **Sistemski meni:** glavno dugme kontrolera (Xbox, PS...) ili Home na tastaturi otvara
   i zatvara meni preko svega: "Sleep", "Restart computer", "Exit avalon" i "Shut down computer"; kursor je kad se otvori na
   Exit avalon. Gore/dole bira,
@@ -505,8 +512,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 
 Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 
-- Dok je kursor na Home kockici, ispod reda vire vrhovi kartica. Na ostalim kockicama i igrama feeda nema. Dole sa Home
-  kockice otvara feed, gore iz prvog reda ili B vraća na Home kockicu, A otvara karticu.
+- Dok je kursor na pločici Home, ispod reda vire vrhovi kartica. Na kockama i igrama feeda nema. Dole sa Home
+  otvara feed, gore iz prvog reda ili B vraća na Home, A otvara karticu.
 - Feed je grid sa četiri kolone, bez rupa: prva kartica je velika, neke su široke, ostale obične. Skroluje se redovima
   (Vuk, 2026-12-17).
 - Pozadina prati izabranu karticu, kao što prati igru u redu. Naslov iznad kartica je cela vest u jednoj rečenici.
@@ -538,9 +545,9 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 - **Cela wishlist**: poslednja kartica, vodi na njen ekran.
 
 **Wishlist**
-- Cela tvoja Steam wishlist u avalonu (Vuk, 2026-12-17). Ima svoje dugme: **X** na pločici Store, jer se sa nje i kupuje;
-  nema svoju pločicu (Vuk: ne preko feeda i ne preko glavnih kartica; mesto je izabrao Claude). I dalje se stiže i iz feeda
-  i iz View menija sa bilo kog mesta. **B** vraća na Home, na pločicu sa koje se otišlo.
+- Cela tvoja Steam wishlist u avalonu (Vuk, 2026-12-17). Ima svoje dugme: **X** na kocki Store, jer se sa nje i kupuje;
+  nema svoju kocku (Vuk: ne preko feeda i ne preko glavnih kartica; mesto je izabrao Claude). I dalje se stiže i iz feeda
+  i iz View menija sa bilo kog mesta. **B** vraća na Home, na kocku sa koje se otišlo.
 - Na dnu svakog omota piše cena (sa procentom kad je na popustu), ili zašto je nema: Free, Unavailable (Steam je više
   ne prodaje), "EA Play" kad se dobija samo uz pretplatu, ili kad izlazi ("Q1 2027",
   "Coming soon") (Vuk, 2026-12-17). Cena je ona koju Steam pokazuje za samu igru, ne najjeftiniji dodatak uz nju.
@@ -559,7 +566,7 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 
 ## Browser
 
-Svoj browser, da se za YouTube i ostalo ne izlazi iz avalona. Ulaz: pločica Browser na Home ili View meni >
+Svoj browser, da se za YouTube i ostalo ne izlazi iz avalona. Ulaz: kocka Browser na Home ili View meni >
 Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svelte`.
 
 **Pogon**
@@ -619,7 +626,7 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 
 ## Media
 
-Mali multimedijalni centar: filmovi, serije, muzika i snimci sa računara. Ulaz: pločica Media na Home ili View meni >
+Mali multimedijalni centar: filmovi, serije, muzika i snimci sa računara. Ulaz: kocka Media na Home ili View meni >
 Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/lib/media` i `film`,
 `views/Media.svelte`.
 
@@ -816,7 +823,7 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
 - Ime se svuda piše malim slovima: **avalon** (prozor, aplikacija, dokumenti).
 - **avalon tema** (opcija "Magla"): tamno teget-plava pozadina sa tri velika meka
   svetla (plavo, cijan, ljubičasto) koja veoma sporo plutaju. Stoji iza svih ekrana:
-  vidi se na početnom ekranu kad nije izabrana igra (pločice levo od igara), u
+  vidi se na početnom ekranu kad nije izabrana igra (kocke i Home), u
   Library iza omota, i na svim budućim ekranima. Pozadina igre je
   prekriva kad je igra izabrana. U Library omoti pri skrolovanju
   nestaju u providno ispod naslova, bez pune trake.
@@ -860,8 +867,8 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
     6 orbita, preko toga igre dele orbitu ravnomerno razmaknute.
   - Orbite su tanke linije, svetlije iza tela; orbite premale na ekranu nestanu.
     Spojene igre (Merge stats) se ne vide posebno.
-  - Istraživanje: gore sa Home pločice ili bilo koje pločice levo od nje (Settings,
-    Library), ne sa igre. Levi stik pomera, desni stik okreće scenu oko
+  - Istraživanje: gore sa pločice Home ili iz gornjeg reda kocki (i sa Settings),
+    ne sa igre. Levi stik pomera, desni stik okreće scenu oko
     tačke u sredini pogleda (kao kamera: desno vodi kameru udesno) i naginje je gore-dole
     (gore = gleda se odozgo, od skoro ravno do skoro odozgo), LT udaljava / RT
     približava. Red se pri ulasku i nestajanju spušta polako (šablon Spuštanje), a
@@ -906,7 +913,7 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   nežno kliznu na nova mesta (Scena). U Library koriste ceo ekran.
   Mesto tačke zavisi od redosleda igre u redu, pokret je svoj za svaku igru. Nova
   igra ide na kraj, pa ostale tačke ostaju gde su; nova tačka se polako upali.
-- **Gore sa Home pločice:** red ostaje spušten kao na Home, pozadina
+- **Gore sa pločice Home:** red ostaje spušten kao na Home, pozadina
   igre ustupi mesto temi, a uz svaku tačku piše ime igre i koliko je igrana ("128 h",
   "45 min", "Not played yet"). Tačke kliznu u oslobođeni prostor. Dole ili **B** vraća; levo/desno vraća i odmah
   pomera izbor dalje kroz red.
@@ -950,7 +957,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | Klizanje  | 450 ms   | odlučan početak, mekano sletanje (quart) | Pomeranje igre u redu i susedi koji se sklanjaju |
 | Pritisak  | 380 ms   | odlučan početak, mekano vraćanje | Dodavanje i uklanjanje igre |
 | Svetlucanje | 4 s    | blag početak i kraj   | Svetlucanje tačaka igara (svaka 0,7x do 1,6x) |
-| Ikonica   | 1000 ms  | lagan početak, lagan kraj | Ikonica izabrane pločice pokaže čemu služi; kad kursor ode, vrati se za 900 ms, odmah i meko |
+| Ikonica   | 1000 ms  | lagan početak, lagan kraj | Ikonica izabrane kocke ili pločice pokaže čemu služi; kad kursor ode, vrati se za 900 ms, odmah i meko |
 | Mikro     | 160 ms   | brz početak, nežan kraj | Boja okvira, zatamnjenje                  |
 | Odsjaj    | 1800 ms  | blag početak i kraj   | Odsjaj preko igre kad se izabere, paljenje tačke nove igre |
 | Pan       | 30 s     | kreće odmah, usporava pred kraj | Spori pomak pozadine levo-desno   |
