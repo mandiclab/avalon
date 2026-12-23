@@ -23,7 +23,7 @@ use crate::{
     feed::{self, Feeds},
     front,
     game_window::{self, Found, Search},
-    log,
+    log, pause,
 };
 
 /// How often the store is asked whether the game runs yet, while starting...
@@ -53,17 +53,35 @@ pub struct Playing {
     /// Its window, to hand the front back to (0: not known).
     #[serde(skip)]
     pub window: usize,
+    /// It may be stopped in its place (src/pause).
+    pub may_pause: bool,
+    pub paused: bool,
 }
 
 static PLAYING: Mutex<Option<Playing>> = Mutex::new(None);
 
 /// The game being played now, if avalon has stepped aside for one.
 pub fn playing() -> Option<Playing> {
-    PLAYING.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    let playing = PLAYING.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    playing.map(|playing| Playing {
+        paused: pause::is_paused(),
+        ..playing
+    })
 }
 
-/// Gives the game's window the front again.
+/// Stops the game in its place, where that harms nothing.
+pub fn pause_game() -> CommandResult<()> {
+    let Some(playing) = playing().filter(|playing| playing.may_pause) else {
+        return Err(CommandError::from("This game can't be paused".to_owned()));
+    };
+    pause::pause(&playing.id, game_window::process_of(playing.window))
+        .map_err(|error| CommandError::from(format!("This game can't be paused: {error}")))
+}
+
+/// Gives the game's window the front again, going on if it was stopped: one
+/// that stands still cannot take it.
 pub fn back_to_game() {
+    pause::resume();
     if let Some(playing) = playing().filter(|playing| playing.window != 0) {
         game_window::bring_forward(playing.window);
     }
@@ -83,6 +101,8 @@ pub fn resume_game(window: WebviewWindow) {
 /// ask to save. avalon hears of it closing as it always does.
 #[tauri::command]
 pub fn quit_game() -> CommandResult<()> {
+    // Stopped, it would not hear of it.
+    pause::resume();
     let asked = playing()
         .filter(|playing| playing.window != 0)
         .is_some_and(|playing| game_window::close(playing.window));
@@ -134,10 +154,26 @@ pub fn stop_waiting(window: WebviewWindow) {
 fn set_playing(id: &GameId, found: Option<Found>) {
     let mut playing = PLAYING.lock().unwrap_or_else(|e| e.into_inner());
     let since = playing.as_ref().map_or_else(feed::now, |playing| playing.since);
+    let may_pause = playing.as_ref().is_some_and(|playing| playing.may_pause);
     *playing = Some(Playing {
         id: id.clone(),
         since,
         window: found.map_or(0, |found| found.window),
+        may_pause,
+        paused: false,
+    });
+}
+
+/// Finds out whether it may be stopped in its place, beside everything else:
+/// its folder is looked through for an anti-cheat.
+fn look_if_may_pause(app: &AppHandle, id: &GameId) {
+    let (app, id) = (app.clone(), id.clone());
+    thread::spawn(move || {
+        let may_pause = app.state::<AppState>().catalog.may_pause(&id);
+        let mut playing = PLAYING.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(playing) = playing.as_mut().filter(|playing| playing.id == id) {
+            playing.may_pause = may_pause;
+        }
     });
 }
 
@@ -202,6 +238,7 @@ fn watch(
         front::step_aside(&window);
         let _ = window.set_always_on_top(false);
         set_playing(&id, found);
+        look_if_may_pause(&app, &id);
         let _ = app.emit("game-running", &id);
 
         let last = played(&id, found, &mut search, &current, &anything_running);
@@ -210,6 +247,7 @@ fn watch(
         // Back, whether the game closed or another start took over (which then
         // decides for itself).
         *PLAYING.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        pause::resume();
         log::note("game", format!("{id} is over"));
         crate::overlay::hide(&app);
         front::come_back(&window);

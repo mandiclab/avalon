@@ -20,6 +20,7 @@ mod media;
 mod overlay;
 mod pads;
 mod pairing;
+mod pause;
 mod play;
 mod remote_images;
 mod screens;
@@ -93,6 +94,7 @@ macro_rules! handler {
             feed::wishlist,
             overlay::overlay_playing,
             overlay::overlay_close,
+            overlay::overlay_pause,
             overlay::overlay_quit,
             overlay::overlay_to_avalon,
             pads::pads_batteries,
@@ -282,6 +284,7 @@ fn main() {
         .expect("failed to start avalon")
         .run(|app, event| {
             if let RunEvent::Exit = event {
+                pause::resume();
                 app.state::<Arc<Screens>>().close();
                 log::end();
             }

@@ -44,6 +44,12 @@ impl Catalog {
         self.sources.iter().find_map(|source| source.running())
     }
 
+    /// Whether a game may be stopped in its place for a while.
+    pub fn may_pause(&self, id: &GameId) -> bool {
+        self.source(id.source())
+            .is_ok_and(|source| source.may_pause(id))
+    }
+
     /// Games being downloaded right now, from all sources.
     pub fn downloads(&self) -> Vec<Download> {
         self.sources

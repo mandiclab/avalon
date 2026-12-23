@@ -27,7 +27,7 @@
 
 use std::{collections::HashMap, fs, path::Path, sync::Arc};
 
-use crate::kept::Kept;
+use crate::{alone, kept::Kept};
 
 const MAGIC_V28: u32 = 0x0756_4428;
 const MAGIC_V29: u32 = 0x0756_4429;
@@ -48,6 +48,8 @@ pub struct AppInfo {
     pub name: String,
     /// Steam's app type, lowercased: `game`, `dlc`, `tool`, `application`, `music`, ...
     pub kind: String,
+    /// It is played alone, or with others in the same room (alone.rs).
+    pub alone: bool,
 }
 
 impl AppInfo {
@@ -152,14 +154,26 @@ fn parse_part(mut reader: Reader) -> Option<Apps> {
     Some(apps)
 }
 
-/// Pulls `appinfo.common.name` and `appinfo.common.type` out of one entry.
+/// Pulls the name, the type and how it is played out of one entry's `appinfo.common`.
 fn app_info<'a>(data: &mut Reader<'a>, keys: &Keys<'a>) -> Option<AppInfo> {
     let root = read_object(data, keys)?;
     let common = root.object("appinfo")?.object("common")?;
     Some(AppInfo {
         name: common.string("name")?.to_owned(),
         kind: common.string("type")?.to_lowercase(),
+        alone: alone::by_categories(&categories(common)),
     })
+}
+
+/// What its store page lists: `category_2`, `category_22`...
+fn categories(common: &Object) -> Vec<u32> {
+    common
+        .object("category")
+        .into_iter()
+        .flat_map(|list| &list.entries)
+        .filter(|(_, value)| matches!(value, Value::Set))
+        .filter_map(|(key, _)| key.strip_prefix("category_")?.parse().ok())
+        .collect()
 }
 
 enum Keys<'a> {
@@ -184,7 +198,8 @@ const TYPE_UINT64: u8 = 0x07;
 const TYPE_END: u8 = 0x08;
 const TYPE_INT64: u8 = 0x0A;
 
-/// A KeyValues object, keeping only what Avalon reads: strings and nested objects.
+/// A KeyValues object, keeping only what Avalon reads: strings, nested
+/// objects, and which numbers are not zero.
 #[derive(Default)]
 struct Object<'a> {
     entries: Vec<(&'a str, Value<'a>)>,
@@ -193,6 +208,8 @@ struct Object<'a> {
 enum Value<'a> {
     Object(Object<'a>),
     String(&'a str),
+    /// A number other than zero.
+    Set,
 }
 
 impl<'a> Object<'a> {
@@ -203,14 +220,14 @@ impl<'a> Object<'a> {
     fn object(&self, key: &str) -> Option<&Object<'a>> {
         match self.get(key)? {
             Value::Object(object) => Some(object),
-            Value::String(_) => None,
+            _ => None,
         }
     }
 
     fn string(&self, key: &str) -> Option<&'a str> {
         match self.get(key)? {
             Value::String(string) => Some(string),
-            Value::Object(_) => None,
+            _ => None,
         }
     }
 }
@@ -231,7 +248,12 @@ fn read_object<'a>(data: &mut Reader<'a>, keys: &Keys<'a>) -> Option<Object<'a>>
                 .entries
                 .push((key, Value::Object(read_object(data, keys)?))),
             TYPE_STRING => object.entries.push((key, Value::String(data.cstr()?))),
-            TYPE_INT32 | TYPE_FLOAT32 | TYPE_POINTER | TYPE_COLOR => _ = data.take(4)?,
+            TYPE_INT32 => {
+                if data.u32()? != 0 {
+                    object.entries.push((key, Value::Set));
+                }
+            }
+            TYPE_FLOAT32 | TYPE_POINTER | TYPE_COLOR => _ = data.take(4)?,
             TYPE_UINT64 | TYPE_INT64 => _ = data.take(8)?,
             _ => return None,
         }
@@ -281,7 +303,16 @@ mod tests {
 
     /// Builds a v29 file holding the given (app id, name, type) entries.
     fn v29(apps: &[(u32, &str, &str)]) -> Vec<u8> {
-        let table = ["appinfo", "common", "name", "type", "appid"];
+        let table = [
+            "appinfo",
+            "common",
+            "name",
+            "type",
+            "appid",
+            "category",
+            "category_2",
+            "category_36",
+        ];
         let key =
             |name: &str| (table.iter().position(|k| *k == name).unwrap() as u32).to_le_bytes();
 
@@ -301,7 +332,15 @@ mod tests {
                 kv.extend(v.as_bytes());
                 kv.push(0);
             }
-            kv.extend([TYPE_END, TYPE_END, TYPE_END]);
+            // Played alone; the zero says it is not played online.
+            kv.push(TYPE_OBJECT);
+            kv.extend(key("category"));
+            for (k, v) in [("category_2", 1u32), ("category_36", 0)] {
+                kv.push(TYPE_INT32);
+                kv.extend(key(k));
+                kv.extend(v.to_le_bytes());
+            }
+            kv.extend([TYPE_END, TYPE_END, TYPE_END, TYPE_END]);
 
             body.extend(app_id.to_le_bytes());
             body.extend(((ENTRY_HEADER_LEN + kv.len()) as u32).to_le_bytes());
@@ -335,7 +374,8 @@ mod tests {
             apps[&10],
             AppInfo {
                 name: "Counter-Strike".into(),
-                kind: "game".into()
+                kind: "game".into(),
+                alone: true,
             }
         );
         assert!(apps[&10].is_game());

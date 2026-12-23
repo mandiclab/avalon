@@ -26,6 +26,13 @@ pub trait GameSource: Send + Sync {
         None
     }
 
+    /// Whether nothing is harmed by a game standing still for a while: nobody
+    /// plays along over a network, and no anti-cheat watches it. Not, if it
+    /// cannot be told.
+    fn may_pause(&self, _id: &GameId) -> bool {
+        false
+    }
+
     /// Games being downloaded right now. Polled every few seconds, so it must
     /// only read what it needs.
     fn downloads(&self) -> Vec<Download> {

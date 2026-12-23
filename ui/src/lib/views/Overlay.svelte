@@ -20,7 +20,7 @@
   // achievements, how loud the computer is, and the way back: to the game (B, or
   // the main button again), to avalon with the game left running, or out of it.
 
-  type Playing = { id: GameId; since: number };
+  type Playing = { id: GameId; since: number; mayPause: boolean; paused: boolean };
 
   let playing = $state<Playing | null>(null);
   let game = $state<Game | null>(null);
@@ -40,11 +40,26 @@
   const back = () => invoke("overlay_close");
   const rows = $derived<Row[]>([
     { name: "Back to game", run: back },
+    // Not for a game played over a network, or one with an anti-cheat.
+    ...(playing?.mayPause ? [{ name: playing.paused ? "Resume game" : "Pause game", run: pause }] : []),
     // Where the system lets it be set.
     ...(sound.volume === null ? [] : [{ name: "Volume", volume: true as const }]),
     { name: "Go to avalon", run: () => invoke("overlay_to_avalon") },
     { name: quitting ? "Are you sure?" : "Quit game", run: quit },
   ]);
+
+  /** The game stands still behind the menu, also when avalon is gone to; back in the game it goes on. */
+  async function pause() {
+    if (!playing) return;
+    const on = !playing.paused;
+    try {
+      await invoke("overlay_pause", { on });
+      playing.paused = on;
+      error = null;
+    } catch (cause) {
+      error = String(cause);
+    }
+  }
 
   function quit() {
     if (!quitting) {
@@ -175,7 +190,7 @@
               {/snippet}
             </FallbackImage>
           </div>
-          {#if session}<p class="quiet">Playing for {session}</p>{/if}
+          {#if session}<p class="quiet">{playing?.paused ? "Paused" : `Playing for ${session}`}</p>{/if}
         </div>
       {/if}
 

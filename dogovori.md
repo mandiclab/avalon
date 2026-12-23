@@ -87,11 +87,16 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   prozor preko igre: igra se zatamni, a sleva uklizi panel sa satom, logom igre, koliko se igra
   ova sesija i achievementima (x / y i tri najnovija). Pored sata su
   baterije džojstika koji ih javljaju. Dole: **Back to game**, **Volume** (jačina celog računara, levo/desno), **Go to avalon**
-  (igra ostaje upaljena) i **Quit game** (prvo pita "Are you sure?"; igra još može da pita za čuvanje) (Vuk, 2026-12-23). **B** ili opet
+  (igra ostaje upaljena) i **Pause game** / **Resume game** (vidi ispod) i
+  **Quit game** (prvo pita "Are you sure?"; igra još može da pita za čuvanje) (Vuk, 2026-12-23). **B** ili opet
   glavno dugme vraća u igru. Ništa se ne ubacuje u igru (anti-cheat nema na šta da se buni), pa
   radi preko igara u prozoru i borderless fullscreenu, a preko pravog exclusive fullscreena ne
   može. Igra i dalje čuje kontroler dok je overlay otvoren (većina igara se pauzira ili ne
   sluša kad izgubi fokus) (Vuk, 2026-12-14).
+- **Pauziranje igre** (Vuk, 2026-12-23): Pause game u overlayu zaustavi igru u mestu (Windows joj ne daje procesor, u igru se
+  ništa ne ubacuje); nastavi se na Resume game, na povratak u igru, na Quit i kad se avalon zatvori ili padne. Ostaje
+  pauzirana i kad se ode u avalon. Ne nudi se za igre koje se po Steamovoj strani igraju preko mreže (online, LAN, MMO, VAC,
+  ili samo piše "multi-player"), ni kad u folderu igre stoji anti-cheat, ni kad se to ne zna. Igra za dvoje na istom ekranu sme.
 - **Store:** pločica Store (levo od Library) otvara Steamov **Big Picture** pa u njemu store
   (`steam://open/bigpicture`, pa `steam://store`). Prijava, kupovina, wishlist i instalacija su
   Steamovi. Kad se Big Picture pojavi, avalon se sakrije; kad se Big Picture zatvori, avalon se

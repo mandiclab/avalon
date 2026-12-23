@@ -1,7 +1,7 @@
 //! avalon's own overlay: while a game is played, the main button (Xbox, PS)
 //! brings up a see-through avalon window over it (the game's name, how long it
-//! has been played, its achievements, how loud it is, the way back and out), and the button or B
-//! takes it away again, handing the game the front.
+//! has been played, its achievements, how loud it is, a pause, the way back
+//! and out), and the button or B takes it away again, handing the game the front.
 //!
 //! Nothing is put into the game itself (as Steam's overlay is): anti-cheat
 //! has nothing to object to. So it shows over games in a window or borderless
@@ -13,7 +13,7 @@ use tauri::{
 
 use crate::{
     commands::CommandResult,
-    front,
+    front, pause,
     play::{self, Playing},
 };
 
@@ -84,6 +84,16 @@ pub fn overlay_close(app: AppHandle) {
     play::back_to_game();
 }
 
+/// Stops the game in its place, or has it go on; the overlay stays.
+#[tauri::command(async)]
+pub fn overlay_pause(on: bool) -> CommandResult<()> {
+    if on {
+        return play::pause_game();
+    }
+    pause::resume();
+    Ok(())
+}
+
 /// Asks the game to close, and goes: it may still ask to save, in front.
 #[tauri::command]
 pub fn overlay_quit(app: AppHandle) -> CommandResult<()> {
@@ -95,8 +105,10 @@ pub fn overlay_quit(app: AppHandle) -> CommandResult<()> {
 /// To avalon, the game left running: avalon comes back over it.
 #[tauri::command]
 pub fn overlay_to_avalon(app: AppHandle) {
-    hide(&app);
+    // avalon first, under the overlay: were the overlay gone before it, the
+    // game would be handed the front, and one that is stopped cannot take it.
     if let Some(main) = app.get_webview_window("main") {
         front::come_back(&main);
     }
+    hide(&app);
 }

@@ -108,6 +108,17 @@ pub fn on_disk(root: &Path, app_id: u32) -> Option<OnDisk> {
     })
 }
 
+/// The folder `app_id` is installed in.
+pub fn folder_of(root: &Path, app_id: u32) -> Option<PathBuf> {
+    let name = format!("appmanifest_{app_id}.acf");
+    library_folders(root).ok()?.iter().find_map(|folder| {
+        vdf::with_file(&folder.join(&name), |state| {
+            Some(folder.join("common").join(vdf::str(state, "installdir")?))
+        })
+        .ok()
+    })
+}
+
 /// Apps in one `steamapps` folder that are being downloaded (installed or
 /// updated), with how much is done, from 0 to 1. Steam writes the byte counts
 /// into the manifest while it downloads and then while it stages the files.

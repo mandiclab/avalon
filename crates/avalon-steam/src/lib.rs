@@ -21,6 +21,7 @@
 mod account;
 mod achievement_list;
 mod achievements;
+mod alone;
 mod appinfo;
 mod artwork;
 mod binvdf;
@@ -45,11 +46,11 @@ use std::{
     sync::Arc,
 };
 
-use avalon_core::{
-    Achievement, Achievements, Download, Error, Game, GameDetails, GameId, GameSource, Manage, PatchNotes,
-    Profile, Result, Shelf, StorePage, Wishlist,
-};
 use appinfo::{AppInfo, Apps};
+use avalon_core::{
+    Achievement, Achievements, Download, Error, Game, GameDetails, GameId, GameSource, Manage,
+    PatchNotes, Profile, Result, Shelf, StorePage, Wishlist,
+};
 use cache::Cache;
 use kept::Kept;
 use manifest::Manifest;
@@ -138,7 +139,8 @@ fn app_id(id: &GameId) -> Result<u32> {
 /// that is not installed and was never played goes when another of the same name
 /// is or was; with nothing to tell them apart, all stay.
 fn without_twins(games: Vec<Game>) -> Vec<Game> {
-    let used = |game: &Game| game.installed || game.playtime.is_some() || game.last_played.is_some();
+    let used =
+        |game: &Game| game.installed || game.playtime.is_some() || game.last_played.is_some();
     let names: HashSet<String> = games
         .iter()
         .filter(|game| used(game))
@@ -229,6 +231,14 @@ impl GameSource for SteamSource {
 
     fn running(&self) -> Option<GameId> {
         locate::running_app().map(|app_id| GameId::new(SOURCE_NAME, &app_id.to_string()))
+    }
+
+    fn may_pause(&self, id: &GameId) -> bool {
+        let Ok(app_id) = app_id(id) else { return false };
+        let apps = appinfo::read(&self.root.join("appcache"), &self.read.apps);
+        apps.get(&app_id).is_some_and(|info| info.alone)
+            && manifest::folder_of(&self.root, app_id)
+                .is_some_and(|folder| !alone::is_guarded(&folder))
     }
 
     fn downloads(&self) -> Vec<Download> {
