@@ -9,23 +9,30 @@
   import Rows from "./Rows.svelte";
   import { say } from "../lang";
 
-  // Going through the disks for a folder to add, from the couch: A goes into a
-  // folder, X takes the one the cursor is on, B goes back out. Inside a folder
-  // the first row takes that folder itself.
+  // Going through the disks for folders to add, from the couch, as pictures are
+  // chosen on a phone: X marks the one the cursor is on, A goes into it, B goes
+  // back out, and Menu adds all that are marked, wherever they are. Inside a
+  // folder the first row marks that folder itself.
   interface Props {
     kind: Kind;
-    onPick: (path: string) => void;
+    /** The folders this part has already. */
+    added: string[];
+    onPick: (paths: string[]) => void;
     onClose: () => void;
   }
 
-  let { kind, onPick, onClose }: Props = $props();
+  let { kind, added, onPick, onClose }: Props = $props();
+
+  /** A folder with what is in it. */
+  const ALL = `${FOLDER}M7 12h10M7 15.5h10`;
 
   /** The folders gone into, each with the row the cursor was on. */
   let trail = $state.raw<(Place & { at: number })[]>([]);
   let list = $state.raw<Place[] | null>(null);
   let at = $state(0);
   const inside = $derived(trail.at(-1) ?? null);
-  /** Rows before the folders: the one that takes the folder gone into. */
+  let marked = $state.raw<string[]>([]);
+  /** Rows before the folders: the one that marks the folder gone into. */
   const before = $derived(inside ? 1 : 0);
   const count = $derived((list?.length ?? 0) + before);
   const place = $derived(at < before ? inside : (list?.[at - before] ?? null));
@@ -57,7 +64,7 @@
       case "confirm":
       case "right": {
         if (!list || !place) return cue("bump");
-        if (at < before) return action === "confirm" ? take() : cue("bump");
+        if (at < before) return action === "confirm" ? mark() : cue("bump");
         // Kept first: what the cursor is on follows the trail the moment that changes.
         const into = place;
         trail = [...trail, { ...into, at }];
@@ -65,10 +72,22 @@
         return;
       }
       case "pause":
-        return list ? take() : cue("bump");
+        return list ? mark() : cue("bump");
+      case "options": {
+        if (marked.length === 0) return cue("bump");
+        cue("add");
+        return onPick(marked);
+      }
       case "left":
       case "back": {
-        if (!inside) return action === "back" ? onClose() : cue("bump");
+        if (!inside) {
+          if (action === "left") return cue("bump");
+          if (marked.length === 0) return onClose();
+          // What was marked is not lost with one press.
+          cue("toggleOff");
+          marked = [];
+          return;
+        }
         const { at: from } = inside;
         trail = trail.slice(0, -1);
         read(trail.at(-1)?.path ?? null, from);
@@ -79,10 +98,21 @@
     }
   }
 
-  function take() {
-    if (!place) return cue("bump");
-    cue("add");
-    onPick(place.path);
+  /** Whether `path` is one of these folders or somewhere in one. */
+  const among = (path: string, folders: string[]) => folders.some((folder) => path === folder || path.startsWith(/[\\/]$/.test(folder) ? folder : folder + (folder.includes("\\") ? "\\" : "/")));
+
+  function mark() {
+    if (!place || among(place.path, added)) return cue("bump");
+    const { path } = place;
+    if (marked.includes(path)) {
+      cue("toggleOff");
+      marked = marked.filter((other) => other !== path);
+      return;
+    }
+    // It comes with the folder it is in.
+    if (among(path, marked)) return cue("bump");
+    cue("toggleOn");
+    marked = [...marked.filter((other) => !among(other, [path])), path];
   }
 
   /** Of a folder only what is right in it is counted: "14 videos · 3 folders". */
@@ -91,8 +121,10 @@
     [place.files > 0 && files(place.files), place.folders > 0 && say.counted.folders(place.folders)].filter(Boolean).join(" · ") || say.media.empty;
 
   const hints = $derived.by((): Hint[] => [
-    ...(at < before ? [{ button: "confirm" as const, label: say.common.add }] : place ? [{ button: "confirm" as const, label: say.common.open }, { button: "pause" as const, label: say.media.addThis }] : []),
-    { button: "back", label: inside ? say.media.up : say.common.cancel },
+    ...(marked.length > 0 ? [{ button: "options" as const, label: say.media.addMarked(say.counted.folders(marked.length)) }] : []),
+    ...(place && at >= before ? [{ button: "confirm" as const, label: say.common.open }] : []),
+    ...(place && !among(place.path, added) ? [{ button: "pause" as const, label: marked.includes(place.path) ? say.media.unmark : say.media.mark }] : []),
+    { button: "back", label: inside ? say.media.up : marked.length > 0 ? say.media.unmarkAll : say.common.cancel },
   ]);
 </script>
 
@@ -107,11 +139,19 @@
     {#key inside}
       <Rows {count} {at} rowVh={10.8} seen={7}>
         {#snippet row(i)}
-          {#if i < before && inside}
-            <ListRow icon="M12 4v16M4 12h16" name={say.media.addNamed(inside.name)} line={inIt({ ...inside, folders: list!.length })} focused={i === at} />
-          {:else if list?.[i - before]}
-            {@const one = list[i - before]}
-            <ListRow icon={FOLDER} name={one.name} line={inIt(one)} focused={i === at} />
+          {@const own = i < before}
+          {@const one = own ? inside : list?.[i - before]}
+          {#if one}
+            {@const has = among(one.path, added)}
+            <ListRow
+              icon={own ? ALL : FOLDER}
+              name={own ? say.media.allOf(one.name) : one.name}
+              line={inIt(own ? { ...one, folders: list!.length } : one)}
+              value={has ? say.media.added : undefined}
+              marked={has || among(one.path, marked)}
+              dim={has || (!marked.includes(one.path) && among(one.path, marked))}
+              focused={i === at}
+            />
           {/if}
         {/snippet}
       </Rows>

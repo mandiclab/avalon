@@ -616,7 +616,11 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   dodaci uz film se preskaču.
 - Folderi dodati pre ove podele ostaju u delu za koji su dodati. Folder filmova u kome je bilo i epizoda sam se doda i u
   Series (i obrnuto), da ništa ne nestane.
-- Folder se bira u avalonu, gamepadom, a ne u Windows-ovom prozoru: A otvara, X dodaje, B ide nazad.
+- Folder se bira u avalonu, gamepadom, a ne u Windows-ovom prozoru: A otvara, B ide nazad. Bira se više
+  njih odjednom, kao slike u galeriji telefona (Vuk, 2026-12-23): X stavi kvačicu na kraj reda ili je skine, kvačice ostaju
+  dok se ide kroz foldere, a dugme Menu dodaje sve označene i kaže koliko ih je. Folder u označenom folderu već ide sa njim.
+  Prvi red u folderu označava ceo taj folder. Što je već dodato ima kvačicu i piše „Added”. B na početku prvo skida oznake,
+  pa tek onda izlazi. Svi dodati se pregledaju zajedno, jednom.
 - Folder čiji disk nije priključen ostaje na spisku kao "Not connected", a njegovi filmovi se ne zaboravljaju.
 - **Sakrivanje** (opcije na stavci > Hide): film, serija, album, snimak ili ceo folder snimaka. Ništa se ne briše, a vraća se
   u Settings > Media > Hidden. Folderi svakog dela su u opcijama u tom delu i u Settings > Media (Film folders, Series folders,

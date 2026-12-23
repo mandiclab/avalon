@@ -153,7 +153,7 @@ macro_rules! handler {
             media::media_hide,
             media::media_unhide,
             media::media_places,
-            media::media_folder_add,
+            media::media_folders_add,
             media::media_folder_remove,
             media::media_mark,
             media::media_tickets,

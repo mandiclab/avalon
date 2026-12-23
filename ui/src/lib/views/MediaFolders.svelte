@@ -8,12 +8,12 @@
   import { say } from "../lang";
   import FolderPicker from "../media/FolderPicker.svelte";
   import { FOLDER, KIND } from "../media/kinds";
-  import { addFolder, library, readLibrary, removeFolder, type Kind, type Source } from "../media/library.svelte";
+  import { addFolders, library, readLibrary, removeFolder, type Kind, type Source } from "../media/library.svelte";
   import ListRow from "../media/ListRow.svelte";
   import Rows from "../media/Rows.svelte";
 
   // The folders of one part of Media: only those the user added to it. The last
-  // row adds another.
+  // row adds others.
   interface Props {
     kind: Kind;
     /** Straight to picking a folder, and back once it is picked. */
@@ -75,9 +75,9 @@
     ]);
   }
 
-  function pick(path: string) {
-    // It may take a while to go through; that shows where the folder is.
-    run(() => addFolder({ path, kind }));
+  function pick(paths: string[]) {
+    // They may take a while to go through; that shows where the folders are.
+    run(() => addFolders(kind, paths));
     if (adding) return onBack();
     at = sources.length;
     picking = false;
@@ -99,7 +99,7 @@
 </script>
 
 {#if picking}
-  <FolderPicker {kind} onPick={pick} onClose={() => (adding ? onBack() : (picking = false))} />
+  <FolderPicker {kind} added={sources.map((source) => source.path)} onPick={pick} onClose={() => (adding ? onBack() : (picking = false))} />
 {:else}
   <header>
     <ScreenTitle place="media" name={KIND[kind].folders} />

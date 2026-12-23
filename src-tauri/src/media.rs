@@ -146,11 +146,11 @@ pub fn media_places(app: AppHandle, kind: Kind, path: Option<PathBuf>) -> Vec<Pl
 }
 
 #[tauri::command(async)]
-pub fn media_folder_add(media: State<'_, Media>, folder: Folder) -> CommandResult<()> {
+pub fn media_folders_add(media: State<'_, Media>, folders: Vec<Folder>) -> CommandResult<()> {
     media
         .library()
-        .add_folder(folder)
-        .map_err(|e| CommandError::from(format!("could not save the folder: {e}")))
+        .add_folders(folders)
+        .map_err(|e| CommandError::from(format!("could not save the folders: {e}")))
 }
 
 /// avalon no longer looks in it; the folder stays as it is.

@@ -310,9 +310,11 @@ impl MediaLibrary {
     }
 
     /// One folder can be in several parts; each shows of it what is its own.
-    pub fn add_folder(&self, folder: Folder) -> io::Result<()> {
+    pub fn add_folders(&self, added: Vec<Folder>) -> io::Result<()> {
         let mut folders = lock(&self.folders);
-        folders.add(folder);
+        for folder in added {
+            folders.add(folder);
+        }
         kept::write(&self.folders_file, &*folders)
     }
 
@@ -799,13 +801,13 @@ mod tests {
             path: videos.clone(),
             kind: Kind::Films,
         };
-        media.add_folder(folder.clone()).unwrap();
+        media.add_folders(vec![folder.clone()]).unwrap();
         // Within the other, and told apart from it.
         let recorded = Folder {
             path: videos.join("recorded"),
             kind: Kind::Videos,
         };
-        media.add_folder(recorded.clone()).unwrap();
+        media.add_folders(vec![recorded.clone()]).unwrap();
         media.look();
         let library = media.library();
 
@@ -827,7 +829,7 @@ mod tests {
             path: videos.clone(),
             kind: Kind::Series,
         };
-        media.add_folder(series.clone()).unwrap();
+        media.add_folders(vec![series.clone()]).unwrap();
         media.look();
         let library = media.library();
         assert_eq!(counts(&library), [(3, 0), (3, 0), (2, 0)]);

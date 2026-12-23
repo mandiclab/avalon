@@ -6,11 +6,13 @@
     line?: string;
     value?: string;
     focused: boolean;
+    /** Can be marked, and whether it is. */
+    marked?: boolean;
     /** Not to be had now. */
     dim?: boolean;
   }
 
-  let { icon, name, line, value, focused, dim = false }: Props = $props();
+  let { icon, name, line, value, marked, focused, dim = false }: Props = $props();
 </script>
 
 <div class="row" class:focused class:dim>
@@ -20,6 +22,9 @@
     {#if line}<span class="line">{line}</span>{/if}
   </div>
   {#if value}<span class="value">{value}</span>{/if}
+  {#if marked !== undefined}
+    <i class="box" class:marked><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>
+  {/if}
 </div>
 
 <style>
@@ -93,8 +98,49 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .box {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3.8vh;
+    height: 3.8vh;
+    margin-left: 0.6vh;
+    border: 0.2vh solid rgb(244 244 245 / 0.45);
+  }
+
+  .box::before {
+    content: "";
+    position: absolute;
+    inset: -0.2vh;
+    background: var(--text);
+  }
+
+  .box::before,
+  .box svg {
+    opacity: 0;
+    transition: opacity var(--motion-micro) var(--ease-out);
+  }
+
+  .box svg {
+    position: relative;
+    width: 3vh;
+    height: 3vh;
+    stroke: #0a0b12;
+    stroke-width: 2.6;
+  }
+
+  .box.marked::before,
+  .box.marked svg {
+    opacity: 1;
+  }
+
+  .dim .box {
+    opacity: 0.45;
+  }
+
   .dim .words,
-  .dim svg {
+  .dim > svg {
     opacity: 0.5;
   }
 </style>

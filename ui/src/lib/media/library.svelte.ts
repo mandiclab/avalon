@@ -162,12 +162,13 @@ async function read(look: boolean): Promise<void> {
   all = answer;
 }
 
-/** What is known at once, then what is new in the folders, then what the internet knows of it. */
-export async function readLibrary(): Promise<void> {
+/** What is known at once, then what is new in the folders (`changed`: once they are others), then what the internet knows of it. */
+export async function readLibrary(changed?: Promise<unknown>): Promise<void> {
   if (looking) return;
   looking = true;
   try {
     going = (async () => {
+      await changed;
       if (!all) await read(false);
       await read(true);
     })();
@@ -179,10 +180,14 @@ export async function readLibrary(): Promise<void> {
   if (settings.mediaDetails) lookUp().catch(() => {});
 }
 
-/** The folders are others than before: what is going on is let to end, and then they are gone through. */
-async function lookAgain(): Promise<void> {
-  await going?.catch(() => {});
-  await readLibrary();
+/** The folders become others: they are gone through once, after what is going on now has ended. */
+async function change(command: string, args: Record<string, unknown>): Promise<void> {
+  const changed = invoke(command, args);
+  if (looking) {
+    await changed;
+    await going?.catch(() => {});
+  }
+  await readLibrary(changed);
 }
 
 /** What is known, without the folders being gone through: a film was watched, or marked. */
@@ -212,16 +217,10 @@ async function lookUp(): Promise<void> {
 /** The folders in `path`, or (null) where to begin. */
 export const places = (kind: Kind, path: string | null) => invoke<Place[]>("media_places", { kind, path });
 
-/** Media looks in it from now on, for that kind. */
-export async function addFolder({ path, kind }: Folder): Promise<void> {
-  await invoke("media_folder_add", { folder: { path, kind } });
-  await lookAgain();
-}
+/** Media looks in them from now on, for that kind. */
+export const addFolders = (kind: Kind, paths: string[]) => change("media_folders_add", { folders: paths.map((path) => ({ path, kind })) });
 
-export async function removeFolder({ path, kind }: Folder): Promise<void> {
-  await invoke("media_folder_remove", { folder: { path, kind } });
-  await lookAgain();
-}
+export const removeFolder = ({ path, kind }: Folder) => change("media_folder_remove", { folder: { path, kind } });
 
 export async function hide(one: Hidden): Promise<void> {
   await invoke("media_hide", { one });

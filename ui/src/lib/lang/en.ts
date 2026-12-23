@@ -555,9 +555,14 @@ export const en = {
     turnOn: "Turn on",
     // Folders.
     empty: "Empty",
-    addFolder: "Add a folder",
-    addThis: "Add this folder",
-    addNamed: (folder: string) => `Add “${folder}”`,
+    addFolder: "Add folders",
+    allOf: (folder: string) => `All of “${folder}”`,
+    mark: "Mark",
+    unmark: "Unmark",
+    unmarkAll: "Unmark all",
+    /** Of a number of folders: "3 folders". */
+    addMarked: (folders: string) => `Add ${folders}`,
+    added: "Added",
     up: "Up",
     noFolders: "No folders were found on this computer.",
     notConnected: "Not connected",
