@@ -19,6 +19,7 @@ mod manual;
 mod media;
 mod overlay;
 mod pads;
+mod pairing;
 mod play;
 mod remote_images;
 mod screens;
@@ -97,6 +98,10 @@ macro_rules! handler {
             pads::pads_dress,
             pads::pads_follow,
             pads::pads_rumble,
+            pairing::pairing_begin,
+            pairing::pairing_end,
+            pairing::pairing_again,
+            pairing::pairing_bluetooth_on,
             screens::screens,
             screens::screen_try,
             screens::screen_keep,

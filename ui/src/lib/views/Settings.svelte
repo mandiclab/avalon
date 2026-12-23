@@ -49,6 +49,8 @@
     onHiddenMedia: () => void;
     /** Opens the list of screens avalon can be on. */
     onScreen: () => void;
+    /** Looks for controllers to pair. */
+    onPair: () => void;
     /** Opens the list of what sound can come out of. */
     onOutput: () => void;
     /** Lets the user pick a backup, and asks before it is put back. */
@@ -60,7 +62,7 @@
     onBack: () => void;
   }
 
-  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onOutput, onRestore, onUpdate, run, onBack }: Props = $props();
+  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onPair, onOutput, onRestore, onUpdate, run, onBack }: Props = $props();
 
   type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
   // A row flips a setting with its switch, sets a volume, picks the theme or opens a screen of its own.
@@ -405,6 +407,14 @@
       icon: "M9 3h6v6h6v6h-6v6H9v-6H3V9h6z",
       rows: [
         {
+          act: () => onPair(),
+          label: "Pair",
+          name: "Pair a controller",
+          description: "Over Bluetooth, with nothing but its own buttons",
+          // Bluetooth's rune.
+          icon: "M6.5 7.5l11 9L12 21V3l5.5 4.5-11 9",
+        },
+        {
           key: "vibration",
           name: "Vibration",
           description: "Light controller vibration as you move and choose",
@@ -422,8 +432,8 @@
           key: "fullPads",
           name: "Full PlayStation controller over Bluetooth",
           description: "Light, battery, vibration and touchpad with no cable. If an older game then does not see it, turn it off and on",
-          // Bluetooth's rune.
-          icon: "M6.5 7.5l11 9L12 21V3l5.5 4.5-11 9",
+          // Four corners pulled out: all of it.
+          icon: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9.5 12h5M12 9.5v5",
         },
         {
           key: "invertRotation",

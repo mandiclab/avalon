@@ -22,13 +22,15 @@
   interface Props {
     /** Shown above the options (e.g. the game's name). */
     title?: string;
+    /** Said under the title, a line each; the last one is what is happening now. */
+    lines?: string[];
     options: MenuOption[];
     /** The option the cursor starts on. */
     start?: number;
     onClose: () => void;
   }
 
-  let { title, options, start = 0, onClose }: Props = $props();
+  let { title, lines = [], options, start = 0, onClose }: Props = $props();
 
   // Opening and closing are the same: the scene darkens (or clears) in one short
   // fade (element), quick from the first frame, and the options come and go
@@ -82,6 +84,11 @@
         <div class="list">
           {#if title}
             <h2 transition:fade|global={quick}>{title}</h2>
+          {/if}
+          {#if lines.length > 0}
+            <div class="lines" transition:fade|global={quick} aria-live="polite">
+              {#each lines as line, i (i)}<p>{line}</p>{/each}
+            </div>
           {/if}
           <ul class="options">
             {#each options as option, i (i)}
@@ -149,6 +156,30 @@
     font-size: 2.4vh;
     font-weight: 600;
     text-align: center;
+  }
+
+  /* On a dark of their own: what is under the veil would run through the words. */
+  .lines {
+    padding: 1.8vh 3vh;
+    background: rgb(5 7 14 / 0.92);
+    box-shadow: inset 0 0 0 0.15vh var(--glass-line);
+    display: flex;
+    flex-direction: column;
+    gap: 1vh;
+    margin-bottom: 1vh;
+    font-size: 2vh;
+    font-weight: 500;
+    text-align: center;
+  }
+
+  p {
+    margin: 0;
+    opacity: 0.66;
+  }
+
+  p:last-child {
+    font-weight: 600;
+    opacity: 1;
   }
 
   .options {

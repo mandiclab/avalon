@@ -42,6 +42,7 @@
   import MediaFolders from "./lib/views/MediaFolders.svelte";
   import MediaHidden from "./lib/views/MediaHidden.svelte";
   import { clipProgramme, getPlayer, showFilm, type Kind } from "./lib/media/library.svelte";
+  import { pairAgain, pairControllers, pairing, pairingLines, turnBluetoothOn } from "./lib/pairing.svelte";
   import { gameLamp, themeLamp } from "./lib/padLight";
   import { playSongs, watchSongs } from "./lib/media/songs.svelte";
   import type { Thing } from "./lib/search";
@@ -133,6 +134,8 @@
   let screenMenu = $state<"choose" | "keep" | null>(null);
   /** The menu with what sound can come out of (Settings > Audio). */
   let outputMenu = $state(false);
+  /** Controllers are being paired (Settings > Controls). */
+  let pairMenu = $state(false);
   /** A backup was picked (Settings > System): whether it is to be put back. */
   let backupMenu = $state(false);
   /** What avalon goes away for, when it is to start again by itself: a backup put back, a new version. */
@@ -221,7 +224,7 @@
   // going out at once.
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
-    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || backupMenu || wishSortMenu || browserMenu !== null || mediaMenu !== null,
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || pairMenu || backupMenu || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
   const covering = $derived(menuOpen || optionsOpen || searching || dark);
   // Behind every screen but Home the scene steps back, so what is being set or
@@ -869,6 +872,8 @@
     theme: "M4 6l6-2.5v17L4 18zM10 3.5h10v17H10",
     properties: "M4 7h9M17 7h3M15 4.5v5M4 17h3M11 17h9M9 14.5v5",
     verify: "M4 12.5l5 5L20 6.5",
+    // Its rune.
+    bluetooth: "M6.5 7.5l11 9L12 21V3l5.5 4.5-11 9",
     // A TV on its two feet.
     screen: "M3 5h18v12H3zM7.5 17L6 20M16.5 17l1.5 3",
     // A loudspeaker.
@@ -1063,6 +1068,26 @@
       },
     }));
 
+  // What asks to be paired is paired by itself, for as long as the menu is open.
+  $effect(() => {
+    if (pairMenu) return pairControllers(() => cue("add"));
+  });
+  const pairOptions = $derived<MenuOption[]>([
+    ...(pairing.bluetooth === "off" ? [{ label: "Turn Bluetooth on", icon: ICONS.bluetooth, run: () => run(turnBluetoothOn) }] : []),
+    {
+      label: "Done",
+      icon: ICONS.verify,
+      run: () => {
+        cue("menuClose");
+        pairMenu = false;
+      },
+    },
+    // Last: one that is found while the cursor stands on Done does not push it away.
+    ...pairing.found
+      .filter(({ stage }) => stage === "known")
+      .map(({ id, name }) => ({ label: `Pair ${name} again`, icon: ICONS.bluetooth, run: () => run(() => pairAgain(id)) })),
+  ]);
+
   /** Downloads the new version, and avalon goes away for it. */
   async function update() {
     if (running) return showError("A game is still on. Quit it first");
@@ -1167,6 +1192,7 @@
     versionMenu = null;
     screenMenu = null;
     outputMenu = false;
+    pairMenu = false;
     backupMenu = false;
     browserMenu = null;
     mediaMenu = null;
@@ -1513,6 +1539,10 @@
           onMediaFolders={openMediaFolders}
           onHiddenMedia={() => openMediaList("mediaHidden")}
           onScreen={chooseScreen}
+          onPair={() => {
+            cue("menuOpen");
+            pairMenu = true;
+          }}
           onOutput={openOutputs}
           onRestore={pickBackup}
           onUpdate={update}
@@ -1744,6 +1774,18 @@
     onClose={() => {
       cue("menuClose");
       outputMenu = false;
+    }}
+  />
+{/if}
+
+{#if pairMenu}
+  <Menu
+    title="Pair a controller"
+    lines={pairingLines()}
+    options={pairOptions}
+    onClose={() => {
+      cue("menuClose");
+      pairMenu = false;
     }}
   />
 {/if}

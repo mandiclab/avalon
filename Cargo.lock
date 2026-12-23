@@ -137,6 +137,7 @@ dependencies = [
  "webkit2gtk",
  "webview2-com",
  "windows",
+ "windows-collections",
  "zip 6.0.0",
 ]
 

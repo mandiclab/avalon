@@ -275,7 +275,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Traži se samo u onome što avalon već zna: ništa se ne čita sa diska ni sa interneta dok se kuca.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
   (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, 24-hour clock, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
-  (D-pad: Vibration, Controller light, Full PlayStation controller over Bluetooth, Invert rotation), **System** (čip: Hidden games, Back up avalon, Restore a backup, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
+  (D-pad: Pair a controller, Vibration, Controller light, Full PlayStation controller over Bluetooth, Invert rotation), **System** (čip: Hidden games, Back up avalon, Restore a backup, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz
   kolone nazad na Home. Podešavanja nove kategorije se blago podignu na mesto. **Theme**: sedam
@@ -685,6 +685,11 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   **Novi Steam Controller** radi kao običan džojstik (dugmići kao na Xboxu), kablom, preko svog prijemnika i Bluetooth-a, i kad
   Steam nije upaljen. Dok Steam radi, on od svakog pritiska pravi i taster; avalon taj taster prepozna i ne računa ga
   (`steam-keys.ts`), pa jedan pritisak ostaje jedan.
+- **Uparivanje džojstika** (Vuk, 2026-12-23): Settings > Controls > **Pair a controller** otvara meni sa uputstvom koje dugme da
+  se drži, i dok je otvoren avalon traži i sam uparuje svaki džojstik koji to traži (taj džojstik još ne može ništa da
+  pritisne). Ako je Bluetooth ugašen, tu je Turn Bluetooth on. Džojstik koji je već bio uparen, a ne povezuje se (na primer posle
+  drugog računara), avalon ne dira sam nego ponudi "Pair ... again". Ništa osim džojstika se ne uparuje. Na Linuxu isto preko
+  `bluetoothctl`; na Macu se otvore sistemska podešavanja, jer drugačije ne može.
 - **Svetlo džojstika** (Vuk, 2026-12-23): DualSense (i DualShock 4) svetli bojom teme, a na igri (izabrana, otvorena ili se
   pali) njenom bojom, prvom pravom bojom iz njene palete. Kad su povezana dva ili više, svaki igrač ima svoju: plava, crvena,
   zelena, roze. Menja se tek kad se na igri stane. Settings > Controls > **Controller light** ga gasi. Dok se kuca na avalonovoj
