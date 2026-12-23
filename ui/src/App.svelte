@@ -1076,7 +1076,7 @@
     ];
   }
 
-  /** On a game others are merged into: which of them Play starts. */
+  /** On a game others are merged into: which of them Play and Install are about. */
   const versionOption = (game: Game): MenuOption[] =>
     game.versions.length > 1
       ? [
@@ -1130,6 +1130,9 @@
     run(async () => {
       showLibrary(await api.mergeStats(main.id, other.id));
       showAllGames(await api.allGames());
+      // Two games are one now: which of them is meant by Play is asked at once.
+      const merged = gamesById.get(main.id);
+      if (merged && merged.versions.length > 1) versionMenu = merged;
       renewFeed();
     });
     endMerge();
@@ -1929,6 +1932,7 @@
 {#if versionMenu}
   <Menu
     title={say.game.playStarts}
+    lines={[say.game.versionAbout(versionMenu.title)]}
     options={versionOptions(versionMenu)}
     start={versionMenu.versions.findIndex((version) => version.id === (versionMenu && played(versionMenu).id))}
     onClose={() => {
