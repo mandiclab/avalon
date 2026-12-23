@@ -1641,8 +1641,9 @@
       />
     </div>
   {:else if view === "settings"}
+    <!-- Global: the screen comes and goes with what is around the key, too. -->
     {#key settingsTurn}
-      <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <div class="view" in:viewSwap|global={{ leaving: false }} out:viewSwap|global={{ leaving: true }}>
         <Settings
           onHiddenGames={openHidden}
           onMediaFolders={openMediaFolders}
@@ -1678,7 +1679,8 @@
     </div>
   {:else if view === "media"}
     {#key mediaTurn}
-      <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <!-- As it goes the theme is there again at once, not only when it has gone. -->
+      <div class="view" in:viewSwap|global={{ leaving: false }} out:viewSwap|global={{ leaving: true }} onoutrostart={() => (stage.filmShows = false)}>
         <Media
           onShow={show}
           onMenu={openMediaMenu}

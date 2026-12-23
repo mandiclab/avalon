@@ -661,6 +661,9 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
 - Dok svira svoja muzika, addoni ćute. Plejer im se vraća kad se red završi, ili kad je pauzirana a izabere se druga igra.
 - Stane kad krene igra ili film, pa nastavi posle.
 
+- Slika filma ili serije iza Medije nema svoj izlazak kad se odlazi sa ekrana: ide zajedno sa njim, a tema je iza odmah tu
+  (2026-12-23; inače ceo ekran stoji dok se slika ne izgubi, pa nestane odjednom).
+
 ## Addoni
 
 - avalon ima addone. Addon je folder sa `addon.json` (ime, autor, verzija, opis),

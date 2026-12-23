@@ -49,13 +49,13 @@
     return { duration: duration.scene, easing: cubicOut, css: (t) => `opacity: ${t}` };
   }
 
-  /** Under the next one it stays whole until that covers it. */
+  /** Under the next one it stays whole until that covers it. With the screen or the page it is on it goes as they do. */
   const go = (node: Element) => () => (src ? { duration: duration.scene } : come(node));
 </script>
 
 {#if behind === "page"}<div class="ground"></div>{/if}
 {#key src}
-  {#if src}<div class="art" in:come|global out:go|global><Art {src} {behind} /></div>{/if}
+  <div class="art" in:come out:go>{#if src}<Art {src} {behind} />{/if}</div>
 {/key}
 
 <style>
