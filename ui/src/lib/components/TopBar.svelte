@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
   import { imageSources } from "../api";
+  import { batteryWatch, isLow } from "../batteries.svelte";
   import { say } from "../lang";
   import { minuteClock } from "../minute.svelte";
   import { duration } from "../motion";
@@ -8,13 +9,14 @@
   import { cue } from "../audio";
   import { onAction, type Action } from "../input";
   import { TROPHY } from "../shapes";
+  import Batteries from "./Batteries.svelte";
   import FallbackImage from "./FallbackImage.svelte";
   import Hints from "./Hints.svelte";
 
   // Top right of the home screen: the time, then who is playing (Steam name
   // and square picture), the hours they have played over all their games (the
   // hidden ones left out), then their trophies: one for every game with all its
-  // achievements. The cursor comes to the trophies from the games on Home (up);
+  // achievements. Before them all, a controller whose battery is low. The cursor comes to the trophies from the games on Home (up);
   // A opens their cabinet.
   interface Props {
     profile: Profile | null;
@@ -48,6 +50,8 @@
   }
 
   const time = minuteClock();
+  const batteries = batteryWatch();
+  const low = $derived(batteries.all.filter(isLow));
 
   // A new trophy since avalon last showed them glints once, when the home
   // screen is there to see it.
@@ -63,6 +67,9 @@
 </script>
 
 <div class="top-bar" class:hidden>
+  {#if low.length > 0}
+    <div class="batteries" transition:fade={{ duration: duration.element }}><Batteries batteries={low} /></div>
+  {/if}
   <span class="time">
     {time.clock}{#if time.period}<span class="period">{time.period}</span>{/if}
   </span>
@@ -129,6 +136,10 @@
   .top-bar.hidden {
     opacity: 0;
     transform: translateY(-1vh);
+  }
+
+  .batteries {
+    margin-right: 1.2vh;
   }
 
   .time {

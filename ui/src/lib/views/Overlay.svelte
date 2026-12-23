@@ -5,6 +5,7 @@
   import { cue } from "../audio";
   import Keyboard, { type Typist } from "../browser/Keyboard.svelte";
   import { api, imageSources } from "../api";
+  import Batteries from "../components/Batteries.svelte";
   import FallbackImage from "../components/FallbackImage.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
   import { inOrder } from "../achievements";
@@ -219,18 +220,7 @@
     <aside class="panel">
       <header>
         <p class="clock">{clock}</p>
-        <ul class="batteries">
-          {#each batteries as { id, name, percent, charging } (id)}
-            <li aria-label={say.controllers.battery(name, percent, charging)}>
-              <svg viewBox="0 0 28 14" aria-hidden="true">
-                <path d="M1 1h23v12H1zM24.5 5h2.5v4h-2.5" />
-                <rect x="3" y="3" width={(19 * percent) / 100} height="8" />
-              </svg>
-              {#if charging}<svg class="bolt" viewBox="0 0 8 14" aria-hidden="true"><path d="M5 0L0.5 8H4L3 14l4.5-8H4z" /></svg>{/if}
-              {percent}%
-            </li>
-          {/each}
-        </ul>
+        <Batteries {batteries} />
       </header>
 
       {#if game}
@@ -344,40 +334,6 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-  }
-
-  .batteries {
-    display: flex;
-    gap: 2vh;
-  }
-
-  .batteries li {
-    display: flex;
-    align-items: center;
-    gap: 0.9vh;
-    font-size: 1.8vh;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .batteries svg {
-    width: 3.6vh;
-    height: 1.8vh;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-  }
-
-  .batteries rect {
-    fill: currentColor;
-    stroke: none;
-  }
-
-  .batteries .bolt {
-    width: 1vh;
-    margin: 0 -0.3vh;
-    fill: currentColor;
-    stroke: none;
   }
 
   .error {

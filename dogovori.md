@@ -773,6 +773,9 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   jačina, osvetljenost), a džojstik u ruci odmah svetli njom. Svoja boja važi svuda, i na igrama; sa dva džojstika opet boje igrača. Dok se kuca na avalonovoj
   tastaturi, okidači DualSense-a kvrcnu na svako slovo. Motorići im se čuju kad se spremaju, pa se spreme tek kad palac krene preko
   slova džojstikom; ko kuca krstićem i A, ne čuje ih (2026-12-23).
+- **Baterija džojstika** (Vuk, 2026-12-23): uvek piše u uglu View menija, kao i u overlayu, a na Home (gore desno, ispred sata) samo
+  kad padne na 20% ili manje i ne puni se; tada je i ostatak u njoj crven. Pita se na pola minuta, i to samo dok je avalon napred.
+  DualSense preko Bluetooth-a je javlja samo u punom režimu.
 - **Vibracije:** uz svaki zvuk kontroler koji je poslednji korišćen diskretno zavibrira,
   kratko i lagano, različito za svaku radnju (najjače pri pokretanju igre). Prekidač
   zavibrira kad kuglica stigne. Nema vibracija dok se koristi tastatura ili avalon nije

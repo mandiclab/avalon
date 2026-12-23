@@ -8,6 +8,7 @@
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { cue } from "../audio";
+  import { batteryWatch } from "../batteries.svelte";
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
   import { clock, command, heard, media, positionNow, setVolume, songName, tagsOf, type Tags } from "../media.svelte";
@@ -16,6 +17,7 @@
   import { EXIT, POWER, RESTART, SLEEP } from "../shapes";
   import type { GoingAway } from "../stage.svelte";
   import type { Game } from "../types";
+  import Batteries from "./Batteries.svelte";
   import ButtonGlyph from "./ButtonGlyph.svelte";
   import Hints from "./Hints.svelte";
   import PlaceIcon from "./PlaceIcon.svelte";
@@ -29,7 +31,8 @@
   // out into a whole player: the record bigger, the time line (left and right
   // seek), the volume under the buttons (up and down), and previous, play /
   // pause and next with the buttons that do them.
-  // X, the bumpers and Y work on the music wherever the cursor is.
+  // X, the bumpers and Y work on the music wherever the cursor is. In its corner
+  // is how full the controllers are.
   interface Props {
     games: Map<string, Game>;
     onTravel: (to: Destination) => void;
@@ -66,6 +69,7 @@
   /** 0 the player (chosen as the menu opens), then the places, then the way out. */
   let focus = $state(0);
 
+  const batteries = batteryWatch();
   const now = $derived(media.now);
   // Music already on as the menu opens: its gramophone is there as it is, the
   // record turning and the needle on its groove. Music that starts later comes in.
@@ -185,6 +189,7 @@
 
 <div class="veil" transition:fade={{ duration: duration.element, easing: cubicOut }}></div>
 <div class="panel" role="dialog" aria-label={say.common.view} transition:slide>
+  <div class="batteries"><Batteries batteries={batteries.all} /></div>
   <section class="player" class:open class:focused={focus === 0 && !open} class:quiet={!now}>
     {#if now}
       <div class="deck"><Record {now} {game} {tags} {settled} /></div>
@@ -302,6 +307,12 @@
     background: linear-gradient(to right, rgb(5 7 14 / 0.97), rgb(5 7 14 / 0.9));
     box-shadow: 1vh 0 6vh rgb(0 0 0 / 0.5);
     will-change: transform;
+  }
+
+  .batteries {
+    position: absolute;
+    top: 2.8vh;
+    right: 4.5vh;
   }
 
   /* The player: a widget that opens out in place. Everything in it is laid

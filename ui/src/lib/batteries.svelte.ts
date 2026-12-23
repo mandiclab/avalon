@@ -1,0 +1,34 @@
+// How full the controllers are, for the screens that show it. Only those that
+// tell: over Bluetooth a DualSense does so only as a full PlayStation controller.
+
+import { padBatteries, type Charge } from "./input";
+import { stage } from "./stage.svelte";
+
+const LOW = 20;
+const EVERY_MS = 30_000;
+
+/** Time to plug it in. */
+export const isLow = ({ percent, charging }: Pick<Charge, "percent" | "charging">) => percent <= LOW && !charging;
+
+/** To be made while a component is; asked for again now and then, and not while avalon is away. */
+export function batteryWatch(): { readonly all: Charge[] } {
+  let all = $state.raw<Charge[]>([]);
+  $effect(() => {
+    if (stage.away || !stage.front) return;
+    const read = () =>
+      padBatteries().then(
+        (told) => {
+          if (JSON.stringify(told) !== JSON.stringify(all)) all = told;
+        },
+        () => {},
+      );
+    read();
+    const timer = setInterval(read, EVERY_MS);
+    return () => clearInterval(timer);
+  });
+  return {
+    get all() {
+      return all;
+    },
+  };
+}
