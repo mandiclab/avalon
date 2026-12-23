@@ -650,8 +650,10 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
 - **Skip intro** (Vuk, 2026-12-23): dok ide uvodna špica serije, dole desno je dugme "Skip intro" i A skoči na njen kraj (X i dalje
   pauzira). Samo se pokaže prvih 12 s, posle kad god se vidi vremenska linija. avalon špicu nađe sam: prvih 10 minuta svake
   epizode pretvori u otiske zvuka i traži najduži deo (14 do 140 s) koji je isti u susednim epizodama iste sezone, kao Intro
-  Skipper. To radi jednom, dok 2 minuta niko ništa ne dira i nema ni igre ni filma, i na prvi dodir stane. Prvo serije koje se
-  gledaju. Pamti se u kešu, ništa ne ide na internet. Ako špica nije nađena, dugmeta nema. (Kod: `intros.rs`, `sound.rs`)
+  Skipper. To radi dok 40 s niko ništa ne dira i nema ni igre ni filma, i na prvi dodir stane. Sluša samo serije koje se gledaju,
+  i u njima poslednju gledanu epizodu, onu pre nje i dve posle; ostatak diska ne dira, da se stari disk ne muči (2026-12-23).
+  Epizoda koja se ne pročita za minut se preskoči. Pamti se u kešu, ništa ne ide na internet. Ako špica nije nađena, dugmeta nema.
+  (Kod: `intros.rs`, `sound.rs`)
 - Titlovi se nađu sami ako su pored filma ili u njemu. Film nastavlja tamo gde je stao, ekran se ne gasi dok ide.
 - **Kino karta** (Vuk, 2026-12-23): svaki film odgledan do kraja ostavi pocepanu kartu, sa posterom, imenom, datumom, vremenom i
   brojem. Kad se vratiš iz filma, karta se pocepa pred tobom, pa ode u kutiju kod ostalih. Kutija je u opcijama u Films

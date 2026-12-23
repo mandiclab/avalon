@@ -188,7 +188,7 @@ pub fn media_mark(media: State<'_, Media>, films: Vec<PathBuf>, seen: bool) {
     media.library().mark(&films, seen);
 }
 
-/// Looks for the titles of every series, until all are known or the user wants something.
+/// Looks for the titles of the series being watched, until they are known or the user wants something.
 #[tauri::command]
 pub async fn media_intros(app: AppHandle) {
     let task = move || {
@@ -200,7 +200,7 @@ pub async fn media_intros(app: AppHandle) {
             return;
         }
         let busy = || media.busy.load(Ordering::Relaxed);
-        let seasons = media.library().seasons();
+        let seasons = media.library().being_watched();
         while !busy() && intros.step(&seasons, |path| film::listen(path, &media.cache, busy)) {}
     };
     let _ = tauri::async_runtime::spawn_blocking(task).await;

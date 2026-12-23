@@ -421,8 +421,9 @@ impl Drop for Film {
 
 /// How often it is asked whether it has heard enough.
 const LOOK: Duration = Duration::from_millis(100);
-/// A file that takes longer than this to be heard is given up.
-const PATIENCE: Duration = Duration::from_secs(180);
+/// A file that takes longer than this to be heard is given up for good: its
+/// disk is too slow, or failing, and is not to be made to work for this.
+const PATIENCE: Duration = Duration::from_secs(60);
 
 /// Hears the beginning of a film as fast as the disk gives it, without a
 /// window and without a sound: only its sound is unpacked, into a small file

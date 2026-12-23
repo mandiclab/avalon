@@ -5,6 +5,7 @@ use std::{
     cmp::Reverse,
     collections::{BTreeMap, HashMap},
     io,
+    ops::Range,
     path::{Path, PathBuf},
     sync::{Mutex, MutexGuard, PoisonError},
 };
@@ -442,13 +443,17 @@ impl MediaLibrary {
         lock(&self.diary).mark(films, seen);
     }
 
-    /// Every season that can be reached, for its titles to be looked for: the
-    /// series watched last first, and in it the season watched last.
-    pub fn seasons(&self) -> Vec<Vec<Sight>> {
+    /// The episodes whose titles are to be looked for, a season each: of every
+    /// series being watched those around the last one seen, the series watched
+    /// last first. The rest of the disk is left in peace.
+    pub fn being_watched(&self) -> Vec<Vec<Sight>> {
         let watched = |episode: &Episode| episode.watched.map_or(0, |watched| watched.at);
         let last = |season: &Season| season.episodes.iter().map(watched).max().unwrap_or(0);
-        let mut series = self.library().series;
-        series.sort_by_key(|one| Reverse(one.seasons.iter().map(last).max()));
+        let mut seasons: Vec<Season> = (self.library().series.into_iter())
+            .filter_map(|one| one.seasons.into_iter().max_by_key(last))
+            .filter(|season| last(season) > 0)
+            .collect();
+        seasons.sort_by_key(|season| Reverse(last(season)));
         let files: HashMap<PathBuf, (u64, u64)> = lock(&self.videos)
             .iter()
             .map(|video| (video.path.clone(), (video.size, video.modified)))
@@ -461,13 +466,15 @@ impl MediaLibrary {
                 modified,
             })
         };
-        series
-            .into_iter()
-            .flat_map(|mut one| {
-                one.seasons.sort_by_key(|season| Reverse(last(season)));
-                one.seasons
+        seasons
+            .iter()
+            .map(|Season { episodes, .. }| {
+                let when: Vec<u64> = episodes.iter().map(watched).collect();
+                episodes[around_last(&when)]
+                    .iter()
+                    .filter_map(sight)
+                    .collect()
             })
-            .map(|season| season.episodes.iter().filter_map(sight).collect())
             .collect()
     }
 
@@ -739,11 +746,26 @@ fn lock<T>(of: &Mutex<T>) -> MutexGuard<'_, T> {
     of.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// Of a season's episodes, by when each was watched (0: never), the one watched
+/// last with the one before it and the two to come.
+fn around_last(when: &[u64]) -> Range<usize> {
+    let last = (0..when.len()).max_by_key(|&at| when[at]).unwrap_or(0);
+    last.saturating_sub(1)..(last + 3).min(when.len())
+}
+
 #[cfg(test)]
 mod tests {
     use std::fs;
 
     use super::*;
+
+    #[test]
+    fn titles_are_looked_for_around_the_last_episode_seen() {
+        assert_eq!(around_last(&[0, 5, 9, 0, 0, 0]), 1..5);
+        assert_eq!(around_last(&[9, 0, 0, 0]), 0..3);
+        assert_eq!(around_last(&[1, 2, 3]), 1..3);
+        assert_eq!(around_last(&[]), 0..0);
+    }
 
     #[test]
     fn films_series_and_clips_are_told_apart() {
