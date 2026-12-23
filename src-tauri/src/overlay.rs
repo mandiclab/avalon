@@ -1,6 +1,6 @@
-//! avalon's own overlay: while a game is played, the Xbox button brings up a
-//! see-through avalon window over it (the game's name, how long it has been
-//! played, its achievements, and the way back), and the button or B
+//! avalon's own overlay: while a game is played, the main button (Xbox, PS)
+//! brings up a see-through avalon window over it (the game's name, how long it
+//! has been played, its achievements, and the way back), and the button or B
 //! takes it away again, handing the game the front.
 //!
 //! Nothing is put into the game itself (as Steam's overlay is): anti-cheat
@@ -16,7 +16,7 @@ use crate::{
     play::{self, Playing},
 };
 
-const LABEL: &str = "overlay";
+pub const LABEL: &str = "overlay";
 
 /// Makes the overlay's window, hidden until it is called up. It is the same
 /// interface as avalon's, which sees by its window's name that it is the overlay.
@@ -51,7 +51,7 @@ fn window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(LABEL)
 }
 
-/// The Xbox button while a game is played: the overlay comes, or goes.
+/// The main button while a game is played: the overlay comes, or goes.
 pub fn toggle(app: &AppHandle) {
     let Some(overlay) = window(app) else { return };
     if overlay.is_visible().unwrap_or(false) {

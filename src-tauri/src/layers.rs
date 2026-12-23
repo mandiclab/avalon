@@ -12,7 +12,7 @@ use tauri::{
 
 use crate::{
     commands::{CommandError, CommandResult},
-    front,
+    front, pads,
 };
 
 /// Brings the window called `label` over avalon, in front; made if there is none yet.
@@ -57,6 +57,7 @@ pub fn rest(app: &AppHandle) {
         let page: &Webview = main.as_ref();
         let _ = main.emit("aside", true);
         let _ = page.hide();
+        pads::leave(main.label());
     }
 }
 

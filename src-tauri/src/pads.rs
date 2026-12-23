@@ -1,0 +1,207 @@
+//! The controllers, for avalon's pages: read here (crates/avalon-pads), on a
+//! thread of their own, whatever has the screen. A page that is in front asks
+//! for them, and is told each time one of them changes; with nothing moving it
+//! is told nothing.
+//!
+//! The main button (Xbox, PS, Steam) over a game is the overlay's: the game's
+//! own page sleeps then, and the button is answered from here.
+
+use std::{
+    sync::{
+        Mutex, OnceLock, PoisonError,
+        mpsc::{self, Receiver, RecvTimeoutError, Sender},
+    },
+    thread,
+    time::{Duration, Instant},
+};
+
+use avalon_pads::{Button, Family, Pad, Pads};
+use tauri::{AppHandle, Emitter, WebviewWindow};
+
+use crate::{log, overlay, play};
+
+const EVENT: &str = "pads";
+
+/// How often they are read while a page follows them: oftener than any screen draws.
+const FOLLOWED: Duration = Duration::from_millis(4);
+/// Behind a game only the main button counts.
+const BEHIND: Duration = Duration::from_millis(16);
+/// With none connected, how soon a new one is noticed.
+const NONE: Duration = Duration::from_millis(500);
+/// Sticks alone are told of this often: more than a screen can show.
+const STICKS: Duration = Duration::from_millis(8);
+
+/// The pages that follow the controllers now, by the names of their windows.
+static FOLLOWING: Mutex<Vec<String>> = Mutex::new(Vec::new());
+static TASKS: OnceLock<Sender<Task>> = OnceLock::new();
+
+enum Task {
+    /// A page has begun to follow: it is told how things stand.
+    Tell(String),
+    Rumble {
+        id: u32,
+        strong: f32,
+        weak: f32,
+        milliseconds: u32,
+    },
+}
+
+fn ask(task: Task) {
+    if let Some(tasks) = TASKS.get() {
+        let _ = tasks.send(task);
+    }
+}
+
+/// The page is in front and follows the controllers, or no longer does.
+#[tauri::command]
+pub fn pads_follow(window: WebviewWindow, on: bool) {
+    let label = window.label();
+    leave(label);
+    if on {
+        following(|pages| pages.push(label.to_owned()));
+        ask(Task::Tell(label.to_owned()));
+    }
+}
+
+/// The window is hidden: its page follows nothing.
+pub fn leave(label: &str) {
+    following(|pages| pages.retain(|page| page != label));
+}
+
+fn following<T>(with: impl FnOnce(&mut Vec<String>) -> T) -> T {
+    with(&mut FOLLOWING.lock().unwrap_or_else(PoisonError::into_inner))
+}
+
+/// Vibrates one of them: the heavy motor and the light one, 0 to 1.
+#[tauri::command]
+pub fn pads_rumble(id: u32, strong: f32, weak: f32, milliseconds: u32) {
+    ask(Task::Rumble {
+        id,
+        strong,
+        weak,
+        milliseconds,
+    });
+}
+
+/// Starts reading them.
+pub fn watch(app: AppHandle) {
+    let (tasks, asked) = mpsc::channel();
+    if TASKS.set(tasks).is_err() {
+        return;
+    }
+    thread::spawn(move || match Pads::start() {
+        Ok(pads) => follow(&app, pads, &asked),
+        Err(error) => log::note("controllers", format!("cannot be read: {error}")),
+    });
+}
+
+fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
+    let mut told = Vec::new();
+    let mut told_at = Instant::now();
+    let mut main_held = false;
+    loop {
+        let changed = pads.read();
+
+        let held = pads.all().iter().any(|pad| pad.state.holds(Button::Main));
+        if held && !main_held {
+            main_button(app);
+        }
+        main_held = held;
+
+        let pages = following(|pages| pages.clone());
+        if !pages.is_empty() {
+            let now: Vec<Told> = pads.all().iter().map(Told::of).collect();
+            let pressed = changed || !same_buttons(&now, &told);
+            if now != told && (pressed || told_at.elapsed() >= STICKS) {
+                for page in &pages {
+                    tell(app, page, &now);
+                }
+                told = now;
+                told_at = Instant::now();
+            }
+        }
+
+        // A short sleep that is kept to, and then whatever was asked; with
+        // nothing to read, it waits to be asked.
+        let first = if pads.all().is_empty() {
+            match asked.recv_timeout(NONE) {
+                Ok(task) => Some(task),
+                Err(RecvTimeoutError::Timeout) => None,
+                Err(RecvTimeoutError::Disconnected) => return,
+            }
+        } else {
+            thread::sleep(if pages.is_empty() { BEHIND } else { FOLLOWED });
+            None
+        };
+        for task in first.into_iter().chain(asked.try_iter()) {
+            match task {
+                Task::Tell(page) => {
+                    told = pads.all().iter().map(Told::of).collect();
+                    tell(app, &page, &told);
+                }
+                Task::Rumble {
+                    id,
+                    strong,
+                    weak,
+                    milliseconds,
+                } => pads.rumble(id, strong, weak, milliseconds),
+            }
+        }
+    }
+}
+
+/// Over a game it brings up the overlay, and takes it away. In front, avalon's
+/// pages answer it themselves.
+fn main_button(app: &AppHandle) {
+    let in_front = following(|pages| pages.iter().any(|page| page != overlay::LABEL));
+    if !in_front && play::playing().is_some() {
+        overlay::toggle(app);
+    }
+}
+
+fn tell(app: &AppHandle, page: &str, pads: &[Told]) {
+    // The overlay's own main button is answered here.
+    let pads: Vec<Told> = pads
+        .iter()
+        .cloned()
+        .map(|mut pad| {
+            if page == overlay::LABEL {
+                pad.2 &= !(1 << Button::Main as u32);
+            }
+            pad
+        })
+        .collect();
+    let _ = app.emit_to(page, EVENT, pads);
+}
+
+/// A controller as a page is told of it (ui/src/lib/input/pads.ts): its number,
+/// whose it is, the buttons held, the sticks and the triggers, the finger on
+/// its touchpad.
+#[derive(Clone, PartialEq, serde::Serialize)]
+struct Told(u32, &'static str, u32, [i8; 4], [i8; 2], Option<[i16; 2]>);
+
+impl Told {
+    fn of(pad: &Pad) -> Self {
+        let state = pad.state;
+        Self(
+            pad.id,
+            family(pad.family),
+            state.buttons,
+            state.sticks,
+            state.triggers,
+            state.finger,
+        )
+    }
+}
+
+fn same_buttons(one: &[Told], other: &[Told]) -> bool {
+    one.len() == other.len() && one.iter().zip(other).all(|(one, other)| one.2 == other.2)
+}
+
+fn family(family: Family) -> &'static str {
+    match family {
+        Family::Xbox => "xbox",
+        Family::PlayStation => "playstation",
+        Family::Steam => "steam",
+    }
+}

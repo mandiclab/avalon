@@ -1,0 +1,208 @@
+//! Controllers, read through SDL. It knows them by themselves: a DualSense over
+//! Bluetooth, the new Steam Controller without Steam, any Xbox pad, with their
+//! main button, battery, vibration and light. Each is kept apart from the
+//! others. Works also while something else has the screen.
+//!
+//! All of it happens on one thread: the one that called [`Pads::start`].
+
+mod sdl;
+
+use std::{collections::HashMap, marker::PhantomData};
+
+/// Whose buttons it has, for what is shown on the screen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Family {
+    Xbox,
+    PlayStation,
+    /// Valve's: Xbox letters, and seen by Steam at the same time.
+    Steam,
+}
+
+/// The buttons, each a bit of [`State::buttons`] with this number: the order of
+/// the browsers' "standard" gamepad, which the interface is written in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u32)]
+pub enum Button {
+    A,
+    B,
+    X,
+    Y,
+    LeftBumper,
+    RightBumper,
+    /// Pulled past a third.
+    LeftTrigger,
+    RightTrigger,
+    View,
+    Menu,
+    LeftStick,
+    RightStick,
+    Up,
+    Down,
+    Left,
+    Right,
+    /// Xbox, PS, Steam.
+    Main,
+    /// The touchpad pressed down.
+    Touchpad,
+}
+
+/// How a controller stands. Coarse enough that one lying on a table does not change.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct State {
+    pub buttons: u32,
+    /// Left across and down, right across and down, each -100 to 100.
+    pub sticks: [i8; 4],
+    /// Left and right, 0 to 100.
+    pub triggers: [i8; 2],
+    /// Where a finger is on the touchpad, each way 0 to 1000.
+    pub finger: Option<[i16; 2]>,
+}
+
+impl State {
+    pub fn holds(&self, button: Button) -> bool {
+        self.buttons & (1 << button as u32) != 0
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Battery {
+    /// 0 to 100.
+    pub percent: u8,
+    pub charging: bool,
+}
+
+/// How the triggers of a DualSense feel under the finger.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Triggers {
+    Free,
+    /// A short way in there is a point to press past, as of a key.
+    Click,
+}
+
+pub struct Pad {
+    /// The same one gets the same number again when it comes back.
+    pub id: u32,
+    pub name: String,
+    pub family: Family,
+    pub state: State,
+    /// Unknown for some, and for a PlayStation one over Bluetooth until it speaks in full.
+    pub battery: Option<Battery>,
+    wireless: bool,
+    sony: bool,
+    handle: sdl::Handle,
+}
+
+impl Pad {
+    /// Vibration and light can be sent to it without changing how other programs see it.
+    ///
+    /// A PlayStation controller over Bluetooth starts out simple: any program can
+    /// read it, but it has no light, vibration or battery. The first thing sent
+    /// to it has it speak in full, until it is turned off, and then programs that
+    /// read it in the old way (DirectInput) see nothing. One that already does
+    /// (Steam has it do so, or it was allowed: [`Pads::set_full`]) tells its battery.
+    fn open_to_effects(&self, allowed: bool) -> bool {
+        allowed || !self.sony || !self.wireless || self.battery.is_some()
+    }
+}
+
+pub struct Pads {
+    pads: Vec<Pad>,
+    known: HashMap<String, u32>,
+    full: bool,
+    /// SDL is spoken to from one thread only.
+    _here: PhantomData<*const ()>,
+}
+
+impl Pads {
+    /// Finds the controllers there are. Once in a program.
+    pub fn start() -> Result<Self, String> {
+        sdl::start()?;
+        Ok(Self {
+            pads: Vec::new(),
+            known: HashMap::new(),
+            full: false,
+            _here: PhantomData,
+        })
+    }
+
+    /// Reads them all; true when one came or went.
+    pub fn read(&mut self) -> bool {
+        let there = sdl::update();
+        let before = self.pads.len();
+        self.pads
+            .retain(|pad| there.contains(&pad.handle.instance()) && pad.handle.connected());
+        let mut changed = self.pads.len() != before;
+        for instance in there {
+            if self
+                .pads
+                .iter()
+                .any(|pad| pad.handle.instance() == instance)
+            {
+                continue;
+            }
+            if let Some(handle) = sdl::Handle::open(instance) {
+                let next = self.known.len() as u32;
+                let id = *self.known.entry(handle.identity()).or_insert(next);
+                self.pads.push(Pad {
+                    id,
+                    name: handle.name(),
+                    family: handle.family(),
+                    state: State::default(),
+                    battery: None,
+                    wireless: handle.wireless(),
+                    sony: handle.sony(),
+                    handle,
+                });
+                changed = true;
+            }
+        }
+        for pad in &mut self.pads {
+            pad.state = pad.handle.state();
+            pad.battery = pad.handle.battery();
+        }
+        changed
+    }
+
+    pub fn all(&self) -> &[Pad] {
+        &self.pads
+    }
+
+    /// PlayStation controllers over Bluetooth may be had to speak in full: see [`Pad`].
+    /// Taking it back has no effect on one that does, until it is turned off.
+    pub fn set_full(&mut self, full: bool) {
+        self.full = full;
+        sdl::allow_full(full);
+    }
+
+    fn open(&self, id: u32) -> Option<&Pad> {
+        self.pads
+            .iter()
+            .find(|pad| pad.id == id && pad.open_to_effects(self.full))
+    }
+
+    /// Vibrates it: the heavy motor and the light one, 0 to 1.
+    pub fn rumble(&self, id: u32, strong: f32, weak: f32, milliseconds: u32) {
+        if let Some(pad) = self.open(id) {
+            pad.handle.rumble(strong, weak, milliseconds);
+        }
+    }
+
+    /// Sets its light, if it has one; false when it cannot be sent there (yet).
+    pub fn light(&self, id: u32, colour: [u8; 3]) -> bool {
+        self.open(id).is_some_and(|pad| pad.handle.light(colour))
+    }
+
+    /// How the triggers feel, on one that can do that.
+    pub fn triggers(&self, id: u32, feel: Triggers) {
+        if let Some(pad) = self.open(id) {
+            pad.handle.triggers(feel);
+        }
+    }
+}
+
+impl Drop for Pads {
+    fn drop(&mut self) {
+        self.pads.clear();
+        sdl::stop();
+    }
+}

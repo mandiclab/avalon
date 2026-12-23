@@ -1,0 +1,97 @@
+// The controllers as they stand, from the Rust side (src-tauri/src/pads.rs),
+// which reads every kind, each on its own. While this page is in front it
+// follows them: it is told whenever one changes, and nothing while none does.
+
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+
+/** Whose buttons it has. Steam's own has Xbox letters, and Steam may turn it into keys meanwhile (see `emit`). */
+export type PadFamily = "xbox" | "playstation" | "steam";
+
+export interface Pad {
+  /** Its own number, the same again when it comes back. */
+  id: number;
+  family: PadFamily;
+  /** The buttons held: a bit each, numbered as in `BUTTON`. */
+  held: number;
+  /** The left stick across and down, then the right one; -1 to 1. */
+  axes: [number, number, number, number];
+  /** Left and right, 0 to 1. */
+  triggers: [number, number];
+  /** Where a finger is on the touchpad, each way 0 to 1; null: nowhere. */
+  finger: [number, number] | null;
+}
+
+/** The buttons by number, in Xbox naming: the order of crates/avalon-pads. */
+export const BUTTON = {
+  a: 0,
+  b: 1,
+  x: 2,
+  y: 3,
+  lb: 4,
+  rb: 5,
+  lt: 6,
+  rt: 7,
+  view: 8,
+  menu: 9,
+  leftStick: 10,
+  rightStick: 11,
+  up: 12,
+  down: 13,
+  left: 14,
+  right: 15,
+  main: 16,
+  touchpad: 17,
+} as const;
+
+export const holds = (pad: Pad, button: number) => (pad.held & (1 << button)) !== 0;
+
+/** Whether anything of it is held, pushed or touched. */
+export const inUse = (pad: Pad) => pad.held !== 0 || pad.finger !== null || [...pad.axes, ...pad.triggers].some((way) => way !== 0);
+
+type Told = [number, PadFamily, number, Pad["axes"], Pad["triggers"], [number, number] | null];
+
+let all: Pad[] = [];
+let following = false;
+/** Nothing has been told since it began to follow. */
+let awaiting = false;
+
+/** Every controller there is; none while this page does not follow them. */
+export const pads = (): readonly Pad[] => all;
+
+/** Hears how they stand each time one changes; `first`: since this page began to follow, so what is held was pressed for someone else. */
+export function onPads(then: (first: boolean) => void): () => void {
+  const listening = listen<Told[]>("pads", ({ payload }) => {
+    if (!following) return;
+    const part = (ways: number[], of: number) => ways.map((way) => way / of);
+    all = payload.map(([id, family, held, axes, triggers, finger]) => ({
+      id,
+      family,
+      held,
+      axes: part(axes, 100) as Pad["axes"],
+      triggers: part(triggers, 100) as Pad["triggers"],
+      finger: finger && (part(finger, 1000) as [number, number]),
+    }));
+    const first = awaiting;
+    awaiting = false;
+    then(first);
+  });
+  return () => {
+    follow(false);
+    listening.then((stop) => stop());
+  };
+}
+
+/** This page is in front (`anew`: it may have been hidden meanwhile), or no longer is. */
+export function follow(on: boolean, anew = false): void {
+  if (on === following && !(on && anew)) return;
+  following = on;
+  awaiting = on;
+  all = [];
+  invoke("pads_follow", { on }).catch(() => {});
+}
+
+/** Vibrates one: the heavy motor and the light one, 0 to 1. */
+export function rumble(id: number, strong: number, weak: number, milliseconds: number): void {
+  invoke("pads_rumble", { id, strong, weak, milliseconds }).catch(() => {});
+}

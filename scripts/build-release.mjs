@@ -10,10 +10,10 @@
 // AVALON_DOWNLOADS is where the installer will be downloaded from; without it, the
 // release on GitHub with this version's tag. updates.json is pushed last,
 // once the installer can be downloaded there.
-import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { tauri } from "./tauri.mjs";
 
 const root = new URL("../", import.meta.url);
 const { version, plugins } = JSON.parse(readFileSync(new URL("src-tauri/tauri.conf.json", root), "utf8"));
@@ -26,12 +26,8 @@ if (missing) {
 }
 
 const config = JSON.stringify({ bundle: { createUpdaterArtifacts: true } });
-const { status } = spawnSync(
-  process.execPath,
-  ["node_modules/@tauri-apps/cli/tauri.js", "build", "--config", config, ...process.argv.slice(2)],
-  { stdio: "inherit", cwd: root },
-);
-if (status !== 0) process.exit(status ?? 1);
+const status = tauri(["build", "--config", config, ...process.argv.slice(2)]);
+if (status !== 0) process.exit(status);
 
 // The systems this one builds for: what is signed, and the name of the system in updates.json.
 const system = { win32: "windows", darwin: "darwin", linux: "linux" }[process.platform];

@@ -12,6 +12,7 @@ tauri-build = { version = "2", features = [] }
 avalon-addons = { workspace = true, optional = true }
 avalon-core.workspace = true
 avalon-media.workspace = true
+avalon-pads.workspace = true
 avalon-steam.workspace = true
 include_dir = { version = "0.7", optional = true }
 open = "5"

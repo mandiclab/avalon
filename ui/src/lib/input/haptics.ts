@@ -6,6 +6,7 @@
 import type { Sound } from "../audio";
 import { settings } from "../settings.svelte";
 import { input } from "./device.svelte";
+import { rumble } from "./pads";
 
 interface Touch {
   /** Low, heavy motor, 0 to 1. */
@@ -42,21 +43,16 @@ const TOUCHES: Partial<Record<Sound, Touch>> = {
 let lastPad: number | null = null;
 
 /** The pad that sent the latest press (see gamepad.ts). */
-export function usedPad(index: number): void {
-  lastPad = index;
+export function usedPad(id: number): void {
+  lastPad = id;
 }
 
 /** Vibrates the pad in hand for `sound`, if it has a touch. */
 export function touch(sound: Sound): void {
   const feel = TOUCHES[sound];
   if (!feel || !settings.vibration || lastPad === null || input.device === "keyboard" || !document.hasFocus()) return;
-  const pad = navigator.getGamepads()[lastPad];
-  pad?.vibrationActuator
-    ?.playEffect("dual-rumble", {
-      startDelay: feel.delay ?? 0,
-      duration: feel.ms,
-      strongMagnitude: feel.strong,
-      weakMagnitude: feel.weak,
-    })
-    .catch(() => {});
+  const id = lastPad;
+  const now = () => rumble(id, feel.strong, feel.weak, feel.ms);
+  if (feel.delay) setTimeout(now, feel.delay);
+  else now();
 }

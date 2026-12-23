@@ -47,7 +47,7 @@ export function onAction(handler: Handler): () => void {
 // system menu and the music player, which open or close themselves.
 const globals: Partial<Record<Global, () => void>> = {};
 let lastMenu = 0;
-// One press can arrive twice (the browser and the Xbox button watcher).
+// A press that shakes is one press.
 const MENU_DEBOUNCE_MS = 250;
 
 function onGlobal(input: Global, handler: () => void): () => void {

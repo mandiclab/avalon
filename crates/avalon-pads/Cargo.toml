@@ -1,0 +1,17 @@
+[package]
+name = "avalon-pads"
+description = "Controllers, read through SDL: every one on its own, whatever its maker"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+
+# Only SDL's controllers are built, and into avalon itself: nothing comes along with it.
+[dependencies.sdl3-sys]
+version = "0.7.4"
+default-features = false
+features = [
+    "build-from-source-static",
+    "no-default-subsystems",
+    "sdl-joystick",
+    "sdl-hidapi",
+]

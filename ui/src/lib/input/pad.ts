@@ -5,6 +5,7 @@
 // main button (Xbox, PS) stays avalon's.
 
 import { listener } from "./actions";
+import { BUTTON, holds, type Pad } from "./pads";
 
 export type PadButton =
   | "a"
@@ -39,10 +40,7 @@ export interface Hands {
   key?: (event: KeyboardEvent, down: boolean) => boolean;
 }
 
-// Indices of the W3C "standard" gamepad layout.
-const BUTTONS: ReadonlyArray<PadButton> = [
-  "a", "b", "x", "y", "lb", "rb", "lt", "rt", "view", "menu", "leftStick", "rightStick", "up", "down", "left", "right",
-];
+const BUTTONS = (Object.keys(BUTTON) as (keyof typeof BUTTON)[]).filter((name) => name !== "main" && name !== "touchpad");
 const TRIGGER_PULL = 0.4;
 const REPEAT_DELAY_MS = 420;
 const REPEAT_INTERVAL_MS = 70;
@@ -71,26 +69,26 @@ export function padOwner(): Hands | null {
   return taken.findLast((entry) => entry.by === by)?.hands ?? null;
 }
 
-/** From the gamepad poll, at every reading: `pads` are the ones that count (none while avalon is not in front). Returns the pad in use. */
-export function readPads(pads: Gamepad[], now: number): Gamepad | null {
+/** From the gamepad poll, at every reading: `pads` are the ones that count (none while avalon is not in front); `first`: what is held was pressed for someone else. Returns the pad in use. */
+export function readPads(pads: readonly Pad[], now: number, first: boolean): Pad | null {
   const next = padOwner();
   const held = new Set<PadButton>();
-  let used: Gamepad | null = null;
+  let used: Pad | null = null;
   const left = { x: 0, y: 0 };
   const right = { x: 0, y: 0 };
   for (const pad of next ? pads : []) {
     const before = held.size;
-    BUTTONS.forEach((button, index) => {
-      const state = pad.buttons[index];
-      if (button === "lt" || button === "rt" ? (state?.value ?? 0) > TRIGGER_PULL : state?.pressed) held.add(button);
-    });
-    const [lx = 0, ly = 0, rx = 0, ry = 0] = pad.axes;
+    for (const button of BUTTONS) {
+      const pulled = button === "lt" ? pad.triggers[0] : button === "rt" ? pad.triggers[1] : null;
+      if (pulled === null ? holds(pad, BUTTON[button]) : pulled > TRIGGER_PULL) held.add(button);
+    }
+    const [lx, ly, rx, ry] = pad.axes;
     if (Math.hypot(lx, ly) > Math.hypot(left.x, left.y)) Object.assign(left, { x: lx, y: ly });
     if (Math.hypot(rx, ry) > Math.hypot(right.x, right.y)) Object.assign(right, { x: rx, y: ry });
     if (held.size > before || Math.max(Math.hypot(lx, ly), Math.hypot(rx, ry)) > 0.5) used = pad;
   }
 
-  if (next !== owner) {
+  if (next !== owner || first) {
     // What is held was pressed for someone else.
     for (const button of due.keys()) owner?.release?.(button);
     due.clear();

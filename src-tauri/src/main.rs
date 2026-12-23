@@ -18,6 +18,7 @@ mod log;
 mod manual;
 mod media;
 mod overlay;
+mod pads;
 mod play;
 mod remote_images;
 mod screens;
@@ -92,6 +93,8 @@ macro_rules! handler {
             overlay::overlay_playing,
             overlay::overlay_close,
             overlay::overlay_to_avalon,
+            pads::pads_follow,
+            pads::pads_rumble,
             screens::screens,
             screens::screen_try,
             screens::screen_keep,
@@ -261,7 +264,7 @@ fn main() {
             log::watch(&main);
 
             overlay::setup(app.handle())?;
-            system::watch_guide_button(app.handle().clone());
+            pads::watch(app.handle().clone());
             #[cfg(feature = "addons")]
             addons::setup(app)?;
             Ok(())

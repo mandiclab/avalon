@@ -20,6 +20,8 @@ You need:
 - [Node.js](https://nodejs.org) LTS
 - Platform prerequisites for [Tauri 2](https://v2.tauri.app/start/prerequisites/)
   (on Windows: Microsoft C++ Build Tools and WebView2)
+- [CMake](https://cmake.org), which builds SDL, the part that reads controllers
+  (on Windows it is already in the Build Tools, and found there)
 
 ```sh
 npm install
@@ -45,7 +47,7 @@ none. How to make the key is at the top of [scripts/build-release.mjs](scripts/b
 | X       | Space      | Pause the music; on the Store tile, the wishlist; in Media, how it looks |
 | Y       | C          | Keep the music playing |
 | View, then Search | F | Search everything you have, and the web |
-| Xbox button | Home   | System menu; over a game (Xbox button only), avalon's overlay |
+| Xbox / PS / Steam button | Home | System menu; over a game (the controller's button only), avalon's overlay |
 
 ## Addons
 
@@ -62,6 +64,7 @@ songs, only a folder for each game to put yours in.
 crates/avalon-core    Source-agnostic model: Game, GameSource, Catalog, Library
 crates/avalon-steam   Steam source: library folders, manifests, artwork, launching
 crates/avalon-addons  Installed addons and their files
+crates/avalon-pads    Controllers of every kind, read through SDL
 addons                The addons that come with avalon
 src-tauri             Desktop shell: window and the commands the UI calls
 ui                    Svelte interface: input, navigation, views

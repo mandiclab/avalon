@@ -1,0 +1,357 @@
+//! What is asked of SDL. Nothing outside this file is unsafe.
+
+use std::{
+    ffi::{CStr, c_char, c_int},
+    ptr,
+};
+
+use sdl3_sys::everything::*;
+
+use crate::{Battery, Button, Family, State, Triggers};
+
+/// Below this a stick is taken as resting: it never lies quite still. The
+/// interface's own dead zone is larger.
+const STILL: f32 = 0.08;
+/// A trigger pulled this far counts as a button, as browsers have it.
+const PULLED: i8 = 30;
+
+/// Every button SDL tells of that avalon knows.
+const BUTTONS: [(SDL_GamepadButton, Button); 16] = [
+    (SDL_GAMEPAD_BUTTON_SOUTH, Button::A),
+    (SDL_GAMEPAD_BUTTON_EAST, Button::B),
+    (SDL_GAMEPAD_BUTTON_WEST, Button::X),
+    (SDL_GAMEPAD_BUTTON_NORTH, Button::Y),
+    (SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, Button::LeftBumper),
+    (SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, Button::RightBumper),
+    (SDL_GAMEPAD_BUTTON_BACK, Button::View),
+    (SDL_GAMEPAD_BUTTON_START, Button::Menu),
+    (SDL_GAMEPAD_BUTTON_LEFT_STICK, Button::LeftStick),
+    (SDL_GAMEPAD_BUTTON_RIGHT_STICK, Button::RightStick),
+    (SDL_GAMEPAD_BUTTON_DPAD_UP, Button::Up),
+    (SDL_GAMEPAD_BUTTON_DPAD_DOWN, Button::Down),
+    (SDL_GAMEPAD_BUTTON_DPAD_LEFT, Button::Left),
+    (SDL_GAMEPAD_BUTTON_DPAD_RIGHT, Button::Right),
+    (SDL_GAMEPAD_BUTTON_GUIDE, Button::Main),
+    (SDL_GAMEPAD_BUTTON_TOUCHPAD, Button::Touchpad),
+];
+
+fn hint(name: *const c_char, value: &CStr) {
+    // SAFETY: both are strings that end; SDL copies the value.
+    unsafe { SDL_SetHint(name, value.as_ptr()) };
+}
+
+pub fn start() -> Result<(), String> {
+    // Read also while a game has the screen: its menu is called up with them.
+    hint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, c"1");
+    // New ones are listened for on a thread of SDL's own: avalon has no loop of its for that here.
+    hint(SDL_HINT_JOYSTICK_THREAD, c"1");
+    // A PlayStation controller over Bluetooth is left as it is: see `Pad`.
+    allow_full(false);
+    // Its small white lights are left alone: they would say "player 1" of the only one there is.
+    hint(SDL_HINT_JOYSTICK_HIDAPI_PS5_PLAYER_LED, c"0");
+    // A Mac's own way of reading them belongs to a program's main thread.
+    hint(SDL_HINT_JOYSTICK_MFI, c"0");
+    // The rest is avalon's own business: how the computer keeps time, and how it is asked to quit.
+    hint(SDL_HINT_TIMER_RESOLUTION, c"0");
+    hint(SDL_HINT_NO_SIGNAL_HANDLERS, c"1");
+    // SAFETY: called once, before anything else of SDL's.
+    unsafe {
+        SDL_SetMainReady();
+        if !SDL_InitSubSystem(SDL_INIT_GAMEPAD) {
+            return Err(text(SDL_GetError()).unwrap_or_default());
+        }
+        // They are asked how they stand; nobody would take events out of the queue.
+        SDL_SetGamepadEventsEnabled(false);
+        SDL_SetJoystickEventsEnabled(false);
+    }
+    Ok(())
+}
+
+pub fn stop() {
+    // SAFETY: every controller has been closed by now.
+    unsafe { SDL_QuitSubSystem(SDL_INIT_GAMEPAD) };
+}
+
+pub fn allow_full(full: bool) {
+    hint(
+        SDL_HINT_JOYSTICK_ENHANCED_REPORTS,
+        if full { c"1" } else { c"auto" },
+    );
+}
+
+/// Reads everything; returns the controllers there are now.
+pub fn update() -> Vec<SDL_JoystickID> {
+    // SAFETY: SDL is started; the list is SDL's to be freed, and as long as it says.
+    unsafe {
+        SDL_UpdateGamepads();
+        // Comings and goings are still queued: seen from the list, they are let go.
+        SDL_FlushEvents(0, u32::from(u16::MAX));
+        let mut count: c_int = 0;
+        let list = SDL_GetGamepads(&mut count);
+        if list.is_null() {
+            return Vec::new();
+        }
+        let all = std::slice::from_raw_parts(list, count.max(0) as usize).to_vec();
+        SDL_free(list.cast());
+        all
+    }
+}
+
+fn text(from: *const c_char) -> Option<String> {
+    if from.is_null() {
+        return None;
+    }
+    // SAFETY: SDL's strings end, and live at least until its next call.
+    let text = unsafe { CStr::from_ptr(from) }.to_string_lossy();
+    (!text.is_empty()).then(|| text.into_owned())
+}
+
+/// An open controller; closed when dropped.
+pub struct Handle {
+    pad: *mut SDL_Gamepad,
+    instance: SDL_JoystickID,
+}
+
+impl Handle {
+    pub fn open(instance: SDL_JoystickID) -> Option<Self> {
+        // SAFETY: one that is gone by now is not opened.
+        let pad = unsafe { SDL_OpenGamepad(instance) };
+        (!pad.is_null()).then_some(Self { pad, instance })
+    }
+
+    pub fn instance(&self) -> SDL_JoystickID {
+        self.instance
+    }
+
+    // SAFETY, here and below: `pad` is open for as long as `self` is.
+    pub fn connected(&self) -> bool {
+        unsafe { SDL_GamepadConnected(self.pad) }
+    }
+
+    pub fn name(&self) -> String {
+        text(unsafe { SDL_GetGamepadName(self.pad) }).unwrap_or_else(|| "Controller".to_owned())
+    }
+
+    /// What it is known by when it comes back: its own number, or else where it is connected.
+    pub fn identity(&self) -> String {
+        unsafe {
+            text(SDL_GetGamepadSerial(self.pad))
+                .or_else(|| text(SDL_GetGamepadPath(self.pad)))
+                .unwrap_or_else(|| self.name())
+        }
+    }
+
+    pub fn family(&self) -> Family {
+        match unsafe { SDL_GetRealGamepadType(self.pad) } {
+            SDL_GAMEPAD_TYPE_PS3 | SDL_GAMEPAD_TYPE_PS4 | SDL_GAMEPAD_TYPE_PS5 => {
+                Family::PlayStation
+            }
+            SDL_GAMEPAD_TYPE_STEAM => Family::Steam,
+            _ => Family::Xbox,
+        }
+    }
+
+    /// One that starts out simple over Bluetooth.
+    pub fn sony(&self) -> bool {
+        matches!(
+            unsafe { SDL_GetRealGamepadType(self.pad) },
+            SDL_GAMEPAD_TYPE_PS4 | SDL_GAMEPAD_TYPE_PS5
+        )
+    }
+
+    pub fn wireless(&self) -> bool {
+        unsafe { SDL_GetGamepadConnectionState(self.pad) == SDL_JOYSTICK_CONNECTION_WIRELESS }
+    }
+
+    pub fn battery(&self) -> Option<Battery> {
+        let mut percent: c_int = -1;
+        let state = unsafe { SDL_GetGamepadPowerInfo(self.pad, &mut percent) };
+        let known = state != SDL_POWERSTATE_NO_BATTERY && (0..=100).contains(&percent);
+        known.then(|| Battery {
+            percent: percent as u8,
+            charging: matches!(state, SDL_POWERSTATE_CHARGING | SDL_POWERSTATE_CHARGED),
+        })
+    }
+
+    pub fn state(&self) -> State {
+        let axis = |axis| f32::from(unsafe { SDL_GetGamepadAxis(self.pad, axis) }) / 32767.0;
+        let stick = |across, down| {
+            let (x, y) = (axis(across), axis(down));
+            if x.hypot(y) < STILL {
+                [0, 0]
+            } else {
+                [x, y].map(|way| (way.clamp(-1.0, 1.0) * 100.0).round() as i8)
+            }
+        };
+        let trigger = |which| (axis(which).clamp(0.0, 1.0) * 100.0).round() as i8;
+        let triggers = [
+            trigger(SDL_GAMEPAD_AXIS_LEFT_TRIGGER),
+            trigger(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER),
+        ];
+
+        let mut buttons = 0;
+        let mut hold = |button: Button, held: bool| buttons |= u32::from(held) << button as u32;
+        for (theirs, ours) in BUTTONS {
+            hold(ours, unsafe { SDL_GetGamepadButton(self.pad, theirs) });
+        }
+        hold(Button::LeftTrigger, triggers[0] > PULLED);
+        hold(Button::RightTrigger, triggers[1] > PULLED);
+
+        let [left_x, left_y] = stick(SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY);
+        let [right_x, right_y] = stick(SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY);
+        State {
+            buttons,
+            sticks: [left_x, left_y, right_x, right_y],
+            triggers,
+            finger: self.finger(),
+        }
+    }
+
+    fn finger(&self) -> Option<[i16; 2]> {
+        let (mut down, mut x, mut y) = (false, 0.0, 0.0);
+        // The Steam Controller has two: the right one is for pointing.
+        let touchpad = c_int::from(self.family() == Family::Steam);
+        let told = unsafe {
+            SDL_GetGamepadTouchpadFinger(
+                self.pad,
+                touchpad,
+                0,
+                &mut down,
+                &mut x,
+                &mut y,
+                ptr::null_mut(),
+            )
+        };
+        (told && down).then(|| [x, y].map(|way| (way.clamp(0.0, 1.0) * 1000.0).round() as i16))
+    }
+
+    pub fn rumble(&self, strong: f32, weak: f32, milliseconds: u32) {
+        let force = |part: f32| (part.clamp(0.0, 1.0) * f32::from(u16::MAX)) as u16;
+        unsafe { SDL_RumbleGamepad(self.pad, force(strong), force(weak), milliseconds) };
+    }
+
+    pub fn light(&self, [red, green, blue]: [u8; 3]) -> bool {
+        unsafe { SDL_SetGamepadLED(self.pad, red, green, blue) }
+    }
+
+    pub fn triggers(&self, feel: Triggers) {
+        if unsafe { SDL_GetRealGamepadType(self.pad) } != SDL_GAMEPAD_TYPE_PS5 {
+            return;
+        }
+        let effect = dualsense_triggers(feel);
+        unsafe {
+            SDL_SendGamepadEffect(self.pad, effect.as_ptr().cast(), effect.len() as c_int);
+        }
+    }
+}
+
+/// What a DualSense is sent for its triggers: only they are named in it, the
+/// rest stays as it was.
+fn dualsense_triggers(feel: Triggers) -> [u8; 47] {
+    const BOTH: u8 = 0x04 | 0x08;
+    const RIGHT: usize = 10;
+    const LEFT: usize = 21;
+    const OFF: u8 = 0x05;
+    /// Gives way at once past a point, as a gun's trigger does.
+    const SNAP: u8 = 0x25;
+    /// Of ten parts of the way: where it stiffens and where it gives.
+    const FROM: u32 = 2;
+    const TO: u32 = 4;
+    /// 0 to 7.
+    const STIFF: u8 = 3;
+
+    let mut effect = [0; 47];
+    effect[0] = BOTH;
+    for at in [RIGHT, LEFT] {
+        match feel {
+            Triggers::Free => effect[at] = OFF,
+            Triggers::Click => {
+                let zones = (1u16 << FROM | 1 << TO).to_le_bytes();
+                effect[at..at + 4].copy_from_slice(&[SNAP, zones[0], zones[1], STIFF]);
+            }
+        }
+    }
+    effect
+}
+
+impl Drop for Handle {
+    fn drop(&mut self) {
+        // SAFETY: it is open, and nobody has it after this.
+        unsafe { SDL_CloseGamepad(self.pad) };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_button_has_its_own_bit() {
+        let bits: u32 = BUTTONS.iter().map(|(_, ours)| 1 << *ours as u32).sum();
+        assert_eq!(bits.count_ones() as usize, BUTTONS.len());
+    }
+
+    #[test]
+    fn only_the_triggers_are_named() {
+        let click = dualsense_triggers(Triggers::Click);
+        assert_eq!(click[0], 0x0c);
+        assert_eq!(click[1], 0);
+        assert_eq!(&click[10..14], &[0x25, 0x14, 0, 3]);
+        assert_eq!(&click[21..25], &click[10..14]);
+        assert_eq!(dualsense_triggers(Triggers::Free)[10], 0x05);
+    }
+
+    /// Through all of SDL, with a controller that is not there.
+    #[test]
+    fn a_controller_comes_is_held_and_goes() {
+        let mut pads = crate::Pads::start().expect("SDL starts");
+        // SAFETY: all of it is asked for on this thread, and the text outlives the call.
+        let (instance, stick) = unsafe {
+            let mut desc: SDL_VirtualJoystickDesc = std::mem::zeroed();
+            desc.version = size_of::<SDL_VirtualJoystickDesc>() as u32;
+            desc.r#type = SDL_JOYSTICK_TYPE_GAMEPAD.0 as u16;
+            desc.naxes = 6;
+            desc.nbuttons = 15;
+            desc.vendor_id = 0x054c;
+            desc.product_id = 0x0ce6;
+            desc.name = c"made up".as_ptr();
+            let instance = SDL_AttachVirtualJoystick(&desc);
+            assert_ne!(instance.0, 0);
+            (instance, SDL_OpenJoystick(instance))
+        };
+        let read = |pads: &mut crate::Pads| {
+            let changed = pads.read();
+            let ours = pads
+                .all()
+                .iter()
+                .find(|pad| pad.handle.instance() == instance);
+            (changed, ours.map(|pad| (pad.id, pad.family, pad.state)))
+        };
+
+        let (changed, ours) = read(&mut pads);
+        let (_, family, state) = ours.expect("it came");
+        assert!(changed);
+        assert_eq!(family, Family::PlayStation);
+        assert!(!state.holds(Button::Main));
+
+        // SAFETY: it is open until it is closed below.
+        unsafe {
+            SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_GUIDE.0, true);
+            SDL_SetJoystickVirtualAxis(stick, 0, 32767);
+        }
+        read(&mut pads);
+        let (changed, ours) = read(&mut pads);
+        let (_, _, state) = ours.expect("it is still there");
+        assert!(!changed);
+        assert_eq!(state.buttons, 1 << Button::Main as u32);
+        assert_eq!(state.sticks, [100, 0, 0, 0]);
+
+        // SAFETY: as above.
+        unsafe {
+            SDL_CloseJoystick(stick);
+            SDL_DetachVirtualJoystick(instance);
+        }
+        let (changed, ours) = read(&mut pads);
+        assert!(changed && ours.is_none());
+    }
+}

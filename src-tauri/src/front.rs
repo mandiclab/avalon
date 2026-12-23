@@ -8,7 +8,7 @@
 
 use tauri::{Emitter, Webview, WebviewWindow};
 
-use crate::sleep;
+use crate::{pads, sleep};
 
 const EVENT: &str = "aside";
 
@@ -23,6 +23,7 @@ pub fn hide(window: &WebviewWindow) {
     let page: &Webview = window.as_ref();
     let _ = window.hide();
     let _ = page.hide();
+    pads::leave(window.label());
     sleep::hidden(window);
 }
 

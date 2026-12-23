@@ -83,10 +83,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   radi program njenog prozora (Vuk, 2026-12-14).
 - **Steam prijatelji i Steam ključ su izbačeni** (Vuk, 2026-12-22): nema ekrana Friends, mesta za ključ ni broja prijatelja gore desno.
   Ključ sačuvan u ranijoj verziji avalon obriše sa diska. Prijatelji mogu da se vrate samo kao addon.
-- **Naš overlay:** dok se igra igra (avalon sakriven), **Xbox dugme** otvara avalonov providan
+- **Naš overlay:** dok se igra igra (avalon sakriven), **glavno dugme** (Xbox, PS, Steam) otvara avalonov providan
   prozor preko igre: igra se zatamni, a sleva uklizi panel sa satom, logom igre, koliko se igra
   ova sesija i achievementima (x / y i tri najnovija). Dole: **Back to game** i **Go to avalon** (igra ostaje upaljena). **B** ili opet
-  Xbox dugme vraća u igru. Ništa se ne ubacuje u igru (anti-cheat nema na šta da se buni), pa
+  glavno dugme vraća u igru. Ništa se ne ubacuje u igru (anti-cheat nema na šta da se buni), pa
   radi preko igara u prozoru i borderless fullscreenu, a preko pravog exclusive fullscreena ne
   može. Igra i dalje čuje kontroler dok je overlay otvoren (većina igara se pauzira ili ne
   sluša kad izgubi fokus) (Vuk, 2026-12-14).
@@ -431,7 +431,6 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   **Sleep** nema oproštaj: meni se skloni, muzika se pauzira i računar zaspi, a kad se probudi avalon (i igra iza njega) je kako je i ostavljen.
   **Restart** ima isti oproštaj kao gašenje, sa natpisom "restarting". Na laptopovima koji nemaju pravi sleep (Modern Standby)
   avalon ugasi ekran, i oni onda sami odu na spavanje.
-  Xbox dugme na Windowsu čita Rust (XInput), jer ga pregledač ne vidi.
 - **Paljenje:** crn ekran, polako se pojavi **avalon** uz tihi zvuk paljenja, dok se iza
   učitavaju igre i pozadine; onda se upale svetla teme i ekran se pretopi u početni.
   Traje najmanje 2,5 s (duže ako učitavanje traje duže).
@@ -675,6 +674,11 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   javi o fokusu.
 - **Total volume** (Vuk, 2026-12-15): prvi red u Settings > Audio, jačina svega što avalon pušta zajedno
   (zvukovi, ambijent i muzika iz plejera); ostale jačine su ispod nje. Početno 100%. Jačinu igara ne dira.
+- **Džojstici** (Vuk, 2026-12-23): sve ih čita Rust kroz **SDL** (`crates/avalon-pads`, ugrađen u avalon, bez dodatnih
+  fajlova), svaki zasebno, a stranici javlja samo kad se nešto promeni. Zato glavno dugme radi isto na svakom (Xbox, PS,
+  Steam), i preko igre. Pregledač ih više ne čita.
+  DualSense preko Bluetooth-a ima dva načina rada: običan, koji svaka igra vidi, i pun (svetlo, vibracija, baterija,
+  touchpad), posle kog ga neke starije igre ne vide dok se ne ugasi i upali. avalon ga sam ne prebacuje u pun.
 - **Vibracije:** uz svaki zvuk kontroler koji je poslednji korišćen diskretno zavibrira,
   kratko i lagano, različito za svaku radnju (najjače pri pokretanju igre). Prekidač
   zavibrira kad kuglica stigne. Nema vibracija dok se koristi tastatura ili avalon nije
@@ -909,9 +913,11 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
   - Zato ništa u interfejsu ne sme da računa na to da radi dok je avalon iza igre: šta mora da se beleži tada, radi Rust.
 - Kad je avalon iza igre ili sakriven (`stage.away`), staje sve: animacije, zvuk, preuzimanja. Po povratku
   se odmah pita iz početka. Svaki novi tajmer mora da poštuje to i da se ugasi kad njegov ekran ode.
-- Sa prozorom se sakrije i njegova stranica (`front.rs`), inače pregledač i dalje čita kontrolere dok igraš. Iza
+- Sa prozorom se sakrije i njegova stranica (`front.rs`), inače pregledač i dalje radi dok igraš. Iza
   igre avalon sme da troši najviše oko 1 % jednog jezgra.
-- Kontroler se čita tajmerom, ne sa svakim kadrom: često samo dok je povezan i avalon je ispred.
+- Kontrolere čita jedna nit u Rustu (`pads.rs`): na 4 ms dok je avalon ispred, na 16 ms iza igre, na pola sekunde kad
+  nijedan nije povezan. Stranica dobija samo promene, a sama gleda na 6 ms samo dok se nešto drži, i to tajmerom, ne sa
+  svakim kadrom.
 - Tišina ne troši procesor: zvuk koji se ne čuje se gasi, ne samo stišava.
 
 **Podaci**
