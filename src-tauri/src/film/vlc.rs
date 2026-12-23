@@ -4,12 +4,16 @@
 use std::{
     env,
     ffi::{CStr, CString, c_char, c_int, c_void},
+    fs,
     path::{Path, PathBuf},
     ptr::{self, NonNull},
     sync::OnceLock,
+    thread,
+    time::{Duration, Instant},
 };
 
 use super::{Picture, Subtitles};
+use avalon_media::{Heard, LISTENED_S, RATE};
 use libloading::os::windows::{LOAD_WITH_ALTERED_SEARCH_PATH, Library};
 use windows::{
     Win32::{
@@ -415,6 +419,91 @@ impl Drop for Film {
     }
 }
 
+/// How often it is asked whether it has heard enough.
+const LOOK: Duration = Duration::from_millis(100);
+/// A file that takes longer than this to be heard is given up.
+const PATIENCE: Duration = Duration::from_secs(180);
+
+/// Hears the beginning of a film as fast as the disk gives it, without a
+/// window and without a sound: only its sound is unpacked, into a small file
+/// in `workshop` that is gone at the end.
+pub fn listen(path: &Path, workshop: &Path, stop: impl Fn() -> bool) -> Heard {
+    let file = workshop.join(format!("heard-{}.wav", std::process::id()));
+    let heard = hear(path, &file, stop);
+    let _ = fs::remove_file(&file);
+    heard.unwrap_or(Heard::Nothing)
+}
+
+fn hear(path: &Path, file: &Path, stop: impl Fn() -> bool) -> Option<Heard> {
+    let engine = engine()?;
+    fs::create_dir_all(file.parent()?).ok()?;
+    let path = CString::new(path.to_str()?.replace('/', "\\")).ok()?;
+    // Quoted, as the engine's own language wants it.
+    let into = file.to_str()?.replace('\\', "\\\\").replace('\'', "\\'");
+    let options = [
+        format!(
+            ":sout=#transcode{{vcodec=none,scodec=none,acodec=s16l,channels=1,samplerate={RATE}}}\
+             :std{{access=file,mux=wav,dst='{into}'}}"
+        ),
+        // The first of its sounds only: with a commentary besides, either could come.
+        ":no-sout-all".to_owned(),
+        ":audio-track=0".to_owned(),
+        ":no-sout-video".to_owned(),
+        ":no-sout-spu".to_owned(),
+        ":no-video".to_owned(),
+        format!(":stop-time={LISTENED_S}"),
+    ];
+    // SAFETY: as in `Film::play`; everything made is let go of below.
+    let ended = unsafe {
+        let args = [c"--quiet".as_ptr(), c"--no-stats".as_ptr()];
+        let instance = NonNull::new((engine.new)(args.len() as c_int, args.as_ptr()))?;
+        let media = (engine.media_new_path)(instance.as_ptr(), path.as_ptr());
+        let player = if media.is_null() {
+            None
+        } else {
+            for option in options {
+                if let Ok(option) = CString::new(option) {
+                    (engine.media_add_option)(media, option.as_ptr());
+                }
+            }
+            let player = (engine.media_player_new_from_media)(media);
+            (engine.media_release)(media);
+            NonNull::new(player)
+        };
+        let Some(player) = player else {
+            (engine.release)(instance.as_ptr());
+            return None;
+        };
+        // It has no window to wait for: dropped, it is stopped and gone.
+        let film = Film {
+            engine,
+            instance,
+            player,
+        };
+        let begun = Instant::now();
+        (engine.media_player_play)(player.as_ptr());
+        loop {
+            match film.doing() {
+                Doing::Ended => break Some(true),
+                Doing::Failed => break None,
+                _ if begun.elapsed() > PATIENCE => break None,
+                _ if stop() => break Some(false),
+                _ => thread::sleep(LOOK),
+            }
+        }
+    }?;
+    if !ended {
+        return Some(Heard::Interrupted);
+    }
+    let sound = fs::read(file).ok()?;
+    // After the word "data" and how much there is of it.
+    let begins = sound.windows(4).position(|word| word == b"data")? + 8;
+    let dots = (sound.get(begins..)?.as_chunks().0.iter())
+        .map(|&dot| i16::from_le_bytes(dot))
+        .collect();
+    Some(Heard::Sound(dots))
+}
+
 fn seconds(milliseconds: i64) -> f64 {
     milliseconds.max(0) as f64 / 1e3
 }
@@ -429,6 +518,46 @@ mod tests {
     };
 
     use super::*;
+
+    /// `AVALON_SEASON=C:\series\season-1 cargo test --release -p avalon titles -- --ignored --nocapture`
+    #[test]
+    #[ignore = "needs VLC and a season of a series"]
+    fn the_titles_of_a_season_are_found() {
+        let season = env::var_os("AVALON_SEASON").expect("which season?");
+        let mut files: Vec<_> = (fs::read_dir(season).unwrap())
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.is_file())
+            .collect();
+        files.sort();
+        files.truncate(4);
+        let season = [files
+            .iter()
+            .map(|path| avalon_media::Sight {
+                path: path.clone(),
+                size: 0,
+                modified: 0,
+            })
+            .collect()];
+        let workshop = env::temp_dir().join("avalon-titles-test");
+        let mut intros = avalon_media::Intros::open(workshop.join("intros.json"));
+        let begun = Instant::now();
+        while intros.step(&season, |path| {
+            let heard = listen(path, &workshop, || false);
+            if let Heard::Sound(sound) = &heard {
+                println!(
+                    "{} s heard after {:?}",
+                    sound.len() / RATE as usize,
+                    begun.elapsed()
+                );
+            }
+            heard
+        }) {}
+        println!("done in {:?}", begun.elapsed());
+        for file in &files {
+            println!("{:?} {:?}", file.file_name().unwrap(), intros.of(file));
+        }
+        fs::remove_dir_all(workshop).unwrap();
+    }
 
     /// The film is in a window outside of the screen.
     /// `AVALON_FILM=C:\film.mkv cargo test -p avalon engine -- --ignored --nocapture`

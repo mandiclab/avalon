@@ -51,6 +51,7 @@
   import { clipProgramme, getPlayer, showFilm, type Kind } from "./lib/media/library.svelte";
   import { pairAgain, pairControllers, pairing, pairingLines, turnBluetoothOn } from "./lib/pairing.svelte";
   import { gameLamp, themeLamp } from "./lib/padLight";
+  import { watchIntros } from "./lib/media/intros";
   import { playSongs, watchSongs } from "./lib/media/songs.svelte";
   import type { Thing } from "./lib/search";
   import type { Programme } from "./lib/film/film";
@@ -312,6 +313,9 @@
   const mayRest = $derived(power === "on" && stage.front && !stage.away && !starting && !pairMenu && screenMenu !== "keep");
   $effect(() => {
     if (mayRest) return watchQuiet();
+  });
+  $effect(() => {
+    if (mayRest && !running && !playing) return watchIntros();
   });
   let hidden = $state(document.hidden);
   $effect(() => {

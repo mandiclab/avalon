@@ -21,7 +21,7 @@
   //
   // A or X pauses, left and right go ten seconds back and on, the bumpers a
   // minute, up and down are the volume, Y goes through the subtitles, the menu
-  // button has the rest. B leaves; the film goes on from there the next time.
+  // button has the rest. While the titles of a series go, A skips them. B leaves; the film goes on from there the next time.
 
   const SEEK_S = 10;
   const FAR_S = 60;
@@ -47,6 +47,10 @@
   /** A file that says nothing for this long is not going to. */
   const GIVE_UP_MS = 20_000;
   const NEXT_AFTER_S = 8;
+  /** So long the way past the titles is offered by itself; after that, whenever the timeline is seen. */
+  const OFFERED_S = 12;
+  /** Titles with less left than this are not worth a button. */
+  const WORTH_S = 3;
 
   /** This window's own, so it never writes over avalon's settings. */
   const VOLUME_KEY = "avalon.film";
@@ -111,6 +115,8 @@
   /** Where a seek is going, until the engine is there. */
   let target = $state<number | null>(null);
   let now = $state(Date.now());
+  /** Where this episode's titles are, if avalon has found them. */
+  let titles = $state.raw<{ from: number; to: number } | null>(null);
 
   const showing = $derived(programme?.films[at] ?? null);
   const next = $derived(programme?.films[at + 1] ?? null);
@@ -118,6 +124,10 @@
   const position = $derived(target ?? told?.position ?? 0);
   const length = $derived(told?.duration ?? 0);
   const barShows = $derived((bar || paused) && !covered && coming === null && menu === null && !adjusting);
+  const inTitles = $derived(titles !== null && position >= titles.from && position < titles.to - WORTH_S && titles.to < length / 2);
+  const skips = $derived(
+    inTitles && !paused && !covered && !leaving && coming === null && menu === null && !adjusting && (bar || position < titles!.from + OFFERED_S),
+  );
 
   const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -140,6 +150,11 @@
     began = 0;
     subtitlesLater = soundLater = 0;
     wanted = liked;
+    titles = null;
+    film.titles(path).then(
+      (found) => mine === opening && (titles = found),
+      () => {},
+    );
     try {
       await film.begin(path, start(anew, null));
     } catch (cause) {
@@ -302,6 +317,11 @@
     settling = window.setTimeout(() => (target = null), SEEK_EVERY_MS + SEEK_SETTLES_MS);
   }
 
+  /** Past the titles. */
+  function skip() {
+    if (titles) seek(titles.to - position);
+  }
+
   let hideLoudness = 0;
   function louder(by: number) {
     const level = Math.round((volume + by) * 100) / 100;
@@ -364,6 +384,7 @@
     if (covered || leaving) return;
     switch (action) {
       case "confirm":
+        return skips ? skip() : toggle();
       case "pause":
         return toggle();
       case "left":
@@ -558,7 +579,7 @@
         <div class="hints">
           <Hints
             hints={[
-              { button: "confirm", label: paused ? "Play" : "Pause" },
+              { button: "confirm", label: skips ? "Skip intro" : paused ? "Play" : "Pause" },
               { button: "move", label: "Seek" },
               { button: "continue", label: "Subtitles" },
               { button: "options", label: "Menu" },
@@ -570,6 +591,11 @@
     </footer>
   </div>
 {/if}
+
+<div class="skip" class:shown={skips} aria-hidden={!skips}>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10.5 7L5 19zM19 5v14" /></svg>
+  Skip intro
+</div>
 
 <!-- The volume, as in the music player: a line filled as loud as it is. -->
 <div class="volume" class:shown={loudness && !covered} aria-label="Volume {Math.round(volume * 100)}%">
@@ -644,6 +670,7 @@
   }
 
   .bar.shown,
+  .skip.shown,
   .volume.shown {
     opacity: 1;
   }
@@ -734,6 +761,31 @@
 
   .hints {
     margin-left: auto;
+  }
+
+  /* Over the timeline, and chosen: A is it. */
+  .skip {
+    position: fixed;
+    right: var(--edge);
+    bottom: 19vh;
+    display: flex;
+    align-items: center;
+    gap: 1.4vh;
+    padding: 1.7vh 2.6vh;
+    background: rgb(9 12 24 / 0.92);
+    outline: 0.35vh solid var(--accent);
+    font-size: 2.2vh;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity var(--motion-element) var(--ease-out);
+  }
+
+  .skip svg {
+    width: 2.6vh;
+    height: 2.6vh;
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 1.6;
   }
 
   .volume {

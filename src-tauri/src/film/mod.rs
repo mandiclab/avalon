@@ -20,6 +20,7 @@ use std::{
     sync::{Mutex, PoisonError},
 };
 
+use avalon_media::Heard;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
 
@@ -169,6 +170,17 @@ pub fn film_control(control: Control) {
 pub fn film_end(app: AppHandle) {
     player::end(&app);
     layers::wake(&app);
+}
+
+/// The sound of the beginning of an episode, for its titles to be found in it.
+/// Cut short as soon as `stop` says so.
+pub fn listen(path: &Path, workshop: &Path, stop: impl Fn() -> bool) -> Heard {
+    player::listen(path, workshop, stop)
+}
+
+/// Whether avalon can hear what is in a film here.
+pub fn listens() -> bool {
+    player::listens()
 }
 
 /// The window has faded away: avalon has the front.

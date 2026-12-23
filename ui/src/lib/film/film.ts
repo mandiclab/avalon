@@ -57,6 +57,8 @@ export const film = {
   asked: () => invoke<Programme | null>("film_asked"),
   begin: (path: string, start: Start) => invoke<void>("film_begin", { path, start }),
   control: (control: Control) => invoke<void>("film_control", { control }),
+  /** Where the titles of an episode are, in seconds, if they were found. */
+  titles: (path: string) => invoke<{ from: number; to: number } | null>("media_intro", { path }),
   end: () => invoke<void>("film_end"),
   hide: () => invoke<void>("film_hide"),
 };

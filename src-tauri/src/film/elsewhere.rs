@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use avalon_media::Heard;
 use tauri::AppHandle;
 
 use super::{Control, Start};
@@ -21,6 +22,15 @@ pub fn begin(_app: &AppHandle, _film: &Path, _start: Start) -> CommandResult<()>
     Err(CommandError::from(
         "Films play in avalon on Windows only".to_owned(),
     ))
+}
+
+/// The titles are skipped in avalon's own player only.
+pub fn listens() -> bool {
+    false
+}
+
+pub fn listen(_film: &Path, _workshop: &Path, _stop: impl Fn() -> bool) -> Heard {
+    Heard::Nothing
 }
 
 pub fn control(_control: &Control) {}

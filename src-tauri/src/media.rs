@@ -3,15 +3,20 @@
 use std::{
     fs,
     path::{Path, PathBuf},
-    sync::{Mutex, OnceLock, PoisonError},
+    sync::{
+        Mutex, MutexGuard, OnceLock, PoisonError,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
-use avalon_media::{Folder, Hidden, Kind, Library, MediaLibrary, Place, Source, folders_in};
+use avalon_media::{
+    Folder, Hidden, Intros, Kind, Library, MediaLibrary, Place, Source, Titles, folders_in,
+};
 use tauri::{AppHandle, Manager, State, ipc::Channel};
 
 use crate::{
     commands::{CommandError, CommandResult},
-    drives,
+    drives, film,
     remote_images::cache_file_name,
     thumbnail,
 };
@@ -23,6 +28,10 @@ pub struct Media {
     library: OnceLock<MediaLibrary>,
     /// One small picture is made at a time.
     drawing: Mutex<()>,
+    /// Where the titles of the series are.
+    intros: OnceLock<Mutex<Intros>>,
+    /// The user wants something: no more listening for now.
+    busy: AtomicBool,
 }
 
 impl Media {
@@ -33,12 +42,21 @@ impl Media {
             cache: paths.app_cache_dir()?.join("media"),
             library: OnceLock::new(),
             drawing: Mutex::default(),
+            intros: OnceLock::new(),
+            busy: AtomicBool::new(false),
         })
     }
 
     pub fn library(&self) -> &MediaLibrary {
         self.library
             .get_or_init(|| MediaLibrary::open(&self.data, &self.cache))
+    }
+
+    fn intros(&self) -> MutexGuard<'_, Intros> {
+        self.intros
+            .get_or_init(|| Mutex::new(Intros::open(self.cache.join("intros.json"))))
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     /// A small picture of a video or of a large picture, made once; none where it cannot be made.
@@ -168,4 +186,35 @@ fn not_saved(cause: std::io::Error) -> CommandError {
 #[tauri::command(async)]
 pub fn media_mark(media: State<'_, Media>, films: Vec<PathBuf>, seen: bool) {
     media.library().mark(&films, seen);
+}
+
+/// Looks for the titles of every series, until all are known or the user wants something.
+#[tauri::command]
+pub async fn media_intros(app: AppHandle) {
+    let task = move || {
+        let media = app.state::<Media>();
+        media.busy.store(false, Ordering::Relaxed);
+        // One at a time; the last one is only just stopping.
+        let mut intros = media.intros();
+        if !film::listens() {
+            return;
+        }
+        let busy = || media.busy.load(Ordering::Relaxed);
+        let seasons = media.library().seasons();
+        while !busy() && intros.step(&seasons, |path| film::listen(path, &media.cache, busy)) {}
+    };
+    let _ = tauri::async_runtime::spawn_blocking(task).await;
+}
+
+/// The user wants something: enough for now.
+#[tauri::command]
+pub fn media_intros_rest(media: State<'_, Media>) {
+    media.busy.store(true, Ordering::Relaxed);
+}
+
+/// Where the titles of an episode are, if they were found.
+#[tauri::command(async)]
+pub fn media_intro(media: State<'_, Media>, path: PathBuf) -> Option<Titles> {
+    media.busy.store(true, Ordering::Relaxed);
+    media.intros().of(&path)
 }

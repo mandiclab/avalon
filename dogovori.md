@@ -633,6 +633,11 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   slika (cela, preko celog ekrana, razvučena), veličina titlova, titlovi na tamnoj podlozi, titlovi i zvuk ranije ili kasnije,
   i da li sledeća epizoda ide sama. Slika i izgled titlova se pamte za sve filmove; brzina i kašnjenja važe samo dok se gleda.
 - Avalon pamti poslednji izabrani jezik zvuka i titlova (i to da su titlovi ugašeni), pa ih sam izabere u sledećem filmu.
+- **Skip intro** (Vuk, 2026-12-23): dok ide uvodna špica serije, dole desno je dugme "Skip intro" i A skoči na njen kraj (X i dalje
+  pauzira). Samo se pokaže prvih 12 s, posle kad god se vidi vremenska linija. avalon špicu nađe sam: prvih 10 minuta svake
+  epizode pretvori u otiske zvuka i traži najduži deo (14 do 140 s) koji je isti u susednim epizodama iste sezone, kao Intro
+  Skipper. To radi jednom, dok 2 minuta niko ništa ne dira i nema ni igre ni filma, i na prvi dodir stane. Prvo serije koje se
+  gledaju. Pamti se u kešu, ništa ne ide na internet. Ako špica nije nađena, dugmeta nema. (Kod: `intros.rs`, `sound.rs`)
 - Titlovi se nađu sami ako su pored filma ili u njemu. Film nastavlja tamo gde je stao, ekran se ne gasi dok ide.
 - Posle epizode ide sledeća za 8 sekundi (može da se ugasi); A odmah, B izlazi.
 

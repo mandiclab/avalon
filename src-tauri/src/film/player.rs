@@ -9,7 +9,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use avalon_media::legacy_encoding;
+use avalon_media::{Heard, legacy_encoding};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use windows::Win32::{
@@ -22,7 +22,7 @@ use windows::Win32::{
 
 use super::{
     Control, LABEL, Start,
-    vlc::{Doing, Film, is_here},
+    vlc::{self, Doing, Film, is_here},
 };
 use crate::{
     commands::{CommandError, CommandResult},
@@ -119,6 +119,14 @@ pub fn elsewhere(_film: &Path) -> bool {
 /// Whether there is an engine to play it with.
 pub fn ready() -> bool {
     is_here()
+}
+
+pub fn listens() -> bool {
+    is_here()
+}
+
+pub fn listen(path: &Path, workshop: &Path, stop: impl Fn() -> bool) -> Heard {
+    vlc::listen(path, workshop, stop)
 }
 
 pub fn begin(app: &AppHandle, path: &Path, start: Start) -> CommandResult<()> {

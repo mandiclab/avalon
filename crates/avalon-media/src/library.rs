@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     About, Album, Watched,
     details::{Abouts, Asked, Sort},
+    intros::Sight,
     kept,
     music::Index,
     name::{Guess, comparable, either_in, episode_in, film_in},
@@ -409,6 +410,35 @@ impl MediaLibrary {
     /// The user says whether they have seen them.
     pub fn mark(&self, films: &[PathBuf], seen: bool) {
         lock(&self.diary).mark(films, seen);
+    }
+
+    /// Every season that can be reached, for its titles to be looked for: the
+    /// series watched last first, and in it the season watched last.
+    pub fn seasons(&self) -> Vec<Vec<Sight>> {
+        let watched = |episode: &Episode| episode.watched.map_or(0, |watched| watched.at);
+        let last = |season: &Season| season.episodes.iter().map(watched).max().unwrap_or(0);
+        let mut series = self.library().series;
+        series.sort_by_key(|one| Reverse(one.seasons.iter().map(last).max()));
+        let files: HashMap<PathBuf, (u64, u64)> = lock(&self.videos)
+            .iter()
+            .map(|video| (video.path.clone(), (video.size, video.modified)))
+            .collect();
+        let sight = |episode: &Episode| {
+            let &(size, modified) = files.get(&episode.path)?;
+            episode.path.is_file().then(|| Sight {
+                path: episode.path.clone(),
+                size,
+                modified,
+            })
+        };
+        series
+            .into_iter()
+            .flat_map(|mut one| {
+                one.seasons.sort_by_key(|season| Reverse(last(season)));
+                one.seasons
+            })
+            .map(|season| season.episodes.iter().filter_map(sight).collect())
+            .collect()
     }
 
     /// Everything as it was last found; the disk is not looked through.

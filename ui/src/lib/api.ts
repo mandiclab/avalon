@@ -126,6 +126,9 @@ export const api = {
   sound: () => invoke<Sound>("sound"),
   soundVolume: (level: number) => invoke<void>("sound_volume", { level }),
   soundOutput: (id: string) => invoke<Sound>("sound_output", { id }),
+  /** Looks for the titles of the series, until all are known or it is told to rest. */
+  mediaIntros: () => invoke<void>("media_intros"),
+  mediaIntrosRest: () => invoke<void>("media_intros_rest"),
   /** Opens a web page in avalon's browser (src-tauri/src/browser). */
   browserOpen: (url: string) => invoke<void>("browser_open", { url }),
   /** Forgets every page visited, with its cookies and sign-ins. */

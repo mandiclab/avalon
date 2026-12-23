@@ -265,8 +265,14 @@ mod tests {
         );
         assert_eq!(picture_of("https://cdn2.steamgriddb.com/grid/a.exe"), None);
         assert_eq!(picture_of("http://cdn2.steamgriddb.com/grid/a.png"), None);
-        assert_eq!(picture_of("https://example.org/x.steamgriddb.com/a.png"), None);
-        assert_eq!(picture_of("https://steamgriddb.com.example.org/a.png"), None);
+        assert_eq!(
+            picture_of("https://example.org/x.steamgriddb.com/a.png"),
+            None
+        );
+        assert_eq!(
+            picture_of("https://steamgriddb.com.example.org/a.png"),
+            None
+        );
     }
 
     #[test]
