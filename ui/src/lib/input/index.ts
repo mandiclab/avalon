@@ -1,5 +1,6 @@
 import { startGamepad } from "./gamepad";
 import { startKeyboard } from "./keyboard";
+import { startSteamKeys } from "./steam-keys";
 
 export type { Action, Direction } from "./actions";
 export { onAction, onContinue, onMedia, onMenu, onSearch, watchActions } from "./actions";
@@ -9,6 +10,6 @@ export { curve, holdPage, markSteered, pulled, steer, STICK_DEAD_ZONE, takeSteer
 
 /** Starts every input device; returns a function that stops them. */
 export function startInput(): () => void {
-  const stops = [startKeyboard(), startGamepad()];
+  const stops = [startSteamKeys(), startKeyboard(), startGamepad()];
   return () => stops.forEach((stop) => stop());
 }

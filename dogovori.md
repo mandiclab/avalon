@@ -679,6 +679,9 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   Steam), i preko igre. Pregledač ih više ne čita.
   DualSense preko Bluetooth-a ima dva načina rada: običan, koji svaka igra vidi, i pun (svetlo, vibracija, baterija,
   touchpad), posle kog ga neke starije igre ne vide dok se ne ugasi i upali. avalon ga sam ne prebacuje u pun.
+  **Novi Steam Controller** radi kao običan džojstik (dugmići kao na Xboxu), kablom, preko svog prijemnika i Bluetooth-a, i kad
+  Steam nije upaljen. Dok Steam radi, on od svakog pritiska pravi i taster; avalon taj taster prepozna i ne računa ga
+  (`steam-keys.ts`), pa jedan pritisak ostaje jedan.
 - **Vibracije:** uz svaki zvuk kontroler koji je poslednji korišćen diskretno zavibrira,
   kratko i lagano, različito za svaku radnju (najjače pri pokretanju igre). Prekidač
   zavibrira kad kuglica stigne. Nema vibracija dok se koristi tastatura ili avalon nije

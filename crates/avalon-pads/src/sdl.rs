@@ -306,19 +306,20 @@ mod tests {
     fn a_controller_comes_is_held_and_goes() {
         let mut pads = crate::Pads::start().expect("SDL starts");
         // SAFETY: all of it is asked for on this thread, and the text outlives the call.
-        let (instance, stick) = unsafe {
+        let attach = |vendor, product| unsafe {
             let mut desc: SDL_VirtualJoystickDesc = std::mem::zeroed();
             desc.version = size_of::<SDL_VirtualJoystickDesc>() as u32;
             desc.r#type = SDL_JOYSTICK_TYPE_GAMEPAD.0 as u16;
             desc.naxes = 6;
             desc.nbuttons = 15;
-            desc.vendor_id = 0x054c;
-            desc.product_id = 0x0ce6;
+            desc.vendor_id = vendor;
+            desc.product_id = product;
             desc.name = c"made up".as_ptr();
             let instance = SDL_AttachVirtualJoystick(&desc);
             assert_ne!(instance.0, 0);
             (instance, SDL_OpenJoystick(instance))
         };
+        let (instance, stick) = attach(0x054c, 0x0ce6);
         let read = |pads: &mut crate::Pads| {
             let changed = pads.read();
             let ours = pads
@@ -353,5 +354,10 @@ mod tests {
         }
         let (changed, ours) = read(&mut pads);
         assert!(changed && ours.is_none());
+
+        // Steam's own, the new one.
+        attach(0x28de, 0x1302);
+        pads.read();
+        assert!(pads.all().iter().any(|pad| pad.family == Family::Steam));
     }
 }

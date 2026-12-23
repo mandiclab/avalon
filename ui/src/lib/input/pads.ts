@@ -5,7 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
-/** Whose buttons it has. Steam's own has Xbox letters, and Steam may turn it into keys meanwhile (see `emit`). */
+/** Whose buttons it has. Steam's own has Xbox letters. */
 export type PadFamily = "xbox" | "playstation" | "steam";
 
 export interface Pad {
@@ -59,6 +59,14 @@ let awaiting = false;
 /** Every controller there is; none while this page does not follow them. */
 export const pads = (): readonly Pad[] => all;
 
+const watchers = new Set<() => void>();
+
+/** Hears of every change, before it is answered. */
+export function onPadsRead(then: () => void): () => void {
+  watchers.add(then);
+  return () => watchers.delete(then);
+}
+
 /** Hears how they stand each time one changes; `first`: since this page began to follow, so what is held was pressed for someone else. */
 export function onPads(then: (first: boolean) => void): () => void {
   const listening = listen<Told[]>("pads", ({ payload }) => {
@@ -74,6 +82,7 @@ export function onPads(then: (first: boolean) => void): () => void {
     }));
     const first = awaiting;
     awaiting = false;
+    for (const watcher of watchers) watcher();
     then(first);
   });
   return () => {
