@@ -3,7 +3,7 @@
 //! can be pressed, a bar over writing. It is given back as soon as the mouse
 //! is; were avalon to crash meanwhile, when it is started again (or Windows is).
 
-use std::mem::size_of;
+use std::{mem::size_of, thread, time::Duration};
 
 use windows::Win32::{
     Foundation::{HWND, POINT},
@@ -19,7 +19,7 @@ use windows::Win32::{
             MOUSE_EVENT_FLAGS, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
             MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_WHEEL,
             MOUSEINPUT, MapVirtualKeyW, SendInput, VIRTUAL_KEY, VK_BACK, VK_DOWN, VK_ESCAPE,
-            VK_LEFT, VK_RETURN, VK_RIGHT, VK_UP,
+            VK_LEFT, VK_MENU, VK_RETURN, VK_RIGHT, VK_UP,
         },
         WindowsAndMessaging::{
             CreateIconIndirect, GetCursorPos, HCURSOR, ICONINFO, OCR_APPSTARTING, OCR_HAND,
@@ -163,6 +163,19 @@ pub fn undress() {
             None,
             SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
         );
+    }
+}
+
+/// Alt+Enter: in and out of full screen, in most games.
+pub fn alt_enter() {
+    // SAFETY: a plain query.
+    let place = |key: VIRTUAL_KEY| unsafe { MapVirtualKeyW(u32::from(key.0), MAPVK_VK_TO_VSC) };
+    let stroke = |key, flags| send(&[keyboard(key, place(key) as u16, flags)]);
+    let (down, up) = (KEYBD_EVENT_FLAGS(0), KEYEVENTF_KEYUP);
+    // Held for a moment: a game that asks once a frame has to see it.
+    for (key, flags) in [(VK_MENU, down), (VK_RETURN, down), (VK_RETURN, up), (VK_MENU, up)] {
+        stroke(key, flags);
+        thread::sleep(Duration::from_millis(50));
     }
 }
 

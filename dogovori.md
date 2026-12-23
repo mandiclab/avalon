@@ -102,6 +102,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   radi preko igara u prozoru i borderless fullscreenu, a preko pravog exclusive fullscreena ne
   može. Igra i dalje čuje kontroler dok je overlay otvoren (većina igara se pauzira ili ne
   sluša kad izgubi fokus) (Vuk, 2026-12-14).
+- **Igra u punom ekranu ostaje u njemu** (Vuk, 2026-12-23): neke igre (RDR2) ispadnu iz punog ekrana čim overlay dođe napred i
+  ostanu u malom prozoru. Zato avalon zapamti kako je igra stajala, pa ako je posle Back to game manja, vrati je: prozoru da
+  staru veličinu, a igri koja je imala svoju rezoluciju ekrana pošalje Alt+Enter (`src-tauri/src/stood.rs`). Igru koja se sama
+  snađe, i onu koja je i bila u prozoru, ne dira.
 - **Pauziranje igre** (Vuk, 2026-12-23): Pause game u overlayu zaustavi igru u mestu (Windows joj ne daje procesor, u igru se
   ništa ne ubacuje); nastavi se na Resume game, na povratak u igru, na Quit i kad se avalon zatvori ili padne. Ostaje
   pauzirana i kad se ode u avalon. Ne nudi se za igre koje se po Steamovoj strani igraju preko mreže (online, LAN, MMO, VAC,

@@ -23,7 +23,7 @@ use crate::{
     feed::{self, Feeds},
     front,
     game_window::{self, Found, Search},
-    log, mouse, pause,
+    log, mouse, pause, stood,
 };
 
 /// How often the store is asked whether the game runs yet, while starting...
@@ -87,6 +87,14 @@ pub fn back_to_game() {
     pause::resume();
     if let Some(playing) = playing().filter(|playing| playing.window != 0) {
         game_window::bring_forward(playing.window);
+        stood::put_back(playing.window);
+    }
+}
+
+/// The overlay is about to take the front from the game.
+pub fn overlay_comes() {
+    if let Some(playing) = playing().filter(|playing| playing.window != 0) {
+        stood::remember(playing.window);
     }
 }
 

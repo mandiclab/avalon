@@ -74,6 +74,9 @@ enum For {
     Steam(Instant, bool),
 }
 
+#[cfg(windows)]
+pub use system::alt_enter;
+
 static ON: Mutex<For> = Mutex::new(For::Nothing);
 
 fn on<T>(with: impl FnOnce(&mut For) -> T) -> T {

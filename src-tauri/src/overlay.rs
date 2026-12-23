@@ -58,6 +58,7 @@ pub fn toggle(app: &AppHandle) {
     if overlay.is_visible().unwrap_or(false) {
         overlay_close(app.clone());
     } else {
+        play::overlay_comes();
         let _ = overlay.set_focusable(true);
         front::show(&overlay);
         let _ = overlay.set_focus();

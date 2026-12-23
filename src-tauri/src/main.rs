@@ -29,6 +29,7 @@ mod screens;
 mod sleep;
 mod sound;
 mod storage;
+mod stood;
 mod store;
 mod system;
 mod thumbnail;
