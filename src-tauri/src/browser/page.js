@@ -6,6 +6,12 @@
   if (!host) return;
   const say = (message) => host.postMessage(message);
 
+  // The YouTube of televisions asks to be closed when it is gone back from on its
+  // first screen, as an app there is; a page may not close itself here.
+  if (window === top && location.origin === "https://www.youtube.com" && /^\/tv(\/|$)/.test(location.pathname)) {
+    window.close = () => say({ kind: "close" });
+  }
+
   const NOT_TYPED = new Set(["button", "checkbox", "color", "file", "hidden", "image", "radio", "range", "reset", "submit"]);
   const isField = (element) =>
     !!element &&

@@ -27,7 +27,8 @@ export type Told =
   | { kind: "field"; lines: boolean }
   | { kind: "noField" }
   | { kind: "list"; options: Choice[]; chosen: number }
-  | { kind: "cursor"; shape: string };
+  | { kind: "cursor"; shape: string }
+  | { kind: "close" };
 
 export interface Mouse {
   kind: "move" | "press" | "release" | "scroll";

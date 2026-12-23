@@ -1,7 +1,7 @@
 // The controller as a television's remote, for a page made to be gone through
 // with one (YouTube on TV): it has no cursor, and moves by itself from thing to
-// thing. B goes back within the page, which has no way out of its own: held, it
-// leaves.
+// thing. B goes back within the page, and out of it from its first screen (the
+// page then asks to be closed); held, it leaves from anywhere.
 
 import { cue } from "../audio";
 import type { Hands, PadButton, Stick } from "../input";

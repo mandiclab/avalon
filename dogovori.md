@@ -617,7 +617,9 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
   stranu i za prijavu sa nje; sve ostalo i dalje vidi običan browser.
 - Strana ima ceo ekran, bez trake i bez kursora, a džojstik je daljinski: krstić i LS idu, A bira (drži se za njihov meni),
   X pauza, LB i RB 10 sekundi, Y avalonova pretraga, Menu dugme meni.
-- **B** ide nazad u njihovoj strani, a **držanje B izlazi** u browser avalona. Prvih 7 sekundi to piše dole desno.
+- **B** ide nazad u njihovoj strani, a sa njenog prvog ekrana izlazi u browser avalona (Vuk, 2026-12-23): strana tada sama traži
+  da se zatvori. Sa njihove početne B prvo otvori njihov meni sa strane, kao na televizoru. **Držanje B izlazi** odakle god. Prvih 7
+  sekundi to piše dole desno.
 - uBlock i tu skida reklame pre snimaka (provereno 2026-12-23, bez prijave), ali takav snimak onda čeka oko 8 do 10 sekundi na crnom,
   a na njihovoj početnoj ostaje poneka pločica „Sponsored".
 - Kod: `ui/src/lib/browser/remote.ts`, `is_for_tv` i `dress` u `pages.rs`. WebView2 novo predstavljanje primeni tek na sledeći

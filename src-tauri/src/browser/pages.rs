@@ -121,6 +121,8 @@ enum Told {
     Cursor {
         shape: String,
     },
+    /// A television's page is done with: it was gone back from on its first screen.
+    Close,
 }
 
 #[derive(Clone, Deserialize, Serialize)]

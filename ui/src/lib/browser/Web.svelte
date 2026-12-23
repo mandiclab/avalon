@@ -180,6 +180,7 @@
 
   function hear(told: Told) {
     if (told.kind === "cursor") return cursor?.look(told.shape);
+    if (told.kind === "close") return void (tv && leave());
     if (over) return;
     if (told.kind === "field") typing = { lines: told.lines };
     else if (told.kind === "noField") typing = null;
