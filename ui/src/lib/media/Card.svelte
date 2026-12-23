@@ -2,6 +2,7 @@
   import type { Item } from "./item";
   import { KIND } from "./kinds";
   import Picture from "./Picture.svelte";
+  import { say } from "../lang";
 
   // One film, series, album or video. Chosen, it grows a little and its white
   // edge comes by its opacity, like a game's; its box is as large as it is put.
@@ -19,9 +20,9 @@
   <div class="tile">
     <Picture images={item.images} file={item.file} whole={item.whole} title={item.title} icon={named ? KIND[item.kind].icon : undefined} />
     {#if item.on}
-      <svg class="mark" viewBox="0 0 24 24" aria-label="Playing"><path d="M8 5l11 7-11 7z" /></svg>
+      <svg class="mark" viewBox="0 0 24 24" aria-label={say.media.playing}><path d="M8 5l11 7-11 7z" /></svg>
     {:else if item.seen}
-      <svg class="mark line" viewBox="0 0 24 24" aria-label="Seen"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+      <svg class="mark line" viewBox="0 0 24 24" aria-label={say.media.seen}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
     {/if}
     {#if item.progress}
       <div class="progress"><div style:transform="scaleX({item.progress})"></div></div>

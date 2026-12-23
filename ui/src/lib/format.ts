@@ -1,12 +1,22 @@
 // Times, dates and sizes the way avalon writes them.
 
+import { say } from "./lang";
+import { en } from "./lang/en";
+
 const DAY_MS = 86_400_000;
+const STEAM_MONTHS = en.time.months;
 
 /** Time played, for a large number with its unit beside it: minutes under an hour, then whole hours. */
 export function played(minutes: number): { value: string; unit: string } {
   return minutes < 60
     ? { value: String(minutes), unit: "min" }
-    : { value: Math.round(minutes / 60).toLocaleString("en-US"), unit: "h" };
+    : { value: say.number(Math.round(minutes / 60)), unit: "h" };
+}
+
+/** The same in a line: "45 min", "1,337 h". */
+export function hoursOf(minutes: number): string {
+  const { value, unit } = played(minutes);
+  return `${value} ${unit}`;
 }
 
 /** A time of day: "21:40", or "9:40 PM". */
@@ -29,7 +39,19 @@ export function day(seconds: number): string {
 
 /** A day: "2 Dec 2026". */
 export function dayOf(date: Date): string {
-  return `${date.getDate()} ${date.toLocaleDateString("en-US", { month: "short" })} ${date.getFullYear()}`;
+  return say.time.day(date.getDate(), say.time.months[date.getMonth()], date.getFullYear());
+}
+
+/** A day as Steam's store writes it ("2 Dec, 2026"), as avalon does; anything else stays as it is. */
+export function dayWritten(text: string): string {
+  const [, day, month, year] = text.match(/^(\d{1,2}) ([A-Z][a-z]{2}),? (\d{4})$/) ?? [];
+  const at = STEAM_MONTHS.indexOf(month);
+  return at < 0 ? text : say.time.day(Number(day), say.time.months[at], Number(year));
+}
+
+/** Its day and month alone: "2 Dec". */
+export function dayInYear(date: Date): string {
+  return say.time.day(date.getDate(), say.time.months[date.getMonth()]);
 }
 
 /** A time to come, only as closely as it is known: "5 Mar 2027", "Mar 2027", "Q1 2027", "2027". */
@@ -40,11 +62,11 @@ export function within(seconds: number, known: "day" | "month" | "quarter" | "ye
     case "day":
       return dayOf(date);
     case "month":
-      return `${date.toLocaleDateString("en-US", { month: "short" })} ${year}`;
+      return say.time.month(say.time.months[date.getMonth()], year);
     case "quarter":
-      return `Q${Math.floor(date.getMonth() / 3) + 1} ${year}`;
+      return say.time.quarter(Math.floor(date.getMonth() / 3) + 1, year);
     case "year":
-      return String(year);
+      return say.time.year(year);
   }
 }
 
@@ -52,21 +74,25 @@ export function within(seconds: number, known: "day" | "month" | "quarter" | "ye
 export function ending(seconds: number, hours24: boolean): string {
   const end = new Date(seconds * 1000);
   const days = Math.round((startOfDay(end) - startOfDay(new Date())) / DAY_MS);
-  if (days <= 0) return `Ends today at ${clock(end, hours24)}`;
-  if (days === 1) return "Ends tomorrow";
-  return `Ends ${dayOf(end).replace(/ \d{4}$/, "")}`;
+  if (days <= 0) return say.time.endsToday(clock(end, hours24));
+  if (days === 1) return say.time.endsTomorrow;
+  return say.time.ends(dayInYear(end));
 }
 
 /** How long ago a day was, the way people say it: "today", "3 days ago", then the day itself. */
 export function ago(seconds: number): string {
-  const then = new Date(seconds * 1000);
-  const days = Math.round((startOfDay(new Date()) - startOfDay(then)) / DAY_MS);
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 7) return `${days} days ago`;
-  if (days < 14) return "a week ago";
-  if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
-  return dayOf(then);
+  const days = daysSince(seconds);
+  if (days <= 0) return say.time.today;
+  if (days === 1) return say.time.yesterday;
+  if (days < 7) return say.time.daysAgo(days);
+  if (days < 14) return say.time.weekAgo;
+  if (days < 30) return say.time.weeksAgo(Math.floor(days / 7));
+  return day(seconds);
+}
+
+/** Days since then, as the calendar counts them: 0 is today. */
+export function daysSince(seconds: number): number {
+  return Math.round((startOfDay(new Date()) - startOfDay(new Date(seconds * 1000))) / DAY_MS);
 }
 
 function startOfDay(date: Date): number {
@@ -76,9 +102,9 @@ function startOfDay(date: Date): number {
 /** A size on disk, as Steam counts it (1024 at a time): "22.6 GB". */
 export function size(bytes: number): string {
   const gigabytes = bytes / 1024 ** 3;
-  if (gigabytes >= 1000) return `${(gigabytes / 1024).toFixed(2)} TB`;
+  if (gigabytes >= 1000) return `${say.decimal(gigabytes / 1024, 2)} TB`;
   if (gigabytes >= 100) return `${Math.round(gigabytes)} GB`;
-  if (gigabytes >= 1) return `${gigabytes.toFixed(1)} GB`;
+  if (gigabytes >= 1) return `${say.decimal(gigabytes, 1)} GB`;
   return `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`;
 }
 

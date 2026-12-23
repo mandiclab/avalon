@@ -17,6 +17,7 @@
   import { Hurry } from "../hurry.svelte";
   import { prefetchBackdrop, prepareBackdrop } from "../images";
   import { LANE_VH, slideLanes, type Lanes } from "../lanes";
+  import { say } from "../lang";
   import { duration, glide, textRise } from "../motion";
   import { settings } from "../settings.svelte";
   import { caseDepth, caseWidth, type Case, type ShelfTheme } from "../shelfThemes.svelte";
@@ -257,37 +258,37 @@
   };
 
   const tileTitles: Record<string, string> = {
-    [LIBRARY]: "Library",
-    [HOME]: "Home",
-    [ADD]: "Add games",
-    [SETTINGS]: "Settings",
-    [STORE]: "Store",
-    [BROWSER]: "Browser",
-    [MEDIA]: "Media",
+    [LIBRARY]: say.places.library,
+    [HOME]: say.places.home,
+    [ADD]: say.places.addGames,
+    [SETTINGS]: say.places.settings,
+    [STORE]: say.places.store,
+    [BROWSER]: say.places.browser,
+    [MEDIA]: say.places.media,
   };
   const title = $derived(
     focusedGame?.title ??
-      (pinnedShelf && slots[position] === ADD ? `Add to ${pinnedShelf.name}` : tileTitles[slots[position]]),
+      (pinnedShelf && slots[position] === ADD ? say.shelves.addTo(pinnedShelf.name) : tileTitles[slots[position]]),
   );
   const chosenGame = $derived(feedItem?.game ?? focusedGame);
   const hints: Hint[] = $derived(
     draft
       ? [
-          { button: "move", label: "Move" },
-          { button: "confirm", label: "Place" },
-          { button: "back", label: "Cancel" },
+          { button: "move", label: say.common.move },
+          { button: "confirm", label: say.common.place },
+          { button: "back", label: say.common.cancel },
         ]
       : exploring
         ? [
-            { button: "stick", label: "Move" },
-            { button: "turn", label: "Rotate" },
-            { button: "zoom", label: "Zoom" },
-            { button: "back", label: "Back" },
+            { button: "stick", label: say.common.move },
+            { button: "turn", label: say.home.rotate },
+            { button: "zoom", label: say.common.zoom },
+            { button: "back", label: say.common.back },
           ]
         : [],
   );
   /** What X does on the chosen tile, said right beside its name. */
-  const second: Hint | null = $derived(slots[position] === STORE && hints.length === 0 ? { button: "pause", label: "Wishlist" } : null);
+  const second: Hint | null = $derived(slots[position] === STORE && hints.length === 0 ? { button: "pause", label: say.places.wishlist } : null);
 
   // The background follows focus after a short pause, so scrolling fast
   // through the shelf does not load and animate every hero along the way.
@@ -689,7 +690,7 @@
                 />
               </div>
             {/each}
-            <Tile focused={level === 0 && slots[position] === ADD} dimmed={editing} label="Add games">
+            <Tile focused={level === 0 && slots[position] === ADD} dimmed={editing} label={say.places.addGames}>
               <AddCard active={showing(ADD)} />
             </Tile>
           </div>
@@ -724,14 +725,14 @@
               {#if settings.addCards}
                 {@const focused = level === k + 1 && slots[position] === ADD}
                 {#if !box}
-                  <Tile {focused} dimmed={editing} label="Add to {pin.name}">
+                  <Tile {focused} dimmed={editing} label={say.shelves.addTo(pin.name)}>
                     <AddCard active={focused} />
                   </Tile>
                 {:else}
                   <div class="slot boxed" style:--box-width={compact ? caseDepth(box) : caseWidth(box)}>
                     {#if boxDrawn(k + 1, pin.games.length, box, count)}
                       <div class="stand" style:transform="translateX({aside(pin.games.length)}vh)">
-                        <BoxTile game={null} {box} focused={focused && !hurry.on} shelved={compact} label="Add to {pin.name}" />
+                        <BoxTile game={null} {box} focused={focused && !hurry.on} shelved={compact} label={say.shelves.addTo(pin.name)} />
                       </div>
                     {/if}
                   </div>
@@ -766,7 +767,7 @@
   <!-- Roaming the scene everything else has gone: only the way back stays, bottom right. -->
   {#if roaming}
     <div class="way-back" transition:fade={{ duration: duration.scene, easing: cubicOut }}>
-      <Hints hints={[{ button: "back", label: "Back" }]} />
+      <Hints hints={[{ button: "back", label: say.common.back }]} />
     </div>
   {/if}
 </main>

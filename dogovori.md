@@ -305,7 +305,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Nalazi po početku, po rečima, po početnim slovima ("gta v") i po izvođaču, bez obzira na kvačice i znakove.
   - Traži se samo u onome što avalon već zna: ništa se ne čita sa diska ni sa interneta dok se kuca.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
-  (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, 24-hour clock, Quiet screen, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
+  (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, Language, 24-hour clock, Quiet screen, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
   (D-pad: Pair a controller, Vibration, Controller light, Full PlayStation controller over Bluetooth, Invert rotation), **System** (čip: Hidden games, Back up avalon, Restore a backup, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz
@@ -751,7 +751,15 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
 - Okvir izabrane igre je beo i ide tačno uz ivicu omota, bez razmaka.
 - Font: Montserrat, ugrađen u aplikaciju.
 - Neizabrane igre nisu zatamnjene, a ni neinstalirane.
-- Tekst u aplikaciji je za sada na engleskom.
+- **Jezici** (Vuk, 2026-12-22): tekst je izvučen iz koda, **engleski** ostaje početni, prvi novi je **srpski** (latinica, ekavica, na „ti”).
+  - Bira se u Settings > Display > **Language**: spisak jezika, svaki pod svojim imenom, izabrani sa štiklom. Ekran se
+    zatamni i avalon za par sekundi progovori novim jezikom, na istom redu u Settings, bez paljenja iz početka.
+  - Prevedeno je sve što avalon sam kaže, i na meniju preko igre, u filmu i u browseru, i greške, datumi, brojevi
+    (1.337, 4,2 GB) i Windowsovi prozori za izbor fajla. Ono što kaže Steam (imena, opisi, dostignuća, patch notes) ostaje kako jeste.
+  - Imena igara, filmova i polica se ne menjaju po padežima: rečenica se pravi oko njih („u igri Hades”).
+  - Tekstovi su u `ui/src/lib/lang`: po jedan fajl za svaki jezik. Nov tekst se nikad ne piše pravo u ekran, nego ovde, na oba
+    jezika; ako u nekom jeziku fali, avalon ne može ni da se napravi. Nov jezik je nov fajl i jedan red u `index.ts`.
+  - Addon može u `addon.json` (`languages`) da kaže svoj opis i imena podešavanja na drugom jeziku; Needle to radi.
 - Ime se svuda piše malim slovima: **avalon** (prozor, aplikacija, dokumenti).
 - **avalon tema** (opcija "Magla"): tamno teget-plava pozadina sa tri velika meka
   svetla (plavo, cijan, ljubičasto) koja veoma sporo plutaju. Stoji iza svih ekrana:

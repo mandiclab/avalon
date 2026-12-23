@@ -8,9 +8,10 @@
   import FallbackImage from "../components/FallbackImage.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
   import { inOrder } from "../achievements";
-  import { clock as clockOf } from "../format";
+  import { clock as clockOf, lasting } from "../format";
   import { onAction, padBatteries, startInput, type Action, type Charge } from "../input";
   import { usedDevice, type Device } from "../input/device.svelte";
+  import { explain, say } from "../lang";
   import { settings } from "../settings.svelte";
   import { readSound, setComputerVolume, sound } from "../sound.svelte";
   import { stage } from "../stage.svelte";
@@ -45,19 +46,19 @@
 
   const back = () => invoke("overlay_close");
   const rows = $derived<Row[]>([
-    { name: "Back to game", run: back },
+    { name: say.overlay.toGame, run: back },
     // Not for a game played over a network, or one with an anti-cheat.
-    ...(playing?.mayPause ? [{ name: playing.paused ? "Resume game" : "Pause game", run: pause }] : []),
+    ...(playing?.mayPause ? [{ name: playing.paused ? say.overlay.resume : say.overlay.pause, run: pause }] : []),
     // Where the system lets it be set.
-    ...(sound.volume === null ? [] : [{ name: "Volume", volume: true as const }]),
+    ...(sound.volume === null ? [] : [{ name: say.common.volume, volume: true as const }]),
     {
-      name: "Mouse and keyboard",
-      is: playing?.mouse ? "On" : "Off",
+      name: say.overlay.mouse,
+      is: playing?.mouse ? say.common.on : say.common.off,
       mouse: true,
       run: () => invoke("overlay_mouse", { on: !playing?.mouse }),
     },
-    { name: "Go to avalon", run: () => invoke("overlay_to_avalon") },
-    { name: quitting ? "Are you sure?" : "Quit game", run: quit },
+    { name: say.overlay.toAvalon, run: () => invoke("overlay_to_avalon") },
+    { name: quitting ? say.common.sure : say.game.quit, run: quit },
   ]);
 
   /** The game stands still behind the menu, also when avalon is gone to; back in the game it goes on. */
@@ -69,7 +70,7 @@
       playing.paused = on;
       error = null;
     } catch (cause) {
-      error = String(cause);
+      error = explain(cause);
     }
   }
 
@@ -79,14 +80,14 @@
       return;
     }
     quitting = false;
-    invoke("overlay_quit").catch((cause) => (error = String(cause)));
+    invoke("overlay_quit").catch((cause) => (error = explain(cause)));
   }
 
   /** What the controller does then. */
   const MOUSE_HINTS: Hint[] = [
-    { button: "sticks", label: "Mouse" },
-    { button: "confirm", label: "Click" },
-    { button: "continue", label: "Keyboard" },
+    { button: "sticks", label: say.overlay.aMouse },
+    { button: "confirm", label: say.overlay.click },
+    { button: "continue", label: say.keyboard.name },
   ];
 
   /** How loud the computer is, the game with it. */
@@ -203,8 +204,7 @@
 
   const session = $derived.by(() => {
     if (!playing?.since) return null;
-    const minutes = Math.max(0, Math.floor((now / 1000 - playing.since) / 60));
-    return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`;
+    return lasting(now / 1000 - playing.since);
   });
 
   const unlocked = $derived(achievements.filter((a) => a.unlockedAt !== null));
@@ -212,7 +212,7 @@
 
 <div class="overlay">
   {#if typing}
-    <Keyboard {typist} enter="Enter" />
+    <Keyboard {typist} enter={say.keyboard.enter} />
   {:else}
   {#key shown}
     <div class="scrim"></div>
@@ -221,7 +221,7 @@
         <p class="clock">{clock}</p>
         <ul class="batteries">
           {#each batteries as { id, name, percent, charging } (id)}
-            <li aria-label="{name}: {percent}%{charging ? ', charging' : ''}">
+            <li aria-label={say.controllers.battery(name, percent, charging)}>
               <svg viewBox="0 0 28 14" aria-hidden="true">
                 <path d="M1 1h23v12H1zM24.5 5h2.5v4h-2.5" />
                 <rect x="3" y="3" width={(19 * percent) / 100} height="8" />
@@ -242,13 +242,13 @@
               {/snippet}
             </FallbackImage>
           </div>
-          {#if session}<p class="quiet">{playing?.paused ? "Paused" : `Playing for ${session}`}</p>{/if}
+          {#if session}<p class="quiet">{playing?.paused ? say.overlay.paused : say.overlay.playingFor(session)}</p>{/if}
         </div>
       {/if}
 
       {#if achievements.length > 0}
         <section>
-          <h2>Achievements <span class="count">{unlocked.length} / {achievements.length}</span></h2>
+          <h2>{say.common.achievements} <span class="count">{unlocked.length} / {achievements.length}</span></h2>
           <ul class="list">
             {#each unlocked.slice(0, 3) as achievement (achievement.id)}
               <li>
@@ -275,9 +275,9 @@
             {#if row.is}<span class="value">{row.is}</span>{/if}
             {#if "volume" in row}
               {@const level = sound.volume ?? 0}
-              <div class="volume" role="meter" aria-label="Volume" aria-valuenow={level * 100}>
+              <div class="volume" role="meter" aria-label={say.common.volume} aria-valuenow={level * 100}>
                 <div class="track"><div class="fill" style:transform="scaleX({level})"></div></div>
-                <span class="value">{level === 0 ? "Off" : `${Math.round(level * 100)}%`}</span>
+                <span class="value">{level === 0 ? say.common.off : `${Math.round(level * 100)}%`}</span>
               </div>
             {/if}
           </li>
@@ -287,8 +287,8 @@
       <div class="hints">
         <Hints
           hints={rows[focus]?.mouse ? MOUSE_HINTS : [
-            "volume" in (rows[focus] ?? rows[0]) ? { button: "move", label: "Volume" } : { button: "confirm", label: "Select" },
-            { button: "back", label: "Back to game" },
+            "volume" in (rows[focus] ?? rows[0]) ? { button: "move", label: say.common.volume } : { button: "confirm", label: say.common.select },
+            { button: "back", label: say.overlay.toGame },
           ]}
         />
       </div>

@@ -6,6 +6,7 @@
   import { dayOf } from "../format";
   import { firstDecoded } from "../images";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { duration } from "../motion";
   import type { Screenshot } from "../types";
   import Hints from "./Hints.svelte";
@@ -74,8 +75,8 @@
     <span>{at + 1} / {shots.length}{#if taken}<em>{taken}</em>{/if}</span>
     <Hints
       hints={[
-        ...(shots.length > 1 ? [{ button: "move" as const, label: "Screenshots" }] : []),
-        { button: "back", label: "Back" },
+        ...(shots.length > 1 ? [{ button: "move" as const, label: say.common.screenshots }] : []),
+        { button: "back", label: say.common.back },
       ]}
     />
   </div>

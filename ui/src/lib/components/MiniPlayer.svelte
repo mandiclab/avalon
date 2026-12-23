@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { cubicOut } from "svelte/easing";
+  import { say } from "../lang";
   import { heard, media, songName, tagsOf, type Tags } from "../media.svelte";
   import { duration } from "../motion";
   import type { Game } from "../types";
@@ -46,7 +47,7 @@
   const game = $derived(now?.game ? games.get(now.game) : undefined);
 
   // What Y does now: keeps the music playing on, then pauses and plays it.
-  const yDoes = $derived(!now?.pinned ? "Continue" : heard(now) ? "Pause" : "Play");
+  const yDoes = $derived(!now?.pinned ? say.viewMenu.goOn : heard(now) ? say.viewMenu.pause : say.viewMenu.play);
   let hinting = $state(false);
   // Shown for a moment when a song starts and whenever what Y does changes.
   $effect(() => {

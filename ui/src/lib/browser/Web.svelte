@@ -9,6 +9,7 @@
   import Menu, { type MenuOption } from "../components/Menu.svelte";
   import { clock as clockOf } from "../format";
   import { curve, input, onAction, onMenu, startInput, STICK_DEAD_ZONE, takePad, type PadButton, type Stick } from "../input";
+  import { explain, say } from "../lang";
   import { duration } from "../motion";
   import { DESIGNED_VOLUME, settings } from "../settings.svelte";
   import Address from "./Address.svelte";
@@ -102,7 +103,7 @@
     try {
       shield = await page.begin(url, pixels(barHeight()));
     } catch (cause) {
-      note = String(cause);
+      note = explain(cause);
       leave();
       return;
     }
@@ -290,14 +291,14 @@
     const here = shown && { url: shown.url, title: shown.title || hostOf(shown.url), icon: shown.icon };
     const mine = here !== null && isKept(here.url);
     return [
-      { label: "Search or address", icon: ICONS.search, run: then(() => (addressing = true)) },
-      { label: full ? "Leave full screen" : "Full screen", icon: ICONS.full, run: then(page.fill) },
-      { label: "Keyboard", icon: ICONS.keyboard, run: then(() => (typing = { lines: false })) },
-      { label: "Reload", icon: ICONS.reload, run: then(() => page.go("reload")) },
-      ...(shown?.canGoForward ? [{ label: "Forward", icon: ICONS.forward, run: then(() => page.go("forward")) }] : []),
-      ...(here ? [{ label: mine ? "Remove from my sites" : "Add to my sites", icon: mine ? ICONS.drop : ICONS.keep, run: then(() => toggleSite(here)) }] : []),
-      ...(kept.zoom !== 1 ? [{ label: "Usual size", icon: ICONS.size, run: then(() => setZoom(1)) }] : []),
-      { label: "Close the page", icon: ICONS.leave, run: then(leave) },
+      { label: say.browser.address, icon: ICONS.search, run: then(() => (addressing = true)) },
+      { label: full ? say.browser.leaveFull : say.browser.full, icon: ICONS.full, run: then(page.fill) },
+      { label: say.keyboard.name, icon: ICONS.keyboard, run: then(() => (typing = { lines: false })) },
+      { label: say.browser.reload, icon: ICONS.reload, run: then(() => page.go("reload")) },
+      ...(shown?.canGoForward ? [{ label: say.browser.forward, icon: ICONS.forward, run: then(() => page.go("forward")) }] : []),
+      ...(here ? [{ label: mine ? say.browser.removeSite : say.browser.addSite, icon: mine ? ICONS.drop : ICONS.keep, run: then(() => toggleSite(here)) }] : []),
+      ...(kept.zoom !== 1 ? [{ label: say.browser.usualSize, icon: ICONS.size, run: then(() => setZoom(1)) }] : []),
+      { label: say.browser.closePage, icon: ICONS.leave, run: then(leave) },
     ];
   });
 
@@ -333,7 +334,7 @@
         close();
         question = payload;
       }),
-      listen("browser-no-download", () => (note = "Files are not downloaded here")),
+      listen("browser-no-download", () => (note = say.browser.noDownload)),
       listen("browser-gone", leave),
     ];
     // A window just made was not there to hear it.
@@ -371,7 +372,7 @@
     <span class="icon"><SiteIcon site={{ url: shown.url, title: shown.title, icon: shown.icon }} /></span>
     <span class="title">{shown.title || hostOf(shown.url)}</span>
     {#if shown.url.startsWith("http:")}
-      <span class="host unsafe">Not secure · {hostOf(shown.url)}</span>
+      <span class="host unsafe">{say.browser.notSecure(hostOf(shown.url))}</span>
     {:else}
       <span class="host">{hostOf(shown.url)}</span>
     {/if}
@@ -379,14 +380,14 @@
       {#if !typing}
         <Hints
           hints={[
-            { button: "continue", label: "Search" },
-            { button: "options", label: "Menu" },
-            { button: "back", label: "Back" },
+            { button: "continue", label: say.places.search },
+            { button: "options", label: say.common.menu },
+            { button: "back", label: say.common.back },
           ]}
         />
       {/if}
       <!-- uBlock Origin's shield: whole while it is in the pages, struck through if it could not be had. -->
-      <svg class="shield" class:off={!shield} viewBox="0 0 24 24" aria-label={shield ? "uBlock Origin is on" : "uBlock Origin is off"}>
+      <svg class="shield" class:off={!shield} viewBox="0 0 24 24" aria-label={shield ? say.browser.shieldOn : say.browser.shieldOff}>
         <path d="M12 2.5c3 2 5.5 2.8 8.5 3v6c0 5-3.5 8.2-8.5 10-5-1.8-8.5-5-8.5-10v-6c3-.2 5.5-1 8.5-3z" />
         {#if !shield}<path d="M3 21L21 3" />{/if}
       </svg>
@@ -398,8 +399,8 @@
 
 {#if shown?.failed && !shown.loading}
   <div class="failed" style:top="{BAR_VH}vh" transition:fade={{ duration: duration.element }}>
-    <h2>{hostOf(shown.url)} cannot be reached</h2>
-    <p>Check the address and the connection, then choose Reload in the menu.</p>
+    <h2>{say.browser.failed(hostOf(shown.url))}</h2>
+    <p>{say.browser.failedLine}</p>
   </div>
 {/if}
 
@@ -407,7 +408,7 @@
 
 {#if typing}
   <Keyboard
-    enter={typing.lines ? "New line" : "Enter"}
+    enter={typing.lines ? say.keyboard.newLine : say.keyboard.enter}
     typist={{
       type: page.type,
       erase: () => page.tap("Backspace"),
@@ -455,10 +456,10 @@
 
 {#if question}
   <Menu
-    title={question.message || `${site} asks`}
+    title={question.message || say.browser.asks(site)}
     options={[
-      { label: "OK", icon: ICONS.yes, run: () => answer(true) },
-      ...(question.choice ? [{ label: "Cancel", icon: ICONS.leave, run: () => answer(false) }] : []),
+      { label: say.browser.ok, icon: ICONS.yes, run: () => answer(true) },
+      ...(question.choice ? [{ label: say.common.cancel, icon: ICONS.leave, run: () => answer(false) }] : []),
     ]}
     onClose={() => answer(!question?.choice)}
   />

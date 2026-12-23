@@ -6,6 +6,7 @@
   import { cue } from "../audio";
   import { noteFailure } from "../failures";
   import { holdPage, onAction, pulled, steer, takeSteering, type Action } from "../input";
+  import { say } from "../lang";
   import type { Book } from "../manual/book";
   import { duration } from "../motion";
   import type { Game } from "../types";
@@ -145,10 +146,10 @@
   <!-- A new one each time: a canvas whose picture was dropped is of no more use. -->
   {#key opening}<canvas bind:this={canvas}></canvas>{/key}
   {#if failed}
-    <p class="note" in:fade={soft}>This manual could not be opened</p>
+    <p class="note" in:fade={soft}>{say.reader.failed}</p>
   {:else if !shown}
     <div class="note" in:fade={{ ...soft, delay: duration.element }} out:fade={{ duration: duration.micro }}>
-      Opening the manual
+      {say.reader.opening}
       <div class="line"><div style:transform="scaleX({come})"></div></div>
     </div>
   {/if}
@@ -156,12 +157,12 @@
     <span>{#if shown}{at + 1} / {places}{/if}</span>
     <Hints
       hints={[
-        ...(shown && !close && places > 1 ? [{ button: "move" as const, label: "Turn" }] : []),
-        ...(shown && close ? [{ button: "stick" as const, label: "Look around" }] : []),
-        ...(shown && close && places > 1 ? [{ button: "bumpers" as const, label: "Turn" }] : []),
-        ...(shown ? [{ button: "zoom" as const, label: "Zoom" }] : []),
-        ...(shown && !close ? [{ button: "confirm" as const, label: "Look closer" }] : []),
-        { button: "back", label: close ? "Whole page" : "Back" },
+        ...(shown && !close && places > 1 ? [{ button: "move" as const, label: say.reader.turn }] : []),
+        ...(shown && close ? [{ button: "stick" as const, label: say.reader.lookAround }] : []),
+        ...(shown && close && places > 1 ? [{ button: "bumpers" as const, label: say.reader.turn }] : []),
+        ...(shown ? [{ button: "zoom" as const, label: say.common.zoom }] : []),
+        ...(shown && !close ? [{ button: "confirm" as const, label: say.reader.lookCloser }] : []),
+        { button: "back", label: close ? say.reader.wholePage : say.common.back },
       ]}
     />
   </div>

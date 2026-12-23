@@ -2,8 +2,9 @@
   import { cubicOut } from "svelte/easing";
   import { imageSources } from "../api";
   import { cue } from "../audio";
-  import { dayOf, lasting } from "../format";
+  import { dayInYear, dayOf, lasting } from "../format";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { duration } from "../motion";
   import type { FeedCard, Game, GameId } from "../types";
   import FallbackImage from "./FallbackImage.svelte";
@@ -21,8 +22,6 @@
 
   /** Games named; the rest of them are only counted. */
   const NAMED = 5;
-  const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   const total = $derived(recap.bars.reduce((all, minutes) => all + minutes, 0));
   const most = $derived(Math.max(...recap.bars, 1));
@@ -33,10 +32,10 @@
     const first = new Date(`${recap.date}T12:00`);
     const last = new Date(first);
     last.setDate(first.getDate() + 6);
-    return `${dayOf(first).replace(/ \d{4}$/, "")} to ${dayOf(last)}`;
+    return say.time.span(dayInYear(first), dayOf(last));
   });
   /** Over a bar: hours alone are enough there. */
-  const brief = (minutes: number) => (minutes === 0 ? "" : minutes < 60 ? `${minutes} min` : `${Number((minutes / 60).toFixed(minutes < 600 ? 1 : 0))} h`);
+  const brief = (minutes: number) => (minutes === 0 ? "" : minutes < 60 ? `${minutes} min` : `${say.decimal(minutes / 60, minutes < 600 && Math.round(minutes / 6) % 10 !== 0 ? 1 : 0)} h`);
 
   // Subscribed last, so the page underneath gets nothing while this is open.
   $effect(() =>
@@ -68,7 +67,7 @@
             <span>{brief(minutes)}</span>
             <i class:none={minutes === 0} style:--share={minutes / most}></i>
           </div>
-          <em>{(recap.year ? MONTHS : DAYS)[i]}</em>
+          <em>{(recap.year ? say.time.months : say.time.weekdays)[i]}</em>
         </div>
       {/each}
     </div>
@@ -81,11 +80,11 @@
         </li>
       {/each}
       {#if others > 0}
-        <li class="others">and {others} more</li>
+        <li class="others">{say.feed.others(others)}</li>
       {/if}
     </ol>
   </div>
-  <div class="hints"><Hints hints={[{ button: "back", label: "Back" }]} /></div>
+  <div class="hints"><Hints hints={[{ button: "back", label: say.common.back }]} /></div>
 </div>
 
 <style>

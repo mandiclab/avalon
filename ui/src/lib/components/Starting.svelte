@@ -2,6 +2,7 @@
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { onAction } from "../input";
+  import { say } from "../lang";
   import { duration } from "../motion";
   import Greeting from "./Greeting.svelte";
 
@@ -21,7 +22,7 @@
 
 <div class="starting" role="status" transition:fade={{ duration: duration.screen, easing: cubicOut }}>
   <div class="line">
-    <Greeting line="starting game" />
+    <Greeting line={say.game.starting} />
     <!-- Beside the words, not part of them: the words stay centred. -->
     <span class="dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
   </div>

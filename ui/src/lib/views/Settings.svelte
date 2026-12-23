@@ -1,6 +1,9 @@
 <script lang="ts" module>
+  import { spokeAnew } from "../settings.svelte";
+
   // Where Settings was left, so coming back to it (from Hidden games) lands on the same row.
-  const remembered = { category: 0, row: 0, inRows: false };
+  // Started anew for another language, it is back on the row that chose it: Display's second.
+  const remembered = spokeAnew ? { category: 1, row: 1, inRows: true } : { category: 0, row: 0, inRows: false };
   let toUpdate = false;
 
   /** Settings opens on the new version the next time it comes. */
@@ -25,6 +28,7 @@
   import { feed } from "../feed.svelte";
   import { gallery, giveKey, readGallery } from "../gallery.svelte";
   import { onAction, type Action } from "../input";
+  import { language, LANGUAGES, say } from "../lang";
   import { media, setTotalVolume, setVolume } from "../media.svelte";
   import { KIND, KINDS } from "../media/kinds";
   import type { Kind } from "../media/library.svelte";
@@ -53,6 +57,8 @@
     onScreen: () => void;
     /** Looks for controllers to pair. */
     onPair: () => void;
+    /** Opens the list of languages. */
+    onLanguage: () => void;
     /** Opens the list of what sound can come out of. */
     onOutput: () => void;
     /** Asks for the key of SteamGridDB. */
@@ -66,7 +72,7 @@
     onBack: () => void;
   }
 
-  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onPair, onOutput, onGalleryKey, onRestore, onUpdate, run, onBack }: Props = $props();
+  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onPair, onLanguage, onOutput, onGalleryKey, onRestore, onUpdate, run, onBack }: Props = $props();
 
   type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
   // A row flips a setting with its switch, sets a volume, picks the theme or opens a screen of its own.
@@ -84,37 +90,37 @@
   const audioRows: Row[] = [
     {
       volume: "volume",
-      name: "Total volume",
-      description: "Everything avalon plays, together",
+      name: say.settings.total.name,
+      description: say.settings.total.about,
       // A dial: its mark, and the scale around it.
       icon: "M12 7a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 13l3-3.6M4.2 17.5A9 9 0 1 1 19.8 17.5",
     },
     {
       volume: "sounds",
-      name: "Sounds",
-      description: "Soft sounds when moving, choosing and opening menus",
+      name: say.settings.sounds.name,
+      description: say.settings.sounds.about,
       icon: "M4 9h4l5-4v14l-5-4H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11",
     },
     {
       volume: "ambient",
-      name: "Ambient music",
-      description: "The theme's quiet music, while nothing else plays",
+      name: say.settings.ambient.name,
+      description: say.settings.ambient.about,
       icon: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
     },
   ];
   // The computer's own, above avalon's: each where the system lets it be set.
   const computerRow: Row = {
     computer: true,
-    name: "Computer volume",
-    description: "Everything on this computer, games too",
+    name: say.settings.computer.name,
+    description: say.settings.computer.about,
     // A loudspeaker: its box, a small cone and a large one.
     icon: "M6 3h12v18H6zM12 5.8a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2M12 11.2a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2",
   };
   const outputRow: Row = {
     act: () => onOutput(),
-    label: "Choose",
-    name: "Sound output",
-    description: "What it all comes out of: a TV, speakers or headphones",
+    label: say.common.choose,
+    name: say.settings.output.name,
+    description: say.settings.output.about,
     value: outputName,
     // A plug on its cable.
     icon: "M8.5 3v5M15.5 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4",
@@ -127,9 +133,9 @@
   const playerRow: Row = {
     volume: "player",
     get name() {
-      return media.source?.name ?? "Music player";
+      return media.source?.name ?? say.settings.player.name;
     },
-    description: "The music it plays. Up and down in the player change it too",
+    description: say.settings.player.about,
     // A record.
     icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M12 6a6 6 0 0 1 6 6",
   };
@@ -137,15 +143,24 @@
   const displayRows: Row[] = [
     {
       theme: true,
-      name: "Theme",
-      description: "avalon's colours, lighter by day and darker at night",
+      name: say.settings.theme.name,
+      description: say.settings.theme.about,
       // A sphere half in light, half in shade.
       icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 7.5h7.6M12 12h9M12 16.5h7.6",
     },
     {
+      act: () => onLanguage(),
+      label: say.common.choose,
+      name: say.settings.language.name,
+      description: say.settings.language.about,
+      value: () => LANGUAGES[language],
+      // Two who speak: a speech bubble with an A in it.
+      icon: "M3.5 4h17v12.5H11L6.5 20.5v-4h-3zM9 13l3-7 3 7M10 10.8h4",
+    },
+    {
       key: "clock24",
-      name: "24-hour clock",
-      description: "Off: 12-hour clock with AM and PM",
+      name: say.settings.clock.name,
+      description: say.settings.clock.about,
       icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2",
     },
   ];
@@ -154,14 +169,14 @@
       setSetting("graphics", settings.graphics === "low" ? "high" : "low");
       cue(settings.graphics === "low" ? "toggleOff" : "toggleOn");
     },
-    label: "Change",
-    name: "Graphics",
+    label: say.settings.changeIt,
+    name: say.settings.graphics.name,
     get description() {
       return settings.graphics === "low"
-        ? "Easier on a weak computer: everything as sharp, drawn 30 times a second"
-        : "As smooth as it gets: 60 times a second. Low is easier on a weak computer";
+        ? say.settings.graphics.low
+        : say.settings.graphics.high;
     },
-    value: () => (settings.graphics === "low" ? "Low" : "High"),
+    value: () => (settings.graphics === "low" ? say.settings.graphics.isLow : say.settings.graphics.isHigh),
     // A graphics card: its fan, and the edge it is plugged in by.
     icon: "M3 6h18v10H3zM6 16v3h7v-3M9 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M14.5 9h3.5M14.5 13h3.5",
   };
@@ -170,24 +185,24 @@
       setSetting("quietAfter", QUIET_AFTER[(QUIET_AFTER.indexOf(settings.quietAfter) + 1) % QUIET_AFTER.length]);
       cue(settings.quietAfter ? "toggleOn" : "toggleOff");
     },
-    label: "Change",
-    name: "Quiet screen",
-    description: "With nothing touched, only your space stays, travelling, with the clock and your screenshots",
-    value: () => (settings.quietAfter ? `After ${settings.quietAfter} min` : "Off"),
+    label: say.settings.changeIt,
+    name: say.settings.quiet.name,
+    description: say.settings.quiet.about,
+    value: () => (settings.quietAfter ? say.settings.quiet.after(settings.quietAfter) : say.common.off),
     // The moon, and a star beside it.
     icon: "M19.5 14.5A8.5 8.5 0 1 1 10 4a7 7 0 0 0 9.5 10.5zM17 3.5v5M14.5 6h5",
   };
   const screenRow: Row = {
     act: () => onScreen(),
-    label: "Choose",
-    name: "Screen",
+    label: say.common.choose,
+    name: say.settings.screen.name,
     get description() {
-      if (!screens.chosen) return "Choose a TV and only it is on while avalon runs. Games open on it too";
+      if (!screens.chosen) return say.settings.screen.none;
       return chosenIsThere()
-        ? "Only this one is on while avalon runs. The others come back when you exit"
-        : "Not connected now, so avalon is on the main screen";
+        ? say.settings.screen.there
+        : say.settings.screen.gone;
     },
-    value: () => (screens.chosen ? screenName(screens.chosen) : "Main screen"),
+    value: () => (screens.chosen ? screenName(screens.chosen) : say.asked.mainScreen),
     // A TV on its two feet.
     icon: "M3 5h18v12H3zM7.5 17L6 20M16.5 17l1.5 3",
   };
@@ -197,52 +212,52 @@
 
   const feedRow: Row = {
     key: "feed",
-    name: "Feed",
-    description: "News of your games under the row on Home: press down on the Home tile",
+    name: say.settings.feedTab,
+    description: say.settings.feed.about,
     // A row, and the cards that look in under it.
     icon: "M3 4h18v9H3zM3 20v-3.5h8V20M13 20v-3.5h8V20",
   };
   const feedKindRows: Row[] = [
     {
       key: "feedWishlist",
-      name: "Wishlist",
+      name: say.settings.feedWishlist.name,
       get description() {
         return feed.wishes === 0
-          ? "Steam shows no games on it. If there are some, set Game details to Public in Steam's privacy settings"
-          : "Games from your Steam wishlist, on the day they come out or go on sale";
+          ? say.settings.feedWishlist.closed
+          : say.settings.feedWishlist.about;
       },
       // A price tag.
       icon: "M3.5 3.5h8l9 9-8 8-9-9zM8 8h.01",
     },
     {
       key: "feedMilestones",
-      name: "Milestones",
-      description: "A round number of hours, or every achievement in a game",
+      name: say.settings.feedMilestones.name,
+      description: say.settings.feedMilestones.about,
       icon: "M6 21V3.5h12l-3 4 3 4H6",
     },
     {
       key: "feedMemories",
-      name: "Memories",
-      description: "Your screenshots and achievements from this time last year, or some months ago",
+      name: say.settings.feedMemories.name,
+      description: say.settings.feedMemories.about,
       // A print with its white foot.
       icon: "M4.5 3.5h15v17h-15zM7.5 6.5h9v8h-9z",
     },
     {
       key: "feedAlmost",
-      name: "Almost perfect",
-      description: "Games with only a few achievements left",
+      name: say.settings.feedAlmost.name,
+      description: say.settings.feedAlmost.about,
       icon: "M12 3a9 9 0 1 0 9 9M12 7.5l4 4.5-4 4.5L8 12z",
     },
     {
       key: "feedUpdates",
-      name: "Updates",
-      description: "What changed in a game you play, once its update is in",
+      name: say.settings.feedUpdates.name,
+      description: say.settings.feedUpdates.about,
       icon: "M5 3.5h14v17H5zM8.5 8h7M8.5 12h7M8.5 16h4",
     },
     {
       key: "feedWeek",
-      name: "Your week",
-      description: "On Mondays the week you had, and at the end of December the year",
+      name: say.settings.feedWeek.name,
+      description: say.settings.feedWeek.about,
       icon: "M4 20.5h16M6.5 20.5v-6M12 20.5v-15M17.5 20.5v-10",
     },
   ];
@@ -251,20 +266,20 @@
     ...KINDS.map((kind) => ({
       open: () => onMediaFolders(kind),
       name: KIND[kind].folders,
-      description: `${KIND[kind].name} shows only what is in these folders`,
+      description: say.media.kinds[kind].only,
       icon: KIND[kind].icon,
     })),
     {
       open: () => onHiddenMedia(),
-      name: "Hidden",
-      description: "Films, series, albums and videos you hid; show them again",
+      name: say.settings.hiddenMedia.name,
+      description: say.settings.hiddenMedia.about,
       // An eye, crossed out.
       icon: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4",
     },
     {
       key: "mediaDetails",
-      name: "Details from the internet",
-      description: "Posters, stories and episode names. Only the title of a film or series is asked about",
+      name: say.settings.details.name,
+      description: say.settings.details.about,
       // The globe.
       icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9s1.3-6.5 3.9-9z",
     },
@@ -278,10 +293,10 @@
         report = await saveReport();
         cue("add");
       }),
-    label: "Save",
-    name: "Error report",
+    label: say.common.save,
+    name: say.settings.report.name,
     get description() {
-      return report ? `On the desktop: ${report}` : "What went wrong lately, as a text file on the desktop. Nothing is sent by itself";
+      return report ? say.settings.onDesktop(report) : say.settings.report.about;
     },
     // A page with an exclamation mark.
     icon: "M5 3h9.5L19 7.5V21H5zM14.5 3v4.5H19M12 10.5v4.5M12 16.6v1.4",
@@ -295,16 +310,16 @@
       run(lookForUpdate);
     },
     get label() {
-      return updates.found ? "Install" : "Look now";
+      return updates.found ? say.settings.update.install : say.settings.update.look;
     },
     get name() {
-      return updates.found ? `avalon ${updates.found} is here` : "Updates";
+      return updates.found ? say.settings.update.here(updates.found) : say.settings.update.name;
     },
     get description() {
-      if (updates.doing === "getting") return "Downloading. avalon starts again by itself";
-      if (updates.found) return `You have ${updates.own}. Your shelves and settings stay as they are`;
-      if (updates.doing === "looking") return "Looking for a new version";
-      return updates.doing === "looked" ? `avalon ${updates.own} is the newest` : `avalon ${updates.own}. It says so when there is a new one`;
+      if (updates.doing === "getting") return say.settings.update.getting;
+      if (updates.found) return say.settings.update.have(updates.own);
+      if (updates.doing === "looking") return say.settings.update.looking;
+      return updates.doing === "looked" ? say.settings.update.newest(updates.own) : say.settings.update.own(updates.own);
     },
     value: () => (updates.doing === "getting" ? `${updates.percent}%` : ""),
     // Round and round.
@@ -323,10 +338,10 @@
         cue("add");
       }).finally(() => (saving = false));
     },
-    label: "Save",
-    name: "Back up avalon",
+    label: say.common.save,
+    name: say.settings.backup.name,
     get description() {
-      return backup ? `On the desktop: ${backup}` : "Shelves, artwork, play journal and settings in one file on the desktop, for a new computer";
+      return backup ? say.settings.onDesktop(backup) : say.settings.backup.about;
     },
     // An arrow down into a box.
     icon: "M12 3v11M8 10l4 4 4-4M4 14v6h16v-6",
@@ -335,31 +350,31 @@
   const systemRows: Row[] = [
     {
       open: () => onHiddenGames(),
-      name: "Hidden games",
-      description: "Games you hid. Show them again from here",
+      name: say.settings.hiddenGames.name,
+      description: say.settings.hiddenGames.about,
       icon: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4",
     },
     {
       act: () => (gallery.ready ? run(() => giveKey("")).then(() => cue("remove")) : onGalleryKey()),
       get label() {
-        return gallery.ready ? "Remove" : "Enter";
+        return gallery.ready ? say.settings.galleryKey.remove : say.settings.galleryKey.enter;
       },
-      name: "SteamGridDB key",
+      name: say.settings.galleryKey.name,
       get description() {
         return gallery.ready
-          ? "Change artwork on a game's page offers covers, backgrounds and logos made by players"
-          : "For covers, backgrounds and logos made by players, in Change artwork on a game's page. It is free";
+          ? say.settings.galleryKey.have
+          : say.settings.galleryKey.none;
       },
-      value: () => (gallery.ready ? "Saved" : ""),
+      value: () => (gallery.ready ? say.settings.galleryKey.saved : ""),
       // A key.
       icon: "M8.5 11a4 4 0 1 0 0 .01M12.5 11H21v4M17 11v3",
     },
     backupRow,
     {
       act: () => onRestore(),
-      label: "Choose",
-      name: "Restore a backup",
-      description: "Puts one in place of what avalon has here. Addons are installed again by hand",
+      label: say.common.choose,
+      name: say.settings.restore.name,
+      description: say.settings.restore.about,
       // An arrow up out of a box.
       icon: "M12 14V3M8 7l4-4 4 4M4 14v6h16v-6",
     },
@@ -369,7 +384,7 @@
   // Line icons on a 24 grid.
   const categories: Category[] = [
     {
-      name: "Audio",
+      name: say.settings.audio,
       // Headphones.
       icon: "M4 16v-4a8 8 0 0 1 16 0v4M4 15h3.5v6H4zM16.5 15H20v6h-3.5z",
       // The player's only while something fills it.
@@ -383,7 +398,7 @@
       },
     },
     {
-      name: "Display",
+      name: say.settings.display,
       // A screen on its stand.
       icon: "M3 4.5h18v12H3zM8 20.5h8M12 16.5v4",
       // The screen only where there is another to choose.
@@ -392,13 +407,13 @@
       },
     },
     {
-      name: "Media",
+      name: say.places.media,
       // A screen with a play sign.
       icon: "M2.5 5h19v14h-19zM10 8.8v6.4l5-3.2z",
       rows: mediaRows,
     },
     {
-      name: "Feed",
+      name: say.settings.feedTab,
       // Cards, one behind the other.
       icon: "M3 9.5h14v10H3zM6 9.5V6.5h14v10h-3M9 6.5V3.5h12",
       // Its kinds only while there is a feed to show them in.
@@ -407,76 +422,76 @@
       },
     },
     {
-      name: "Shelves",
+      name: say.places.shelves,
       // Boxes side by side on a shelf.
       icon: "M3 20.5h18M4.5 20.5v-15h4.5v15M9 20.5v-11h4.5v11M13.5 20.5v-15H18v15",
       rows: [
         {
           key: "addCards",
-          name: "Add card",
-          description: "A + at the end of each shelf on Home, to put games on it right there",
+          name: say.settings.addCards.name,
+          description: say.settings.addCards.about,
           icon: "M6 3h12v18H6zM12 8.5v7M8.5 12h7",
         },
         {
           key: "compactShelves",
-          name: "Compact shelves",
-          description: "Boxes stand side by side, spines out, and the chosen one turns to you",
+          name: say.settings.compact.name,
+          description: say.settings.compact.about,
           // Spines, and one box out among them.
           icon: "M4 4v16M7 4v16M10 4h7v16h-7zM20 4v16",
         },
         {
           key: "libraryBoxes",
-          name: "Themes in the Library",
-          description: "Shelves with a theme stand in its boxes in the Library too",
+          name: say.settings.boxes.name,
+          description: say.settings.boxes.about,
           // A box seen from its side: a spine and a front.
           icon: "M9 4.5l9.5 -1.5v18L9 19.5zM9 4.5L5.5 3v18L9 19.5",
         },
       ],
     },
     {
-      name: "Controls",
+      name: say.settings.controls,
       // A D-pad.
       icon: "M9 3h6v6h6v6h-6v6H9v-6H3V9h6z",
       rows: [
         {
           act: () => onPair(),
-          label: "Pair",
-          name: "Pair a controller",
-          description: "Over Bluetooth, with nothing but its own buttons",
+          label: say.settings.pairing.pair,
+          name: say.settings.pairing.name,
+          description: say.settings.pairing.about,
           // Bluetooth's rune.
           icon: "M6.5 7.5l11 9L12 21V3l5.5 4.5-11 9",
         },
         {
           key: "vibration",
-          name: "Vibration",
-          description: "Light controller vibration as you move and choose",
+          name: say.settings.vibration.name,
+          description: say.settings.vibration.about,
           // A controller as it is (two grips, a pad and two buttons), shaking: an arc each side.
           icon: "M9 8h6c1.8 0 3 1.2 3.3 3l.8 4.6c.2 1.3-.7 2.4-2 2.4-.8 0-1.5-.5-1.8-1.2l-.7-.8H9.4l-.7.8c-.3.7-1 1.2-1.8 1.2-1.3 0-2.2-1.1-2-2.4l.8-4.6C6 9.2 7.2 8 9 8zM8.6 10.9v2.6M7.3 12.2h2.6M15.3 11.3h1v1h-1zM16.8 12.8h1v1h-1zM3.1 10.8q-.8 1.6 0 3.2M20.9 10.8q.8 1.6 0 3.2M1.6 9.6q-1.4 2.8 0 5.6M22.4 9.6q1.4 2.8 0 5.6",
         },
         {
           key: "padLight",
-          name: "Controller light",
-          description: "In the colour of the theme or the game. With two controllers, each player has their own",
+          name: say.settings.light.name,
+          description: say.settings.light.about,
           // A lamp and its rays.
           icon: "M9 18h6M10 21h4M12 6.5a5 5 0 0 0-3 9V18h6v-2.5a5 5 0 0 0-3-9zM12 1.5v2M4.2 4.7l1.4 1.4M19.8 4.7l-1.4 1.4M1.5 11.5h2M20.5 11.5h2",
         },
         {
           key: "fullPads",
-          name: "Full PlayStation controller over Bluetooth",
-          description: "Light, battery, vibration and touchpad with no cable. If an older game then does not see it, turn it off and on",
+          name: say.settings.fullPads.name,
+          description: say.settings.fullPads.about,
           // Four corners pulled out: all of it.
           icon: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9.5 12h5M12 9.5v5",
         },
         {
           key: "invertRotation",
-          name: "Invert rotation",
-          description: "Exploring the theme, the right stick turns and tilts the other way",
+          name: say.settings.invert.name,
+          description: say.settings.invert.about,
           icon: "M20 12a8 8 0 1 1-2.6-5.9M20 3.5v4h-4",
         },
       ],
     },
     {
-      name: "System",
+      name: say.settings.system,
       // A chip with its pins.
       icon: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
       get rows() {
@@ -486,7 +501,7 @@
     ...(__ADDONS__
       ? [
           {
-            name: "Addons",
+            name: say.settings.addons,
             // A puzzle piece, as beside the addons' title.
             icon: "M4 6.8h3.9a2.6 2.6 0 0 1 5.2 0H17v3.9a2.6 2.6 0 0 1 0 5.2v3.9h-3.9a2.6 2.6 0 0 0-5.2 0H4v-3.9a2.6 2.6 0 0 0 0-5.2z",
             rows: [],
@@ -499,7 +514,7 @@
   const VOLUME_STEP = 0.1;
 
   // The new version is the first row of its tab.
-  if (toUpdate) Object.assign(remembered, { category: categories.findIndex(({ name }) => name === "System"), row: 0, inRows: true });
+  if (toUpdate) Object.assign(remembered, { category: categories.findIndex(({ name }) => name === say.settings.system), row: 0, inRows: true });
   toUpdate = false;
 
   let category = $state(remembered.category);
@@ -638,22 +653,22 @@
 </script>
 
 <header>
-  <ScreenTitle place="settings" name="Settings" />
+  <ScreenTitle place="settings" name={say.places.settings} />
   <Hints
     hints={inRows && inAddons
       ? addonHints
       : !inRows
       ? [
-          { button: "confirm", label: "Open" },
-          { button: "back", label: "Back" },
+          { button: "confirm", label: say.common.open },
+          { button: "back", label: say.common.back },
         ]
       : [
           "volume" in focusedRow || "computer" in focusedRow
-            ? { button: "move", label: "Volume" }
+            ? { button: "move", label: say.common.volume }
             : "theme" in focusedRow
-              ? { button: "move", label: "Theme" }
-              : { button: "confirm", label: "act" in focusedRow ? focusedRow.label : "open" in focusedRow ? "Open" : "Toggle" },
-          { button: "back", label: "Back" },
+              ? { button: "move", label: say.settings.theme.name }
+              : { button: "confirm", label: "act" in focusedRow ? focusedRow.label : "open" in focusedRow ? say.common.open : say.settings.toggle },
+          { button: "back", label: say.common.back },
         ]}
   />
 </header>
@@ -692,7 +707,7 @@
             {:else if "volume" in row || "computer" in row}
               {@const level = "volume" in row ? settings[row.volume] : (sound.volume ?? 0)}
               <div class="control" role="meter" aria-label={row.name} aria-valuenow={level * 100}>
-                <span class="value">{level === 0 ? "Off" : `${Math.round(level * 100)}%`}</span>
+                <span class="value">{level === 0 ? say.common.off : `${Math.round(level * 100)}%`}</span>
                 <div class="track"><div class="fill" style:transform="scaleX({level})"></div></div>
               </div>
             {:else if "theme" in row}

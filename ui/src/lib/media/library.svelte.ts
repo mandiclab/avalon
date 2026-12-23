@@ -3,6 +3,7 @@
 
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { lasting } from "../format";
+import { say } from "../lang";
 import { settings } from "../settings.svelte";
 import type { Image } from "../types";
 import type { Programme, Showing } from "../film/film";
@@ -292,7 +293,7 @@ export const begun = (watched: Watched | null) => (watched && watched.position >
 /** How much there is left of one left in the middle; "" of any other. */
 export function left(watched: Watched | null): string {
   const going = begun(watched);
-  return going ? `${lasting(going.duration - going.position)} left` : "";
+  return going ? say.time.left(lasting(going.duration - going.position)) : "";
 }
 
 /** How much of it was watched, 0 to 1, if it was left in the middle. */
@@ -309,19 +310,19 @@ export function seriesLine({ about, year, seasons }: Series): string {
   const episodes = seasons.reduce((sum, season) => sum + season.episodes.length, 0);
   return dots([
     about?.years || year,
-    `${seasons.length} ${seasons.length === 1 ? "season" : "seasons"}`,
-    `${episodes} ${episodes === 1 ? "episode" : "episodes"}`,
+    say.counted.seasons(seasons.length),
+    say.counted.episodes(episodes),
     about?.genres.slice(0, 3).join(", "),
   ]);
 }
 
 export function albumLine({ artist, year, songs }: Album): string {
-  return dots([artist, year, `${songs.length} ${songs.length === 1 ? "song" : "songs"}`]);
+  return dots([artist, year, say.counted.music(songs.length)]);
 }
 
-export const seasonName = (number: number) => (number === 0 ? "Specials" : `Season ${number}`);
+export const seasonName = (number: number) => (number === 0 ? say.media.specials : say.media.season(number));
 
-export const episodeName = (episode: Episode) => episode.title ?? `Episode ${episode.number}`;
+export const episodeName = (episode: Episode) => episode.title ?? say.media.episode(episode.number);
 
 /** The last of them watched, in seconds since 1970; 0 for none. */
 export const lastWatched = ({ seasons }: Series) => Math.max(0, ...seasons.flatMap(({ episodes }) => episodes.map(({ watched }) => watched?.at ?? 0)));
@@ -353,7 +354,7 @@ export function seriesProgramme(series: Series, path: string, anew = false): Pro
     episodes.map((episode) => ({
       path: episode.path,
       title: episodeName(episode),
-      line: dots([nameOf(series), seasonName(number), `Episode ${episode.number}`]),
+      line: dots([nameOf(series), seasonName(number), say.media.episode(episode.number)]),
     })),
   );
   return { films, at: Math.max(films.findIndex((film) => film.path === path), 0), anew };

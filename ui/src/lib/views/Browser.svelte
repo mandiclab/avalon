@@ -12,6 +12,7 @@
   import Hints from "../components/Hints.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import { onAction, type Action, type Direction } from "../input";
+  import { say } from "../lang";
   import { nextInDirection, placeIn } from "../navigation";
 
   // The browser's own page: where to go. The search on top, under it the apps,
@@ -101,12 +102,12 @@
 </script>
 
 <header>
-  <ScreenTitle place="browser" name="Browser" />
+  <ScreenTitle place="browser" name={say.places.browser} />
   <Hints
     hints={[
-      { button: "confirm", label: focus === "search" ? "Write" : "Open" },
-      { button: "options", label: "Options" },
-      { button: "back", label: "Back" },
+      { button: "confirm", label: focus === "search" ? say.browser.write : say.common.open },
+      { button: "options", label: say.common.options },
+      { button: "back", label: say.common.back },
     ]}
   />
 </header>
@@ -115,7 +116,7 @@
   <div class="slide" bind:this={root} style:transform="translateY({-lowered * ROW_VH}vh)">
     <div class="search" class:focused={focus === "search"} data-key="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L21 21" /></svg>
-      Search or type an address
+      {say.browser.hint}
     </div>
 
     <div class="apps">
@@ -128,7 +129,7 @@
     </div>
 
     {#if kept.sites.length > 0}
-      <h2>My sites</h2>
+      <h2>{say.browser.mySites}</h2>
       <div class="sites">
         {#each kept.sites as site (site.url)}
           <div class="site" class:focused={focus === site.url} data-key={site.url}>

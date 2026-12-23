@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { say } from "../lang";
   import { settings } from "../settings.svelte";
   import { clock, dayOf } from "../format";
   import type { Ticket } from "./library.svelte";
@@ -34,20 +35,20 @@
   <div class="body" style:clip-path={left}>
     <div class="poster"><Picture images={ticket.poster} title="" icon="M4 5h16v14H4zM4 9h16M8 5v4M12 5v4M16 5v4" /></div>
     <div class="words">
-      <p class="small"><span class="edge">{behind ? ticket.title : "avalon"}</span><span>{behind ? dayOf(over) : "Admit one"}</span></p>
+      <p class="small"><span class="edge">{behind ? ticket.title : "avalon"}</span><span>{behind ? dayOf(over) : say.tickets.admit}</span></p>
       <h2>{ticket.title}</h2>
       <p class="year">{ticket.year ?? ""}</p>
       <dl>
-        <div><dt>Date</dt><dd>{dayOf(over)}</dd></div>
-        <div><dt>Over at</dt><dd>{clock(over, settings.clock24)}</dd></div>
-        <div><dt>No.</dt><dd>{number}</dd></div>
+        <div><dt>{say.tickets.date}</dt><dd>{dayOf(over)}</dd></div>
+        <div><dt>{say.tickets.over}</dt><dd>{clock(over, settings.clock24)}</dd></div>
+        <div><dt>{say.tickets.number}</dt><dd>{number}</dd></div>
       </dl>
     </div>
     <div class="dim" style:opacity={Math.min(behind * 0.16, 0.8)}></div>
   </div>
   {#if tearing}
     <div class="stub" style:clip-path={right}>
-      <p>Admit one</p>
+      <p>{say.tickets.admit}</p>
       <strong>{number}</strong>
     </div>
   {/if}

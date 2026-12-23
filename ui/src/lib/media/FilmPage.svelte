@@ -1,6 +1,7 @@
 <script lang="ts">
   import { cue } from "../audio";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { clock } from "../media.svelte";
   import Backdrop from "./Backdrop.svelte";
   import { begun, filmLine, nameOf, type Film } from "./library.svelte";
@@ -20,7 +21,7 @@
 
   const watched = $derived(film.watched);
   const going = $derived(begun(watched));
-  const buttons = $derived(going ? [`Continue from ${clock(going.position)}`, "Start over"] : [watched?.seen ? "Play again" : "Play"]);
+  const buttons = $derived(going ? [say.media.continueFrom(clock(going.position)), say.media.startOver] : [watched?.seen ? say.media.playAgain : say.media.play]);
   let at = $state(0);
   $effect.pre(() => {
     if (at >= buttons.length) at = 0;
@@ -59,10 +60,10 @@
     <p class="line">
       {filmLine(film)}
       {#if film.about?.rating}<span class="rating">IMDb {film.about.rating}</span>{/if}
-      {#if watched?.seen}<span class="rating">Seen</span>{/if}
+      {#if watched?.seen}<span class="rating">{say.media.seen}</span>{/if}
     </p>
     {#if film.about?.description}<p class="description">{film.about.description}</p>{/if}
-    {#if film.about?.cast.length}<p class="cast">With {film.about.cast.slice(0, 4).join(", ")}</p>{/if}
+    {#if film.about?.cast.length}<p class="cast">{say.media.with(film.about.cast.slice(0, 4).join(", "))}</p>{/if}
     <div class="buttons">
       {#each buttons as label, i (i)}
         <span class="button" class:focused={i === at}>{label}</span>

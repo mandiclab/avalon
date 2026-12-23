@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { play, soundDrawn } from "../audio";
   import { onAction } from "../input";
+  import { say } from "../lang";
   import { duration } from "../motion";
   import Greeting from "./Greeting.svelte";
 
@@ -76,7 +77,7 @@
   <div class="black" class:lifted></div>
   <span class="name" class:shown class:leaving>avalon</span>
   <div class="greeting" class:welcoming class:greeted style:--out="{GREET_OUT_MS}ms">
-    <Greeting line="welcome back" {name} />
+    <Greeting line={say.power.welcome} {name} />
   </div>
 </div>
 

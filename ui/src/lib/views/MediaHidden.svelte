@@ -4,6 +4,7 @@
   import Hints from "../components/Hints.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { KIND } from "../media/kinds";
   import { library, readLibrary, unhide } from "../media/library.svelte";
   import ListRow from "../media/ListRow.svelte";
@@ -46,13 +47,13 @@
 </script>
 
 <header>
-  <ScreenTitle place="media" name="Hidden" />
-  <Hints hints={[...(hidden.length > 0 ? [{ button: "confirm" as const, label: "Show again" }] : []), { button: "back", label: "Back" }]} />
+  <ScreenTitle place="media" name={say.media.hidden} />
+  <Hints hints={[...(hidden.length > 0 ? [{ button: "confirm" as const, label: say.common.showAgain }] : []), { button: "back", label: say.common.back }]} />
 </header>
 
 <main>
   {#if hidden.length === 0}
-    <p>Nothing is hidden. Hide a film, a series, an album or a video with its options button.</p>
+    <p>{say.media.nothingHidden}</p>
   {:else}
     <Rows count={hidden.length} {at} rowVh={10.8} seen={7}>
       {#snippet row(i)}

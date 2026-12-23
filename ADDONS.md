@@ -26,7 +26,8 @@ my-addon/
   "banner": "banner.png",
   "main": "main.js",
   "settings": [{ "id": "shuffle", "name": "Shuffle", "icon": "icons/shuffle.svg", "type": "toggle", "default": false }],
-  "shelfThemes": []
+  "shelfThemes": [],
+  "languages": { "sr": { "description": "...", "settings": { "shuffle": "Izmešaj" } } }
 }
 ```
 
@@ -44,6 +45,10 @@ my-addon/
   folder drawn in one colour from its shape (a line SVG on a 24 grid suits
   best); without one avalon draws two sliders. avalon keeps the values and
   tells the addon (`avalon.on("settings")`).
+
+- `languages`: optional, the description and the names of the settings (by
+  their ids) in the other languages avalon speaks, by code (`sr`). What is
+  left out is shown as it is above.
 
 ## The sandbox
 
@@ -79,7 +84,9 @@ await avalon.makeFolder("albums/New album");
 const games = await avalon.games(); // [{ id, title, installed }]
 ```
 
-`avalon.on` returns a function that stops listening.
+`avalon.on` returns a function that stops listening. `avalon.language` is what
+avalon speaks (`"en"`, `"sr"`), for the few words an addon shows itself; when
+the user changes it, the addon starts anew.
 
 ### Music in avalon's player
 

@@ -1,9 +1,10 @@
 <script lang="ts">
   import { imageSources } from "../api";
   import { described } from "../achievements";
-  import { agoOf, labelOf, type FeedItem } from "../feed.svelte";
-  import { ago, dayOf, ending, lasting } from "../format";
+  import { labelOf, type FeedItem } from "../feed.svelte";
+  import { ago, dayOf, daysSince, ending, lasting } from "../format";
   import { backdropSources } from "../images";
+  import { say } from "../lang";
   import { settings } from "../settings.svelte";
   import { TROPHY } from "../shapes";
   import FallbackImage from "./FallbackImage.svelte";
@@ -67,28 +68,28 @@
         <div class="off">−{price.percent}%</div>
         <div>
           <b>{price.now}<s>{price.before}</s></b>
-          <p>{price.ends ? ending(price.ends, settings.clock24) : "On sale now"}</p>
+          <p>{price.ends ? ending(price.ends, settings.clock24) : say.feed.onSaleNow}</p>
         </div>
       {:else if card.kind === "release"}
         {@const price = card.wished.price}
         <div>
-          <b>{card.wished.released && ago(card.wished.released) !== "today" ? "Out now" : "Out today"}</b>
-          <p>{price ? (price.percent > 0 ? `${price.now}, ${price.percent}% off at launch` : price.now) : "In Steam's store"}</p>
+          <b>{card.wished.released && daysSince(card.wished.released) > 0 ? say.feed.outNow : say.feed.outToday}</b>
+          <p>{price ? (price.percent > 0 ? say.feed.atLaunch(price.now, price.percent) : price.now) : say.feed.inStore}</p>
         </div>
       {:else if card.kind === "milestone"}
         <div class="ball"><Sphere {game} /></div>
         <div>
           {#if card.hours === null}
             <b class="with-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={TROPHY} /></svg>100%</b>
-            <p>All {game.achievements?.total ?? ""} achievements{size === "small" ? "" : ` · ${ago(card.at)}`}</p>
+            <p>{say.feed.allOf(game.achievements?.total ?? null)}{size === "small" ? "" : ` · ${ago(card.at)}`}</p>
           {:else}
-            <b>{card.hours.toLocaleString("en-US")}<em>h</em></b>
-            <p>Reached {ago(card.at)}</p>
+            <b>{say.number(card.hours)}<em>h</em></b>
+            <p>{say.feed.reached(ago(card.at))}</p>
           {/if}
         </div>
       {:else if card.kind === "memory" || card.kind === "pictures"}
         {@const shots = card.screenshots.length}
-        {@const { count, unit } = agoOf(card.kind === "pictures" ? card.months : card.years * 12)}
+        {@const { before, n, after } = say.time.ago(card.kind === "pictures" ? card.months : card.years * 12)}
         {#if shots > 0}
           <!-- The picture as a print, its day written under it. -->
           <div class="print">
@@ -99,12 +100,12 @@
           <div class="icon"><FallbackImage sources={imageSources(card.achievements[0]?.icon ? [card.achievements[0].icon] : [])} /></div>
         {/if}
         <div>
-          <b>{count}<em>{unit} ago</em></b>
+          <b>{#if before}<em class="before">{before}</em>{/if}{n}<em>{after}</em></b>
           <p>
             {#if shots > 0}
-              {shots} {shots === 1 ? "screenshot" : "screenshots"}
+              {say.counted.screenshots(shots)}
             {:else if card.kind === "memory"}
-              {card.achievements[0]?.name}{card.achievements.length > 1 ? ` and ${card.achievements.length - 1} more` : ""} · {dayOf(new Date(`${card.date}T12:00`))}
+              {say.feed.andMore(card.achievements[0]?.name ?? "", card.achievements.length - 1)} · {dayOf(new Date(`${card.date}T12:00`))}
             {/if}
           </p>
         </div>
@@ -115,7 +116,7 @@
         </svg>
         <div>
           <b>{card.unlocked}<em>/ {card.total}</em></b>
-          <p>Next: {described(card.left[0]).name}{card.left[0].rarity !== null && size !== "small" ? ` · ${Math.round(card.left[0].rarity)}% have it` : ""}</p>
+          <p>{say.feed.next(described(card.left[0]).name)}{card.left[0].rarity !== null && size !== "small" ? ` · ${say.feed.haveIt(Math.round(card.left[0].rarity))}` : ""}</p>
         </div>
       {:else if card.kind === "update"}
         <div>
@@ -129,12 +130,12 @@
         </div>
         <div>
           <b class="long">{lasting(sum(card.bars) * 60)}</b>
-          <p>Mostly {game.title}</p>
+          <p>{say.feed.mostly(game.title)}</p>
         </div>
       {:else if card.kind === "wishlist"}
         <div>
-          <b>{card.count}<em>{card.count === 1 ? "game" : "games"}</em></b>
-          <p>{card.sales > 0 ? `${card.sales} on sale now` : "None on sale now"}</p>
+          <b>{card.count}<em>{say.feed.game(card.count)}</em></b>
+          <p>{say.feed.salesNow(card.sales)}</p>
         </div>
       {/if}
     </div>
@@ -274,6 +275,10 @@
     font-size: calc(2.2 * var(--u));
     font-style: normal;
     font-weight: 500;
+  }
+
+  em.before {
+    margin: 0 calc(0.8 * var(--u)) 0 0;
   }
 
   s {

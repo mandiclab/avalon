@@ -8,8 +8,9 @@
   import { described, inOrder, isRare, shownOf, SHOW_NAMES, SORT_NAMES, sortsFor, type Show, type Sort } from "../achievements";
   import { imageSources } from "../api";
   import { cue } from "../audio";
-  import { day, size } from "../format";
+  import { day, dayWritten, size } from "../format";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { duration } from "../motion";
   import type { Achievement, Game, GameDetails, Manual, PatchNotes, Screenshot, StorePage } from "../types";
   import type { PageLevel } from "../views/GamePage.svelte";
@@ -145,25 +146,25 @@
   const badgeText = $derived(chosenBadge ? described(chosenBadge) : null);
 
   const description = $derived(details?.description ?? store?.description ?? null);
-  const CONTROLLER = { full: "Full support", partial: "Partial support" };
+  const CONTROLLER = { full: say.game.fullSupport, partial: say.game.partialSupport };
   const facts = $derived(
     [
-      { name: "Developer", value: (details?.developers.length ? details.developers : (store?.developers ?? [])).join(", ") },
-      { name: "Released", value: store?.released?.replace(",", "") },
-      { name: "Controller", value: store?.controller ? CONTROLLER[store.controller] : null },
-      { name: "On disk", value: details?.size ? size(details.size) : null },
-      { name: "Updated", value: details?.updated ? day(details.updated) : null },
+      { name: say.game.developer, value: (details?.developers.length ? details.developers : (store?.developers ?? [])).join(", ") },
+      { name: say.game.released, value: store?.released && dayWritten(store.released) },
+      { name: say.game.controller, value: store?.controller ? CONTROLLER[store.controller] : null },
+      { name: say.game.onDisk, value: details?.size ? size(details.size) : null },
+      { name: say.game.updated, value: details?.updated ? day(details.updated) : null },
     ].filter((fact) => fact.value),
   );
 
   const hints = $derived<Hint[]>(choosing ? [
-    { button: "confirm", label: "Choose" },
-    { button: "back", label: "Close" },
+    { button: "confirm", label: say.common.choose },
+    { button: "back", label: say.common.close },
   ] : [
-    ...(active === "screenshots" || active === "manual" ? [{ button: "confirm" as const, label: "Open" }] : []),
-    ...(active === "about" && notes ? [{ button: "confirm" as const, label: "Patch notes" }] : []),
-    ...(active === "achievements" ? [{ button: "options" as const, label: "Show and sort" }] : []),
-    { button: "back", label: "Back" },
+    ...(active === "screenshots" || active === "manual" ? [{ button: "confirm" as const, label: say.common.open }] : []),
+    ...(active === "about" && notes ? [{ button: "confirm" as const, label: say.game.patchNotes }] : []),
+    ...(active === "achievements" ? [{ button: "options" as const, label: say.game.showAndSort }] : []),
+    { button: "back", label: say.common.back },
   ]);
 
   const badgeArt = (a: Achievement) =>
@@ -201,7 +202,7 @@
         {#each rows as name, i (name)}
           <section class:resting={name !== active} style:--order={i}>
             {#if name === "achievements"}
-              <h2>Achievements<em>{unlocked} of {achievements.length} · {Math.floor((100 * unlocked) / achievements.length)}%{looking && ` · ${looking}`}</em></h2>
+              <h2>{say.common.achievements}<em>{say.game.unlocked(unlocked, achievements.length, Math.floor((100 * unlocked) / achievements.length))}{looking && ` · ${looking}`}</em></h2>
               <!-- Shown or ordered another way, the new row fades in as the old one goes. -->
               <div class="badges">
                 {#key `${show} ${sort}`}
@@ -226,17 +227,17 @@
                 </div>
               {/if}
             {:else if name === "screenshots"}
-              <h2>Screenshots<em>{shots.length}</em></h2>
+              <h2>{say.common.screenshots}<em>{shots.length}</em></h2>
               <Strip items={shots} key={(s) => s.image.value} at={at.screenshots} item={shot} />
             {:else if name === "manual"}
-              <h2>Manual<em>{manual?.own ? "Your own" : "From Steam"}</em></h2>
+              <h2>{say.common.manual}<em>{manual?.own ? say.game.manualOwn : say.game.manualSteam}</em></h2>
               <!-- The booklet, closed, in the game's cover: it lifts its cover when chosen. -->
               <div class="booklet" class:focused={shown && active === "manual"}>
                 <div class="sheets"></div>
                 <div class="front"><FallbackImage sources={imageSources(game.artwork.cover)} alt="" /></div>
               </div>
             {:else}
-              <h2>About</h2>
+              <h2>{say.game.about}</h2>
               <div class="about" class:focused={shown && active === "about"}>
                 {#if description}<p class="description">{description}</p>{/if}
                 <dl>
@@ -248,7 +249,7 @@
                   {/each}
                   {#if notes}
                     <div>
-                      <dt>Patch notes</dt>
+                      <dt>{say.game.patchNotes}</dt>
                       <dd class="notes">
                         {day(notes.date)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
                       </dd>

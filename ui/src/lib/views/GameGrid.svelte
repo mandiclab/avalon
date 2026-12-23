@@ -30,6 +30,7 @@
   import { cue } from "../audio";
   import { Hurry } from "../hurry.svelte";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { glide } from "../motion";
   import { nextInDirection, placeIn, type Place } from "../navigation";
   import { glide as glideSheet, type Glider } from "../scroll";
@@ -80,7 +81,7 @@
     marked = () => false,
     mark = "home",
     tag = () => null,
-    empty = "No games found.",
+    empty = say.library.none,
     onConfirm,
     onBack,
     onOptions,
@@ -270,9 +271,9 @@
   const shownHints = $derived(
     carrying
       ? [
-          { button: "move", label: "Move" },
-          { button: "confirm", label: "Place" },
-          { button: "back", label: "Cancel" },
+          { button: "move", label: say.common.move },
+          { button: "confirm", label: say.common.place },
+          { button: "back", label: say.common.cancel },
         ]
       : hints(focused),
   ) as Hint[];
@@ -300,7 +301,7 @@
           {section.heading}
           {#if section.pinned}
             <!-- Pinned to Home: the Home tile's house, as a line, beside the name. -->
-            <span class="pinned" aria-label="Pinned to home"><PlaceIcon place="home" /></span>
+            <span class="pinned" aria-label={say.library.pinned}><PlaceIcon place="home" /></span>
           {/if}
         </h2>
         <div class="grid" class:boxes={section.box} class:compact={section.box && settings.compactShelves} style:--box-width={section.box && caseWidth(section.box)} style:--box-depth={section.box && caseDepth(section.box)} style:--box-height={section.box?.size}>

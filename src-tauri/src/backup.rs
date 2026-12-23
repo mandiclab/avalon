@@ -270,10 +270,10 @@ pub fn backup_save(app: AppHandle, when: String, interface: String) -> CommandRe
 
 /// Lets the user pick a backup and lays it out; false if they picked none.
 #[tauri::command(async)]
-pub fn backup_open(app: AppHandle) -> CommandResult<bool> {
+pub fn backup_open(app: AppHandle, title: String, files: String) -> CommandResult<bool> {
     let Some(file) = rfd::FileDialog::new()
-        .set_title("Choose a backup of avalon")
-        .add_filter("Backup", &["zip"])
+        .set_title(title)
+        .add_filter(files, &["zip"])
         .pick_file()
     else {
         return Ok(false);

@@ -3,6 +3,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { forFileName } from "./format";
+import { say } from "./lang";
 
 /** Saves one on the desktop; returns its name. */
 export function saveBackup(): Promise<string> {
@@ -11,7 +12,7 @@ export function saveBackup(): Promise<string> {
 }
 
 /** Lets the user pick one and looks it through; false if they picked none. */
-export const openBackup = (): Promise<boolean> => invoke<boolean>("backup_open");
+export const openBackup = (): Promise<boolean> => invoke<boolean>("backup_open", { title: say.files.backup, files: say.files.backupKind });
 
 /** Puts the one that was opened in place of what there is: avalon starts again. */
 export const restoreBackup = (): Promise<void> => invoke("backup_restore");

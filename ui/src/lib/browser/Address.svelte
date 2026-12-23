@@ -2,6 +2,7 @@
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { cue } from "../audio";
+  import { say } from "../lang";
   import { duration, textRise } from "../motion";
   import Field from "./Field.svelte";
   import Keyboard from "./Keyboard.svelte";
@@ -47,7 +48,7 @@
 
 <div class="veil" transition:fade={{ duration: duration.element, easing: cubicOut }}></div>
 <div class="address" transition:fade={{ duration: duration.micro, easing: cubicOut }}>
-  <Field {written} chosen={index === -1} hint={current ? hostOf(current) : "Search or type an address"} />
+  <Field {written} chosen={index === -1} hint={current ? hostOf(current) : say.browser.hint} />
   <ul>
     {#each known as site, i (site.url)}
       <li class:focused={i === index} in:textRise>
@@ -60,7 +61,7 @@
 </div>
 
 <Keyboard
-  enter="Go"
+  enter={say.browser.go}
   typist={{
     type: (text) => write(typed(written, text)),
     erase: () => write(erased(written)),

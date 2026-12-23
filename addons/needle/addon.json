@@ -1,7 +1,7 @@
 {
   "id": "needle",
   "name": "Needle",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "author": "mandiclab",
   "description": "Plays the music from your games.",
   "icon": "icon.svg",
@@ -13,5 +13,11 @@
     { "id": "user-tracks", "name": "User tracks", "icon": "icons/user.svg", "type": "toggle", "default": true },
     { "id": "shuffle", "name": "Shuffle", "icon": "icons/shuffle.svg", "type": "toggle", "default": false },
     { "id": "corner", "name": "Corner player", "icon": "icons/corner.svg", "type": "toggle", "default": true }
-  ]
+  ],
+  "languages": {
+    "sr": {
+      "description": "Pušta muziku iz tvojih igara.",
+      "settings": { "theme": "Tema igre", "soundtrack": "Muzika iz igre", "user-tracks": "Tvoje pesme", "shuffle": "Izmešaj", "corner": "Plejer u uglu" }
+    }
+  }
 }

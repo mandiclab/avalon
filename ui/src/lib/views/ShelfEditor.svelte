@@ -5,6 +5,7 @@
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import Switch from "../components/Switch.svelte";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { glide } from "../motion";
   import type { Shelf } from "../types";
 
@@ -110,29 +111,29 @@
   }
 
   const count = (shelf: Shelf) =>
-    `${shelf.games.length} ${shelf.games.length === 1 ? "game" : "games"}${shelf.pinned ? " · Pinned to home" : ""}`;
+    say.shelves.summary(shelf.games.length, shelf.pinned);
 </script>
 
 <header>
-  <ScreenTitle place="library" name="Shelves" />
+  <ScreenTitle place="library" name={say.places.shelves} />
   <Hints
     hints={draft
       ? [
-          { button: "move", label: "Move" },
-          { button: "confirm", label: "Place" },
-          { button: "back", label: "Cancel" },
+          { button: "move", label: say.common.move },
+          { button: "confirm", label: say.common.place },
+          { button: "back", label: say.common.cancel },
         ]
       : [
-          { button: "confirm", label: "Show / hide" },
-          { button: "options", label: "Options" },
-          { button: "back", label: "Back" },
+          { button: "confirm", label: say.shelves.showHide },
+          { button: "options", label: say.common.options },
+          { button: "back", label: say.common.back },
         ]}
   />
 </header>
 
 <main class="shelves">
   {#if rows.length === 0}
-    <p class="empty">No shelves yet. Make collections in Steam and they show up here.</p>
+    <p class="empty">{say.shelves.none}</p>
   {/if}
   <ul class="rows" style:--index={index}>
     {#each rows as shelf, i (shelf.id)}

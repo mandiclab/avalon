@@ -10,6 +10,8 @@
 // World units: the most played game's radius is 1. Everything lies in a flat
 // plane (x, z).
 
+import { hoursOf } from "../../lib/format";
+import { say } from "../../lib/lang";
 import type { Game } from "../../lib/types";
 import { hash, random } from "./random";
 
@@ -325,8 +327,8 @@ function byHours(a: Node, b: Node): number {
 function labelLine(game: Game): string {
   const minutes = game.playtime ?? 0;
   const time =
-    minutes <= 0 ? "Not played yet" : minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60).toLocaleString("en-US")} h`;
+    minutes <= 0 ? say.game.notPlayed : hoursOf(minutes);
   const record = game.achievements;
   if (!record || record.total === 0) return time;
-  return `${time} · ${record.unlocked >= record.total ? "Perfect" : `${record.unlocked} / ${record.total}`}`;
+  return `${time} · ${record.unlocked >= record.total ? say.game.perfect : `${record.unlocked} / ${record.total}`}`;
 }

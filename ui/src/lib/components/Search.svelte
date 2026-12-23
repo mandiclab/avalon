@@ -8,6 +8,8 @@
   import { erased, line, moved, typed } from "../browser/line";
   import SiteIcon from "../browser/SiteIcon.svelte";
   import { addressOf, directly, hostOf, suggestions, type Site } from "../browser/sites.svelte";
+  import { hoursOf } from "../format";
+  import { say } from "../lang";
   import { KIND } from "../media/kinds";
   import { library, nameOf, readAgain } from "../media/library.svelte";
   import Picture from "../media/Picture.svelte";
@@ -58,7 +60,7 @@
     const own = find(entries, text, MOST).map(rowOf);
     const sites = suggestions(text).slice(0, Math.max(MOST - own.length, own.length > 0 ? 1 : 0));
     const address = directly(text);
-    const web: Row = { key: "web", url: addressOf(text), title: address ? `Open ${hostOf(address)}` : `Search the web for “${text}”`, line: "Web", icon: address ? GLOBE : LENS };
+    const web: Row = { key: "web", url: addressOf(text), title: address ? say.search.openSite(hostOf(address)) : say.search.web(text), line: say.search.onWeb, icon: address ? GLOBE : LENS };
     const found = [...own.slice(0, MOST - sites.length), ...sites.map((site) => ({ key: site.url, url: site.url, site, title: site.title || hostOf(site.url), line: hostOf(site.url) }))];
     // An address is meant as one.
     return address ? [web, ...found] : [...found, web];
@@ -71,25 +73,25 @@
     switch (thing.kind) {
       case "game": {
         const { id, title, playtime, artwork } = thing.game;
-        const hours = playtime ? ` · ${playtime < 60 ? `${playtime} min` : `${Math.round(playtime / 60).toLocaleString("en-US")} h`}` : "";
-        return { key: id, thing, title, line: `Game${hours}`, images: artwork.cover };
+        const hours = playtime ? ` · ${hoursOf(playtime)}` : "";
+        return { key: id, thing, title, line: `${say.search.game}${hours}`, images: artwork.cover };
       }
       case "film": {
         const { id, year, about, poster } = thing.film;
         const years = about?.years || year;
-        return { key: id, thing, title: nameOf(thing.film), line: `Film${years ? ` · ${years}` : ""}`, images: poster, icon: KIND.films.icon };
+        return { key: id, thing, title: nameOf(thing.film), line: `${say.search.film}${years ? ` · ${years}` : ""}`, images: poster, icon: KIND.films.icon };
       }
       case "series": {
         const { id, year, about, poster } = thing.series;
         const years = about?.years || year;
-        return { key: id, thing, title: nameOf(thing.series), line: `Series${years ? ` · ${years}` : ""}`, images: poster, icon: KIND.series.icon };
+        return { key: id, thing, title: nameOf(thing.series), line: `${say.search.series}${years ? ` · ${years}` : ""}`, images: poster, icon: KIND.series.icon };
       }
       case "album":
-        return { key: thing.album.id, thing, title: thing.album.title, line: `Album · ${thing.album.artist}`, file: thing.album.cover, icon: KIND.music.icon };
+        return { key: thing.album.id, thing, title: thing.album.title, line: `${say.search.album} · ${thing.album.artist}`, file: thing.album.cover, icon: KIND.music.icon };
       case "song":
-        return { key: thing.song.path, thing, title: thing.song.title, line: `Song · ${thing.song.artist ?? thing.album.artist}`, file: thing.song.cover ?? thing.album.cover, icon: KIND.music.icon };
+        return { key: thing.song.path, thing, title: thing.song.title, line: `${say.search.song} · ${thing.song.artist ?? thing.album.artist}`, file: thing.song.cover ?? thing.album.cover, icon: KIND.music.icon };
       case "video":
-        return { key: thing.clip.path, thing, title: thing.clip.title, line: `Video · ${thing.clip.folder}`, file: thing.clip.path, icon: KIND.videos.icon };
+        return { key: thing.clip.path, thing, title: thing.clip.title, line: `${say.search.video} · ${thing.clip.folder}`, file: thing.clip.path, icon: KIND.videos.icon };
     }
   }
 
@@ -115,7 +117,7 @@
 
 <div class="veil" transition:fade={{ duration: duration.element, easing: cubicOut }}></div>
 <div class="search" transition:fade={{ duration: duration.micro, easing: cubicOut }}>
-  <Field {written} chosen={index === -1} hint="Games, films, music, the web" />
+  <Field {written} chosen={index === -1} hint={say.search.hint} />
   <ul>
     {#each rows as row, i (row.key)}
       <li class:focused={i === index} class:next={i === 0 && index === -1} in:textRise>
@@ -136,7 +138,7 @@
 </div>
 
 <Keyboard
-  enter="Open"
+  enter={say.common.open}
   typist={{
     type: (text) => write(typed(written, text)),
     erase: () => write(erased(written)),

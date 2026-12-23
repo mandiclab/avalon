@@ -37,6 +37,7 @@
   import { ago, lasting } from "../format";
   import { onAction, type Action } from "../input";
   import GameCase from "../components/GameCase.svelte";
+  import { say } from "../lang";
   import { duration, easing } from "../motion";
   import { caseWidth, type Case } from "../shelfThemes.svelte";
   import { stage } from "../stage.svelte";
@@ -243,19 +244,19 @@
   const version = $derived(played(game));
   const progress = $derived(downloads[version.id]);
   const status = $derived.by(() => {
-    if (running !== null) return ["Running", `${lasting(now - running)} this session`];
-    if (progress !== undefined) return [`Downloading ${Math.round(progress * 100)}%`];
-    const other = version.id === game.id ? "" : `Plays ${version.title}`;
-    if (!version.installed) return ["Not installed", "Opens Steam to install", other].filter(Boolean);
+    if (running !== null) return [say.game.running, say.game.session(lasting(now - running))];
+    if (progress !== undefined) return [say.game.downloading(Math.round(progress * 100))];
+    const other = version.id === game.id ? "" : say.game.playsVersion(version.title);
+    if (!version.installed) return [say.game.notInstalled, say.game.opensSteam, other].filter(Boolean);
     return [
       other,
-      game.lastPlayed ? `Last played ${ago(game.lastPlayed)}` : everPlayed ? "Played before" : "Not played yet",
+      game.lastPlayed ? say.game.lastPlayed(ago(game.lastPlayed)) : everPlayed ? say.game.playedBefore : say.game.notPlayed,
       // The cloud is known of this game, not of the one played in its place.
-      known.details?.cloud && !other ? "Saved to Steam Cloud" : "",
+      known.details?.cloud && !other ? say.game.cloud : "",
     ].filter(Boolean);
   });
 
-  const play = $derived(running !== null ? "Resume" : version.installed ? "Play" : "Install");
+  const play = $derived(running !== null ? say.game.resume : version.installed ? say.game.play : say.game.install);
 
   /** What the lower part will hold, in order. */
   const rows = $derived.by(() => {
@@ -268,7 +269,7 @@
       ...(about ? ["about" as const] : []),
     ];
   });
-  const ROW_NAMES = { achievements: "Achievements", screenshots: "Screenshots", manual: "Manual", about: "About" };
+  const ROW_NAMES = { achievements: say.common.achievements, screenshots: say.common.screenshots, manual: say.common.manual, about: say.game.about };
 
   /** The cursor is on the options button, not on Play. */
   let onMenu = $state(false);
@@ -375,7 +376,7 @@
             </svg>
             <span>{play}</span>
           </div>
-          <div class="more" class:chosen={onMenu && !deep} role="button" aria-label="Options">
+          <div class="more" class:chosen={onMenu && !deep} role="button" aria-label={say.common.options}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h14M5 12h14M5 16.5h14" /></svg>
           </div>
         </div>
@@ -396,10 +397,10 @@
     <div class="hints rise" style:--order={4}>
       <Hints
         hints={[
-          { button: "confirm", label: onMenu ? "Options" : play },
-          ...(onMenu ? [] : [{ button: "options" as const, label: "Options" }]),
-          { button: "back", label: "Back" },
-          ...(steps ? [{ button: "bumpers" as const, label: "Games" }] : []),
+          { button: "confirm", label: onMenu ? say.common.options : play },
+          ...(onMenu ? [] : [{ button: "options" as const, label: say.common.options }]),
+          { button: "back", label: say.common.back },
+          ...(steps ? [{ button: "bumpers" as const, label: say.game.games }] : []),
         ]}
       />
     </div>

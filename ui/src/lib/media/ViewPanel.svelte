@@ -13,6 +13,7 @@
   import Hints, { type Hint } from "../components/Hints.svelte";
   import Switch from "../components/Switch.svelte";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { duration } from "../motion";
 
   // How a part of Media looks, or the film that is on, on a panel at the right
@@ -86,11 +87,11 @@
   }
 
   const hints = $derived.by((): Hint[] => {
-    if (carried) return [{ button: "volume", label: "Move" }, { button: "confirm", label: "Place" }];
-    const close: Hint = { button: "back", label: "Close" };
-    if ("turn" in choice) return [{ button: "move", label: "Change" }, close];
-    if (!choice.carry) return [{ button: "confirm", label: choice.on ? "Turn off" : "Turn on" }, close];
-    return [{ button: "confirm", label: choice.on ? "Hide" : "Show" }, { button: "pause", label: "Move" }, close];
+    if (carried) return [{ button: "volume", label: say.common.move }, { button: "confirm", label: say.common.place }];
+    const close: Hint = { button: "back", label: say.common.close };
+    if ("turn" in choice) return [{ button: "move", label: say.media.change }, close];
+    if (!choice.carry) return [{ button: "confirm", label: choice.on ? say.media.turnOff : say.media.turnOn }, close];
+    return [{ button: "confirm", label: choice.on ? say.common.hide : say.common.show }, { button: "pause", label: say.common.move }, close];
   });
 </script>
 

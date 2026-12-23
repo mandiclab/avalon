@@ -5,6 +5,7 @@
   import { cue } from "../audio";
   import type { MenuOption } from "../components/Menu.svelte";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { duration } from "../motion";
   import { readTickets, throwTicketAway, type Ticket as OneTicket } from "./library.svelte";
   import Ticket from "./Ticket.svelte";
@@ -70,7 +71,7 @@
     if (!ticket) return cue("bump");
     onMenu(ticket.title, [
       {
-        label: "Throw the ticket away",
+        label: say.tickets.throwAway,
         icon: "M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13",
         run: () =>
           run(async () => {
@@ -94,8 +95,8 @@
 <div class="tickets" transition:fade={{ duration: duration.screen, easing: cubicOut }}>
   {#if tickets && tickets.length === 0}
     <div class="none">
-      <h2>No tickets yet</h2>
-      <p>Every film you see to its end leaves its ticket here.</p>
+      <h2>{say.tickets.none}</h2>
+      <p>{say.tickets.noneLine}</p>
     </div>
   {:else if tickets}
     {#each tickets as ticket, i (ticket.number)}
@@ -106,7 +107,7 @@
       {/if}
     {/each}
     <div class="box">
-      <p>{tickets.length === 1 ? "1 ticket" : `${tickets.length} tickets`}</p>
+      <p>{say.counted.tickets(tickets.length)}</p>
     </div>
   {/if}
 </div>

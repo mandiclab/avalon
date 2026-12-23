@@ -1,6 +1,7 @@
 // Typed access to the Rust commands (src-tauri/src/commands.rs).
 
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { say } from "./lang";
 import type {
   Achievement,
   ArtworkKind,
@@ -75,7 +76,7 @@ export const api = {
   /** Opens Steam's own window for the game. */
   manageGame: (id: GameId, action: Manage) => invoke<void>("manage_game", { id, action }),
   /** Asks for a picture from this computer for the game; false when none was picked. */
-  artworkChoose: (id: GameId, kind: ArtworkKind) => invoke<boolean>("artwork_choose", { id, kind }),
+  artworkChoose: (id: GameId, kind: ArtworkKind) => invoke<boolean>("artwork_choose", { id, kind, title: say.files[kind], files: say.files.pictures }),
   /** Back to Steam's own art. */
   /** Art others made (SteamGridDB): whether there is a key for it, and one to try and keep (empty: forgotten). */
   galleryReady: () => invoke<boolean>("gallery_ready"),
@@ -91,7 +92,7 @@ export const api = {
   manualFiles: (ids: GameId[], progress: (done: number) => void) =>
     invoke<Image[]>("manual_files", { ids, progress: new Channel<number>(progress) }),
   /** Asks for a PDF or pictures from this computer for the game's manual; false when none was picked. */
-  manualChoose: (id: GameId) => invoke<boolean>("manual_choose", { id }),
+  manualChoose: (id: GameId) => invoke<boolean>("manual_choose", { id, title: say.files.manual, files: say.files.manualKinds }),
   /** Removes the user's own: back to Steam's, if it has one. */
   manualRemove: (ids: GameId[]) => invoke<void>("manual_remove", { ids }),
   achievements: (ids: GameId[]) => invoke<Achievement[]>("achievements", { ids }),

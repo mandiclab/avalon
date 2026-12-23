@@ -3,6 +3,8 @@
   import { cubicInOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { coverHue, distinctColors, type CoverHue } from "../../lib/colors";
+  import { hoursOf } from "../../lib/format";
+  import { say } from "../../lib/lang";
   import { duration } from "../../lib/motion";
   import { stage } from "../../lib/stage.svelte";
   import type { Game } from "../../lib/types";
@@ -252,9 +254,8 @@
   }
 
   function playtimeText(minutes: number): string {
-    if (minutes === 0) return "Not played yet";
-    if (minutes < 60) return `${minutes} min`;
-    return `${Math.round(minutes / 60).toLocaleString("en-US")} h`;
+    if (minutes === 0) return say.game.notPlayed;
+    return hoursOf(minutes);
   }
 
   /** FNV-1a: a stable number for a game id. */

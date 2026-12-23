@@ -1,6 +1,7 @@
 // The user's settings (the Settings screen). Saved on this computer and read
 // at startup; everything that depends on one reads it from here.
 
+import { isLanguage, language, savedLanguage, type Language } from "./lang";
 import { setPace, type Graphics } from "./pace";
 import { isThemeId, type ThemeId } from "./themes";
 import { isWishSort, type WishSort } from "./wishSort";
@@ -43,6 +44,8 @@ export interface Settings {
   mediaDetails: boolean;
   /** The order of the wishlist's screen (wishlist.svelte.ts). */
   wishlistSort: WishSort;
+  /** What avalon speaks (lang). */
+  language: Language;
   /** The colours of avalon's theme (themes.ts). */
   theme: ThemeId;
   /** Minutes with nothing touched until the quiet screen comes (quiet.svelte.ts); 0: never. */
@@ -56,14 +59,16 @@ export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
 const PLAYER_VOLUME = 0.3;
 
-const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, padLight: true, fullPads: false, clock24: true, invertRotation: false, addCards: true, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, mediaDetails: true, wishlistSort: "discount", theme: "avalon", quietAfter: 5, graphics: null };
+const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, padLight: true, fullPads: false, clock24: true, invertRotation: false, addCards: true, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, mediaDetails: true, wishlistSort: "discount", language: "en", theme: "avalon", quietAfter: 5, graphics: null };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());
 setPace(settings.graphics ?? "high");
 
-// Changed in another of avalon's windows.
+// Changed in another of avalon's windows. With another language this one, which
+// is not in use then, starts anew in it.
 window.addEventListener("storage", (event) => {
+  if (event.key === KEY && savedLanguage() !== language) return location.reload();
   if (event.key === KEY) Object.assign(settings, load());
   setPace(settings.graphics ?? "high");
 });
@@ -74,6 +79,20 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
   if (key === "graphics") setPace(settings.graphics ?? "high");
   localStorage.setItem(KEY, JSON.stringify(settings));
 }
+
+/** Set while the page starts anew in another language, so it comes back to where that was chosen. */
+const ANEW = "avalon.anew";
+
+/** Speaks another language from now on: the page starts anew in it. */
+export function speak(next: Language): void {
+  setSetting("language", next);
+  sessionStorage.setItem(ANEW, "language");
+  location.reload();
+}
+
+/** Whether this page was started anew for another language. */
+export const spokeAnew = sessionStorage.getItem(ANEW) !== null;
+sessionStorage.removeItem(ANEW);
 
 /** The saved settings over the defaults; only settings that still exist are kept. */
 function load(): Settings {
@@ -90,6 +109,7 @@ function load(): Settings {
     // A theme that is no longer there falls back to avalon's own.
     if (!isThemeId(loaded.theme)) loaded.theme = DEFAULTS.theme;
     if (!isWishSort(loaded.wishlistSort)) loaded.wishlistSort = DEFAULTS.wishlistSort;
+    if (!isLanguage(loaded.language)) loaded.language = DEFAULTS.language;
     if (typeof loaded.quietAfter !== "number") loaded.quietAfter = DEFAULTS.quietAfter;
     if (loaded.graphics !== "high" && loaded.graphics !== "low") loaded.graphics = null;
     // A setting that was removed is forgotten for good.

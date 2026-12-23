@@ -2,6 +2,7 @@
 // like any other (media.svelte.ts). While it is on it has the player to itself.
 
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { say } from "../lang";
 import { command, hold, media, OWN, release, report, type Command, type Source } from "../media.svelte";
 import { stage } from "../stage.svelte";
 import { coverUrl, smallPicture, type Song } from "./library.svelte";
@@ -23,7 +24,7 @@ const songOf = (file: string) => queue.find((song) => song.path === file);
 
 const source: Source = {
   id: OWN,
-  name: "Your music",
+  name: say.viewMenu.yourMusic,
   send,
   tags: async (file) => {
     const song = songOf(file);

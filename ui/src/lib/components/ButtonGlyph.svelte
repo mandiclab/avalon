@@ -10,6 +10,7 @@
 
 <script lang="ts">
   import { input } from "../input";
+  import { say } from "../lang";
 
   let { button }: { button: Button } = $props();
 
@@ -75,7 +76,7 @@
   </span>
 {:else if button === "move"}
   <!-- The pad without arrows: the arms in use (left and right) lit, the rest dim. -->
-  <svg class="glyph" viewBox="0 0 24 24" aria-label="Left or right">
+  <svg class="glyph" viewBox="0 0 24 24" aria-label={say.buttons.leftOrRight}>
     {#if input.device === "playstation"}
       <path class="unused" d="M9.5 2h5v4.5L12 9 9.5 6.5zM9.5 22h5v-4.5L12 15l-2.5 2.5z" />
       <path d="M2 9.5v5h4.5L9 12 6.5 9.5zM22 9.5v5h-4.5L15 12l2.5-2.5z" />
@@ -86,7 +87,7 @@
   </svg>
 {:else if button === "volume"}
   <!-- The pad again, up and down lit. -->
-  <svg class="glyph" viewBox="0 0 24 24" aria-label="Up or down">
+  <svg class="glyph" viewBox="0 0 24 24" aria-label={say.buttons.upOrDown}>
     {#if input.device === "playstation"}
       <path class="unused" d="M2 9.5v5h4.5L9 12 6.5 9.5zM22 9.5v5h-4.5L15 12l2.5-2.5z" />
       <path d="M9.5 2h5v4.5L12 9 9.5 6.5zM9.5 22h5v-4.5L12 15l-2.5 2.5z" />
@@ -97,7 +98,7 @@
   </svg>
 {:else if button === "sticks"}
   <!-- Both sticks seen from above. -->
-  <svg class="glyph wide" viewBox="0 0 46 24" aria-label="Both sticks">
+  <svg class="glyph wide" viewBox="0 0 46 24" aria-label={say.buttons.sticks}>
     <mask id={mask}>
       <circle cx="11.5" cy="12" r="11" fill="#fff" />
       <circle cx="34.5" cy="12" r="11" fill="#fff" />
@@ -111,7 +112,7 @@
 {:else if button === "zoom"}
   <!-- Both triggers as seen from the front: the outer top swept round, like the
        real ones under the fingers, named on them. -->
-  <svg class="glyph wide" viewBox="0 0 46 24" aria-label="Triggers">
+  <svg class="glyph wide" viewBox="0 0 46 24" aria-label={say.buttons.triggers}>
     <mask id={mask}>
       <path
         fill="#fff"
@@ -140,7 +141,7 @@
   </svg>
 {:else if button === "bumpers"}
   <!-- Both bumpers from the front: long and low, the outer ends swept round, the inner corners eased a little. -->
-  <svg class="glyph wide" viewBox="0 0 46 24" aria-label="Bumpers">
+  <svg class="glyph wide" viewBox="0 0 46 24" aria-label={say.buttons.bumpers}>
     <mask id={mask}>
       <path
         fill="#fff"

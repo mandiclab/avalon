@@ -9,6 +9,8 @@
   import { watchDownloads } from "./lib/downloads.svelte";
   import { feed, feedIsOld, feedItems, keepFeed, readFeed } from "./lib/feed.svelte";
   import type { FeedLevel } from "./lib/components/Feed.svelte";
+  import { hoursOf } from "./lib/format";
+  import { explain, language, LANGUAGES, say, type Language } from "./lib/lang";
   import { onSale, readWishlist, wishLine, wishlist, wishlistSections, wishTag } from "./lib/wishlist.svelte";
   import { WISH_SORTS, WISH_SORT_NAMES, type WishSort } from "./lib/wishSort";
   import { noteFailure } from "./lib/failures";
@@ -57,7 +59,7 @@
   import type { Programme } from "./lib/film/film";
   import Settings, { openOnUpdate } from "./lib/views/Settings.svelte";
   import { watchQuiet } from "./lib/quiet.svelte";
-  import { DESIGNED_VOLUME, setSetting, settings } from "./lib/settings.svelte";
+  import { DESIGNED_VOLUME, setSetting, settings, speak, spokeAnew } from "./lib/settings.svelte";
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { SHADE } from "./lib/sheet";
   import { themeById } from "./lib/themes";
@@ -70,10 +72,10 @@
 
   type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden" | "trophies" | "downloads";
 
-  let view = $state<View>("home");
+  let view = $state<View>(spokeAnew ? "settings" : "home");
   let power = $state<Power>("booting");
   /** Made anew after a game that had all the memory (src-tauri/src/sleep.rs): it is not a start. */
-  const back = new URLSearchParams(location.search).has("back");
+  const back = new URLSearchParams(location.search).has("back") || spokeAnew;
   // The first start: the graphics that suit this computer are found out while the name is on the screen.
   let suits = $state(settings.graphics !== null);
   if (settings.graphics === null)
@@ -147,6 +149,9 @@
   let screenMenu = $state<"choose" | "keep" | null>(null);
   /** The menu with what sound can come out of (Settings > Audio). */
   let outputMenu = $state(false);
+  let languageMenu = $state(false);
+  /** The language chosen: everything goes dark, and the page starts anew in it. */
+  let speaking = $state<Language | null>(null);
   /** Controllers are being paired (Settings > Controls). */
   let pairMenu = $state(false);
   /** A backup was picked (Settings > System): whether it is to be put back. */
@@ -243,7 +248,7 @@
   // going out at once.
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
-    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || pairMenu || backupMenu || picking !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || languageMenu || speaking !== null || pairMenu || backupMenu || picking !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
   const covering = $derived(!stage.journey && (menuOpen || optionsOpen || searching || dark));
   // Behind every screen but Home the scene steps back, so what is being set or
@@ -478,7 +483,7 @@
       })),
       {
         key: "other",
-        heading: shown.length > 0 ? "Other games" : "All games",
+        heading: shown.length > 0 ? say.library.otherGames : say.library.allGames,
         style: "shelf" as const,
         games: allGames.filter((game) => !onShelf.has(game.id)),
       },
@@ -512,16 +517,16 @@
   }
 
   const shelfOptions = (shelf: Shelf): MenuOption[] => [
-    { label: "Move", icon: ICONS.moveShelf, run: () => moveShelf(shelf) },
+    { label: say.common.move, icon: ICONS.moveShelf, run: () => moveShelf(shelf) },
     shelf.pinned
-      ? { label: "Unpin from home", icon: ICONS.offHome, run: () => pinShelf(shelf) }
-      : { label: "Pin to home", icon: ICONS.pin, run: () => pinShelf(shelf) },
+      ? { label: say.shelves.unpin, icon: ICONS.offHome, run: () => pinShelf(shelf) }
+      : { label: say.shelves.pin, icon: ICONS.pin, run: () => pinShelf(shelf) },
     themeOption(shelf),
   ];
 
   /** How the shelf looks (on Home, and in the Library if the user likes): opens its choice of themes. */
   const themeOption = (shelf: Shelf): MenuOption => ({
-    label: "Shelf theme",
+    label: say.shelves.theme,
     icon: ICONS.theme,
     run: () => {
       shelfMenu = null;
@@ -533,7 +538,7 @@
   /** Plain covers, then every theme; the worn one is ticked. */
   const themeChoices = (shelf: Shelf): { id: string | null; name: string; worn: boolean }[] => {
     const worn = shelfTheme(shelf.theme)?.id ?? null;
-    return [{ id: null, name: "Covers" }, ...shelfThemes()].map(({ id, name }) => ({ id, name, worn: id === worn }));
+    return [{ id: null, name: say.shelves.covers }, ...shelfThemes()].map(({ id, name }) => ({ id, name, worn: id === worn }));
   };
 
   const themeOptions = (shelf: Shelf): MenuOption[] =>
@@ -688,11 +693,11 @@
     openMediaMenu(
       game.title,
       downloading
-        ? [{ label: "Pause or reorder in Steam", icon: ICONS.update, run: asked("downloads") }]
+        ? [{ label: say.downloads.inSteam, icon: ICONS.update, run: asked("downloads") }]
         : [
-            { label: "Uninstall", icon: ICONS.uninstall, run: asked("uninstall") },
-            { label: "Verify files", icon: ICONS.verify, run: asked("verify") },
-            { label: "Properties in Steam", icon: ICONS.properties, run: asked("properties") },
+            { label: say.game.uninstall, icon: ICONS.uninstall, run: asked("uninstall") },
+            { label: say.game.verify, icon: ICONS.verify, run: asked("verify") },
+            { label: say.game.properties, icon: ICONS.properties, run: asked("properties") },
           ],
     );
   }
@@ -742,22 +747,22 @@
 
   const pageOptions = (game: Game): MenuOption[] => [
     ...(runs(game)
-      ? [{ label: quitting ? "Are you sure?" : "Quit game", icon: ICONS.quit, run: quitGame }]
+      ? [{ label: quitting ? say.common.sure : say.game.quit, icon: ICONS.quit, run: quitGame }]
       : []),
     ...versionOption(game),
-    { label: "Change artwork", icon: ICONS.artwork, run: () => (pageMenu = "artwork") },
+    { label: say.game.artwork, icon: ICONS.artwork, run: () => (pageMenu = "artwork") },
     pageManual
-      ? { label: "Manual", icon: ICONS.manual, run: () => (pageMenu = "manual") }
-      : { label: "Add a manual", icon: ICONS.manual, run: () => chooseManual(game) },
-    ...(page?.movable ? [{ label: "Move", icon: ICONS.move, run: () => leavePage(() => startMove(game)) }] : []),
-    { label: "Hide game", icon: ICONS.hide, run: () => leavePage(() => hide(game)) },
+      ? { label: say.common.manual, icon: ICONS.manual, run: () => (pageMenu = "manual") }
+      : { label: say.game.addManual, icon: ICONS.manual, run: () => chooseManual(game) },
+    ...(page?.movable ? [{ label: say.common.move, icon: ICONS.move, run: () => leavePage(() => startMove(game)) }] : []),
+    { label: say.game.hide, icon: ICONS.hide, run: () => leavePage(() => hide(game)) },
     ...(game.id.startsWith("steam:")
       ? [
-          { label: "Properties in Steam", icon: ICONS.properties, run: () => manage(game, "properties") },
+          { label: say.game.properties, icon: ICONS.properties, run: () => manage(game, "properties") },
           ...(played(game).installed
             ? [
-                { label: "Verify files", icon: ICONS.verify, run: () => manage(game, "verify") },
-                { label: "Uninstall", icon: ICONS.uninstall, run: () => manage(game, "uninstall") },
+                { label: say.game.verify, icon: ICONS.verify, run: () => manage(game, "verify") },
+                { label: say.game.uninstall, icon: ICONS.uninstall, run: () => manage(game, "uninstall") },
               ]
             : []),
         ]
@@ -765,16 +770,16 @@
   ];
 
   const artworkOptions = (game: Game): MenuOption[] => [
-    { label: "Cover", icon: ICONS.cover, run: () => changeArtwork(game, "cover") },
-    { label: "Background", icon: ICONS.artwork, run: () => changeArtwork(game, "hero") },
-    { label: "Logo", icon: ICONS.logo, run: () => changeArtwork(game, "logo") },
-    ...(game.artwork.custom ? [{ label: "Use Steam's own", icon: ICONS.reset, run: () => resetArtwork(game) }] : []),
+    { label: say.game.cover, icon: ICONS.cover, run: () => changeArtwork(game, "cover") },
+    { label: say.game.background, icon: ICONS.artwork, run: () => changeArtwork(game, "hero") },
+    { label: say.game.logo, icon: ICONS.logo, run: () => changeArtwork(game, "logo") },
+    ...(game.artwork.custom ? [{ label: say.game.steamsOwn, icon: ICONS.reset, run: () => resetArtwork(game) }] : []),
   ];
 
   const manualOptions = (game: Game): MenuOption[] => [
-    { label: "Read", icon: ICONS.manual, run: readManual },
-    { label: "Choose your own", icon: ICONS.choose, run: () => chooseManual(game) },
-    ...(pageManual?.own ? [{ label: "Remove your own", icon: ICONS.remove, run: () => removeManual(game) }] : []),
+    { label: say.game.read, icon: ICONS.manual, run: readManual },
+    { label: say.game.chooseOwn, icon: ICONS.choose, run: () => chooseManual(game) },
+    ...(pageManual?.own ? [{ label: say.game.removeOwn, icon: ICONS.remove, run: () => removeManual(game) }] : []),
   ];
 
   function readManual() {
@@ -949,6 +954,8 @@
     bluetooth: "M6.5 7.5l11 9L12 21V3l5.5 4.5-11 9",
     // A TV on its two feet.
     screen: "M3 5h18v12H3zM7.5 17L6 20M16.5 17l1.5 3",
+    // A speech bubble with an A in it.
+    language: "M3.5 4h17v12.5H11L6.5 20.5v-4h-3zM9 13l3-7 3 7M10 10.8h4",
     // A loudspeaker.
     output: "M4 9.5h4L13 5v14l-5-4.5H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11",
     // The orders of the wishlist: a percent sign, prices going up and down, a calendar, letters, a list.
@@ -966,7 +973,7 @@
     ...(updates.found
       ? [
           {
-            label: `Update to ${updates.found}`,
+            label: say.power.updateTo(updates.found),
             icon: ICONS.update,
             run: () => {
               menuOpen = false;
@@ -978,10 +985,10 @@
           },
         ]
       : []),
-    { label: "Sleep", icon: ICONS.sleep, run: sleep },
-    { label: "Restart computer", icon: ICONS.restart, run: () => powerOff("restart") },
-    { label: "Exit avalon", icon: ICONS.exit, run: () => powerOff("exit") },
-    { label: "Shut down computer", icon: ICONS.power, run: () => powerOff("shutdown") },
+    { label: say.power.sleep, icon: ICONS.sleep, run: sleep },
+    { label: say.power.restart, icon: ICONS.restart, run: () => powerOff("restart") },
+    { label: say.power.exit, icon: ICONS.exit, run: () => powerOff("exit") },
+    { label: say.power.shutdown, icon: ICONS.power, run: () => powerOff("shutdown") },
   ]);
 
   function openGameMenu(game: Game, movable = false, onShelf = false, section: string | null = null) {
@@ -1005,21 +1012,21 @@
   const gameOptions = (game: Game): MenuOption[] => [
     ...(view === "home" && !gameMenuOnShelf
       ? [
-          { label: "Move", icon: ICONS.move, run: () => startMove(game) },
-          { label: "Remove from home", icon: ICONS.offHome, run: () => removeFromHome(game) },
+          { label: say.common.move, icon: ICONS.move, run: () => startMove(game) },
+          { label: say.shelves.removeFrom(), icon: ICONS.offHome, run: () => removeFromHome(game) },
         ]
       : [
-          ...(gameMenuMovable ? [{ label: "Move", icon: ICONS.move, run: () => startMove(game) }] : []),
+          ...(gameMenuMovable ? [{ label: say.common.move, icon: ICONS.move, run: () => startMove(game) }] : []),
           libraryIds.has(game.id)
-            ? { label: "Remove from home", icon: ICONS.offHome, run: () => removeFromHome(game) }
-            : { label: "Add to home", icon: ICONS.toHome, run: () => addToHome(game) },
-          { label: "Hide game", icon: ICONS.hide, run: () => hide(game) },
+            ? { label: say.shelves.removeFrom(), icon: ICONS.offHome, run: () => removeFromHome(game) }
+            : { label: say.shelves.addTo(), icon: ICONS.toHome, run: () => addToHome(game) },
+          { label: say.game.hide, icon: ICONS.hide, run: () => hide(game) },
         ]),
     ...versionOption(game),
     ...shelfOptionsFor(gameMenuSection),
-    ...(view === "library" ? [{ label: "Edit shelves", icon: ICONS.shelves, run: editShelves }] : []),
-    { label: "Merge stats", icon: ICONS.merge, run: () => startMerge(game) },
-    ...(game.merged.length > 0 ? [{ label: "Unmerge stats", icon: ICONS.unmerge, run: () => unmerge(game) }] : []),
+    ...(view === "library" ? [{ label: say.shelves.edit, icon: ICONS.shelves, run: editShelves }] : []),
+    { label: say.game.merge, icon: ICONS.merge, run: () => startMerge(game) },
+    ...(game.merged.length > 0 ? [{ label: say.game.unmerge, icon: ICONS.unmerge, run: () => unmerge(game) }] : []),
   ];
 
   /** On a game of a shelf: pin that shelf to Home (or unpin it) right away, in the Library; its theme, where it shows. */
@@ -1031,7 +1038,7 @@
     return [
       ...theme,
       {
-        label: shelf.pinned ? "Unpin this shelf" : "Pin this shelf",
+        label: shelf.pinned ? say.shelves.unpinThis : say.shelves.pinThis,
         icon: shelf.pinned ? ICONS.offHome : ICONS.pin,
         run: () => {
           gameMenu = null;
@@ -1046,7 +1053,7 @@
     game.versions.length > 1
       ? [
           {
-            label: "Version to play",
+            label: say.game.version,
             icon: ICONS.play,
             run: () => {
               gameMenu = null;
@@ -1141,14 +1148,27 @@
       },
     }));
 
+  /** Each by the name it calls itself. */
+  const languageOptions = (): MenuOption[] =>
+    (Object.keys(LANGUAGES) as Language[]).map((one) => ({
+      label: LANGUAGES[one],
+      icon: one === language ? ICONS.verify : ICONS.language,
+      run: () => {
+        languageMenu = false;
+        if (one === language) return cue("menuClose");
+        cue("add");
+        speaking = one;
+      },
+    }));
+
   // What asks to be paired is paired by itself, for as long as the menu is open.
   $effect(() => {
     if (pairMenu) return pairControllers(() => cue("add"));
   });
   const pairOptions = $derived<MenuOption[]>([
-    ...(pairing.bluetooth === "off" ? [{ label: "Turn Bluetooth on", icon: ICONS.bluetooth, run: () => run(turnBluetoothOn) }] : []),
+    ...(pairing.bluetooth === "off" ? [{ label: say.controllers.bluetoothOn, icon: ICONS.bluetooth, run: () => run(turnBluetoothOn) }] : []),
     {
-      label: "Done",
+      label: say.common.done,
       icon: ICONS.verify,
       run: () => {
         cue("menuClose");
@@ -1158,12 +1178,12 @@
     // Last: one that is found while the cursor stands on Done does not push it away.
     ...pairing.found
       .filter(({ stage }) => stage === "known")
-      .map(({ id, name }) => ({ label: `Pair ${name} again`, icon: ICONS.bluetooth, run: () => run(() => pairAgain(id)) })),
+      .map(({ id, name }) => ({ label: say.controllers.again(name), icon: ICONS.bluetooth, run: () => run(() => pairAgain(id)) })),
   ]);
 
   /** Downloads the new version, and avalon goes away for it. */
   async function update() {
-    if (running) return showError("A game is still on. Quit it first");
+    if (running) return showError(say.game.stillOn);
     cue("confirm");
     await run(async () => {
       await getUpdate();
@@ -1184,19 +1204,19 @@
 
   const backupOptions = (): MenuOption[] => [
     {
-      label: "Restore and start again",
+      label: say.asked.restoreYes,
       icon: ICONS.restart,
       run: () => {
         startAgain = restoreBackup;
         powerOff("restart");
       },
     },
-    { label: "Keep what is here", icon: ICONS.verify, run: () => (backupMenu = false) },
+    { label: say.asked.restoreNo, icon: ICONS.verify, run: () => (backupMenu = false) },
   ];
 
   function screenOptions(): MenuOption[] {
     return [null, ...screens.connected].map((screen) => ({
-      label: screen ? screenName(screen) : "Main screen",
+      label: screen ? screenName(screen) : say.asked.mainScreen,
       icon: ICONS.screen,
       run: () => goToScreen(screen),
     }));
@@ -1241,9 +1261,8 @@
   /** A game's hours and achievements, for choosing which one to merge. */
   function statsLine(game: Game): string {
     const minutes = game.playtime ?? 0;
-    const time = minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60).toLocaleString("en-US")} h`;
-    const achievements = game.achievements ? `${game.achievements.unlocked} / ${game.achievements.total} achievements` : "No achievements";
-    return `${time} · ${achievements}`;
+    const achievements = game.achievements ? say.library.achievements(game.achievements.unlocked, game.achievements.total) : say.library.noAchievements;
+    return `${hoursOf(minutes)} · ${achievements}`;
   }
 
   /** The computer sleeps, avalon as it is: once the menu has gone, so waking is not into it. */
@@ -1265,6 +1284,7 @@
     versionMenu = null;
     screenMenu = null;
     outputMenu = false;
+    languageMenu = false;
     pairMenu = false;
     backupMenu = false;
     picking = null;
@@ -1320,8 +1340,7 @@
   const wishedById = $derived(new Map(wishlist.games?.map((wished) => [wished.game, wished])));
   const wishlistSummary = $derived.by(() => {
     const [sales, all] = [wishlist.games?.filter(onSale).length ?? 0, wishedById.size];
-    const counted = `${all} ${all === 1 ? "game" : "games"}${sales > 0 ? ` · ${sales} on sale` : ""}`;
-    return all === 0 ? "" : `${counted} · ${WISH_SORT_NAMES[settings.wishlistSort]}`;
+    return all === 0 ? "" : `${say.wishlist.summary(all, sales)} · ${WISH_SORT_NAMES[settings.wishlistSort]}`;
   });
 
   const feedOff = $derived(feed.off);
@@ -1356,8 +1375,8 @@
 
   /** On the browser's page: what can be done with a site put there, and with all that was visited. */
   const browserOptions = ({ site, sure }: { site: Site | null; sure: boolean }): MenuOption[] => [
-    ...(site ? [{ label: "Remove from my sites", icon: ICONS.remove, run: () => dropSite(site) }] : []),
-    { label: sure ? "Are you sure?" : "Forget history and sign-ins", icon: ICONS.uninstall, run: () => forgetBrowsing(site, sure) },
+    ...(site ? [{ label: say.browser.removeSite, icon: ICONS.remove, run: () => dropSite(site) }] : []),
+    { label: sure ? say.common.sure : say.browser.forget, icon: ICONS.uninstall, run: () => forgetBrowsing(site, sure) },
   ];
 
   function dropSite(site: Site) {
@@ -1414,7 +1433,7 @@
   function show(programme: Programme) {
     run(async () => {
       if (await showFilm(programme)) return;
-      openMediaMenu("Films play with VLC, which is free and not on this computer", [{ label: "Open videolan.org", icon: ICONS.play, run: () => run(getPlayer) }]);
+      openMediaMenu(say.media.noVlc, [{ label: say.media.getVlc, icon: ICONS.play, run: () => run(getPlayer) }]);
     });
   }
 
@@ -1474,14 +1493,14 @@
   // Under the Library's heading: how many games there are, how many installed.
   const librarySummary = $derived.by(() => {
     const installed = allGames.filter((game) => game.installed).length;
-    return `${allGames.length} ${allGames.length === 1 ? "game" : "games"} · ${installed} installed`;
+    return say.library.summary(allGames.length, installed);
   });
 
   const ERROR_VISIBLE_MS = 6000;
 
   function showError(cause: unknown) {
     noteFailure(cause);
-    error = String(cause);
+    error = explain(cause);
     setTimeout(() => (error = null), ERROR_VISIBLE_MS);
   }
 
@@ -1555,18 +1574,18 @@
         games={allGames}
         sections={addingShelf ? undefined : librarySections}
         bind:focusKey={libraryFocus}
-        title={adding ? "Add games" : "Library"}
+        title={adding ? say.places.addGames : say.places.library}
         summary={librarySummary}
-        status={(game) => (played(game).installed ? "Installed" : "Not installed")}
+        status={(game) => (played(game).installed ? say.library.installed : say.library.notInstalled)}
         marked={(game) => addedIds.has(game.id)}
         mark={addingShelf ? "tick" : "home"}
         hints={(game) => [
           {
             button: "confirm",
-            label: !adding ? "Open" : `${game && addedIds.has(game.id) ? "Remove from" : "Add to"} ${addingShelf?.name ?? "home"}`,
+            label: !adding ? say.common.open : (game && addedIds.has(game.id) ? say.shelves.removeFrom : say.shelves.addTo)(addingShelf?.name),
           },
-          { button: "options", label: "Options" },
-          { button: "back", label: "Back" },
+          { button: "options", label: say.common.options },
+          { button: "back", label: say.common.back },
         ]}
         onConfirm={(game, section) => {
           if (addingShelf) toggleOnShelf(addingShelf, game);
@@ -1582,19 +1601,19 @@
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <GameGrid
         sections={wishes}
-        title="Wishlist"
+        title={say.places.wishlist}
         summary={wishlistSummary}
         empty={wishlist.games
-          ? "Steam shows no games on your wishlist. If there are some, set Game details to Public in Steam's privacy settings."
+          ? say.wishlist.empty
           : wishlist.failed
-            ? "Your wishlist could not be read. Check the connection."
+            ? say.wishlist.failed
             : ""}
         status={(game) => wishLine(wishedById.get(game.id)!)}
         tag={(game) => wishTag(wishedById.get(game.id)!)}
         bind:focusKey={wishFocus}
         hints={(game) => [
-          ...(game ? [{ button: "confirm" as const, label: "Open in Steam store" }, { button: "options" as const, label: "Sort" }] : []),
-          { button: "back", label: "Back" },
+          ...(game ? [{ button: "confirm" as const, label: say.wishlist.inStore }, { button: "options" as const, label: say.wishlist.sort }] : []),
+          { button: "back", label: say.common.back },
         ]}
         onConfirm={(game) => openStore(game.id)}
         onOptions={() => {
@@ -1632,6 +1651,10 @@
           onPair={() => {
             cue("menuOpen");
             pairMenu = true;
+          }}
+          onLanguage={() => {
+            cue("menuOpen");
+            languageMenu = true;
           }}
           onOutput={openOutputs}
           onGalleryKey={() => {
@@ -1686,11 +1709,11 @@
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <GameGrid
         games={hiddenGames}
-        title="Hidden games"
-        status={() => "Hidden"}
+        title={say.places.hiddenGames}
+        status={() => say.library.hidden}
         hints={(game) => [
-          ...(game ? [{ button: "confirm" as const, label: "Show again" }] : []),
-          { button: "back", label: "Back" },
+          ...(game ? [{ button: "confirm" as const, label: say.common.showAgain }] : []),
+          { button: "back", label: say.common.back },
         ]}
         onConfirm={unhide}
         onBack={() => {
@@ -1703,11 +1726,11 @@
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <GameGrid
         games={allGames.filter((game) => game.id !== mergeInto?.id)}
-        title="Merge stats into {mergeInto.title}"
+        title={say.library.mergeInto(mergeInto.title)}
         status={statsLine}
         hints={() => [
-          { button: "confirm", label: "Merge" },
-          { button: "back", label: "Back" },
+          { button: "confirm", label: say.library.merge },
+          { button: "back", label: say.common.back },
         ]}
         onConfirm={merge}
         onBack={() => {
@@ -1818,7 +1841,7 @@
 
 {#if themeMenu}
   <Menu
-    title="{themeMenu.name} theme"
+    title={say.shelves.themeOf(themeMenu.name)}
     options={themeOptions(themeMenu)}
     start={themeChoices(themeMenu).findIndex((choice) => choice.worn)}
     onClose={() => {
@@ -1830,7 +1853,7 @@
 
 {#if wishSortMenu}
   <Menu
-    title="Sort by"
+    title={say.common.sortBy}
     options={wishSortOptions()}
     start={WISH_SORTS.indexOf(settings.wishlistSort)}
     onClose={() => {
@@ -1842,7 +1865,7 @@
 
 {#if browserMenu}
   <Menu
-    title={browserMenu.site?.title ?? "Browser"}
+    title={browserMenu.site?.title ?? say.places.browser}
     options={browserOptions(browserMenu)}
     start={browserMenu.sure ? browserOptions(browserMenu).length - 1 : 0}
     onClose={() => {
@@ -1864,7 +1887,7 @@
 
 {#if versionMenu}
   <Menu
-    title="Play starts"
+    title={say.game.playStarts}
     options={versionOptions(versionMenu)}
     start={versionMenu.versions.findIndex((version) => version.id === (versionMenu && played(versionMenu).id))}
     onClose={() => {
@@ -1876,7 +1899,7 @@
 
 {#if outputMenu}
   <Menu
-    title="Sound output"
+    title={say.asked.output}
     options={outputOptions()}
     start={Math.max(sound.outputs.findIndex(({ id }) => id === sound.chosen), 0)}
     onClose={() => {
@@ -1886,9 +1909,21 @@
   />
 {/if}
 
+{#if languageMenu}
+  <Menu
+    title={say.asked.language}
+    options={languageOptions()}
+    start={Object.keys(LANGUAGES).indexOf(language)}
+    onClose={() => {
+      cue("menuClose");
+      languageMenu = false;
+    }}
+  />
+{/if}
+
 {#if pairMenu}
   <Menu
-    title="Pair a controller"
+    title={say.asked.pair}
     lines={pairingLines()}
     options={pairOptions}
     onClose={() => {
@@ -1900,7 +1935,7 @@
 
 {#if backupMenu}
   <Menu
-    title="Restore this backup?"
+    title={say.asked.restore}
     options={backupOptions()}
     start={1}
     onClose={() => {
@@ -1912,7 +1947,7 @@
 
 {#if screenMenu === "choose"}
   <Menu
-    title="Screen"
+    title={say.asked.screen}
     options={screenOptions()}
     start={screens.connected.findIndex((screen) => screen.id === screens.chosen?.id) + 1}
     onClose={() => {
@@ -1922,17 +1957,17 @@
   />
 {:else if screenMenu === "keep"}
   <Menu
-    title="Keep this screen?"
+    title={say.asked.keepScreen}
     options={[
       {
-        label: "Keep",
+        label: say.asked.keep,
         icon: ICONS.verify,
         run: () => {
           cue("add");
           keepScreen();
         },
       },
-      { label: `Go back (${screenSeconds})`, icon: ICONS.reset, run: leaveScreen },
+      { label: say.asked.goBack(screenSeconds), icon: ICONS.reset, run: leaveScreen },
     ]}
     onClose={leaveScreen}
   />
@@ -1951,7 +1986,7 @@
 
 {#if pageMenu && pageGame}
   <Menu
-    title={{ main: pageGame.title, artwork: "Change artwork", manual: "Manual" }[pageMenu]}
+    title={{ main: pageGame.title, artwork: say.game.artwork, manual: say.common.manual }[pageMenu]}
     options={{ main: pageOptions, artwork: artworkOptions, manual: manualOptions }[pageMenu](pageGame)}
     onClose={closePageMenu}
   />
@@ -2005,12 +2040,23 @@
   />
 {/if}
 
+{#if speaking}
+  <div class="speaking" in:fade={{ duration: duration.screen, easing: cubicOut }} onintroend={() => speaking && speak(speaking)}></div>
+{/if}
+
 {#if error}
   <div class="error" role="alert">{error}</div>
 {/if}
 </div>
 
 <style>
+  .speaking {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    background: #000;
+  }
+
   /* It goes slowly as the quiet screen comes, and is back at once. */
   .front {
     transition:

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { cue } from "../audio";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { clock, heard, media } from "../media.svelte";
   import { lasting } from "../format";
   import type { Album } from "./library.svelte";
@@ -60,7 +61,7 @@
     <div class="cover"><Picture file={album.cover} whole title={album.title} /></div>
     <h2>{album.title}</h2>
     <p>{album.artist}</p>
-    <p class="dim">{[album.year, `${album.songs.length} ${album.songs.length === 1 ? "song" : "songs"}`, lasting(total)].filter(Boolean).join(" · ")}</p>
+    <p class="dim">{[album.year, say.counted.music(album.songs.length), lasting(total)].filter(Boolean).join(" · ")}</p>
   </aside>
   <div class="songs">
     <Rows count={album.songs.length} {at} rowVh={6.8} seen={11}>
@@ -69,7 +70,7 @@
         <div class="song" class:focused={i === at}>
           <span class="number">
             {#if song.path === on}
-              <svg viewBox="0 0 24 24" aria-label="Playing"><path d={heard(media.now) ? "M8 5l11 7-11 7z" : "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"} /></svg>
+              <svg viewBox="0 0 24 24" aria-label={say.media.playing}><path d={heard(media.now) ? "M8 5l11 7-11 7z" : "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"} /></svg>
             {:else}{i + 1}{/if}
           </span>
           <span class="name">

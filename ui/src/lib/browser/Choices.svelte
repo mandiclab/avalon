@@ -5,6 +5,7 @@
   import { cue } from "../audio";
   import Hints from "../components/Hints.svelte";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { duration } from "../motion";
   import type { Choice } from "./page";
 
@@ -66,8 +67,8 @@
   </div>
   <Hints
     hints={[
-      { button: "confirm", label: "Choose" },
-      { button: "back", label: "Close" },
+      { button: "confirm", label: say.common.choose },
+      { button: "back", label: say.common.close },
     ]}
   />
 </div>

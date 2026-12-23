@@ -2,6 +2,7 @@
 // comes out of. The system's, not avalon's: it stays as it is set here.
 
 import { api } from "./api";
+import { say } from "./lang";
 import type { Sound } from "./types";
 
 export const sound = $state<Sound>({ volume: null, outputs: [], chosen: null });
@@ -34,4 +35,4 @@ export async function chooseOutput(id: string): Promise<void> {
   Object.assign(sound, await api.soundOutput(id));
 }
 
-export const outputName = () => sound.outputs.find((output) => output.id === sound.chosen)?.name ?? "None";
+export const outputName = () => sound.outputs.find((output) => output.id === sound.chosen)?.name ?? say.settings.none;

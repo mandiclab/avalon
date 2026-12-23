@@ -1,4 +1,4 @@
-use std::{fs, path::Path};
+use std::{collections::BTreeMap, fs, path::Path};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -37,6 +37,20 @@ pub struct Manifest {
     /// Themes it brings for the shelves on Home.
     #[serde(default)]
     pub shelf_themes: Vec<ShelfTheme>,
+    /// What it says in other languages, by their codes (`sr`).
+    #[serde(default)]
+    pub languages: BTreeMap<String, Words>,
+}
+
+/// What of the manifest is shown, in another language. What is left out stays as it is.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Words {
+    #[serde(default)]
+    pub description: Option<String>,
+    /// The names of its settings, by their ids.
+    #[serde(default)]
+    pub settings: BTreeMap<String, String>,
 }
 
 /// One thing the user can set for an addon. avalon draws it, keeps its value
@@ -119,4 +133,20 @@ pub(crate) fn is_valid_id(id: &str) -> bool {
         && id
             .chars()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_addon_that_comes_with_avalon_speaks_its_languages() {
+        let needle = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../addons/needle");
+        let manifest = Manifest::read(&needle).unwrap();
+        let serbian = &manifest.languages["sr"];
+        assert!(serbian.description.is_some());
+        for setting in &manifest.settings {
+            assert!(serbian.settings.contains_key(&setting.id), "{}", setting.id);
+        }
+    }
 }

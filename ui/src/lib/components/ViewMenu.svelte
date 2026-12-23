@@ -9,6 +9,7 @@
   import { fade } from "svelte/transition";
   import { cue } from "../audio";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { clock, command, heard, media, positionNow, setVolume, songName, tagsOf, type Tags } from "../media.svelte";
   import { duration } from "../motion";
   import { settings } from "../settings.svelte";
@@ -44,21 +45,21 @@
   const SEEK_S = 10;
   const VOLUME_STEP = 0.1;
   const PLACES: { to: Destination; place: Destination; name: string }[] = [
-    { to: "search", place: "search", name: "Search" },
-    { to: "home", place: "home", name: "Home" },
-    { to: "library", place: "library", name: "Library" },
-    { to: "browser", place: "browser", name: "Browser" },
-    { to: "media", place: "media", name: "Media" },
-    { to: "wishlist", place: "wishlist", name: "Wishlist" },
-    { to: "downloads", place: "downloads", name: "Downloads" },
-    { to: "settings", place: "settings", name: "Settings" },
+    { to: "search", place: "search", name: say.places.search },
+    { to: "home", place: "home", name: say.places.home },
+    { to: "library", place: "library", name: say.places.library },
+    { to: "browser", place: "browser", name: say.places.browser },
+    { to: "media", place: "media", name: say.places.media },
+    { to: "wishlist", place: "wishlist", name: say.places.wishlist },
+    { to: "downloads", place: "downloads", name: say.places.downloads },
+    { to: "settings", place: "settings", name: say.places.settings },
   ];
   // Exit avalon last but one: two presses up from where the menu opens.
   const POWER_OFF: { next: GoingAway | "sleep"; icon: string; name: string }[] = [
-    { next: "sleep", icon: SLEEP, name: "Sleep" },
-    { next: "restart", icon: RESTART, name: "Restart computer" },
-    { next: "exit", icon: EXIT, name: "Exit avalon" },
-    { next: "shutdown", icon: POWER, name: "Shut down computer" },
+    { next: "sleep", icon: SLEEP, name: say.power.sleep },
+    { next: "restart", icon: RESTART, name: say.power.restart },
+    { next: "exit", icon: EXIT, name: say.power.exit },
+    { next: "shutdown", icon: POWER, name: say.power.shutdown },
   ];
 
   let open = $state(false);
@@ -183,12 +184,12 @@
 </script>
 
 <div class="veil" transition:fade={{ duration: duration.element, easing: cubicOut }}></div>
-<div class="panel" role="dialog" aria-label="View" transition:slide>
+<div class="panel" role="dialog" aria-label={say.common.view} transition:slide>
   <section class="player" class:open class:focused={focus === 0 && !open} class:quiet={!now}>
     {#if now}
       <div class="deck"><Record {now} {game} {tags} {settled} /></div>
       <!-- The volume, under the buttons in the whole player: a line filled as loud as it is. -->
-      <div class="volume" aria-label="Volume {Math.round(settings.player * 100)}%">
+      <div class="volume" aria-label={say.common.volumeAt(Math.round(settings.player * 100))}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path class="speaker" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
           {#if settings.player > 0}
@@ -216,7 +217,7 @@
       <div class="controls">
         <div class="control">
           <span class="symbol">
-            <svg bind:this={controls.previous} viewBox="0 0 24 24" aria-label="Previous">
+            <svg bind:this={controls.previous} viewBox="0 0 24 24" aria-label={say.viewMenu.previous}>
               <path d="M5 5h2.5v14H5zM19 5v14L8.5 12z" />
             </svg>
           </span>
@@ -224,7 +225,7 @@
         </div>
         <div class="control main">
           <span class="symbol">
-            <svg bind:this={controls.pause} viewBox="0 0 24 24" aria-label={heard(now) ? "Pause" : "Play"}>
+            <svg bind:this={controls.pause} viewBox="0 0 24 24" aria-label={heard(now) ? say.viewMenu.pause : say.viewMenu.play}>
               {#if heard(now)}
                 <path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" />
               {:else}
@@ -236,7 +237,7 @@
         </div>
         <div class="control">
           <span class="symbol">
-            <svg bind:this={controls.next} viewBox="0 0 24 24" aria-label="Next">
+            <svg bind:this={controls.next} viewBox="0 0 24 24" aria-label={say.viewMenu.next}>
               <path d="M16.5 5H19v14h-2.5zM5 5v14l10.5-7z" />
             </svg>
           </span>
@@ -244,7 +245,7 @@
         </div>
       </div>
     {:else}
-      <p class="nothing">Nothing playing. Your own music is in Media.</p>
+      <p class="nothing">{say.viewMenu.nothing}</p>
     {/if}
   </section>
 
@@ -267,14 +268,14 @@
     <Hints
       hints={open
         ? [
-            { button: "move", label: "Seek" },
-            { button: "volume", label: "Volume" },
-            { button: "continue", label: now?.pinned && heard(now) ? "Pause" : "Continue" },
-            { button: "back", label: "Back" },
+            { button: "move", label: say.viewMenu.seek },
+            { button: "volume", label: say.common.volume },
+            { button: "continue", label: now?.pinned && heard(now) ? say.viewMenu.pause : say.viewMenu.goOn },
+            { button: "back", label: say.common.back },
           ]
         : [
-            { button: "confirm", label: focus === 0 ? "Open" : focus > PLACES.length ? "Select" : "Go" },
-            { button: "back", label: "Close" },
+            { button: "confirm", label: focus === 0 ? say.common.open : focus > PLACES.length ? say.common.select : say.viewMenu.go },
+            { button: "back", label: say.common.close },
           ]}
     />
   </footer>

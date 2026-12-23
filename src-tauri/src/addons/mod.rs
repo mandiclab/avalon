@@ -101,11 +101,8 @@ pub fn addons_list(state: State<'_, AddonState>) -> Vec<Addon> {
 /// While developing (debug builds) the folder is linked instead of copied, so
 /// changes to it show on the next start.
 #[tauri::command(async)]
-pub fn addons_install(state: State<'_, AddonState>) -> CommandResult<Option<Addon>> {
-    let Some(folder) = rfd::FileDialog::new()
-        .set_title("Choose an addon folder")
-        .pick_folder()
-    else {
+pub fn addons_install(state: State<'_, AddonState>, title: String) -> CommandResult<Option<Addon>> {
+    let Some(folder) = rfd::FileDialog::new().set_title(title).pick_folder() else {
         return Ok(None);
     };
     let mut addons = lock(&state);

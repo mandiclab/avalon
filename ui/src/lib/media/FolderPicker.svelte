@@ -3,10 +3,11 @@
   import Hints, { type Hint } from "../components/Hints.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import { onAction, type Action } from "../input";
-  import { counted, FOLDER, FOLDERS, KIND } from "./kinds";
+  import { FOLDER, KIND } from "./kinds";
   import { places, type Kind, type Place } from "./library.svelte";
   import ListRow from "./ListRow.svelte";
   import Rows from "./Rows.svelte";
+  import { say } from "../lang";
 
   // Going through the disks for a folder to add, from the couch: A goes into a
   // folder, X takes the one the cursor is on, B goes back out. Inside a folder
@@ -35,7 +36,8 @@
     list = null;
     const found = await places(kind, path).catch(() => []);
     if (mine !== reading) return;
-    list = found;
+    // The computer's own folders come by the names the Rust side knows them by.
+    list = path ? found : found.map((place) => ({ ...place, name: say.media.ownFolders[place.name] ?? place.name }));
     // On the first folder; where there is none, on the folder itself.
     at = land ?? (path && found.length > 0 ? 1 : 0);
   }
@@ -84,29 +86,29 @@
   }
 
   /** Of a folder only what is right in it is counted: "14 videos · 3 folders". */
-  const FILES = $derived(kind === "music" ? KIND.music : KIND.videos);
-  const inIt = ({ files, folders }: Place) =>
-    [files > 0 && counted(files, FILES), folders > 0 && counted(folders, FOLDERS)].filter(Boolean).join(" · ") || "Empty";
+  const files = $derived(say.counted[kind === "music" ? "music" : "videos"]);
+  const inIt = (place: Place) =>
+    [place.files > 0 && files(place.files), place.folders > 0 && say.counted.folders(place.folders)].filter(Boolean).join(" · ") || say.media.empty;
 
   const hints = $derived.by((): Hint[] => [
-    ...(at < before ? [{ button: "confirm" as const, label: "Add" }] : place ? [{ button: "confirm" as const, label: "Open" }, { button: "pause" as const, label: "Add this folder" }] : []),
-    { button: "back", label: inside ? "Up" : "Cancel" },
+    ...(at < before ? [{ button: "confirm" as const, label: say.common.add }] : place ? [{ button: "confirm" as const, label: say.common.open }, { button: "pause" as const, label: say.media.addThis }] : []),
+    { button: "back", label: inside ? say.media.up : say.common.cancel },
   ]);
 </script>
 
 <header>
-  <ScreenTitle place="media" name="Add {KIND[kind].name.toLowerCase()}" />
+  <ScreenTitle place="media" name={KIND[kind].add} />
   <Hints {hints} />
 </header>
 
 <main>
-  <p>{inside ? inside.path : `Where ${kind === "music" ? "is" : "are"} your ${KIND[kind].name.toLowerCase()}?`}</p>
+  <p>{inside ? inside.path : KIND[kind].where}</p>
   {#if list}
     {#key inside}
       <Rows {count} {at} rowVh={10.8} seen={7}>
         {#snippet row(i)}
           {#if i < before && inside}
-            <ListRow icon="M12 4v16M4 12h16" name="Add “{inside.name}”" line={inIt({ ...inside, folders: list!.length })} focused={i === at} />
+            <ListRow icon="M12 4v16M4 12h16" name={say.media.addNamed(inside.name)} line={inIt({ ...inside, folders: list!.length })} focused={i === at} />
           {:else if list?.[i - before]}
             {@const one = list[i - before]}
             <ListRow icon={FOLDER} name={one.name} line={inIt(one)} focused={i === at} />
@@ -114,7 +116,7 @@
         {/snippet}
       </Rows>
     {/key}
-    {#if list.length === 0 && !inside}<p class="none">No folders were found on this computer.</p>{/if}
+    {#if list.length === 0 && !inside}<p class="none">{say.media.noFolders}</p>{/if}
   {/if}
 </main>
 

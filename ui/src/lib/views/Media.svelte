@@ -38,12 +38,13 @@
   import type { Programme } from "../film/film";
   import { day } from "../format";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import AlbumPage from "../media/AlbumPage.svelte";
   import { arrange, arrangeAlbums, byFolder, choices, folderOf, isSeen, shown } from "../media/arrange";
   import Backdrop from "../media/Backdrop.svelte";
   import FilmPage from "../media/FilmPage.svelte";
   import type { Item, Section } from "../media/item";
-  import { counted, FOLDER, FOLDERS, KIND, KINDS } from "../media/kinds";
+  import { FOLDER, KIND, KINDS } from "../media/kinds";
   import {
     albumLine,
     begun,
@@ -114,7 +115,7 @@
   /** The kinds there is a folder for. */
   const kinds = $derived(KINDS.filter((kind) => foldersOf(kind) > 0));
   // All of them, so what Media can also hold is there to be found: one without a folder asks for it.
-  const tabs = [{ id: "start", name: "Start" }, ...KINDS.map((kind) => ({ id: kind, name: KIND[kind].name }))];
+  const tabs = [{ id: "start", name: say.media.start }, ...KINDS.map((kind) => ({ id: kind, name: KIND[kind].name }))];
 
   let picked = $state<Tab>(remembered.tab);
   const tab = $derived(picked);
@@ -223,7 +224,7 @@
     const item = wide(seriesItem(series));
     return {
       ...item,
-      line: [`${seasonName(season.number)}, episode ${episode.number}`, episodeName(episode), left(episode.watched)].filter(Boolean).join(" · "),
+      line: [say.media.seasonEpisode(seasonName(season.number), episode.number), episodeName(episode), left(episode.watched)].filter(Boolean).join(" · "),
       text: episode.description ?? item.text,
       images: [...episode.picture, ...item.images!],
       progress: progress(episode.watched),
@@ -234,14 +235,14 @@
   const everySong = $derived.by((): Album | null => {
     if (albums.length < 2) return null;
     const songs = albums.flatMap((album) => album.songs).sort((a, b) => a.title.localeCompare(b.title));
-    return { id: ALL_SONGS, title: "All songs", artist: "Everything there is", year: null, cover: songs.find((song) => song.cover)?.cover ?? null, songs };
+    return { id: ALL_SONGS, title: say.media.allSongs, artist: say.media.everything, year: null, cover: songs.find((song) => song.cover)?.cover ?? null, songs };
   });
 
   // The start page: the parts, then its rows as the user arranged them, without those that are empty.
 
   const PARTS = "parts";
   /** What is counted in a part. */
-  const COUNTED = { ...KIND, music: { one: "album", many: "albums" } };
+  const COUNTED = { ...say.counted, music: say.counted.albums };
   const partItem = (kind: Kind): Item => {
     const folders = foldersOf(kind);
     return {
@@ -249,12 +250,12 @@
       part: true,
       key: kind,
       title: KIND[kind].name,
-      line: folders > 0 ? `${counted(count[kind], COUNTED[kind])} · ${counted(folders, FOLDERS)}` : "No folder yet",
+      line: folders > 0 ? `${COUNTED[kind](count[kind])} · ${say.counted.folders(folders)}` : say.media.noFolder,
       text: KIND[kind].about,
     };
   };
 
-  const ROW_NAMES: Record<string, string> = { continue: "Continue watching", films: "New films", series: "New series", music: "Music", videos: "New videos" };
+  const ROW_NAMES: Record<string, string> = say.media.rows;
   const newest = <T extends { added: number }>(them: T[]) => [...them].sort((a, b) => b.added - a.added).slice(0, NEWEST);
   const folders = $derived(byFolder(all?.clips ?? [], "added"));
 
@@ -305,12 +306,12 @@
     }
   });
 
-  const SHOWN: Record<string, string> = { [ALL]: "All", [UNSEEN]: "Not seen" };
+  const SHOWN: Record<string, string> = { [ALL]: say.media.all, [UNSEEN]: say.media.notSeen };
   const showing = $derived(tab === "films" ? shown(all?.films ?? [], look!.show) : tab === "series" ? shown(all?.series ?? [], look!.show) : ALL);
   const summary = $derived.by(() => {
     if (tab === "start") return "";
     const cards = sections.reduce((sum, { items }) => sum + items.length, 0) - (tab === "music" && everySong ? 1 : 0);
-    return [showing !== ALL && (SHOWN[showing] ?? showing), counted(cards, COUNTED[tab])].filter(Boolean).join(" · ");
+    return [showing !== ALL && (SHOWN[showing] ?? showing), COUNTED[tab](cards)].filter(Boolean).join(" · ");
   });
 
   // What is chosen, and what is done with it.
@@ -425,7 +426,7 @@
     },
   });
 
-  const hideOption = (kind: Kind, key: string, name: string, label = "Hide"): MenuOption => ({
+  const hideOption = (kind: Kind, key: string, name: string, label = say.common.hide): MenuOption => ({
     label,
     icon: ICONS.hide,
     run: () => {
@@ -436,13 +437,13 @@
   });
 
   const songOptions = ({ songs }: Album, at = 0): MenuOption[] => [
-    { label: "Play", icon: ICONS.play, run: () => (cue("toggleOn"), playSongs(songs, at)) },
-    { label: "Shuffle", icon: ICONS.shuffle, run: () => (cue("toggleOn"), shuffle(songs)) },
+    { label: say.media.play, icon: ICONS.play, run: () => (cue("toggleOn"), playSongs(songs, at)) },
+    { label: say.media.shuffle, icon: ICONS.shuffle, run: () => (cue("toggleOn"), shuffle(songs)) },
   ];
 
   const watchedOptions = (path: string, watched: Watched | null, anew: () => void): MenuOption[] => [
-    ...(begun(watched) ? [{ label: "Start over", icon: ICONS.anew, run: anew }] : []),
-    watched?.seen ? seenOption("Mark as not seen", [path], false) : seenOption("Mark as seen", [path], true),
+    ...(begun(watched) ? [{ label: say.media.startOver, icon: ICONS.anew, run: anew }] : []),
+    watched?.seen ? seenOption(say.media.markNotSeen, [path], false) : seenOption(say.media.markSeen, [path], true),
   ];
 
   function ownOptions({ kind, key, title }: Item): MenuOption[] {
@@ -454,7 +455,7 @@
       case "series": {
         const paths = seriesOf(key)!.seasons.flatMap(({ episodes }) => episodes.map(({ path }) => path));
         const seen = isSeen(seriesOf(key)!);
-        return [seenOption(seen ? "Mark as not seen" : "Mark as seen", paths, !seen), hideOption(kind, key, title)];
+        return [seenOption(seen ? say.media.markNotSeen : say.media.markSeen, paths, !seen), hideOption(kind, key, title)];
       }
       case "music":
         return [...songOptions(albumOf(key)!), ...(key === ALL_SONGS ? [] : [hideOption(kind, key, title)])];
@@ -465,9 +466,9 @@
         return [
           ...watchedOptions(clip.path, clip.watched, () => show(clipProgramme(clip, true))),
           hideOption(kind, key, title),
-          hideOption(kind, folder, clip.folder, `Hide all of ${clip.folder}`),
+          hideOption(kind, folder, clip.folder, say.media.hideAllOf(clip.folder)),
           {
-            label: pinned ? `Take ${clip.folder} off Start` : `Put ${clip.folder} on Start`,
+            label: pinned ? say.media.offStart(clip.folder) : say.media.onStart(clip.folder),
             icon: ICONS.row,
             run: () => {
               cue(pinned ? "remove" : "add");
@@ -483,9 +484,9 @@
   function options(item?: Item, about = false) {
     const kind = item?.kind ?? (tab as Kind);
     onMenu(item?.title ?? KIND[kind].name, [
-      ...(item && about ? [{ label: item.kind === "series" ? "All episodes" : "About it", icon: ICONS.about, run: () => (cue("enter"), (open = { kind: item.kind, key: item.key })) }] : []),
+      ...(item && about ? [{ label: item.kind === "series" ? say.media.allEpisodes : say.media.aboutIt, icon: ICONS.about, run: () => (cue("enter"), (open = { kind: item.kind, key: item.key })) }] : []),
       ...(item && !item.part ? ownOptions(item) : []),
-      ...(kind === "films" ? [{ label: "Cinema tickets", icon: ICONS.ticket, run: () => (cue("enter"), (tickets = "open")) }] : []),
+      ...(kind === "films" ? [{ label: say.tickets.title, icon: ICONS.ticket, run: () => (cue("enter"), (tickets = "open")) }] : []),
       ...(page ? [] : [{ label: KIND[kind].folders, icon: FOLDER, run: () => onFolders(kind) }]),
     ]);
   }
@@ -497,16 +498,16 @@
     const done = episodes.every(({ watched }) => watched?.seen);
     onMenu(episodeName(episode), [
       ...watchedOptions(path, episode.watched, () => show(seriesProgramme(series, path, true))),
-      seenOption(`${seasonName(number)} ${done ? "not seen" : "seen"}`, paths, !done),
-      hideOption("series", series.id, nameOf(series), `Hide ${nameOf(series)}`),
+      seenOption((done ? say.media.seasonNotSeen : say.media.seasonSeen)(seasonName(number)), paths, !done),
+      hideOption("series", series.id, nameOf(series), say.media.hideThis(nameOf(series))),
     ]);
   }
 
   // How it looks (X).
 
-  const SORT_NAMES: Record<Sort, string> = { title: "A to Z", added: "Recently added", year: "Year", rating: "IMDb rating", artist: "Artist" };
-  const SIZE_NAMES: Record<Size, string> = { small: "Small", medium: "Medium", large: "Large" };
-  const SHAPE_NAMES: Record<Shape, string> = { posters: "Posters", pictures: "Pictures" };
+  const SORT_NAMES: Record<Sort, string> = say.media.sorts;
+  const SIZE_NAMES: Record<Size, string> = { small: say.media.small, medium: say.media.medium, large: say.media.large };
+  const SHAPE_NAMES: Record<Shape, string> = { posters: say.media.posters, pictures: say.media.pictures };
 
   /** One of several, gone through with left and right; it does not go round. */
   function several<T extends string>(name: string, values: T[], now: T, names: Record<string, string>, set: (value: T) => void): Choice {
@@ -522,17 +523,17 @@
     };
   }
 
-  const background = $derived<Choice>({ name: "Background picture", on: looks.background, flip: () => setBackground(!looks.background) });
+  const background = $derived<Choice>({ name: say.media.backgroundPicture, on: looks.background, flip: () => setBackground(!looks.background) });
 
   const viewChoices = $derived.by((): Choice[] => {
     if (tab === "start") return [...startChoices, background];
     const { sort, size, shape } = look!;
     const films = tab === "films" ? all?.films : tab === "series" ? all?.series : null;
     return [
-      ...(films ? [several("Show", choices(films), showing, SHOWN, (show) => setLook(tab, { show }))] : []),
-      several("Sort by", SORTS[tab], sort, SORT_NAMES, (sort) => setLook(tab, { sort })),
-      several("Size", SIZES, size, SIZE_NAMES, (size) => setLook(tab, { size })),
-      ...(films ? [several("Shape", SHAPES, shape, SHAPE_NAMES, (shape) => setLook(tab, { shape })), background] : []),
+      ...(films ? [several(say.common.show, choices(films), showing, SHOWN, (show) => setLook(tab, { show }))] : []),
+      several(say.common.sortBy, SORTS[tab], sort, SORT_NAMES, (sort) => setLook(tab, { sort })),
+      several(say.media.size, SIZES, size, SIZE_NAMES, (size) => setLook(tab, { size })),
+      ...(films ? [several(say.media.shape, SHAPES, shape, SHAPE_NAMES, (shape) => setLook(tab, { shape })), background] : []),
     ];
   });
 
@@ -559,18 +560,12 @@
 
   // Nothing in a part: no folder yet, or nothing in those there are.
   const nothing = $derived(all !== null && tab !== "start" && sections.length === 0);
-  const EMPTY: Record<Kind, string> = {
-    films: "None were found in its folders. Episodes are shown in Series, once their folder is added there.",
-    series: "None were found in its folders. Episodes are known by names like Dark S01E01.mkv",
-    music: "No songs were found in its folders. Add the folder they are in.",
-    videos: "None were found in its folders. Add the folder they are in.",
-  };
   /** Why there is nothing: no folder of its own yet, still looking, or none were found. */
   const empty = $derived.by(() => {
     if (tab === "start") return { heading: "", text: "" };
-    const name = KIND[tab].name.toLowerCase();
-    if (!kinds.includes(tab)) return { heading: `No ${name} yet`, text: `Choose the folder your ${name} ${tab === "music" ? "is" : "are"} in, and it all comes here.` };
-    return library.looking ? { heading: "Looking through its folders…", text: "" } : { heading: `No ${name}`, text: EMPTY[tab] };
+    const { noneYet, choose, none, notFound } = KIND[tab];
+    if (!kinds.includes(tab)) return { heading: noneYet, text: choose };
+    return library.looking ? { heading: say.media.lookingThrough, text: "" } : { heading: none, text: notFound };
   });
   $effect(() => {
     if (!nothing || resting) return;
@@ -583,16 +578,16 @@
   const resting = $derived(covered || changing || !!page || tickets !== null);
 
   const hints = $derived.by((): Hint[] => {
-    const back: Hint = { button: "back", label: "Back" };
-    const menu: Hint = { button: "options", label: "Options" };
-    const view: Hint = { button: "pause", label: "View" };
-    if (tickets) return ticketCount > 0 ? [{ button: "move", label: "Tickets" }, menu, back] : [back];
-    if (film) return [{ button: "confirm", label: "Play" }, menu, back];
-    if (series) return [{ button: "confirm", label: "Play" }, ...(series.seasons.length > 1 ? [{ button: "bumpers" as const, label: "Season" }] : []), menu, back];
-    if (album) return [{ button: "confirm", label: "Play" }, { button: "pause", label: "Shuffle" }, ...(on ? [{ button: "media" as const, label: "Player" }] : []), menu, back];
-    if (nothing) return [{ button: "confirm", label: "Add a folder" }, view, ...(kinds.includes(tab as Kind) ? [menu] : []), back];
+    const back: Hint = { button: "back", label: say.common.back };
+    const menu: Hint = { button: "options", label: say.common.options };
+    const view: Hint = { button: "pause", label: say.common.view };
+    if (tickets) return ticketCount > 0 ? [{ button: "move", label: say.tickets.tickets }, menu, back] : [back];
+    if (film) return [{ button: "confirm", label: say.media.play }, menu, back];
+    if (series) return [{ button: "confirm", label: say.media.play }, ...(series.seasons.length > 1 ? [{ button: "bumpers" as const, label: say.media.aSeason }] : []), menu, back];
+    if (album) return [{ button: "confirm", label: say.media.play }, { button: "pause", label: say.media.shuffle }, ...(on ? [{ button: "media" as const, label: say.media.player }] : []), menu, back];
+    if (nothing) return [{ button: "confirm", label: say.media.addFolder }, view, ...(kinds.includes(tab as Kind) ? [menu] : []), back];
     const plays = (chosen?.kind === "videos" && !chosen.part) || (tab === "start" && start.row === "continue");
-    return [{ button: "confirm", label: plays ? "Play" : "Open" }, view, menu, back];
+    return [{ button: "confirm", label: plays ? say.media.play : say.common.open }, view, menu, back];
   });
 
   // What comes slides in a little from the side it is on; what goes only fades, quickly.
@@ -666,7 +661,7 @@
 {/if}
 
 <header>
-  <ScreenTitle place="media" name={tickets ? "Cinema tickets" : "Media"} />
+  <ScreenTitle place="media" name={tickets ? say.tickets.title : say.places.media} />
   {#if !page && !tickets && all}
     <div class="tabs" transition:fade={{ duration: duration.micro }}><Tabs {tabs} chosen={tab} /></div>
   {/if}
@@ -674,7 +669,7 @@
 </header>
 
 {#if changing}
-  <ViewPanel title={tab === "start" ? "Rows on Start" : KIND[tab].name} choices={viewChoices} onClose={() => (changing = false)} />
+  <ViewPanel title={tab === "start" ? say.media.rowsOnStart : KIND[tab].name} choices={viewChoices} onClose={() => (changing = false)} />
 {/if}
 
 <style>

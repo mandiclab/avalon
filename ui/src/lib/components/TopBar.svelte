@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
   import { imageSources } from "../api";
+  import { say } from "../lang";
   import { minuteClock } from "../minute.svelte";
   import { duration } from "../motion";
   import type { Profile } from "../types";
@@ -80,10 +81,10 @@
     <!-- The hours over all games, and under them the trophies. -->
     <span class="totals" class:chosen>
       {#if hours}
-        <span class="hours" aria-label="{hours} hours played">{hours.toLocaleString("en-US")} h</span>
+        <span class="hours" aria-label={say.home.hours(hours)}>{say.number(hours)} h</span>
       {/if}
       {#if perfect}
-        <span class="trophies" aria-label="{perfect} perfect games">
+        <span class="trophies" aria-label={say.home.perfect(perfect)}>
           <span class="cup">
             <!-- A cup, solid white. -->
             <svg class="trophy" viewBox="0 0 24 24" aria-hidden="true">
@@ -102,7 +103,7 @@
         </span>
       {/if}
       {#if chosen}
-        <span class="hint" transition:fade={{ duration: duration.micro }}><Hints hints={[{ button: "confirm", label: "Trophies" }]} /></span>
+        <span class="hint" transition:fade={{ duration: duration.micro }}><Hints hints={[{ button: "confirm", label: say.places.trophies }]} /></span>
       {/if}
     </span>
   {/if}

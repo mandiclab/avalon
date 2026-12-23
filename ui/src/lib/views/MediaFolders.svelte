@@ -5,8 +5,9 @@
   import type { MenuOption } from "../components/Menu.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import FolderPicker from "../media/FolderPicker.svelte";
-  import { counted, FOLDER, KIND } from "../media/kinds";
+  import { FOLDER, KIND } from "../media/kinds";
   import { addFolder, library, readLibrary, removeFolder, type Kind, type Source } from "../media/library.svelte";
   import ListRow from "../media/ListRow.svelte";
   import Rows from "../media/Rows.svelte";
@@ -64,7 +65,7 @@
   function options(source: Source) {
     onMenu(source.path, [
       {
-        label: `Remove from ${KIND[kind].name}`,
+        label: KIND[kind].remove,
         icon: "M5 5l14 14M19 5L5 19",
         run: () => {
           cue("remove");
@@ -82,19 +83,18 @@
     picking = false;
   }
 
-  const FILE = $derived(kind === "series" ? { one: "episode", many: "episodes" } : KIND[kind]);
-  const said = ({ here, files }: Source) => (!here ? "Not connected" : library.looking && files === 0 ? "Looking…" : counted(files, FILE));
+  const said = ({ here, files }: Source) => (!here ? say.media.notConnected : library.looking && files === 0 ? say.media.looking : say.counted[kind === "series" ? "episodes" : kind](files));
 
   /** What is in it that this part does not show. */
   function leftOut({ others }: Source): string | undefined {
     if (others === 0) return undefined;
-    if (kind === "films") return `Also ${counted(others, { one: "episode", many: "episodes" })}: add this folder to Series to see them`;
-    return `${counted(others, KIND.videos)} not shown: not known as episodes by name`;
+    if (kind === "films") return say.media.alsoEpisodes(say.counted.episodes(others));
+    return say.media.notShown(say.counted.videos(others));
   }
 
   const hints = $derived.by((): Hint[] => [
-    { button: "confirm", label: sources[at] ? "Options" : "Add" },
-    { button: "back", label: "Back" },
+    { button: "confirm", label: sources[at] ? say.common.options : say.common.add },
+    { button: "back", label: say.common.back },
   ]);
 </script>
 
@@ -112,7 +112,7 @@
         {#if source}
           <ListRow icon={KIND[kind].icon} name={source.path} line={leftOut(source)} value={said(source)} focused={i === at} dim={!source.here} />
         {:else}
-          <ListRow icon="{FOLDER}M12 10.5v6M9 13.5h6" name="Add a folder" line="{KIND[kind].name} shows only what is in these folders" focused={i === at} />
+          <ListRow icon="{FOLDER}M12 10.5v6M9 13.5h6" name={say.media.addFolder} line={KIND[kind].only} focused={i === at} />
         {/if}
       {/snippet}
     </Rows>

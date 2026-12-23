@@ -4,6 +4,7 @@
   import { SHOW_NAMES, SHOWS, SORT_NAMES, SORTS, sortsFor, type Show, type Sort } from "../achievements";
   import { cue } from "../audio";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { duration } from "../motion";
 
   // The small menu under a game's achievements: which of them to show and in
@@ -82,15 +83,15 @@
   </div>
 {/snippet}
 
-<div class="menu" role="menu" aria-label="Achievements" transition:fade={{ duration: duration.element, easing: cubicOut }}>
+<div class="menu" role="menu" aria-label={say.common.achievements} transition:fade={{ duration: duration.element, easing: cubicOut }}>
   <section>
-    <h3>Show</h3>
+    <h3>{say.common.show}</h3>
     {#each SHOWS as each, i (each)}
       {@render choice(SHOW_NAMES[each], counts[each], each === show, column === "show" && i === at.show, canShow(each))}
     {/each}
   </section>
   <section>
-    <h3>Sort by</h3>
+    <h3>{say.common.sortBy}</h3>
     {#each SORTS as each, i (each)}
       {@render choice(SORT_NAMES[each], null, each === sort, column === "sort" && i === at.sort, canSort(each))}
     {/each}

@@ -4,6 +4,7 @@
   import Switch from "../lib/components/Switch.svelte";
   import { cue } from "../lib/audio";
   import type { Action } from "../lib/input";
+  import { say } from "../lib/lang";
   import { duration } from "../lib/motion";
   import { addonUrl, addons, type Addon, type AddonSetting } from "./api";
   import { refreshAddons } from "./host.svelte";
@@ -66,15 +67,15 @@
   reload();
 
   const installOptions: Option[] = [
-    { label: "From the internet", icon: ICONS.globe, run: () => (notice = "Coming soon") },
-    { label: "From this computer", icon: ICONS.computer, run: () => installLocal() },
+    { label: say.addons.internet, icon: ICONS.globe, run: () => (notice = say.addons.soon) },
+    { label: say.addons.computer, icon: ICONS.computer, run: () => installLocal() },
   ];
 
   const addonOptions = (addon: Addon): Option[] => [
-    { label: "Open folder", icon: ICONS.folder, run: () => run(() => addons.openFolder(addon.id)) },
+    { label: say.addons.folder, icon: ICONS.folder, run: () => run(() => addons.openFolder(addon.id)) },
     ...(addon.builtIn
       ? []
-      : [{ label: confirming ? "Are you sure?" : "Uninstall", icon: ICONS.trash, danger: true, run: () => uninstall(addon) }]),
+      : [{ label: confirming ? say.common.sure : say.game.uninstall, icon: ICONS.trash, danger: true, run: () => uninstall(addon) }]),
   ];
 
   const options = $derived(focused ? addonOptions(focused) : installOptions);
@@ -103,17 +104,17 @@
   const hints: Hint[] = $derived(
     confirming
       ? [
-          { button: "confirm", label: "Uninstall" },
-          { button: "back", label: "Cancel" },
+          { button: "confirm", label: say.game.uninstall },
+          { button: "back", label: say.common.cancel },
         ]
       : menu !== null
       ? [
-          { button: "confirm", label: onSquares ? "Toggle" : "Select" },
-          { button: "back", label: "Close" },
+          { button: "confirm", label: onSquares ? say.settings.toggle : say.common.select },
+          { button: "back", label: say.common.close },
         ]
       : [
-          { button: "confirm", label: !focused ? "Install" : part === "options" ? "Options" : "Toggle" },
-          { button: "back", label: "Back" },
+          { button: "confirm", label: !focused ? say.addons.installIt : part === "options" ? say.common.options : say.settings.toggle },
+          { button: "back", label: say.common.back },
         ],
   );
 
@@ -241,7 +242,7 @@
               class="square"
               class:on={toggle.on}
               class:chosen={onSquares && column === t}
-              aria-label="{toggle.setting.name}: {toggle.on ? 'on' : 'off'}"
+              aria-label="{toggle.setting.name}: {toggle.on ? say.common.on : say.common.off}"
             >
               <span class="fill"></span>
               <img class="glyph" src={toggle.symbol} alt="" />
@@ -270,8 +271,8 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" /></svg>
       </div>
       <div class="text">
-        <span class="name">Install addon</span>
-        <span class="meta">From the internet or from this computer</span>
+        <span class="name">{say.addons.install}</span>
+        <span class="meta">{say.addons.installAbout}</span>
       </div>
       <div class="controls">
         {#if index === 0 && menu !== null}
@@ -295,7 +296,7 @@
         </div>
         <div class="text">
           <span class="name">{addon.name}</span>
-          <span class="meta">{addon.author} · {addon.version}{addon.linked ? " · linked" : ""}</span>
+          <span class="meta">{addon.author} · {addon.version}{addon.linked ? ` · ${say.addons.linked}` : ""}</span>
           {#if addon.description}
             <span class="description">{addon.description}</span>
           {/if}
@@ -303,7 +304,7 @@
 
         <div class="controls">
           <Switch on={addon.enabled} chosen={rowFocused && part === "toggle" && menu === null} />
-          <div class="options" class:chosen={rowFocused && part === "options"} aria-label="Options">
+          <div class="options" class:chosen={rowFocused && part === "options"} aria-label={say.common.options}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </div>
           {#if rowFocused && menu !== null}

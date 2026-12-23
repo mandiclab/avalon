@@ -36,6 +36,8 @@
   }
 
   window.avalon = Object.freeze({
+    /** What avalon speaks, for what the addon shows in it: "en", "sr"... The addon starts anew when it changes. */
+    language: location.hash.slice(1) || "en",
     /**
      * Listens to something happening in avalon; returns a function that stops.
      * - "game": the game chosen on the home row ({ id, title }), or null when

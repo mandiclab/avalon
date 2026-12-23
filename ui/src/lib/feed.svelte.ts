@@ -4,6 +4,7 @@
 import { finds } from "../scenes";
 import { api } from "./api";
 import { ago } from "./format";
+import { say } from "./lang";
 import { settings, type Settings } from "./settings.svelte";
 import type { FeedCard, Game, GameId, Wished } from "./types";
 import { asGame, onSale, readWishlist } from "./wishlist.svelte";
@@ -143,61 +144,50 @@ export function feedItems(cards: FeedCard[], games: Map<GameId, Game>, wished: W
   return items;
 }
 
-/** How long ago pictures were taken: its number, and what it counts. */
-export function agoOf(months: number): { count: number; unit: string } {
-  const [count, unit] = months >= 12 ? [months / 12, "year"] : [months, "month"];
-  return { count, unit: count === 1 ? unit : `${unit}s` };
-}
-
 /** What kind of news it is, in its corner. */
 export function labelOf(card: ShownCard): string {
   switch (card.kind) {
     case "wishlist":
-      return "Wishlist";
+      return say.places.wishlist;
     case "sale":
     case "release":
-      return "From your wishlist";
+      return say.feed.fromWishlist;
     case "milestone":
-      return "Milestone";
+      return say.feed.milestone;
     case "memory":
-      return card.exact ? "On this day" : "Around this day";
+      return card.exact ? say.feed.thisDay : say.feed.aroundThisDay;
     case "pictures":
-      return card.months === 12 ? "This time last year" : "From your screenshots";
+      return card.months === 12 ? say.feed.lastYear : say.feed.fromScreenshots;
     case "almost":
-      return "Almost perfect";
+      return say.feed.almost;
     case "update":
-      return `Updated ${ago(card.at)}`;
+      return say.feed.updated(ago(card.at));
     case "recap":
-      return card.year ? "Your year" : "Last week";
+      return card.year ? say.feed.yourYear : say.feed.lastWeek;
   }
 }
-
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** The news in a sentence, over the cards. */
 export function headlineOf({ card, game: { title } }: FeedItem): string {
   switch (card.kind) {
     case "wishlist":
-      return "Everything on your wishlist";
+      return say.feed.wishlist;
     case "sale":
-      return `${title} is ${card.wished.price?.percent}% off${card.lowest ? ", the lowest avalon has seen" : ""}`;
+      return say.feed.sale(title, card.wished.price?.percent ?? 0, card.lowest);
     case "release":
-      return `${title} is out`;
+      return say.feed.release(title);
     case "milestone":
-      return card.hours === null ? `Every achievement in ${title}` : `${card.hours} hours in ${title}`;
+      return card.hours === null ? say.feed.everyAchievement(title) : say.feed.hours(card.hours, title);
     case "memory":
-      return `${card.years === 1 ? "A year" : `${card.years} years`} ago ${card.exact ? "today" : "this week"}`;
-    case "pictures": {
-      if (card.months === 12) return `This time last year in ${title}`;
-      const { count, unit } = agoOf(card.months);
-      return `${count === 1 ? `A ${unit}` : `${count} ${unit}`} ago in ${title}`;
-    }
+      return say.feed.memory(card.years, card.exact);
+    case "pictures":
+      return card.months === 12 ? say.feed.picturesLastYear(title) : say.feed.pictures(card.months, title);
     case "almost":
-      return `${count(card.left.length, "achievement")} left in ${title}`;
+      return say.feed.leftIn(card.left.length, title);
     case "update":
-      return `What changed in ${title}`;
+      return say.feed.changedIn(title);
     case "recap":
-      return card.year ? `Your ${card.date.slice(0, 4)}` : "Your week";
+      return card.year ? say.feed.yearOf(card.date.slice(0, 4)) : say.feed.week;
   }
 }
 
@@ -205,22 +195,22 @@ export function headlineOf({ card, game: { title } }: FeedItem): string {
 export function actionOf(card: ShownCard): string {
   switch (card.kind) {
     case "wishlist":
-      return "Open";
+      return say.common.open;
     case "sale":
     case "release":
-      return "Open in Steam store";
+      return say.wishlist.inStore;
     case "milestone":
-      return finds ? "Find it in space" : "Open";
+      return finds ? say.feed.find : say.common.open;
     case "memory":
-      return card.screenshots.length > 0 ? "See that day" : "Open";
+      return card.screenshots.length > 0 ? say.feed.seeDay : say.common.open;
     case "pictures":
-      return "See that day";
+      return say.feed.seeDay;
     case "almost":
-      return "Show what is left";
+      return say.feed.showLeft;
     case "update":
-      return "Read patch notes";
+      return say.feed.readNotes;
     case "recap":
-      return card.year ? "See the year" : "See the week";
+      return card.year ? say.feed.seeYear : say.feed.seeWeek;
   }
 }
 

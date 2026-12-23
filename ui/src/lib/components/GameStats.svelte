@@ -1,5 +1,6 @@
 <script lang="ts">
   import { played } from "../format";
+  import { say } from "../lang";
   import { TROPHY } from "../shapes";
   import type { Achievement, Game } from "../types";
 
@@ -30,11 +31,11 @@
 <div class="stats">
   <div class="stat">
     <b>{hours.value}<em>{hours.unit}</em></b>
-    <span>Played</span>
+    <span>{say.game.played}</span>
   </div>
   <div class="stat">
     <b>{recent.value}<em>{recent.unit}</em></b>
-    <span>Last 2 weeks</span>
+    <span>{say.game.lastWeeks}</span>
   </div>
   {#if counts}
     <div class="stat with-ring">
@@ -55,7 +56,7 @@
       </svg>
       <div>
         <b>{counts.unlocked}<em>/ {counts.total}</em></b>
-        <span>Achievements</span>
+        <span>{say.common.achievements}</span>
       </div>
     </div>
   {/if}

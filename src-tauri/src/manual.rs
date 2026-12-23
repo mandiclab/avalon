@@ -218,10 +218,15 @@ pub fn manual_files(
 /// Lets the user pick a PDF or pictures and makes them the game's manual.
 /// False if they cancel.
 #[tauri::command(async)]
-pub fn manual_choose(manuals: State<'_, Manuals>, id: GameId) -> CommandResult<bool> {
+pub fn manual_choose(
+    manuals: State<'_, Manuals>,
+    id: GameId,
+    title: String,
+    files: String,
+) -> CommandResult<bool> {
     let picked = rfd::FileDialog::new()
-        .set_title("Choose a manual: a PDF, or a picture of each page")
-        .add_filter("PDF or pictures", &ALL_KINDS)
+        .set_title(title)
+        .add_filter(files, &ALL_KINDS)
         .pick_files()
         .map(pages)
         .unwrap_or_default();

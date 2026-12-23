@@ -6,7 +6,7 @@ import { api } from "../lib/api";
 import * as media from "../lib/media.svelte";
 import { bringThemes, type ShelfTheme } from "../lib/shelfThemes.svelte";
 import { stage } from "../lib/stage.svelte";
-import { addonUrl, addons, type Addon } from "./api";
+import { addonPage, addonUrl, addons, type Addon } from "./api";
 
 interface Running {
   addon: Addon;
@@ -123,7 +123,7 @@ function start(addon: Addon) {
   frame.sandbox.add("allow-scripts");
   frame.allow = "autoplay";
   frame.style.cssText = "position: absolute; top: 0; left: 0; width: 1px; height: 1px; border: 0";
-  frame.src = addonUrl(addon.id);
+  frame.src = addonPage(addon.id);
   container.append(frame);
   const events = new Set<string>();
   const source: media.Source = {

@@ -6,6 +6,7 @@
   import Keyboard from "../browser/Keyboard.svelte";
   import { erased, line, moved, typed } from "../browser/line";
   import { giveKey } from "../gallery.svelte";
+  import { say } from "../lang";
   import { duration } from "../motion";
 
   // Where the user gives avalon their key for SteamGridDB: written, or pasted
@@ -24,8 +25,8 @@
   /** Which of the ways under the field is chosen; -1: the field itself. */
   let way = $state(-1);
   const WAYS = [
-    { label: "Open steamgriddb.com", does: "Open", icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5.5-5 12.5 0 18M12 3c5 5.5 5 12.5 0 18", run: () => onSite() },
-    { label: "Paste what was copied", does: "Paste", icon: "M8 5H5v16h14V5h-3M8 3h8v4H8zM8.5 12h7M8.5 16h5", run: paste },
+    { label: say.artwork.keySite, does: say.common.open, icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5.5-5 12.5 0 18M12 3c5 5.5 5 12.5 0 18", run: () => onSite() },
+    { label: say.artwork.keyPaste, does: say.artwork.paste, icon: "M8 5H5v16h14V5h-3M8 3h8v4H8zM8.5 12h7M8.5 16h5", run: paste },
   ];
   let trying = $state(false);
   let wrong = $state<string | null>(null);
@@ -63,20 +64,20 @@
 
 <div class="veil" transition:fade={{ duration: duration.element, easing: cubicOut }}></div>
 <div class="ask" transition:fade={{ duration: duration.micro, easing: cubicOut }}>
-  <h2>Your SteamGridDB key</h2>
-  <p>Covers, backgrounds and logos made by players. The key is free: sign in on their site with Steam, open Preferences, then API, and copy it. It stays on this computer.</p>
-  <Field {written} chosen={way === -1} hint="Write the key here, or paste it" />
+  <h2>{say.artwork.keyTitle}</h2>
+  <p>{say.artwork.keyAbout}</p>
+  <Field {written} chosen={way === -1} hint={say.artwork.keyHint} />
   {#each WAYS as { label, icon }, i (label)}
     <div class="way" class:focused={way === i}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
       {label}
     </div>
   {/each}
-  <p class="state" class:wrong aria-live="polite">{trying ? "Trying the key" : (wrong ?? "")}</p>
+  <p class="state" class:wrong aria-live="polite">{trying ? say.artwork.trying : (wrong ?? "")}</p>
 </div>
 
 <Keyboard
-  enter={WAYS[way]?.does ?? "Save"}
+  enter={WAYS[way]?.does ?? say.common.save}
   typist={{
     type: (text) => write(typed(written, text.trim())),
     erase: () => write(erased(written)),

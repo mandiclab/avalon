@@ -6,6 +6,7 @@
   import { cue } from "../audio";
   import { gallery, readGallery } from "../gallery.svelte";
   import { onAction, type Action } from "../input";
+  import { explain, say } from "../lang";
   import { duration } from "../motion";
   import { glide, type Glider } from "../scroll";
   import type { ArtworkKind, GalleryPicture, Game } from "../types";
@@ -31,7 +32,7 @@
 
   let { game, kind, covered, onOwn, onKey, onTaken, onClose }: Props = $props();
 
-  const NAMES: Record<ArtworkKind, string> = { cover: "Cover", hero: "Background", logo: "Logo" };
+  const NAMES: Record<ArtworkKind, string> = { cover: say.game.cover, hero: say.game.background, logo: say.game.logo };
   /** How many stand in a row, and how they are cut (width over height). */
   const SHAPES: Record<ArtworkKind, { columns: number; ratio: number }> = {
     cover: { columns: 7, ratio: 2 / 3 },
@@ -65,7 +66,7 @@
       more = read.more;
       doing = "idle";
     } catch (cause) {
-      wrong = String(cause);
+      wrong = explain(cause);
       doing = "failed";
     }
   }
@@ -145,7 +146,7 @@
       await api.galleryTake(game.id, kind, picture.url);
       if (!gone) onTaken();
     } catch (cause) {
-      wrong = String(cause);
+      wrong = explain(cause);
       doing = "failed";
       cue("bump");
     } finally {
@@ -159,12 +160,12 @@
       : doing === "failed"
         ? wrong
         : taking !== null
-          ? "Fetching it"
+          ? say.artwork.fetching
           : pictures.length === 0
             ? doing === "reading" || gallery.ready === null
-              ? "Looking on SteamGridDB"
-              : "SteamGridDB has none for this game"
-            : "From SteamGridDB",
+              ? say.artwork.looking
+              : say.artwork.none
+            : say.artwork.from,
   );
 </script>
 
@@ -175,12 +176,12 @@
     <div class="grid {kind}" style:--width="{tileWidth}vh" style:--height="{tileWidth / ratio}vh" style:--gap="{GAP}vh" style:--columns={columns}>
       <div class="tile own" class:focused={at === 0}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h6l2 2.5h10v11H3z" /></svg>
-        From this computer
+        {say.artwork.ownFile}
       </div>
       {#if gallery.ready === false}
         <div class="tile own" class:focused={at === 1}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a4 4 0 1 0 0 .01M12 12h9.5v3.5M17.5 12v2.5" /></svg>
-          From SteamGridDB, with a free key
+          {say.artwork.withKey}
         </div>
       {/if}
       {#each pictures as picture, i (picture.url)}
@@ -198,9 +199,9 @@
     <div class="side">
       <Hints
         hints={[
-          { button: "confirm", label: at === 0 ? "Choose a file" : gallery.ready === false ? "Enter the key" : "Use it" },
-          ...(gallery.ready ? [{ button: "options" as const, label: "Key" }] : []),
-          { button: "back", label: "Back" },
+          { button: "confirm", label: at === 0 ? say.artwork.chooseFile : gallery.ready === false ? say.artwork.enterKey : say.artwork.use },
+          ...(gallery.ready ? [{ button: "options" as const, label: say.artwork.key }] : []),
+          { button: "back", label: say.common.back },
         ]}
       />
       <p aria-live="polite">{said}</p>

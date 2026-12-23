@@ -24,6 +24,7 @@
   import { cue } from "../audio";
   import Hints from "../components/Hints.svelte";
   import { clickingTriggers, input, onAction, STICK_DEAD_ZONE, takePad, type PadButton, type Stick } from "../input";
+  import { say } from "../lang";
   import { duration, easing } from "../motion";
   import { beside, HALF, keyAt, leaned, LAYOUTS, REST, ROWS, settle, type KeyCap, type Layout, type PlacedKey, type Side, type Spot } from "./keys";
 
@@ -261,7 +262,7 @@
     return () => stops.reverse().forEach((stop) => stop());
   });
 
-  const NAMES = { shift: "Shift", left: "Left", space: "Space", right: "Right", erase: "Erase", enter: "Enter" };
+  const NAMES = { shift: say.keyboard.shift, left: say.keyboard.left, space: say.keyboard.space, right: say.keyboard.right, erase: say.keyboard.erase, enter: say.keyboard.enter };
   const ICONS = {
     shift: "M12 4.5L4.5 12H8.5v7h7v-7h4z",
     erase: "M8.5 5.5H21v13H8.5L3 12zM11.5 9l6 6M17.5 9l-6 6",
@@ -295,7 +296,7 @@
 {/snippet}
 
 {#if input.device !== "keyboard"}
-  <div class="keyboard" style:height="{KEYBOARD_VH}vh" transition:rise role="group" aria-label="Keyboard">
+  <div class="keyboard" style:height="{KEYBOARD_VH}vh" transition:rise role="group" aria-label={say.keyboard.name}>
     <div class="keys" style:--key="{KEY}vh" style:--tall="{TALL}vh" style:--space="{SPACE}vh" style:width="{left(2 * HALF) - SPACE}vh" style:height="{ROWS * (TALL + SPACE) - SPACE}vh">
       {#each LAYOUTS[layout] as key (`${key.row} ${key.x}`)}
         <span
@@ -324,14 +325,14 @@
     </div>
     <Hints
       hints={[
-        { button: "sticks", label: "Move" },
-        { button: "zoom", label: "Type" },
-        { button: "pause", label: "Erase" },
-        { button: "continue", label: "Space" },
-        { button: "previous", label: "Shift" },
-        { button: "next", label: "Symbols" },
+        { button: "sticks", label: say.common.move },
+        { button: "zoom", label: say.keyboard.type },
+        { button: "pause", label: say.keyboard.erase },
+        { button: "continue", label: say.keyboard.space },
+        { button: "previous", label: say.keyboard.shift },
+        { button: "next", label: say.keyboard.symbols },
         { button: "options", label: enter },
-        { button: "back", label: "Close" },
+        { button: "back", label: say.common.close },
       ]}
     />
   </div>

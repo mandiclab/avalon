@@ -10,6 +10,7 @@
   import { cue } from "../audio";
   import { actionOf, headlineOf, type FeedItem } from "../feed.svelte";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { duration, textRise } from "../motion";
   import type { Game, GameId } from "../types";
   import { cardAt, layOut } from "../feedLayout";
@@ -192,7 +193,7 @@
       <Hints
         hints={[
           { button: "confirm", label: actionOf(card) },
-          { button: "back", label: "Back" },
+          { button: "back", label: say.common.back },
         ]}
       />
     {/if}

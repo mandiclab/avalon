@@ -9,6 +9,7 @@
   import Menu, { type MenuOption } from "../components/Menu.svelte";
   import { clock as clockOf } from "../format";
   import { onAction, onContinue, onMedia, onMenu, startInput, type Action } from "../input";
+  import { explain, say } from "../lang";
   import { clock } from "../media.svelte";
   import ViewPanel, { type Choice } from "../media/ViewPanel.svelte";
   import { duration } from "../motion";
@@ -30,10 +31,10 @@
   const SOUND_STEP_S = 0.05;
   const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
   const PICTURES: Picture[] = ["whole", "fill", "stretch"];
-  const PICTURE_NAMES: Record<Picture, string> = { whole: "Whole", fill: "Fill the screen", stretch: "Stretched" };
+  const PICTURE_NAMES: Record<Picture, string> = say.film.pictures;
   /** How large subtitles are, in percent. */
   const TEXT_SIZES = [75, 100, 130, 165];
-  const TEXT_SIZE_NAMES = ["Small", "Medium", "Large", "Huge"];
+  const TEXT_SIZE_NAMES = say.film.textSizes;
   /** Gone through quickly, only the last size is shown: the film stops for a blink each time. */
   const TEXT_RESTS_MS = 450;
   /** For this long from its beginning the film's own choice of tracks gives way to the user's. */
@@ -158,10 +159,10 @@
     try {
       await film.begin(path, start(anew, null));
     } catch (cause) {
-      if (mine === opening) giveUp(String(cause));
+      if (mine === opening) giveUp(explain(cause));
       return;
     }
-    setTimeout(() => mine === opening && covered && giveUp("This file does not play"), GIVE_UP_MS);
+    setTimeout(() => mine === opening && covered && giveUp(say.film.doesNotPlay), GIVE_UP_MS);
   }
 
   const start = (anew: boolean, from: number | null): Start => ({
@@ -221,7 +222,7 @@
       resting = paused;
       wanted = () => ({ audio: () => audio.chosen, subtitles: () => subtitles.chosen });
       began = 0;
-      await film.begin(showing.path, start(false, position)).catch((cause) => giveUp(String(cause)));
+      await film.begin(showing.path, start(false, position)).catch((cause) => giveUp(explain(cause)));
     }, TEXT_RESTS_MS);
   }
 
@@ -267,7 +268,7 @@
       covered = false;
       showBar();
     }
-    if (state.phase === "failed") giveUp("This file does not play");
+    if (state.phase === "failed") giveUp(say.film.doesNotPlay);
     if (state.phase === "ended") {
       if (next) coming = NEXT_AFTER_S;
       else leave();
@@ -344,7 +345,7 @@
     if (language !== null) like({ subtitles: language });
     film.control({ kind: "subtitles", value: id });
     if (told) told = { ...told, subtitles: { ...told.subtitles, chosen: id } };
-    note = track ? `Subtitles: ${trackName(track.name)}` : "Subtitles off";
+    note = track ? say.film.subtitlesNow(trackName(track.name)) : say.film.subtitlesOff;
   }
 
   function chooseAudio(id: number) {
@@ -359,7 +360,7 @@
     if (menu || adjusting || covered || !told) return cue("bump");
     const { chosen, all } = told.subtitles;
     if (all.length === 0) {
-      note = "This film has no subtitles";
+      note = say.film.noSubtitles;
       return cue("bump");
     }
     cue("move");
@@ -433,10 +434,10 @@
   // The panel: what it changes is seen and heard at once.
 
   /** One of several, gone through with left and right. */
-  function several<T>(name: string, values: T[], now: T, say: (value: T) => string, set: (value: T) => void): Choice {
+  function several<T>(name: string, values: T[], now: T, called: (value: T) => string, set: (value: T) => void): Choice {
     return {
       name,
-      value: say(now),
+      value: called(now),
       turn: (by) => {
         const next = values[values.indexOf(now) + by];
         if (next === undefined) return false;
@@ -448,20 +449,20 @@
 
   /** How much later something comes, or earlier. */
   function shifted(name: string, now: number, step: number, set: (seconds: number) => void): Choice {
-    const say = now === 0 ? "On time" : `${Math.abs(now)} s ${now > 0 ? "later" : "earlier"}`;
-    return { name, value: say, turn: (by) => (set(Math.round((now + by * step) * 100) / 100), true) };
+    const value = now === 0 ? say.film.onTime : (now > 0 ? say.film.later : say.film.earlier)(String(Math.abs(now)));
+    return { name, value, turn: (by) => (set(Math.round((now + by * step) * 100) / 100), true) };
   }
 
   const adjustments = $derived.by((): Choice[] => [
     several(
-      "Speed",
+      say.film.speed,
       SPEEDS,
       speed,
-      (times) => (times === 1 ? "Normal" : `${times}×`),
+      (times) => (times === 1 ? say.film.normal : `${times}×`),
       (times) => film.control({ kind: "speed", value: (speed = times) }),
     ),
     several(
-      "Picture",
+      say.film.picture,
       PICTURES,
       likes.picture,
       (picture) => PICTURE_NAMES[picture],
@@ -473,7 +474,7 @@
     ...(subtitled
       ? [
           several(
-            "Subtitle size",
+            say.film.subtitleSize,
             TEXT_SIZES.map((_, i) => i),
             likes.text,
             (i) => TEXT_SIZE_NAMES[i],
@@ -483,29 +484,29 @@
             },
           ),
           {
-            name: "Subtitles on dark",
+            name: say.film.onDark,
             on: likes.ground,
             flip: () => {
               like({ ground: !likes.ground });
               makeAgain();
             },
           },
-          shifted("Subtitles come", subtitlesLater, SUBTITLE_STEP_S, (value) => film.control({ kind: "subtitleDelay", value: (subtitlesLater = value) })),
+          shifted(say.film.subtitlesCome, subtitlesLater, SUBTITLE_STEP_S, (value) => film.control({ kind: "subtitleDelay", value: (subtitlesLater = value) })),
         ]
       : []),
-    shifted("Sound comes", soundLater, SOUND_STEP_S, (value) => film.control({ kind: "audioDelay", value: (soundLater = value) })),
+    shifted(say.film.soundComes, soundLater, SOUND_STEP_S, (value) => film.control({ kind: "audioDelay", value: (soundLater = value) })),
     ...(programme && programme.films.length > 1
-      ? [{ name: "Next episode by itself", on: likes.goesOn, flip: () => like({ goesOn: !likes.goesOn }) }]
+      ? [{ name: say.film.goesOn, on: likes.goesOn, flip: () => like({ goesOn: !likes.goesOn }) }]
       : []),
   ]);
 
   const options = $derived.by((): MenuOption[] => [
-    ...(told && told.subtitles.all.length > 0 ? [{ label: "Subtitles", icon: ICONS.subtitles, run: () => (menu = "subtitles") }] : []),
-    ...(told && told.audio.all.length > 1 ? [{ label: "Language", icon: ICONS.audio, run: () => (menu = "audio") }] : []),
-    { label: "Picture and sound", icon: ICONS.adjust, run: () => ((menu = null), (adjusting = true)) },
-    ...(next ? [{ label: "Next episode", icon: ICONS.next, run: then(() => goTo(at + 1)) }] : []),
+    ...(told && told.subtitles.all.length > 0 ? [{ label: say.film.subtitles, icon: ICONS.subtitles, run: () => (menu = "subtitles") }] : []),
+    ...(told && told.audio.all.length > 1 ? [{ label: say.film.language, icon: ICONS.audio, run: () => (menu = "audio") }] : []),
+    { label: say.film.pictureAndSound, icon: ICONS.adjust, run: () => ((menu = null), (adjusting = true)) },
+    ...(next ? [{ label: say.film.nextEpisode, icon: ICONS.next, run: then(() => goTo(at + 1)) }] : []),
     {
-      label: "Start over",
+      label: say.film.startOver,
       icon: ICONS.anew,
       run: then(() => {
         film.control({ kind: "seek", value: 0 });
@@ -513,14 +514,14 @@
         showBar();
       }),
     },
-    { label: "Leave", icon: ICONS.leave, run: then(leave) },
+    { label: say.film.leave, icon: ICONS.leave, run: then(leave) },
   ]);
 
   const tracks = ({ chosen, all }: Tracks, choose: (id: number) => void): MenuOption[] =>
     all.map(({ id, name }) => ({ label: trackName(name), icon: id === chosen ? ICONS.chosen : ICONS.none, run: then(() => choose(id)) }));
 
   const subtitleOptions = (all: Tracks): MenuOption[] => [
-    { label: "Off", icon: all.chosen === -1 ? ICONS.chosen : ICONS.none, run: then(() => chooseSubtitles(-1)) },
+    { label: say.common.off, icon: all.chosen === -1 ? ICONS.chosen : ICONS.none, run: then(() => chooseSubtitles(-1)) },
     ...tracks(all, chooseSubtitles),
   ];
 
@@ -568,22 +569,22 @@
     <footer>
       <div class="line"><div class="played" style:transform="scaleX({length ? position / length : 0})"></div></div>
       <div class="times">
-        <svg viewBox="0 0 24 24" aria-label={paused ? "Paused" : "Playing"}>
+        <svg viewBox="0 0 24 24" aria-label={paused ? say.film.paused : say.film.playing}>
           <path d={paused ? "M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" : "M7 4l13 8-13 8z"} />
         </svg>
         <span>{clock(position)}</span>
         {#if length > 0}
           <span class="dim">{clock(length)}</span>
-          <span class="dim">Ends at {clockOf(new Date(now + ((length - position) / speed) * 1000), settings.clock24)}</span>
+          <span class="dim">{say.time.endsAt(clockOf(new Date(now + ((length - position) / speed) * 1000), settings.clock24))}</span>
         {/if}
         <div class="hints">
           <Hints
             hints={[
-              { button: "confirm", label: skips ? "Skip intro" : paused ? "Play" : "Pause" },
-              { button: "move", label: "Seek" },
-              { button: "continue", label: "Subtitles" },
-              { button: "options", label: "Menu" },
-              { button: "back", label: "Leave" },
+              { button: "confirm", label: skips ? say.film.skipIntro : paused ? say.film.play : say.film.pause },
+              { button: "move", label: say.film.seek },
+              { button: "continue", label: say.film.subtitles },
+              { button: "options", label: say.common.menu },
+              { button: "back", label: say.film.leave },
             ]}
           />
         </div>
@@ -594,11 +595,11 @@
 
 <div class="skip" class:shown={skips} aria-hidden={!skips}>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10.5 7L5 19zM19 5v14" /></svg>
-  Skip intro
+  {say.film.skipIntro}
 </div>
 
 <!-- The volume, as in the music player: a line filled as loud as it is. -->
-<div class="volume" class:shown={loudness && !covered} aria-label="Volume {Math.round(volume * 100)}%">
+<div class="volume" class:shown={loudness && !covered} aria-label={say.common.volumeAt(Math.round(volume * 100))}>
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
     {#if volume > 0}
@@ -615,14 +616,14 @@
   <Menu title={showing?.title} {options} onClose={closeMenu} />
 {:else if menu === "audio" && told}
   <Menu
-    title="Language"
+    title={say.film.language}
     options={tracks(told.audio, chooseAudio)}
     start={Math.max(told.audio.all.findIndex(({ id }) => id === told?.audio.chosen), 0)}
     onClose={closeMenu}
   />
 {:else if menu === "subtitles" && told}
   <Menu
-    title="Subtitles"
+    title={say.film.subtitles}
     options={subtitleOptions(told.subtitles)}
     start={told.subtitles.all.findIndex(({ id }) => id === told?.subtitles.chosen) + 1}
     onClose={closeMenu}
@@ -630,18 +631,18 @@
 {/if}
 
 {#if adjusting}
-  <ViewPanel title="Picture and sound" choices={adjustments} onClose={() => (adjusting = false)} />
+  <ViewPanel title={say.film.pictureAndSound} choices={adjustments} onClose={() => (adjusting = false)} />
 {/if}
 
 {#if coming !== null && next}
   <div class="next" transition:fade={{ duration: duration.element }}>
-    <p>{likes.goesOn ? `Next in ${coming}` : "Next"}</p>
+    <p>{likes.goesOn ? say.film.nextIn(coming) : say.film.next}</p>
     <h2>{next.title}</h2>
     <p>{next.line}</p>
     <Hints
       hints={[
-        { button: "confirm", label: "Play now" },
-        { button: "back", label: "Leave" },
+        { button: "confirm", label: say.film.playNow },
+        { button: "back", label: say.film.leave },
       ]}
     />
   </div>

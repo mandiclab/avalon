@@ -7,6 +7,7 @@
   import Name from "./Name.svelte";
   import Picture from "./Picture.svelte";
   import Rows from "./Rows.svelte";
+  import { say } from "../lang";
 
   // A series: its seasons by the bumpers, the chosen one's episodes in rows. It
   // opens on the episode to see next.
@@ -103,7 +104,7 @@
             {#if watched !== undefined}
               <span class="state">{left(episode.watched)}</span>
             {:else if episode.watched?.seen}
-              <svg viewBox="0 0 24 24" aria-label="Seen"><path d="M4 12.5l5 5L20 6.5" /></svg>
+              <svg viewBox="0 0 24 24" aria-label={say.media.seen}><path d="M4 12.5l5 5L20 6.5" /></svg>
             {/if}
           </div>
         {/snippet}

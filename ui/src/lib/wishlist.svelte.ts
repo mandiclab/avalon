@@ -4,6 +4,7 @@
 import { api } from "./api";
 import { day, ending, within } from "./format";
 import { byFirstLetter } from "./grouping";
+import { say } from "./lang";
 import { settings } from "./settings.svelte";
 import type { GridSection } from "./views/GameGrid.svelte";
 import type { CoverTag } from "./components/Cover.svelte";
@@ -61,25 +62,25 @@ export function wishlistSections(games: Wished[], sort: WishSort): GridSection[]
   const soon = (of: Wished[]) => of.filter((wished) => wished.soon).sort((a, b) => (a.soon!.at ?? Infinity) - (b.soon!.at ?? Infinity) || 0);
   const gone = unsold.filter((wished) => !wished.soon);
   const rest = [
-    section("soon", "Coming soon", soon(unsold)),
-    section("within", "With a subscription", gone.filter(({ subscription }) => subscription)),
-    section("gone", "Unavailable", gone.filter(({ subscription }) => !subscription)),
+    section("soon", say.wishlist.soon, soon(unsold)),
+    section("within", say.wishlist.withSubscription, gone.filter(({ subscription }) => subscription)),
+    section("gone", say.wishlist.unavailable, gone.filter(({ subscription }) => !subscription)),
   ];
   switch (sort) {
     case "discount":
       return [
-        section("sale", "On sale", sold.filter(onSale).sort((a, b) => b.price!.percent - a.price!.percent)),
-        section("full", "Full price", sold.filter((wished) => !onSale(wished))),
+        section("sale", say.wishlist.onSale, sold.filter(onSale).sort((a, b) => b.price!.percent - a.price!.percent)),
+        section("full", say.wishlist.fullPrice, sold.filter((wished) => !onSale(wished))),
         ...rest,
       ];
     case "cheapest":
-      return [section("sold", "Lowest price first", sold.sort((a, b) => cost(a)! - cost(b)!)), ...rest];
+      return [section("sold", say.wishlist.cheapestFirst, sold.sort((a, b) => cost(a)! - cost(b)!)), ...rest];
     case "dearest":
-      return [section("sold", "Highest price first", sold.sort((a, b) => cost(b)! - cost(a)!)), ...rest];
+      return [section("sold", say.wishlist.dearestFirst, sold.sort((a, b) => cost(b)! - cost(a)!)), ...rest];
     case "newest":
       return [
-        section("soon", "Coming soon", soon(games)),
-        section("out", "Newest first", games.filter((wished) => !wished.soon).sort((a, b) => (b.released ?? 0) - (a.released ?? 0))),
+        section("soon", say.wishlist.soon, soon(games)),
+        section("out", say.wishlist.newestFirst, games.filter((wished) => !wished.soon).sort((a, b) => (b.released ?? 0) - (a.released ?? 0))),
       ];
     case "name":
       return byFirstLetter([...games].sort((a, b) => a.title.localeCompare(b.title)).map(asGame)).map(({ letter, games }) => ({
@@ -89,16 +90,16 @@ export function wishlistSections(games: Wished[], sort: WishSort): GridSection[]
         games,
       }));
     case "own":
-      return [section("all", "As on Steam", games)];
+      return [section("all", say.wishlist.asOnSteam, games)];
   }
 }
 
 /** Along the foot of its cover: what it costs, or why it has no price. */
 export function wishTag({ price, free, soon, subscription }: Wished): CoverTag {
   if (price) return { text: price.now, off: price.percent };
-  if (soon) return { text: expected(soon) ?? "Coming soon" };
-  if (free) return { text: "Free" };
-  return subscription ? { text: subscription } : { text: "Unavailable", dim: true };
+  if (soon) return { text: expected(soon) ?? say.wishlist.soon };
+  if (free) return { text: say.wishlist.free };
+  return subscription ? { text: subscription } : { text: say.wishlist.unavailable, dim: true };
 }
 
 const expected = (soon: NonNullable<Wished["soon"]>) => (soon.at === null ? null : within(soon.at, soon.within));
@@ -107,11 +108,11 @@ const expected = (soon: NonNullable<Wished["soon"]>) => (soon.at === null ? null
 export function wishLine({ price, free, soon, released, subscription }: Wished): string {
   const sale = price !== null && price.percent > 0;
   const parts = [
-    price ? (sale ? `${price.now} instead of ${price.before}` : price.now) : free && !soon ? "Free" : null,
+    price ? (sale ? say.wishlist.insteadOf(price.now, price.before) : price.now) : free && !soon ? say.wishlist.free : null,
     sale && price.ends ? ending(price.ends, settings.clock24) : null,
-    soon ? "Coming soon" : price || free ? null : subscription ? `Only with ${subscription === "Subscription" ? "a subscription" : subscription}` : "Not sold on Steam now",
+    soon ? say.wishlist.soon : price || free ? null : subscription ? say.wishlist.onlyWith(subscription === "Subscription" ? null : subscription) : say.wishlist.notSold,
     soon && expected(soon),
-    !sale && released !== null ? `Released ${day(released)}` : null,
+    !sale && released !== null ? say.wishlist.released(day(released)) : null,
   ];
   return parts.filter(Boolean).join(" · ");
 }

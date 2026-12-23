@@ -8,6 +8,7 @@
   import { transfers, type Transfer } from "../downloads.svelte";
   import { lasting, size } from "../format";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import Rows from "../media/Rows.svelte";
   import type { Game, GameId, Room } from "../types";
 
@@ -40,7 +41,7 @@
 
   const coming = $derived(transfers.all.filter(({ id }) => games.has(id)));
   const rows = $derived.by((): Row[] => [
-    { key: "coming", heading: coming.length > 0 ? "Downloading" : "Nothing is downloading" },
+    { key: "coming", heading: coming.length > 0 ? say.downloads.downloading : say.downloads.none },
     ...coming.map((transfer) => ({
       key: `down/${transfer.id}`,
       heading: null,
@@ -50,7 +51,7 @@
       progress: transfer.progress,
       begun: transfer.progress > 0,
     })),
-    ...(room && room.games.length > 0 ? [{ key: "games", heading: "On your disks" }] : []),
+    ...(room && room.games.length > 0 ? [{ key: "games", heading: say.downloads.onDisks }] : []),
     ...(room?.games ?? [])
       .filter(({ game }) => games.has(game))
       .map(({ game, size: bytes, drive }) => ({
@@ -65,12 +66,12 @@
 
   /** "4.2 of 12.6 GB · 18.3 MB/s · 7 min left". */
   function said({ phase, downloaded, size: all, speed, left }: Transfer): string {
-    if (phase === "waiting") return "Waiting in Steam";
-    if (phase === "installing") return "Downloaded, installing";
+    if (phase === "waiting") return say.downloads.waiting;
+    if (phase === "installing") return say.downloads.installing;
     return [
-      `${size(downloaded)} of ${size(all)}`,
-      ...(speed ? [`${size(speed)}/s`] : []),
-      ...(left !== null ? [left < 60 ? "Less than a minute left" : `${lasting(left)} left`] : []),
+      say.downloads.soFar(size(downloaded), size(all)),
+      ...(speed ? [say.downloads.speed(size(speed))] : []),
+      ...(left !== null ? [left < 60 ? say.downloads.soon : say.time.left(lasting(left))] : []),
     ].join(" · ");
   }
 
@@ -114,11 +115,11 @@
 </script>
 
 <header>
-  <ScreenTitle place="downloads" name="Downloads and storage" />
+  <ScreenTitle place="downloads" name={say.downloads.title} />
   <Hints
     hints={[
-      ...(chosen ? [{ button: "confirm" as const, label: "Open" }, { button: "options" as const, label: "Options" }] : []),
-      { button: "back", label: "Back" },
+      ...(chosen ? [{ button: "confirm" as const, label: say.common.open }, { button: "options" as const, label: say.common.options }] : []),
+      { button: "back", label: say.common.back },
     ]}
   />
 </header>
@@ -129,14 +130,14 @@
       {@const other = Math.max(drive.size - drive.free - drive.games, 0)}
       <div class="drive">
         <span class="name">{drive.name}</span>
-        <span class="free">{size(drive.free)} <small>free of {size(drive.size)}</small></span>
+        <span class="free">{size(drive.free)} <small>{say.downloads.freeOf(size(drive.size))}</small></span>
         <!-- Games, then everything else on it, then what is free. -->
         <div class="bar">
           <div class="games" style:flex-grow={drive.games / drive.size}></div>
           <div class="other" style:flex-grow={other / drive.size}></div>
           <div style:flex-grow={drive.free / drive.size}></div>
         </div>
-        <span class="legend"><i class="games"></i>Games {size(drive.games)}<i class="other"></i>Other {size(other)}</span>
+        <span class="legend"><i class="games"></i>{say.downloads.games} {size(drive.games)}<i class="other"></i>{say.downloads.other} {size(other)}</span>
       </div>
     {/each}
   </section>

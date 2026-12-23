@@ -7,6 +7,7 @@
   import Trophy from "../components/Trophy.svelte";
   import { day } from "../format";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { glide, type Glider } from "../scroll";
   import { stage } from "../stage.svelte";
   import { readTrophies, trophies } from "../trophies.svelte";
@@ -85,11 +86,11 @@
 <svelte:window bind:innerHeight={screenHeight} />
 
 <header>
-  <ScreenTitle place="trophies" name="Trophies" />
+  <ScreenTitle place="trophies" name={say.places.trophies} />
   <div class="side">
-    <Hints hints={[...(won.length > 0 ? [{ button: "confirm" as const, label: "Open" }] : []), { button: "back", label: "Back" }]} />
+    <Hints hints={[...(won.length > 0 ? [{ button: "confirm" as const, label: say.common.open }] : []), { button: "back", label: say.common.back }]} />
     {#if won.length > 0}
-      <p>{won.length} {won.length === 1 ? "game" : "games"} · {achievements.toLocaleString("en-US")} achievements</p>
+      <p>{say.home.trophies(won.length, achievements)}</p>
     {/if}
   </div>
 </header>
@@ -112,7 +113,7 @@
       </section>
     {:else}
       {#if trophies.all}
-        <p class="empty">Unlock every achievement of a game and its trophy stands here.</p>
+        <p class="empty">{say.home.noTrophies}</p>
       {/if}
     {/each}
   </div>

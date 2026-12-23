@@ -25,6 +25,7 @@
 // In the player X pauses, the bumpers skip, left and right seek.
 
 const ROOT = "music";
+const THEME_SONG = { sr: "Tema igre" }[avalon.language] ?? "Theme song";
 /** The three folders in each game's folder, in playing order, by what they hold. */
 const PARTS = { themes: "theme", soundtrack: "soundtrack", users: "user tracks" };
 /** Full volume; the player's volume (0 to 1, from avalon, which starts at 0.3) is a share of it. */
@@ -348,7 +349,7 @@ function tell(voice) {
   const theme = library.get(s.key)?.themes.includes(path);
   avalon.media.playing({
     file: path,
-    title: theme ? "Theme song" : null,
+    title: theme ? THEME_SONG : null,
     game: s.game,
     position: Math.max(0, audio.currentTime - span.start),
     duration: Number.isFinite(end) ? end - span.start : null,

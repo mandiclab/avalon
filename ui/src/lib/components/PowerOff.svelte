@@ -4,6 +4,7 @@
   import { fade } from "svelte/transition";
   import { play, powerDown } from "../audio";
   import { onAction } from "../input";
+  import { say } from "../lang";
   import { duration } from "../motion";
   import type { GoingAway } from "../stage.svelte";
   import Greeting from "./Greeting.svelte";
@@ -65,7 +66,7 @@
 <div class="power-off" role="status" out:fade={{ duration: duration.scene, easing: cubicOut }}>
   <div class="black" class:dark style:--black="{BLACK_MS}ms"></div>
   <div class="line" class:shown class:done>
-    <Greeting line={{ exit: "see you soon", restart: "restarting", shutdown: "shutting down" }[going]} name={going === "exit" ? name : null} />
+    <Greeting line={{ exit: say.power.goodbye, restart: say.power.restarting, shutdown: say.power.shuttingDown }[going]} name={going === "exit" ? name : null} />
   </div>
 </div>
 

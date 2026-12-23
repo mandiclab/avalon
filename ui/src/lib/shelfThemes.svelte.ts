@@ -3,6 +3,8 @@
 // A theme only says what things look like and where they are; avalon draws
 // them (GameCase, ShelfScene).
 
+import { say } from "./lang";
+
 /** A box a game stands in, every length in millimetres. It opens like a book, on its left. */
 export interface Case {
   width: number;
@@ -61,7 +63,7 @@ export interface ShelfTheme {
 /** avalon's own: a plain dark box, for games from anywhere. */
 const CASES: ShelfTheme = {
   id: "avalon/cases",
-  name: "Cases",
+  name: say.shelves.cases,
   scene: null,
   art: 1,
   mark: null,

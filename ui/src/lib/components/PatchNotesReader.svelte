@@ -3,6 +3,7 @@
   import { cue } from "../audio";
   import { day } from "../format";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { duration } from "../motion";
   import type { PatchNotes } from "../types";
   import Hints from "./Hints.svelte";
@@ -84,9 +85,9 @@
   <div class="hints">
     <Hints
       hints={[
-        ...(end > 0 ? [{ button: "volume" as const, label: "Scroll" }] : []),
-        { button: "back", label: "Back" },
-        ...(onStep ? [{ button: "bumpers" as const, label: "Updates" }] : []),
+        ...(end > 0 ? [{ button: "volume" as const, label: say.game.scroll }] : []),
+        { button: "back", label: say.common.back },
+        ...(onStep ? [{ button: "bumpers" as const, label: say.game.updates }] : []),
       ]}
     />
   </div>

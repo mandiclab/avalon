@@ -13,6 +13,7 @@
   import { fade } from "svelte/transition";
   import { cue } from "../audio";
   import { onAction, type Action } from "../input";
+  import { say } from "../lang";
   import { duration } from "../motion";
   import Hints from "./Hints.svelte";
 
@@ -75,7 +76,7 @@
   }
 </script>
 
-<div class="system" role="dialog" aria-label={title ?? "Menu"}>
+<div class="system" role="dialog" aria-label={title ?? say.common.menu}>
   <div class="veil" transition:fade={veil}></div>
   <div class="panel">
     <!-- A menu opened from this one fades over it, in the same place. -->
@@ -104,8 +105,8 @@
     <div transition:fade={quick}>
       <Hints
         hints={[
-          { button: "confirm", label: "Select" },
-          { button: "back", label: "Close" },
+          { button: "confirm", label: say.common.select },
+          { button: "back", label: say.common.close },
         ]}
       />
     </div>

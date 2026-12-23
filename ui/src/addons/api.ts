@@ -2,6 +2,7 @@
 // an addon's files are served. Only bundled in editions with addons.
 
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { language, say } from "../lib/lang";
 import type { Tags } from "../lib/media.svelte";
 import type { ShelfTheme } from "../lib/shelfThemes.svelte";
 
@@ -34,6 +35,8 @@ export interface Addon {
   main: string;
   settings: AddonSetting[];
   shelfThemes: AddonShelfTheme[];
+  /** By the language's code ("sr"). */
+  languages: Record<string, AddonWords>;
   /** It has code to run (one that only brings shelf themes has none). */
   runs: boolean;
   /** Each setting's value: the user's, or its default. */
@@ -47,10 +50,25 @@ export interface Addon {
   builtIn: boolean;
 }
 
+/** What an addon says about itself in another language, where it does. */
+export interface AddonWords {
+  description: string | null;
+  /** The names of its settings, by their ids. */
+  settings: Record<string, string>;
+}
+
+/** It, saying what it can in avalon's language. */
+function inLanguage(addon: Addon): Addon {
+  const words = addon.languages[language];
+  if (!words) return addon;
+  const settings = addon.settings.map((setting) => ({ ...setting, name: words.settings[setting.id] ?? setting.name }));
+  return { ...addon, description: words.description ?? addon.description, settings };
+}
+
 export const addons = {
-  list: () => invoke<Addon[]>("addons_list"),
+  list: () => invoke<Addon[]>("addons_list").then((all) => all.map(inLanguage)),
   /** Asks for a folder and installs the addon in it; null if cancelled. */
-  install: () => invoke<Addon | null>("addons_install"),
+  install: () => invoke<Addon | null>("addons_install", { title: say.files.addon }).then((added) => added && inLanguage(added)),
   setEnabled: (id: string, enabled: boolean) => invoke<void>("addons_set_enabled", { id, enabled }),
   setSetting: (id: string, setting: string, value: SettingValue) =>
     invoke<void>("addons_set_setting", { id, setting, value }),
@@ -65,8 +83,11 @@ export const addons = {
 // `http://addon.localhost/` on Windows, `addon://localhost/` elsewhere.
 const base = convertFileSrc("", "addon");
 
-/** URL of a file inside an addon, or of its sandbox page with no `file`. */
-export function addonUrl(id: string, file = ""): string {
+/** URL of an addon's sandbox page, which is told what avalon speaks (src-tauri/src/addons/addon-api.js). */
+export const addonPage = (id: string) => `${addonUrl(id, "")}#${language}`;
+
+/** URL of a file inside an addon. */
+export function addonUrl(id: string, file: string): string {
   const path = file.split("/").map(encodeURIComponent).join("/");
   return `${base}${encodeURIComponent(id)}/${path}`;
 }

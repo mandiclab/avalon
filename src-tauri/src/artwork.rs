@@ -94,13 +94,7 @@ impl CustomArt {
 
     /// Makes a picture the game's art. Every one has a new name, so the old
     /// picture is never shown from a cache.
-    pub fn put(
-        &self,
-        id: &GameId,
-        kind: Kind,
-        extension: &str,
-        picture: &[u8],
-    ) -> io::Result<()> {
+    pub fn put(&self, id: &GameId, kind: Kind, extension: &str, picture: &[u8]) -> io::Result<()> {
         let folder = self.dir.join(folder_name(id));
         fs::create_dir_all(&folder)?;
         let before = files(&folder, kind);
@@ -158,16 +152,18 @@ fn files(folder: &Path, kind: Kind) -> Vec<PathBuf> {
 }
 
 /// Lets the user pick a picture and makes it the game's art. False if they cancel.
+/// `title` and `files` are what the window for it says, in avalon's language.
 #[tauri::command(async)]
-pub fn artwork_choose(state: State<'_, AppState>, id: GameId, kind: Kind) -> CommandResult<bool> {
-    let title = match kind {
-        Kind::Cover => "Choose a cover (2:3)",
-        Kind::Hero => "Choose a background",
-        Kind::Logo => "Choose a logo (transparent)",
-    };
+pub fn artwork_choose(
+    state: State<'_, AppState>,
+    id: GameId,
+    kind: Kind,
+    title: String,
+    files: String,
+) -> CommandResult<bool> {
     let Some(picture) = rfd::FileDialog::new()
         .set_title(title)
-        .add_filter("Pictures", &PICTURES)
+        .add_filter(files, &PICTURES)
         .pick_file()
     else {
         return Ok(false);

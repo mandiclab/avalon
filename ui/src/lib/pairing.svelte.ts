@@ -3,6 +3,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { say } from "./lang";
 
 type Stage = "known" | "pairing" | "paired" | "failed";
 
@@ -35,21 +36,21 @@ export const pairAgain = (id: string) => invoke<void>("pairing_again", { id });
 export const turnBluetoothOn = () => invoke<void>("pairing_bluetooth_on");
 
 const STAGES: Record<Stage, (name: string) => string> = {
-  known: () => "Looking for it. One paired before that no longer connects can be paired again",
-  pairing: (name) => `Pairing ${name}`,
-  paired: (name) => `${name} is paired`,
-  failed: (name) => `${name} did not pair. Hold its buttons again`,
+  known: () => say.controllers.known,
+  pairing: say.controllers.pairing,
+  paired: say.controllers.paired,
+  failed: say.controllers.failed,
 };
 
 /** What is said above the choices: how it is done, and what is happening. */
 export function pairingLines(): string[] {
-  if (pairing.bluetooth === "missing") return ["This computer has no Bluetooth", "A cable works too"];
-  if (pairing.bluetooth === "off") return ["Bluetooth is off"];
-  if (pairing.bluetooth === "settings") return ["Pair it in the system's Bluetooth settings, which are open now"];
+  if (pairing.bluetooth === "missing") return [say.controllers.noBluetooth, say.controllers.cable];
+  if (pairing.bluetooth === "off") return [say.controllers.bluetoothOff];
+  if (pairing.bluetooth === "settings") return [say.controllers.inSystem];
   const last = pairing.found.at(-1);
   return [
-    "PlayStation: hold PS and Create until the light blinks fast",
-    "Xbox: hold the small button on its top edge until the X blinks fast",
-    last ? STAGES[last.stage](last.name) : "Looking for it. It pairs by itself",
+    say.controllers.playstation,
+    say.controllers.xbox,
+    last ? STAGES[last.stage](last.name) : say.controllers.looking,
   ];
 }
