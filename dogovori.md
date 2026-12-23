@@ -962,6 +962,9 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
 - Animiraju se samo pomeranje, veličina i providnost. Na elementu koji se pomera ne animira se ništa drugo, ni boja
   okvira: jedna boja koja se menja skine celu animaciju sa grafičke. Zato beli okvir izabrane igre dolazi providnošću.
 - Što se ne vidi, ne crta se: tema iza slike igre ili pozadine shelfa je sakrivena, a iza drugog ekrana i menija miruje.
+- **Bez Graphite-a** (`SkiaGraphite` je ugašen u `tauri.conf.json`, 2026-12-23): to je novi način crtanja u Edge-u, i u njemu
+  slika u perspektivi (kutije na shelfovima) zadrži grafičku i do 50 ms. Izmereno na RX 6600 u 4K, brzo kroz PS2 i gore/dole
+  kroz shelfove: sa 40 do 75 zakasnelih slika za 6 s na nulu, a memorija grafičke sa oko 1250 na 750 MB. Izgled je isti.
 - Bez `backdrop-filter`: zamućuje se iz početka pri svakom pomeraju onoga što je ispred. Zamuti se jednom, unapred.
 - **Broje se slojevi veličine ekrana.** U 4K je svaki od njih oko 2 do 4 % grafičke u svakom kadru dok se ispred bilo šta
   pomera, i kad sam miruje. Što stoji jedno preko drugog i kreće se zajedno, crta se kao jedna neprovidna slika:
