@@ -237,6 +237,21 @@ export async function mark(films: string[], seen: boolean): Promise<void> {
   await readAgain();
 }
 
+/** What stays of a film seen to its end. */
+export interface Ticket {
+  /** The first is 1. */
+  number: number;
+  title: string;
+  year: number | null;
+  poster: Image[];
+  /** When it was over, in seconds since 1970. */
+  at: number;
+}
+
+/** The last one first. */
+export const readTickets = () => invoke<Ticket[]>("media_tickets");
+export const throwTicketAway = (number: number) => invoke<void>("media_ticket_away", { number });
+
 /** False: there is no VLC on this computer to play it with. */
 export const showFilm = (programme: Programme) => invoke<boolean>("film_open", { programme });
 export const getPlayer = () => invoke<void>("film_get_player");

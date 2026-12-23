@@ -21,7 +21,8 @@ use crate::{
     name::{Guess, comparable, either_in, episode_in, film_in},
     pictures::Pictures,
     scan::{self, Found},
-    watched::Diary,
+    tickets::{Ticket, Tickets},
+    watched::{Diary, now},
 };
 
 /// A part of Media, and what the user says is in the folders they added to it.
@@ -258,6 +259,7 @@ pub struct MediaLibrary {
     covers: PathBuf,
     abouts: Abouts,
     diary: Mutex<Diary>,
+    tickets: Mutex<Tickets>,
     /// One look through the disk at a time.
     looking: Mutex<()>,
 }
@@ -292,6 +294,7 @@ impl MediaLibrary {
             covers,
             abouts: Abouts::open(cache.join("about.json")),
             diary: Mutex::new(Diary::open(data.join("watched.json"))),
+            tickets: Mutex::new(Tickets::open(data.join("tickets.json"))),
             looking: Mutex::new(()),
         }
     }
@@ -404,7 +407,34 @@ impl MediaLibrary {
 
     /// The film was watched up to `position`, in seconds.
     pub fn note(&self, film: &Path, position: f64, duration: f64) {
-        lock(&self.diary).note(film, position, duration);
+        if lock(&self.diary).note(film, position, duration) {
+            self.give_ticket(film);
+        }
+    }
+
+    /// Of a film only: an episode, or a video of the user's own, has none.
+    fn give_ticket(&self, path: &Path) {
+        let films = self.library().films;
+        let Some(film) = films.into_iter().find(|film| film.path == path) else {
+            return;
+        };
+        let title = (film.about.map(|about| about.title)).filter(|title| !title.is_empty());
+        lock(&self.tickets).give(Ticket {
+            number: 0,
+            film: film.path,
+            title: title.unwrap_or(film.title),
+            year: film.year,
+            poster: film.poster,
+            at: now(),
+        });
+    }
+
+    pub fn tickets(&self) -> Vec<Ticket> {
+        lock(&self.tickets).all()
+    }
+
+    pub fn throw_ticket_away(&self, number: u32) {
+        lock(&self.tickets).throw_away(number);
     }
 
     /// The user says whether they have seen them.

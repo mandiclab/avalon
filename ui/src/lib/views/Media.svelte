@@ -61,6 +61,7 @@
     progress,
     readAgain,
     readLibrary,
+    readTickets,
     seasonName,
     seriesLine,
     seriesProgramme,
@@ -78,6 +79,7 @@
   import { playSongs, shuffle, songOn } from "../media/songs.svelte";
   import Start from "../media/Start.svelte";
   import Tabs from "../media/Tabs.svelte";
+  import Tickets from "../media/Tickets.svelte";
   import ViewPanel, { type Choice } from "../media/ViewPanel.svelte";
   import { duration } from "../motion";
   import { stage } from "../stage.svelte";
@@ -136,12 +138,25 @@
   });
 
   untrack(() => run(readLibrary));
-  // Back from a film: how far it was watched is new.
+  /** The box with the tickets is open; "fresh": with that of the film that has just been seen. */
+  let tickets = $state<"open" | "fresh" | null>(null);
+  let ticketCount = $state(0);
+  /** The last ticket there was when a film began. */
+  let lastTicket = 0;
+  const newestTicket = async () => (await readTickets())[0]?.number ?? 0;
+
+  // Back from a film: how far it was watched is new, and there may be a ticket.
   let wasAway = false;
   $effect(() => {
-    if (wasAway && !stage.away) run(readAgain);
+    if (wasAway && !stage.away) {
+      run(readAgain);
+      if (showed === "films") run(async () => (await newestTicket()) > lastTicket && (tickets = "fresh"));
+      showed = null;
+    }
     wasAway = stage.away;
   });
+  /** What was put on last. */
+  let showed: Kind | null = null;
 
   // Each kind as a card.
 
@@ -321,7 +336,7 @@
   /** On the row of what was left in the middle, A goes on with it. */
   function goOn(item: Item) {
     const film = item.kind === "films" && filmOf(item.key);
-    if (film) return show(filmProgramme(film));
+    if (film) return showFilm(film);
     const series = item.kind === "series" && seriesOf(item.key);
     if (!series) return choose(item);
     const next = upNext(series);
@@ -331,6 +346,14 @@
   function show(programme: Programme) {
     cue("launch");
     onShow(programme);
+  }
+
+  function showFilm(film: Film, anew = false) {
+    run(async () => {
+      lastTicket = await newestTicket();
+      showed = "films";
+    });
+    show(filmProgramme(film, anew));
   }
 
   function closePage() {
@@ -389,6 +412,8 @@
     unseen: "M5 12h14",
     hide: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4",
     row: "M3 5h18M3 9h5v10H3zM10 9h5v10h-5zM17 9h4v10h-4z",
+    // A ticket, and where it tears.
+    ticket: "M3 6h18v12H3zM15.5 6v2M15.5 10.5v3M15.5 16v2M6.5 10.5h5.5M6.5 13.5h3.5",
   };
 
   const seenOption = (label: string, films: string[], seen: boolean): MenuOption => ({
@@ -415,8 +440,8 @@
     { label: "Shuffle", icon: ICONS.shuffle, run: () => (cue("toggleOn"), shuffle(songs)) },
   ];
 
-  const watchedOptions = (path: string, watched: Watched | null, anew: () => Programme): MenuOption[] => [
-    ...(begun(watched) ? [{ label: "Start over", icon: ICONS.anew, run: () => show(anew()) }] : []),
+  const watchedOptions = (path: string, watched: Watched | null, anew: () => void): MenuOption[] => [
+    ...(begun(watched) ? [{ label: "Start over", icon: ICONS.anew, run: anew }] : []),
     watched?.seen ? seenOption("Mark as not seen", [path], false) : seenOption("Mark as seen", [path], true),
   ];
 
@@ -424,7 +449,7 @@
     switch (kind) {
       case "films": {
         const film = filmOf(key)!;
-        return [...watchedOptions(film.path, film.watched, () => filmProgramme(film, true)), hideOption(kind, key, title)];
+        return [...watchedOptions(film.path, film.watched, () => showFilm(film, true)), hideOption(kind, key, title)];
       }
       case "series": {
         const paths = seriesOf(key)!.seasons.flatMap(({ episodes }) => episodes.map(({ path }) => path));
@@ -438,7 +463,7 @@
         const folder = folderOf(clip.path);
         const pinned = isPinned(folder);
         return [
-          ...watchedOptions(clip.path, clip.watched, () => clipProgramme(clip, true)),
+          ...watchedOptions(clip.path, clip.watched, () => show(clipProgramme(clip, true))),
           hideOption(kind, key, title),
           hideOption(kind, folder, clip.folder, `Hide all of ${clip.folder}`),
           {
@@ -460,6 +485,7 @@
     onMenu(item?.title ?? KIND[kind].name, [
       ...(item && about ? [{ label: item.kind === "series" ? "All episodes" : "About it", icon: ICONS.about, run: () => (cue("enter"), (open = { kind: item.kind, key: item.key })) }] : []),
       ...(item && !item.part ? ownOptions(item) : []),
+      ...(kind === "films" ? [{ label: "Cinema tickets", icon: ICONS.ticket, run: () => (cue("enter"), (tickets = "open")) }] : []),
       ...(page ? [] : [{ label: KIND[kind].folders, icon: FOLDER, run: () => onFolders(kind) }]),
     ]);
   }
@@ -470,7 +496,7 @@
     const paths = episodes.map((episode) => episode.path);
     const done = episodes.every(({ watched }) => watched?.seen);
     onMenu(episodeName(episode), [
-      ...watchedOptions(path, episode.watched, () => seriesProgramme(series, path, true)),
+      ...watchedOptions(path, episode.watched, () => show(seriesProgramme(series, path, true))),
       seenOption(`${seasonName(number)} ${done ? "not seen" : "seen"}`, paths, !done),
       hideOption("series", series.id, nameOf(series), `Hide ${nameOf(series)}`),
     ]);
@@ -547,19 +573,20 @@
     return library.looking ? { heading: "Looking through its folders…", text: "" } : { heading: `No ${name}`, text: EMPTY[tab] };
   });
   $effect(() => {
-    if (!nothing || covered || page || changing) return;
+    if (!nothing || resting) return;
     return onAction((action) => (action === "confirm" ? onFolders(tab as Kind, true) : act(action)));
   });
   $effect(() => {
     if (nothing) chosen = null;
   });
 
-  const resting = $derived(covered || changing || !!page);
+  const resting = $derived(covered || changing || !!page || tickets !== null);
 
   const hints = $derived.by((): Hint[] => {
     const back: Hint = { button: "back", label: "Back" };
     const menu: Hint = { button: "options", label: "Options" };
     const view: Hint = { button: "pause", label: "View" };
+    if (tickets) return ticketCount > 0 ? [{ button: "move", label: "Tickets" }, menu, back] : [back];
     if (film) return [{ button: "confirm", label: "Play" }, menu, back];
     if (series) return [{ button: "confirm", label: "Play" }, ...(series.seasons.length > 1 ? [{ button: "bumpers" as const, label: "Season" }] : []), menu, back];
     if (album) return [{ button: "confirm", label: "Play" }, { button: "pause", label: "Shuffle" }, ...(on ? [{ button: "media" as const, label: "Player" }] : []), menu, back];
@@ -609,7 +636,7 @@
 {#if page}
   <div class="page" in:fade={{ duration: duration.screen, easing: cubicOut }} out:fade={{ duration: duration.screen / 2 }}>
     {#if film}
-      <FilmPage {film} {covered} onPlay={(anew) => show(filmProgramme(film, anew))} onOptions={() => options(filmItem(film))} onBack={closePage} />
+      <FilmPage {film} covered={covered || tickets !== null} onPlay={(anew) => showFilm(film, anew)} onOptions={() => options(filmItem(film))} onBack={closePage} />
     {:else if series}
       <SeriesPage
         {series}
@@ -624,9 +651,23 @@
   </div>
 {/if}
 
+{#if tickets}
+  <Tickets
+    fresh={tickets === "fresh"}
+    bind:count={ticketCount}
+    {covered}
+    {onMenu}
+    {run}
+    onBack={() => {
+      cue("leave");
+      tickets = null;
+    }}
+  />
+{/if}
+
 <header>
-  <ScreenTitle place="media" name="Media" />
-  {#if !page && all}
+  <ScreenTitle place="media" name={tickets ? "Cinema tickets" : "Media"} />
+  {#if !page && !tickets && all}
     <div class="tabs" transition:fade={{ duration: duration.micro }}><Tabs {tabs} chosen={tab} /></div>
   {/if}
   <div class="hints"><Hints {hints} /></div>

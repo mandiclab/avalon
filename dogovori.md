@@ -639,6 +639,11 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   Skipper. To radi jednom, dok 2 minuta niko ništa ne dira i nema ni igre ni filma, i na prvi dodir stane. Prvo serije koje se
   gledaju. Pamti se u kešu, ništa ne ide na internet. Ako špica nije nađena, dugmeta nema. (Kod: `intros.rs`, `sound.rs`)
 - Titlovi se nađu sami ako su pored filma ili u njemu. Film nastavlja tamo gde je stao, ekran se ne gasi dok ide.
+- **Kino karta** (Vuk, 2026-12-23): svaki film odgledan do kraja ostavi pocepanu kartu, sa posterom, imenom, datumom, vremenom i
+  brojem. Kad se vratiš iz filma, karta se pocepa pred tobom, pa ode u kutiju kod ostalih. Kutija je u opcijama u Films
+  (Cinema tickets): karte stoje jedna iza druge, poslednja napred, a levo i desno se listaju. Options: "Throw the ticket away".
+  Film gledan ponovo dobija novu kartu. Epizode i svoji snimci je nemaju, ni film samo označen kao gledan. Karte ostaju i kad se
+  film obriše sa diska, i u backup-u su.
 - Posle epizode ide sledeća za 8 sekundi (može da se ugasi); A odmah, B izlazi.
 
 **Muzika**

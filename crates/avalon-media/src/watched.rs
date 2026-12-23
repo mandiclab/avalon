@@ -42,13 +42,13 @@ impl Diary {
         self.films.get(film).copied()
     }
 
-    /// It was watched up to `position`.
-    pub fn note(&mut self, film: &Path, position: f64, duration: f64) {
+    /// It was watched up to `position`. True: with that, it was seen to its end.
+    pub fn note(&mut self, film: &Path, position: f64, duration: f64) -> bool {
         let before = self.of(film).unwrap_or_default();
         let over = duration > 0.0 && position >= duration * OVER;
         let begun = position >= BEGUN_S.min(duration * 0.05);
         if !over && !begun && before == Watched::default() {
-            return;
+            return false;
         }
         self.films.insert(
             film.to_owned(),
@@ -60,6 +60,8 @@ impl Diary {
             },
         );
         self.save();
+        // Not again while the names go by.
+        over && (!before.seen || before.position > 0.0)
     }
 
     /// The user says whether they have seen them.
@@ -89,7 +91,7 @@ impl Diary {
     }
 }
 
-fn now() -> u64 {
+pub fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since| since.as_secs())
@@ -110,7 +112,8 @@ mod tests {
         diary.note(film, 900.0, 6000.0);
         let watched = Diary::open(path.clone()).of(film).unwrap();
         assert_eq!((watched.position, watched.seen), (900.0, false));
-        diary.note(film, 5900.0, 6000.0);
+        assert!(diary.note(film, 5900.0, 6000.0));
+        assert!(!diary.note(film, 5950.0, 6000.0));
         let watched = diary.of(film).unwrap();
         assert_eq!((watched.position, watched.seen), (0.0, true));
 

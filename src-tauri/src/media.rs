@@ -10,7 +10,7 @@ use std::{
 };
 
 use avalon_media::{
-    Folder, Hidden, Intros, Kind, Library, MediaLibrary, Place, Source, Titles, folders_in,
+    Folder, Hidden, Intros, Kind, Library, MediaLibrary, Place, Source, Ticket, Titles, folders_in,
 };
 use tauri::{AppHandle, Manager, State, ipc::Channel};
 
@@ -217,4 +217,15 @@ pub fn media_intros_rest(media: State<'_, Media>) {
 pub fn media_intro(media: State<'_, Media>, path: PathBuf) -> Option<Titles> {
     media.busy.store(true, Ordering::Relaxed);
     media.intros().of(&path)
+}
+
+/// The tickets of the films seen to their end, the last one first.
+#[tauri::command(async)]
+pub fn media_tickets(media: State<'_, Media>) -> Vec<Ticket> {
+    media.library().tickets()
+}
+
+#[tauri::command(async)]
+pub fn media_ticket_away(media: State<'_, Media>, number: u32) {
+    media.library().throw_ticket_away(number);
 }

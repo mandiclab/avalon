@@ -155,6 +155,8 @@ macro_rules! handler {
             media::media_folder_add,
             media::media_folder_remove,
             media::media_mark,
+            media::media_tickets,
+            media::media_ticket_away,
             media::media_intros,
             media::media_intros_rest,
             media::media_intro,

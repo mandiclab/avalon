@@ -21,6 +21,7 @@ mod scan;
 mod sound;
 mod subtitles;
 pub mod tags;
+mod tickets;
 mod watched;
 
 pub use details::{About, EpisodeAbout};
@@ -33,4 +34,5 @@ pub use places::{Place, folders_in};
 pub use sound::RATE;
 pub use subtitles::legacy_encoding;
 pub use tags::Tags;
+pub use tickets::Ticket;
 pub use watched::Watched;
