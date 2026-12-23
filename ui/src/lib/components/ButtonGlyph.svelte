@@ -176,11 +176,12 @@
         {#if button === "confirm"}
           <path d="M7.8 7.8l8.4 8.4M16.2 7.8l-8.4 8.4" stroke="#000" stroke-width="2" stroke-linecap="round" />
         {:else if button === "pause"}
-          <path d="M8 8h8v8H8z" fill="none" stroke="#000" stroke-width="2" />
+          <path d="M7.8 7.8h8.4v8.4H7.8z" fill="none" stroke="#000" stroke-width="2" />
         {:else if button === "continue"}
-          <path d="M12 7l5 8.5H7z" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round" />
+          <path d="M12 6.6l5.4 9.2H6.6z" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round" />
         {:else}
-          <circle cx="12" cy="12" r="4.8" fill="none" stroke="#000" stroke-width="2" />
+          <!-- The largest of the four, as on the pad: a small one is taken for a dot. -->
+          <circle cx="12" cy="12" r="6.2" fill="none" stroke="#000" stroke-width="2" />
         {/if}
       {:else}
         <!-- Montserrat, like the rest of Avalon. The baseline sits half a cap

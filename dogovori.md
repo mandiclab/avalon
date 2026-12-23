@@ -461,6 +461,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   strelica: krakovi koji se koriste (levo i desno) svetle, ostatak i sredina su tamni.
   Okidači (LT/RT, L2/R2) su viđeni spreda, spoljni gornji ugao im je zaobljen kao na
   pravom kontroleru, a ostali uglovi malo zaobljeni; isto bumperi (LB/RB, L1/R1) (Vuk, 2026-12-10).
+  Kružić je najveći od četiri znaka na DualSense-u, kao na samom džojstiku, da se ne zameni sa tačkom; kvadrat i
+  trougao su malo porasli uz njega, a krstić je isti (Vuk, 2026-12-23).
   Slova A i B su iz Montserrata, krupna u krugu. Dok se ništa ne pritisne, prikazuje se Xbox.
 - Povratak iz drugog ekrana vraća izbor na pločicu sa koje se otišlo.
 - **Sistemski meni:** glavno dugme kontrolera (Xbox, PS...) ili Home na tastaturi otvara
