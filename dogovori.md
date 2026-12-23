@@ -316,6 +316,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Ispod polja je najviše šest redova: šta je nađeno, sa sličicom i time šta je, i na kraju "Search the web for ...". Najviše tri iste
     vrste, dok ima i drugih. **Enter** odmah otvara prvi (malo je svetliji), a D-pad ide kroz ostale. Kad se napiše adresa, ona je prva.
   - Igra otvori svoju stranu preko Home, film, serija i album svoju stranu u Media, pesma i snimak odmah krenu.
+  - Slova u redovima su krupna, da se čitaju sa kauča: ime 2,7vh, a šta je to 2,2vh (Vuk, 2026-12-23; bilo je 2 i 1,7).
   - Nalazi po početku, po rečima, po početnim slovima ("gta v") i po izvođaču, bez obzira na kvačice i znakove.
   - Traži se samo u onome što avalon već zna: ništa se ne čita sa diska ni sa interneta dok se kuca.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**

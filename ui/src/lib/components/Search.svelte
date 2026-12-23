@@ -160,17 +160,18 @@
   .search {
     position: fixed;
     z-index: 2;
-    top: 6vh;
+    /* The field and six rows, down to the keyboard. */
+    top: 3.6vh;
     left: 50%;
-    width: 116vh;
-    margin-left: -58vh;
+    width: 128vh;
+    margin-left: -64vh;
   }
 
   ul {
     display: flex;
     flex-direction: column;
-    gap: 0.6vh;
-    margin: 1.2vh 0 0;
+    gap: 0.5vh;
+    margin: 1vh 0 0;
     padding: 0;
     list-style: none;
   }
@@ -179,10 +180,10 @@
     display: flex;
     align-items: center;
     gap: 2vh;
-    height: 5.4vh;
+    height: 6vh;
     padding: 0 2.4vh 0 0;
     background: rgb(22 27 44 / 0.75);
-    font-size: 2vh;
+    font-size: 2.7vh;
     font-weight: 600;
     outline: 0.3vh solid transparent;
     outline-offset: -0.3vh;
@@ -202,12 +203,12 @@
   }
 
   .art {
-    --sign: 2.8vh;
+    --sign: 3.2vh;
     display: grid;
     flex: none;
     place-items: center;
-    width: 5.4vh;
-    height: 5.4vh;
+    width: 6vh;
+    height: 6vh;
     overflow: hidden;
   }
 
@@ -243,7 +244,7 @@
   .line {
     max-width: 40%;
     overflow: hidden;
-    font-size: 1.7vh;
+    font-size: 2.2vh;
     font-weight: 500;
     white-space: nowrap;
     text-overflow: ellipsis;
