@@ -5,6 +5,7 @@ members = ["crates/avalon-core", "crates/avalon-steam", "crates/avalon-addons", 
 [workspace.package]
 version = "4.0.0-beta"
 edition = "2024"
+license = "GPL-3.0-only"
 repository = "https://github.com/mandiclab/avalon"
 
 [workspace.dependencies]

@@ -2,6 +2,21 @@
 
 A console-style launcher for your Steam games: a fullscreen library for the TV that you drive with a gamepad.
 
+**Coming to Steam.** Buying it there will be the best way to support avalon. Here it is free.
+<!-- When the Steam page is up: **[Buy avalon on Steam](address)** instead of "Coming to Steam", still first. -->
+
+Ko-fi and GitHub Sponsors are on their way too.
+<!-- When they are up, in this order: [Support avalon on Ko-fi](address) · [GitHub Sponsors](address) -->
+
+## What it does
+
+- Your Steam games on shelves, as covers or as boxes, with their achievements, playtime, screenshots, manuals and patch notes.
+- A feed of what is new in the games you play, your wishlist, downloads, and a trophy for every perfect game.
+- Films, series, music and clips from your own folders, and a browser, all with the controller.
+- An overlay over the game: volume, achievements, the mouse and keyboard, back to avalon.
+- Xbox, PlayStation and other controllers, paired from the couch.
+- English and Serbian.
+
 ## Install (Windows)
 
 Download the newest installer from [Releases](https://github.com/mandiclab/avalon/releases) and run it.
@@ -41,7 +56,7 @@ none. How to make the key is at the top of [scripts/build-release.mjs](scripts/b
 | A       | Enter      | Open, start, choose |
 | B       | Esc        | Back |
 | Menu    | Tab        | Options of what is chosen |
-| View    | M          | View menu: Search, Home, Library, Browser, Media, Wishlist, Settings |
+| View    | M          | View menu: Search, Home, Library, Browser, Media, Wishlist, Downloads, Settings |
 | LB / RB | Page Up / Page Down | Previous / next |
 | RT held | Shift held | Carry a game or a shelf |
 | X       | Space      | Pause the music; on the Store tile, the wishlist; in Media, how it looks |
@@ -67,6 +82,7 @@ songs, only a folder for each game to put yours in.
 ```
 crates/avalon-core    Source-agnostic model: Game, GameSource, Catalog, Library
 crates/avalon-steam   Steam source: library folders, manifests, artwork, launching
+crates/avalon-media   Films, series, music and clips: folders, tags, pictures, intros
 crates/avalon-addons  Installed addons and their files
 crates/avalon-pads    Controllers of every kind, read through SDL
 addons                The addons that come with avalon
@@ -76,3 +92,21 @@ ui                    Svelte interface: input, navigation, views
 
 New game sources implement `GameSource` and register in the `Catalog`;
 the UI never needs to know where a game comes from.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Code from others is taken in only with their consent that avalon with it may
+also be sold.
+
+## Licence
+
+Copyright © 2026 mandiclab
+
+avalon is free software: you may use, study, change and share it under the terms of the
+[GNU General Public License, version 3](LICENSE). It comes with no warranty.
+
+The name avalon, its logo and the name mandiclab are not part of that. They are reserved: a changed avalon that you share
+needs a name and a logo of its own, and may not look as if it came from mandiclab. Saying that it is based on avalon is
+fine.
+
+avalon is not made by Valve and has no ties to it. Steam is a trademark of Valve Corporation.

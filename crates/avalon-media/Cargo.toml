@@ -3,6 +3,7 @@ name = "avalon-media"
 description = "The music, films and series on this computer: found, read and told apart"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 repository.workspace = true
 
 [dependencies]

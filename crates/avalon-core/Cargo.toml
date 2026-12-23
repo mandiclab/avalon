@@ -3,6 +3,7 @@ name = "avalon-core"
 description = "Source-agnostic game model, catalog and library for Avalon"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 repository.workspace = true
 
 [dependencies]

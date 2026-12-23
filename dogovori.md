@@ -12,6 +12,16 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   preko čistog API-ja.
 - "Duša" i easter eggovi se prave samo kad se dogovore (vidi "Duša" ispod).
 
+## Licenca i prodaja
+
+- (Vuk, 2026-12-22) Kod je otvoren pod **GPL-3.0** (`LICENSE`). Ime avalon, logo i ime mandiclab su zadržani i nisu deo licence:
+  ko deli izmenjen avalon, daje mu svoje ime i logo.
+- avalon se prodaje na **Steamu**, kao podrška; na GitHubu je besplatan, instaleri su u Releases.
+- Tuđ kod ulazi samo uz saglasnost da Vuk sme i da ga prodaje (`CONTRIBUTING.md`, kvačica u svakom pull requestu).
+- **README** redom: Buy on Steam (dok strane nema, „Coming to Steam”), Ko-fi, GitHub Sponsors, pa običan README.
+- **Sajt**: prvo dugme Buy on Steam, drugo Download na GitHubu.
+- Steam izdanje nigde ne upućuje na GitHub ni na Ko-fi.
+
 ## Pravila rada
 
 - Kod je inženjerski čist, jasan, skalabilan i optimizovan.

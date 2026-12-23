@@ -1,6 +1,7 @@
 {
   "name": "avalon",
   "private": true,
+  "license": "GPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "node scripts/tauri.mjs dev",

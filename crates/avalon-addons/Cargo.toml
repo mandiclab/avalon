@@ -3,6 +3,7 @@ name = "avalon-addons"
 description = "Avalon addons: the format, and installing, switching and removing them"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 repository.workspace = true
 
 [dependencies]
