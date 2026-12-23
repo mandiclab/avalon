@@ -744,6 +744,7 @@ export const sr: Texts = {
     },
     restore: { name: "Vrati kopiju", about: "Stavlja je umesto onoga što avalon ovde ima. Dodaci se ponovo instaliraju ručno" },
     addCards: { name: "Kartica za dodavanje", about: "Plus na kraju svake police na Početnoj, da se igre dodaju odmah tu" },
+    trophiesOnHome: { name: "Pehari na Početnoj", about: "Kocka za njih levo od Početne, iznad Podešavanja. U meniju View su uvek" },
     compact: { name: "Zbijene police", about: "Kutije stoje jedna do druge, hrbatom napred, a izabrana se okreće ka tebi" },
     boxes: { name: "Teme u Biblioteci", about: "Police sa temom i u Biblioteci stoje u svojim kutijama" },
     pairing: { name: "Upari kontroler", about: "Preko Bluetootha, samo njegovim dugmićima", pair: "Upari" },

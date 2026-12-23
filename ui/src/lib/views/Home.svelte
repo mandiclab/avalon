@@ -13,7 +13,7 @@
   import Hints, { type Hint } from "../components/Hints.svelte";
   import PlaceIcon from "../components/PlaceIcon.svelte";
   import Tile from "../components/Tile.svelte";
-  import { blockWidth, GAP, PLACES, step, type CubeStep } from "../cubes";
+  import { blockWidth, GAP, homeCubes, step, type CubeStep } from "../cubes";
   import { isDirection, markSteered, onAction, takeSteering, type Action } from "../input";
   import type { SeriesCard } from "../media/feedCard";
   import type { FeedItem } from "../feed.svelte";
@@ -31,7 +31,7 @@
   interface Props {
     games: Game[];
     launchingId: string | null;
-    /** What has focus: a game id, a cube or a tile (`PLACES`, `HOME`, `ADD`), or null for
+    /** What has focus: a game id, a cube or a tile (`homeCubes`, `HOME`, `ADD`), or null for
         the home tile, where avalon opens. Bindable so the parent can restore it when coming back. */
     focus?: string | null;
     /** The pinned shelf shown in the row; null for the row's own games. Bindable, for the same. */
@@ -44,6 +44,7 @@
     onSettings: () => void;
     onBrowser: () => void;
     onMedia: () => void;
+    onTrophies: () => void;
     /** Opens Steam's store, in Steam's Big Picture; on a game's page, if one is given. */
     onStore: (id?: GameId) => void;
     /** The cards of the feed under the row; none: there is no feed. */
@@ -89,6 +90,7 @@
   const STORE = "store";
   const BROWSER = "browser";
   const MEDIA = "media";
+  const TROPHIES = "trophies";
 
   let {
     games,
@@ -101,6 +103,7 @@
     onSettings,
     onBrowser,
     onMedia,
+    onTrophies,
     onStore,
     onOptions,
     paged = false,
@@ -225,7 +228,7 @@
   // The row: the block of cubes (lib/cubes.ts), the Home tile, then the games.
   // Focus is kept by identity, so it survives games being added, removed or moved.
   // The block stands still while the cursor is anywhere in it.
-  const cubes = PLACES;
+  const cubes = $derived(homeCubes({ trophies: settings.trophiesOnHome }));
   const HOME_AT = $derived(cubes.length);
   /** The height of a cover, and the width of the Home tile (vh). */
   const COVER_VH = 30;
@@ -589,6 +592,7 @@
         else if (slot === STORE) onStore();
         else if (slot === BROWSER) onBrowser();
         else if (slot === MEDIA) onMedia();
+        else if (slot === TROPHIES) onTrophies();
         else cue("bump");
         break;
       }

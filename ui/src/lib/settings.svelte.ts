@@ -32,6 +32,8 @@ export interface Settings {
   invertRotation: boolean;
   /** The + at the end of each shelf pinned on Home. */
   addCards: boolean;
+  /** A cube on Home for the trophies too (cubes.ts). */
+  trophiesOnHome: boolean;
   /** Shelves in the Library stand in their theme's boxes too. */
   libraryBoxes: boolean;
   /** Boxes stand side by side as on a real shelf, spines out; the chosen one turns to you. */
@@ -65,7 +67,7 @@ export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
 const PLAYER_VOLUME = 0.3;
 
-const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, padLight: true, padOwn: false, padColour: [265, 100, 100], fullPads: false, clock24: true, invertRotation: false, addCards: true, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, feedSeries: true, mediaDetails: true, wishlistSort: "discount", language: "en", theme: "avalon", quietAfter: 5, graphics: null };
+const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, padLight: true, padOwn: false, padColour: [265, 100, 100], fullPads: false, clock24: true, invertRotation: false, addCards: true, trophiesOnHome: false, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, feedSeries: true, mediaDetails: true, wishlistSort: "discount", language: "en", theme: "avalon", quietAfter: 5, graphics: null };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());

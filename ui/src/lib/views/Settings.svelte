@@ -441,6 +441,13 @@
           icon: "M6 3h12v18H6zM12 8.5v7M8.5 12h7",
         },
         {
+          key: "trophiesOnHome",
+          name: say.settings.trophiesOnHome.name,
+          description: say.settings.trophiesOnHome.about,
+          // The cup on its cube.
+          icon: "M3 3h18v18H3zM8.5 7.5h7v2c0 2-1.4 3.3-2.9 3.6v2.2h2V17H9.4v-1.7h2v-2.2C9.9 12.8 8.5 11.5 8.5 9.5z",
+        },
+        {
           key: "compactShelves",
           name: say.settings.compact.name,
           description: say.settings.compact.about,

@@ -1592,6 +1592,10 @@
         onSettings={() => go("settings")}
         onBrowser={() => go("browser")}
         onMedia={() => go("media")}
+        onTrophies={() => {
+          trophyFocus = null;
+          go("trophies");
+        }}
         onStore={openStore}
         feed={feedCards}
         bind:feedLevel

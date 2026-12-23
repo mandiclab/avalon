@@ -31,13 +31,19 @@ export const GAP = 1.6;
 const place = (id: Place, name: string, col: number, row: number): Cube => ({ id, name, col, row, span: 1, place: id });
 
 /** The place above Settings is free: up from there is the scene, as from the whole upper row. */
-export const PLACES: Cube[] = [
+const PLACES: Cube[] = [
   place("settings", say.places.settings, 0, 1),
   place("media", say.places.media, 1, 0),
   place("browser", say.places.browser, 1, 1),
   place("library", say.places.library, 2, 0),
   place("store", say.places.store, 2, 1),
 ];
+
+/** Asked for in Settings: on the free place, so nothing else moves. */
+const TROPHIES = place("trophies", say.places.trophies, 0, 0);
+
+/** The cubes there are. */
+export const homeCubes = ({ trophies }: { trophies: boolean }): Cube[] => (trophies ? [TROPHIES, ...PLACES] : PLACES);
 
 const columns = (cubes: Cube[]) => Math.max(...cubes.map(({ col, span }) => col + span));
 const wide = (span: number) => span * (SIDE + GAP) - GAP;

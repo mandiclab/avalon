@@ -129,7 +129,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Kocke** (Vuk, 2026-12-23: velika pločica sa malim simbolom je "glupo", neka se "redjaju kao kocke"): sve što je levo od Home su mali
   kvadrati u dva reda, zajedno visoki kao omot (kocka 14,2vh, razmak 1,6vh, ikonica 6,8vh). Sleva: Settings (dva klizača sa kvadratnim
   dugmićima) dole, pa **Media** (filmska klapa sa znakom play) iznad **Browser** (globus), pa **Library** (4 kvadrata) iznad **Store** (radnja
-  sa tendom i roletnom), pa Home. Uz Home stoji ono što je za igre, a Settings je skroz na kraju. Mesto iznad Settings je prazno.
+  sa tendom i roletnom), pa Home. Uz Home stoji ono što je za igre, a Settings je skroz na kraju. Mesto iznad Settings je prazno;
+  ko hoće, u Settings > Shelves > **Trophies on Home** (isključen, Vuk 2026-12-23: "nek bude toggle ali default na off") tu dobije kocku
+  **Trophies** (pehar sa dve drške, kome blesne ivica), a ništa drugo se ne pomera.
   Home je ostao iste veličine i na istom mestu. Dok je kursor među kockama, red se ne pomera.
   Kursor: gore i dole menja red, desno iz poslednje kolone je Home, a levo sa Home vraća u onaj red kocki iz kog se izašlo. Levo iz gornjeg
   reda na prazno mesto ide na Settings. **Gore** iz gornjeg reda (i sa Settings) vodi u svemir, kao sa Home.

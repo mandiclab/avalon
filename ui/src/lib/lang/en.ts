@@ -751,6 +751,7 @@ export const en = {
     },
     restore: { name: "Restore a backup", about: "Puts one in place of what avalon has here. Addons are installed again by hand" },
     addCards: { name: "Add card", about: "A + at the end of each shelf on Home, to put games on it right there" },
+    trophiesOnHome: { name: "Trophies on Home", about: "A cube for them left of Home, above Settings. They are always in the View menu" },
     compact: { name: "Compact shelves", about: "Boxes stand side by side, spines out, and the chosen one turns to you" },
     boxes: { name: "Themes in the Library", about: "Shelves with a theme stand in its boxes in the Library too" },
     pairing: { name: "Pair a controller", about: "Over Bluetooth, with nothing but its own buttons", pair: "Pair" },
