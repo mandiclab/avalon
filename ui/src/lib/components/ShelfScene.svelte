@@ -29,7 +29,7 @@
   const depth = $state<Record<string, number>>({});
   let front = 0;
 
-  const wanted = $derived(stage.power === "on" && !stage.starting ? stage.scene : null);
+  const wanted = $derived(stage.power === "on" && !stage.starting && !stage.journey ? stage.scene : null);
   /** The pages there are: those already made, the next one to make, and whichever is asked for. Always in the same
       order, as a page that is moved starts anew. */
   const pages = $derived.by(() => {

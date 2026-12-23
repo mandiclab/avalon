@@ -3,6 +3,7 @@ import { stage } from "../stage.svelte";
 import { emit, isDirection } from "./actions";
 import { padDevice, usedDevice } from "./device.svelte";
 import { usedPad } from "./haptics";
+import { touch } from "./idle";
 import { padOwner, readPads } from "./pad";
 import { BUTTON, follow, holds, inUse, onPads, pads } from "./pads";
 import { holdingPage, padCross, padPull, padSteer, steered, steering, steeringPage } from "./steer";
@@ -60,8 +61,8 @@ export function startGamepad(): () => void {
     timer = window.setInterval(look, ms);
   };
 
-  /** `first`: the first that is heard since avalon is in front. */
-  const look = (first = false) => {
+  /** `began`: the first that is heard since avalon is in front. */
+  const look = (began = false) => {
     const now = performance.now();
     // While a game (or anything else) has focus, presses are not for us. Anything
     // still held when we regain focus must be released first, so the button that
@@ -70,6 +71,9 @@ export function startGamepad(): () => void {
     // The keyboard over a game writes into it, so the game keeps the focus.
     const active = document.hasFocus() || ((stage.starting !== null || stage.unfocused === true) && !document.hidden);
     follow(active);
+    // The press that woke avalon was for nothing else.
+    const used = pads().some(inUse);
+    const first = (used && touch()) || began;
     const held = heldInputs();
     // The same when steering ends: the stick still tilted does not step on.
     const stoppedSteering = wasSteering && !steering();
@@ -107,7 +111,7 @@ export function startGamepad(): () => void {
       emit("drop");
     }
     grabbing = grabbed;
-    if (held.size > 0 || pads().some(inUse)) lastUsed = now;
+    if (held.size > 0 || used) lastUsed = now;
     pollEvery(now - lastUsed < COMES_TO_REST_MS ? POLL_MS : REST_POLL_MS);
   };
 

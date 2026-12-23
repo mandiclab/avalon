@@ -120,6 +120,13 @@ pub struct Screenshot {
     pub taken: Option<String>,
 }
 
+/// The player's own screenshots of one game, the newest first.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Pictures {
+    pub game: GameId,
+    pub screenshots: Vec<Screenshot>,
+}
+
 /// What a game's public store page says about it.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]

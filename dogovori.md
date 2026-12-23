@@ -251,6 +251,15 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   **Rezolucija je uvek rezolucija ekrana**, na oba: slab računar dobija manje sličica, nikad mutniju sliku. Sve ostalo je isto.
   Pri prvom paljenju avalon sam izabere: dok stoji ime, grafička nacrta nekoliko slika veličine ekrana, pa ako joj treba
   predugo (ili procesor ima manje od 3 niti), bira Low (`lib/strength.ts`). Posle se menja samo rukom, i važi odmah.
+- **Mirni ekran** (Vuk, 2026-12-23): Settings > Display > **Quiet screen**: posle 2, 5, 10 ili 20 minuta bez ijednog dodira (početno 5, može
+  i Off) sve nestane i ostane samo svemir koji polako putuje, uz sat i tvoje slike iz igara. Ništa na njemu nikad ne stoji, pa čuva OLED.
+  - Kamera putuje sama: ide od igre do igre (jedna od 14 najigranijih, oko 42 s po igri), stalno se malo okreće, a svaki treći put se
+    odmakne i vidi se ceo svemir. Dok ide ka igri odmakne se, pa nikad ne prolazi kroz prazno.
+  - Sat je velik i tanak na jednoj strani, slika na drugoj (20 s, sa imenom igre i danom), i polako plutaju; na svake 4 slike zamene
+    strane. Slike su Steamove, nasumično: prvo igra pa njena slika, da jedna igra sa puno slika ne preuzme sve. Sakrivenih igara nema.
+  - **Dodir samo budi**: prvi pritisak ne radi ništa drugo, a sve je gde je bilo (i meni, i istraživanje svemira).
+  - Ne dolazi preko igre, filma i browsera, ni dok se uparuje džojstik ili pita za ekran. Muzika i ambijent sviraju dalje.
+  - Sve na njemu se crta 30 puta u sekundi, u istom trenutku; ono ispod se ne crta uopšte.
 - **Zvuk računara** (Vuk, 2026-12-22): prva dva reda u Settings > Audio. **Computer volume** je jačina celog računara, i igara
   (levo/desno po 5%; pojačavanje skida i mute), a **Sound output** otvara spisak odakle zvuk izlazi: TV, zvučnici, slušalice.
   Ako Windows za pozive koristi drugi izlaz (recimo slušalice), taj ostaje kakav jeste.
@@ -287,7 +296,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Nalazi po početku, po rečima, po početnim slovima ("gta v") i po izvođaču, bez obzira na kvačice i znakove.
   - Traži se samo u onome što avalon već zna: ništa se ne čita sa diska ni sa interneta dok se kuca.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
-  (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, 24-hour clock, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
+  (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, 24-hour clock, Quiet screen, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
   (D-pad: Pair a controller, Vibration, Controller light, Full PlayStation controller over Bluetooth, Invert rotation), **System** (čip: Hidden games, Back up avalon, Restore a backup, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz

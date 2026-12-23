@@ -1,16 +1,18 @@
 import { startGamepad } from "./gamepad";
+import { startIdle } from "./idle";
 import { startKeyboard } from "./keyboard";
 import { startSteamKeys } from "./steam-keys";
 
 export type { Action, Direction } from "./actions";
 export { onAction, onContinue, onMedia, onMenu, onSearch, watchActions } from "./actions";
 export { input, type Device } from "./device.svelte";
+export { idleFor, sleepUntilTouched, touch } from "./idle";
 export { takePad, type PadButton, type Stick } from "./pad";
 export { clickingTriggers, dressPads, padBatteries, type Charge } from "./pads";
 export { curve, holdPage, markSteered, pulled, steer, STICK_DEAD_ZONE, takeSteering, type Steer } from "./steer";
 
 /** Starts every input device; returns a function that stops them. */
 export function startInput(): () => void {
-  const stops = [startSteamKeys(), startKeyboard(), startGamepad()];
+  const stops = [startIdle(), startSteamKeys(), startKeyboard(), startGamepad()];
   return () => stops.forEach((stop) => stop());
 }

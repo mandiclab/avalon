@@ -71,6 +71,7 @@ macro_rules! handler {
             commands::profile,
             commands::achievements,
             commands::game_details,
+            commands::pictures,
             commands::store_page,
             commands::patch_notes,
             commands::manage_game,

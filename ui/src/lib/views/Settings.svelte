@@ -29,6 +29,7 @@
   import type { Kind } from "../media/library.svelte";
   import { duration } from "../motion";
   import { canChooseScreen, chosenIsThere, readScreens, screenName, screens } from "../screens.svelte";
+  import { QUIET_AFTER } from "../quiet.svelte";
   import { setSetting, settings, type Settings } from "../settings.svelte";
   import { outputName, readSound, setComputerVolume, sound } from "../sound.svelte";
   import { stage } from "../stage.svelte";
@@ -160,6 +161,18 @@
     value: () => (settings.graphics === "low" ? "Low" : "High"),
     // A graphics card: its fan, and the edge it is plugged in by.
     icon: "M3 6h18v10H3zM6 16v3h7v-3M9 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M14.5 9h3.5M14.5 13h3.5",
+  };
+  const quietRow: Row = {
+    act: () => {
+      setSetting("quietAfter", QUIET_AFTER[(QUIET_AFTER.indexOf(settings.quietAfter) + 1) % QUIET_AFTER.length]);
+      cue(settings.quietAfter ? "toggleOn" : "toggleOff");
+    },
+    label: "Change",
+    name: "Quiet screen",
+    description: "With nothing touched, only your space stays, travelling, with the clock and your screenshots",
+    value: () => (settings.quietAfter ? `After ${settings.quietAfter} min` : "Off"),
+    // The moon, and a star beside it.
+    icon: "M19.5 14.5A8.5 8.5 0 1 1 10 4a7 7 0 0 0 9.5 10.5zM17 3.5v5M14.5 6h5",
   };
   const screenRow: Row = {
     act: () => onScreen(),
@@ -356,7 +369,7 @@
       icon: "M3 4.5h18v12H3zM8 20.5h8M12 16.5v4",
       // The screen only where there is another to choose.
       get rows() {
-        return [...displayRows, graphicsRow, ...(canChooseScreen() ? [screenRow] : [])];
+        return [...displayRows, quietRow, graphicsRow, ...(canChooseScreen() ? [screenRow] : [])];
       },
     },
     {

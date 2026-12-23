@@ -49,7 +49,7 @@ use std::{
 use appinfo::{AppInfo, Apps};
 use avalon_core::{
     Achievement, Achievements, Download, Error, Game, GameDetails, GameId, GameSource, Manage,
-    PatchNotes, Profile, Result, Shelf, StorePage, Wishlist,
+    PatchNotes, Pictures, Profile, Result, Shelf, StorePage, Wishlist,
 };
 use cache::Cache;
 use kept::Kept;
@@ -287,6 +287,18 @@ impl GameSource for SteamSource {
             &account.userdata(&self.root),
             app_id,
         ))
+    }
+
+    fn pictures(&self) -> Vec<Pictures> {
+        account::Account::current(&self.root)
+            .map(|account| screenshots::all(&account.userdata(&self.root)))
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(app_id, screenshots)| Pictures {
+                game: GameId::new(SOURCE_NAME, &app_id.to_string()),
+                screenshots,
+            })
+            .collect()
     }
 
     fn store_page(&self, id: &GameId) -> Option<StorePage> {

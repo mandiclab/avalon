@@ -13,6 +13,7 @@ import { cubicInOut, cubicOut } from "svelte/easing";
 import { steer } from "../../lib/input";
 import { BEAT_MS, EARLY_MS } from "../../lib/drift";
 import { duration } from "../../lib/motion";
+import { pace } from "../../lib/pace";
 import { settings } from "../../lib/settings.svelte";
 import type { Power } from "../../lib/stage.svelte";
 import { Labels, type Disc, type Label } from "./labels";
@@ -66,6 +67,27 @@ const FOLLOW_S = 0.16;
     of the screen's height). */
 const FIND_S = 0.55;
 const FOUND_RADIUS = 0.13;
+
+/** The quiet screen: the camera travels from body to body. It is under way to each this long (s)... */
+const LEG_S = 42;
+/** ...setting off and arriving with this time constant (s), twice over, so it never starts or stops, only leans... */
+const ROAD_S = 7;
+/** ...always going round a little (radians a second)... */
+const ROAD_TURN = 0.022;
+/** ...seeing the body it comes to this large (its radius, shares of the screen's height), from this high (radians)... */
+const ROAD_RADIUS = [0.05, 0.13];
+const ROAD_TILT = [(12 * Math.PI) / 180, (42 * Math.PI) / 180];
+/** ...but from no nearer than this (times the view of it all); every third time it sees it all, a little nearer than usual. */
+const ROAD_NEAREST = 16;
+const ROAD_WIDE = 1.25;
+/** On the way there it stands back, so where it goes is never further from the middle than this (a share of the height). */
+const ROAD_SIGHT = 0.36;
+/** One of this many largest is gone to. */
+const ROAD_BODIES = 14;
+/** When it is over the camera comes back with this time constant (s). */
+const BACK_S = 0.4;
+/** It is drawn at every second beat. */
+const ROAD_BEATS = 2;
 
 /** Stars drift by this part of the camera's moves, as if very far away... */
 const PARALLAX = 0.04;
@@ -132,6 +154,8 @@ export interface Layout {
   shelfMotion: "scene" | "descent";
   /** Another screen is in front: out of focus. */
   soft: boolean;
+  /** The quiet screen: the camera travels by itself. */
+  journey: boolean;
 }
 
 /** The motion templates' curves (motion.ts), for the room moving with the row. */
@@ -196,7 +220,13 @@ export class Space {
   private halfDepth = 2;
   /** The sky the wanderers cross: the screen as the home view sees it, in world units. */
   private readonly sky = { left: -2, right: 2, near: -2, far: 2 };
-  private layout: Layout = { exploring: false, shelfTop: null, shelfMotion: "scene", soft: false };
+  private layout: Layout = { exploring: false, shelfTop: null, shelfMotion: "scene", soft: false, journey: false };
+  /** The body travelled to (null: all of them) and how it is seen, for how much longer (s), and how many there were before. */
+  private readonly road = { to: null as Live | null, zoom: 0, tilt: ELEVATION, left: 0, legs: 0 };
+  /** What was explored when the quiet screen came: the camera goes back there. */
+  private explored: View | null = null;
+  /** The camera is on its way back from travelling. */
+  private returning = false;
   /** The row on its way to where it rests: the room above it follows along. */
   private shelfMove: { from: number; elapsed: number } | null = null;
   private width = 1;
@@ -323,6 +353,17 @@ export class Space {
   setLayout(layout: Layout): void {
     const entering = layout.exploring && !this.layout.exploring;
     const from = this.shelfLine();
+    const { journey } = this.layout;
+    if (layout.journey && !journey) {
+      this.explored = this.layout.exploring ? { ...this.aim } : null;
+      Object.assign(this.road, { left: 0, legs: 0 });
+    } else if (journey && !layout.journey) {
+      this.returning = true;
+      if (this.explored) {
+        Object.assign(this.aim, this.explored);
+        this.camera.turn = this.aim.turn + shortWay(this.camera.turn - this.aim.turn);
+      }
+    }
     this.layout = layout;
     // The room above the row moves as the row does, from wherever it is now.
     this.shelfMove = from !== null && layout.shelfTop !== null && from !== layout.shelfTop ? { from, elapsed: 0 } : null;
@@ -481,6 +522,8 @@ export class Space {
     this.fit = Math.log(k);
     this.aim.ox = this.width / 2;
     this.aim.oy = top + room / 2;
+    // Travelling it goes its own way.
+    if (this.layout.journey) return;
     if (!this.layout.exploring) {
       Object.assign(this.aim, { cx: 0, cz: 0, zoom: this.fit, turn: 0, tilt: ELEVATION });
       // The whole screen as this view sees it, which the wanderers cross (and go on crossing while out of focus).
@@ -491,7 +534,7 @@ export class Space {
         far: this.aim.oy / (SIN * k),
       });
       // Turned back the short way, however many times round it went.
-      this.camera.turn = Math.atan2(Math.sin(this.camera.turn), Math.cos(this.camera.turn));
+      this.camera.turn = shortWay(this.camera.turn);
     }
     // Exploring: the zoom keeps its place relative to the new framing.
     else this.aim.zoom = this.clampZoom(this.aim.zoom + this.fit - wasFit);
@@ -509,15 +552,19 @@ export class Space {
     this.lastFrame = now;
     const fast = this.quickFrames >= SURELY_FAST;
     const elapsed = now - this.last;
-    if (this.calm && fast && Math.floor(now / BEAT_MS) === Math.floor(this.last / BEAT_MS)) {
+    const { journey } = this.layout;
+    const beat = journey ? Math.max(ROAD_BEATS * BEAT_MS, pace.beat) : BEAT_MS;
+    const beatOf = (at: number) => Math.floor((at - pace.grid) / beat);
+    const slow = journey || (this.calm && fast);
+    if (slow && beatOf(now) === beatOf(this.last)) {
       this.next();
       return;
     }
     this.last = now;
     this.draw(Math.min(elapsed / 1000, MAX_STEP_S));
     // Calm, nothing at all runs until just before the next beat.
-    const wait = (Math.floor(now / BEAT_MS) + 1) * BEAT_MS - EARLY_MS - performance.now();
-    if (this.calm && fast && wait > 1) {
+    const wait = pace.grid + (beatOf(now) + 1) * beat - EARLY_MS - performance.now();
+    if (slow && wait > 1) {
       this.frameId = 0;
       this.waitId = window.setTimeout(this.next, wait);
     } else this.next();
@@ -563,7 +610,7 @@ export class Space {
     order.length = 0;
     // Names only show while exploring, zoomed in; otherwise nothing is made ready for them.
     const visible =
-      this.layout.exploring && this.lit >= 1 ? smoothstep(NAMES_FROM, NAMES_FULL, Math.exp(view.zoom - this.fit)) : 0;
+      this.layout.exploring && !this.layout.journey && this.lit >= 1 ? smoothstep(NAMES_FROM, NAMES_FULL, Math.exp(view.zoom - this.fit)) : 0;
     const names = visible > 0 || this.labels.showing;
     const labels: Label[] = [];
     const discs: Disc[] = [];
@@ -660,11 +707,39 @@ export class Space {
     return this.lit !== target || this.stars < 1;
   }
 
+  /** The quiet screen: the camera's aim leans on toward the next body, and round. */
+  private travel(dt: number) {
+    const { road, aim } = this;
+    road.left -= dt;
+    if (road.left <= 0) {
+      const between = ([low, high]: number[]) => low + (high - low) * Math.random();
+      const bodies = this.lives.filter((live) => live.body.tier !== -1 && live !== road.to);
+      const wide = bodies.length === 0 || road.legs % 3 === 2;
+      road.to = wide ? null : bodies.sort((a, b) => b.radius - a.radius)[Math.floor(Math.random() * Math.min(bodies.length, ROAD_BODIES))];
+      const near = road.to ? Math.log((between(ROAD_RADIUS) * this.height) / road.to.radius) : -Infinity;
+      road.zoom = Math.min(Math.max(near, this.fit + Math.log(ROAD_WIDE)), this.fit + Math.log(ROAD_NEAREST));
+      road.tilt = between(ROAD_TILT);
+      road.left = LEG_S;
+      road.legs++;
+    }
+    const lean = 1 - Math.exp(-dt / ROAD_S);
+    const [x, z] = road.to ? [road.to.x, road.to.z] : [0, 0];
+    const far = Math.max(Math.hypot(x - this.camera.cx, z - this.camera.cz), 1e-6);
+    const zoom = Math.max(Math.min(road.zoom, Math.log((ROAD_SIGHT * this.height) / far)), this.fit + Math.log(ROAD_WIDE));
+    aim.cx += (x - aim.cx) * lean;
+    aim.cz += (z - aim.cz) * lean;
+    aim.zoom += (zoom - aim.zoom) * lean;
+    aim.tilt += (road.tilt - aim.tilt) * lean;
+    aim.turn += ROAD_TURN * dt;
+  }
+
   /** Moves the camera toward its aim (steered while exploring). Returns whether it is still moving. */
   private steerCamera(dt: number): boolean {
     const aim = this.aim;
     let steered = false;
-    if (this.layout.exploring) {
+    const { journey } = this.layout;
+    if (journey) this.travel(dt);
+    else if (this.layout.exploring) {
       const input = steer();
       steered = input.x !== 0 || input.y !== 0 || input.zoom !== 0;
       steered = steered || input.turn !== 0 || input.tilt !== 0;
@@ -698,7 +773,7 @@ export class Space {
 
     const camera = this.camera;
     const before = { cx: camera.cx, cz: camera.cz, turn: camera.turn, tilt: camera.tilt };
-    const follow = 1 - Math.exp(-dt / (this.found && this.layout.exploring ? FIND_S : FOLLOW_S));
+    const follow = 1 - Math.exp(-dt / (journey ? ROAD_S : this.returning ? BACK_S : this.found && this.layout.exploring ? FIND_S : FOLLOW_S));
     camera.cx += (aim.cx - camera.cx) * follow;
     camera.cz += (aim.cz - camera.cz) * follow;
     camera.zoom += (aim.zoom - camera.zoom) * follow;
@@ -722,7 +797,10 @@ export class Space {
       Math.abs(aim.turn - camera.turn) > 0.0005 ||
       Math.abs(aim.tilt - camera.tilt) > 0.0005 ||
       Math.max(Math.abs(aim.ox - camera.ox), Math.abs(aim.oy - camera.oy)) > 0.1;
-    if (!away) Object.assign(camera, aim);
+    if (!away) {
+      Object.assign(camera, aim);
+      this.returning = false;
+    }
     return steered || away;
   }
 
@@ -966,6 +1044,11 @@ function moved(before: Body, was: Placing, after: Body, now: Placing): boolean {
 }
 
 type Placing = Pick<System, "bodies" | "orbits">;
+
+/** The same turn, less than half way round. */
+function shortWay(turn: number): number {
+  return Math.atan2(Math.sin(turn), Math.cos(turn));
+}
 
 function clamp(value: number, limit: number): number {
   return Math.min(Math.max(value, -limit), limit);

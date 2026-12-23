@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use crate::{
-    Achievement, Download, Game, GameDetails, GameId, Manage, PatchNotes, Profile, Result, Shelf,
+    Achievement, Download, Game, GameDetails, GameId, Manage, PatchNotes, Pictures, Profile, Result, Shelf,
     StorePage, Wishlist,
 };
 
@@ -75,6 +75,11 @@ pub trait GameSource: Send + Sync {
     /// What the source knows about a game for its page, without the network.
     fn details(&self, _id: &GameId) -> Option<GameDetails> {
         None
+    }
+
+    /// The player's own screenshots of every game that has any.
+    fn pictures(&self) -> Vec<Pictures> {
+        Vec::new()
     }
 
     /// What the game's public store page says. May be slow (it can ask the network).

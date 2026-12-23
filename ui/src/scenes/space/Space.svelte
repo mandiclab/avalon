@@ -39,10 +39,10 @@
     return () => clearTimeout(pushed);
   });
   const shelfTop = $derived(
-    stage.starting ? null : wholeScreen ? window.innerHeight : (stage.shelf?.top ?? null),
+    stage.starting ? null : wholeScreen || stage.journey ? window.innerHeight : (stage.shelf?.top ?? null),
   );
   $effect(() =>
-    space?.setLayout({ exploring: stage.exploring, shelfTop, shelfMotion: stage.shelf?.motion ?? "scene", soft: stage.look !== "clear" }),
+    space?.setLayout({ exploring: stage.exploring, shelfTop, shelfMotion: stage.shelf?.motion ?? "scene", soft: stage.look !== "clear", journey: stage.journey }),
   );
   $effect(() => space?.setFound(stage.find));
   $effect(() => space?.setStarting(stage.starting));

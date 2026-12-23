@@ -45,6 +45,8 @@ export interface Settings {
   wishlistSort: WishSort;
   /** The colours of avalon's theme (themes.ts). */
   theme: ThemeId;
+  /** Minutes with nothing touched until the quiet screen comes (quiet.svelte.ts); 0: never. */
+  quietAfter: number;
   /** How often avalon draws (pace.ts); null until it is found out what suits this computer (strength.ts). */
   graphics: Graphics | null;
 }
@@ -54,7 +56,7 @@ export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
 const PLAYER_VOLUME = 0.3;
 
-const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, padLight: true, fullPads: false, clock24: true, invertRotation: false, addCards: true, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, mediaDetails: true, wishlistSort: "discount", theme: "avalon", graphics: null };
+const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, vibration: true, padLight: true, fullPads: false, clock24: true, invertRotation: false, addCards: true, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, mediaDetails: true, wishlistSort: "discount", theme: "avalon", quietAfter: 5, graphics: null };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());
@@ -88,6 +90,7 @@ function load(): Settings {
     // A theme that is no longer there falls back to avalon's own.
     if (!isThemeId(loaded.theme)) loaded.theme = DEFAULTS.theme;
     if (!isWishSort(loaded.wishlistSort)) loaded.wishlistSort = DEFAULTS.wishlistSort;
+    if (typeof loaded.quietAfter !== "number") loaded.quietAfter = DEFAULTS.quietAfter;
     if (loaded.graphics !== "high" && loaded.graphics !== "low") loaded.graphics = null;
     // A setting that was removed is forgotten for good.
     if (Object.keys(saved).some((key) => !(key in DEFAULTS))) localStorage.setItem(KEY, JSON.stringify(loaded));

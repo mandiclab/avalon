@@ -13,6 +13,7 @@ import type {
   Manage,
   Manual,
   PatchNotes,
+  Pictures,
   Playing,
   Profile,
   Screen,
@@ -60,6 +61,8 @@ export const api = {
   feedSaw: (key: string) => invoke<void>("feed_saw", { offset: hourOffset(), key }),
   /** More about a game, read from this computer. */
   gameDetails: (id: GameId) => invoke<GameDetails | null>("game_details", { id }),
+  /** The player's own screenshots, by game; none of the hidden ones. */
+  pictures: () => invoke<Pictures[]>("pictures"),
   /** What its public store page says (kept on disk; asked of the network now and then). */
   storePage: (id: GameId) => invoke<StorePage | null>("store_page", { id }),
   /** What changed in its latest update, if its makers wrote it down. */

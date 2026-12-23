@@ -24,6 +24,7 @@
   import PowerOff from "./lib/components/PowerOff.svelte";
   import Starting from "./lib/components/Starting.svelte";
   import Menu, { type MenuOption } from "./lib/components/Menu.svelte";
+  import QuietScreen from "./lib/components/QuietScreen.svelte";
   import MiniPlayer from "./lib/components/MiniPlayer.svelte";
   import ShelfScene from "./lib/components/ShelfScene.svelte";
   import Warmup from "./lib/components/Warmup.svelte";
@@ -48,6 +49,7 @@
   import type { Thing } from "./lib/search";
   import type { Programme } from "./lib/film/film";
   import Settings, { openOnUpdate } from "./lib/views/Settings.svelte";
+  import { watchQuiet } from "./lib/quiet.svelte";
   import { DESIGNED_VOLUME, setSetting, settings } from "./lib/settings.svelte";
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { SHADE } from "./lib/sheet";
@@ -226,13 +228,13 @@
   const optionsOpen = $derived(
     gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || pairMenu || backupMenu || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
-  const covering = $derived(menuOpen || optionsOpen || searching || dark);
+  const covering = $derived(!stage.journey && (menuOpen || optionsOpen || searching || dark));
   // Behind every screen but Home the scene steps back, so what is being set or
   // looked for reads clearly: out of focus behind games and pictures, gone
   // behind lists, where only the theme's colours stay. Going away, or with a
   // game starting, it is itself again.
   const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden"];
-  const look = $derived(view === "home" || goingAway || starting ? "clear" : LISTS.includes(view) ? "plain" : "soft");
+  const look = $derived(view === "home" || goingAway || starting || stage.journey ? "clear" : LISTS.includes(view) ? "plain" : "soft");
   // It has settled once that long has passed since the look last changed, and,
   // out of focus, once the scene says it is there: gone through quickly, or with
   // a menu opened on its way, it gets there later.
@@ -289,6 +291,11 @@
       old = true;
       clearTimeout(settle);
     };
+  });
+  // Not while something is being waited for: a controller, an answer, a game.
+  const mayRest = $derived(power === "on" && stage.front && !stage.away && !starting && !pairMenu && screenMenu !== "keep");
+  $effect(() => {
+    if (mayRest) return watchQuiet();
   });
   let hidden = $state(document.hidden);
   $effect(() => {
@@ -1419,6 +1426,13 @@
 <!-- The scenes of the pinned shelves' themes, over it while such a shelf is chosen. -->
 <ShelfScene scenes={pinnedScenes} />
 
+<!-- With nothing touched for long: only the scene, the clock and the player's pictures. -->
+{#if stage.journey}
+  <QuietScreen games={gamesById} />
+{/if}
+
+<!-- Everything there is to be seen but the scene. -->
+<div class="front" class:gone={stage.journey}>
 <!-- A little darkness between the scene and every screen but Home. -->
 {#if look !== "clear"}
   <div class="shade" class:drawn={stage.sheet} style:background={SHADE} transition:fade={{ duration: duration.screen, easing: cubicOut }}></div>
@@ -1873,8 +1887,24 @@
 {#if error}
   <div class="error" role="alert">{error}</div>
 {/if}
+</div>
 
 <style>
+  /* It goes slowly as the quiet screen comes, and is back at once. */
+  .front {
+    transition:
+      opacity var(--motion-screen) var(--ease-in-out),
+      visibility 0s;
+  }
+
+  .front.gone {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--motion-sleep) var(--ease-in-out),
+      visibility 0s var(--motion-sleep);
+  }
+
   /* Leaving quickly, like any screen. */
   .views {
     /* Layers of their own: what stands in front inside one never covers what comes after it. */

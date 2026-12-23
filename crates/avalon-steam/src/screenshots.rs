@@ -44,6 +44,18 @@ pub fn read(userdata: &Path, app_id: u32) -> Vec<Screenshot> {
         .collect()
 }
 
+/// Those of every game that has any.
+pub fn all(userdata: &Path) -> Vec<(u32, Vec<Screenshot>)> {
+    let Ok(games) = fs::read_dir(dir(userdata)) else {
+        return Vec::new();
+    };
+    games
+        .filter_map(|game| game.ok()?.file_name().to_str()?.parse().ok())
+        .map(|app_id| (app_id, read(userdata, app_id)))
+        .filter(|(_, shots)| !shots.is_empty())
+        .collect()
+}
+
 /// The local time in a screenshot's name.
 fn taken(name: &str) -> Option<String> {
     let digits = name
@@ -81,6 +93,7 @@ mod tests {
         assert_ne!(shots[0].thumbnail, shots[0].image);
         assert_eq!(shots[1].thumbnail, shots[1].image);
         assert!(read(&userdata, 20).is_empty());
+        assert_eq!(all(&userdata), [(10, shots)]);
 
         fs::remove_dir_all(userdata).unwrap();
     }

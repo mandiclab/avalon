@@ -1,11 +1,15 @@
 //! The UI's API: thin wrappers over `avalon-core`. All I/O happens off the main
 //! thread (`async`) so the window never stutters while the disk is read.
 
-use std::sync::{MutexGuard, PoisonError};
+use std::{
+    collections::HashSet,
+    iter,
+    sync::{MutexGuard, PoisonError},
+};
 
 use avalon_core::{
     Achievement, ArrangedShelf, Download, Game, GameDetails, GameId, Library, Manage, PatchNotes,
-    Profile, StorePage,
+    Pictures, Profile, StorePage,
 };
 use serde::{Serialize, Serializer};
 use tauri::State;
@@ -152,6 +156,18 @@ pub fn achievements(state: State<'_, AppState>, ids: Vec<GameId>) -> Vec<Achieve
 #[tauri::command(async)]
 pub fn game_details(state: State<'_, AppState>, id: GameId) -> CommandResult<Option<GameDetails>> {
     Ok(state.catalog.details(&id)?)
+}
+
+/// The player's own screenshots, by game; none of a game they hid.
+#[tauri::command(async)]
+pub fn pictures(state: State<'_, AppState>) -> CommandResult<Vec<Pictures>> {
+    let games: HashSet<GameId> = visible_games(&state)?
+        .into_iter()
+        .flat_map(|game| iter::once(game.id).chain(game.merged))
+        .collect();
+    let mut pictures = state.catalog.pictures();
+    pictures.retain(|pictures| games.contains(&pictures.game));
+    Ok(pictures)
 }
 
 /// What the game's public store page says; may take as long as the network does.

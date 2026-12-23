@@ -1,6 +1,6 @@
 <script lang="ts">
   import { imageSources } from "../api";
-  import { settings } from "../settings.svelte";
+  import { minuteClock } from "../minute.svelte";
   import type { Profile } from "../types";
   import { TROPHY } from "../shapes";
   import FallbackImage from "./FallbackImage.svelte";
@@ -23,25 +23,7 @@
 
   let { profile, perfect, hours, ready, hidden }: Props = $props();
 
-  let now = $state(new Date());
-
-  // Ticks on the minute, not every second: nothing else on the screen moves for it.
-  $effect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const tick = () => {
-      now = new Date();
-      timer = setTimeout(tick, 60_000 - (Date.now() % 60_000) + 50);
-    };
-    tick();
-    return () => clearTimeout(timer);
-  });
-
-  const time = $derived.by(() => {
-    const hours = now.getHours();
-    const minutes = String(now.getMinutes()).padStart(2, "0");
-    if (settings.clock24) return { clock: `${String(hours).padStart(2, "0")}:${minutes}`, period: "" };
-    return { clock: `${hours % 12 || 12}:${minutes}`, period: hours < 12 ? "AM" : "PM" };
-  });
+  const time = minuteClock();
 
   // A new trophy since avalon last showed them glints once, when the home
   // screen is there to see it.

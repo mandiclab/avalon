@@ -73,6 +73,12 @@ export interface Screenshot {
   taken: string | null;
 }
 
+/** The player's own screenshots of one game, the newest first. */
+export interface Pictures {
+  game: GameId;
+  screenshots: Screenshot[];
+}
+
 /** What a game's public store page says about it. */
 export interface StorePage {
   description: string | null;

@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use crate::{
     Achievement, Download, Error, Game, GameDetails, GameId, GameSource, Manage, PatchNotes,
-    Profile, Result, Shelf, StorePage, Wishlist,
+    Pictures, Profile, Result, Shelf, StorePage, Wishlist,
 };
 
 /// Every registered [`GameSource`] behind a single interface.
@@ -101,6 +101,14 @@ impl Catalog {
     /// More about a game, from its source, if it knows any.
     pub fn details(&self, id: &GameId) -> Result<Option<GameDetails>> {
         Ok(self.source(id.source())?.details(id))
+    }
+
+    /// The player's own screenshots of every game that has any, from all sources.
+    pub fn pictures(&self) -> Vec<Pictures> {
+        self.sources
+            .iter()
+            .flat_map(|source| source.pictures())
+            .collect()
     }
 
     /// What the game's public store page says, if it has one.
