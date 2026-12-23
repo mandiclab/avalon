@@ -240,8 +240,16 @@
     return true;
   }
 
-  // Where a trigger types it gives way under the finger, as a key does (a DualSense can).
+  // Where a trigger types it gives way under the finger, as a key does (a
+  // DualSense can). Its motors are heard as they get ready for that, so only
+  // once a thumb goes over the keys: with the D-pad and A they stay silent.
+  let thumbing = $state(false);
   $effect(() => {
+    if (active.left || active.right) thumbing = true;
+    else if (by === "cross") thumbing = false;
+  });
+  $effect(() => {
+    if (!thumbing) return;
     clickingTriggers(true);
     return () => clickingTriggers(false);
   });
