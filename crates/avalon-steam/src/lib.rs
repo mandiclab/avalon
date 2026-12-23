@@ -350,7 +350,12 @@ impl GameSource for SteamSource {
     fn known_achievements(&self, id: &GameId) -> Option<Vec<Achievement>> {
         let app_id: u32 = id.key().parse().ok()?;
         let account = account::Account::current(&self.root)?;
-        achievement_list::read(&self.root, account.account_id(), app_id, &HashMap::new())
+        achievement_list::read(
+            &self.root,
+            account.account_id(),
+            app_id,
+            &rarity::known(&self.cache, app_id),
+        )
     }
 
     fn wishlist(&self) -> Option<Wishlist> {

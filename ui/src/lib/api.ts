@@ -67,8 +67,8 @@ export const api = {
   gameDetails: (id: GameId) => invoke<GameDetails | null>("game_details", { id }),
   /** The player's own screenshots, by game; none of the hidden ones. */
   pictures: () => invoke<Pictures[]>("pictures"),
-  /** A trophy for every game with all its achievements, the newest first. */
-  trophies: () => invoke<Trophy[]>("trophies"),
+  /** A trophy for every game with all its achievements, the newest first. `ask`: how rare they are is asked of the network where it is not known. */
+  trophies: (ask: boolean) => invoke<Trophy[]>("trophies", { ask }),
   /** What its public store page says (kept on disk; asked of the network now and then). */
   storePage: (id: GameId) => invoke<StorePage | null>("store_page", { id }),
   /** What changed in its latest update, if its makers wrote it down. */

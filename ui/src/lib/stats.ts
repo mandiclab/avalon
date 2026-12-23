@@ -16,7 +16,7 @@ export const isPerfect = ({ achievements }: Game): boolean => achievements !== n
  * Games with every achievement unlocked: each is a trophy. A game merged into
  * another counts once, as the game it joined.
  */
-export function perfectGames(owned: Game[]): number {
+export function perfectGames(owned: Game[]): Game[] {
   const absorbed = new Set(owned.flatMap((game) => game.merged));
-  return owned.filter((game) => !absorbed.has(game.id) && isPerfect(game)).length;
+  return owned.filter((game) => !absorbed.has(game.id) && isPerfect(game));
 }

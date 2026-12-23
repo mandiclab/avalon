@@ -6,6 +6,9 @@
 // steered, up and down on the D-pad are still actions: down leads back the way
 // up came in, up goes on into the scene (`markSteered`).
 //
+// Steering what is held "in the hands" (a trophy) turns and zooms it. The D-pad
+// turns it too, and every other button stays the action it is.
+//
 // Steering "over a page" (a manual looked at closely) only moves: the D-pad
 // moves too, a tap of it a little and held on and on, and every other button
 // stays the action it is. The triggers zoom a page also while the directions
@@ -44,11 +47,11 @@ const TILT_DOWN = new Set(["f", "F"]);
 const ARROWS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
 const STEER_KEYS = new Set([...ARROWS, ...ZOOM_IN, ...ZOOM_OUT, ...TURN_LEFT, ...TURN_RIGHT, ...TILT_UP, ...TILT_DOWN]);
 
-/** Those that zoom a page: the page keys turn it. */
+/** Those that zoom a page or what is in the hands: the page keys go to the next one. */
 const PAGE_KEYS = new Set(["+", "=", "-", "_"]);
 
-/** What is steered: the theme's scene, or a page looked at closely. */
-type Steered = "scene" | "page";
+/** What is steered: the theme's scene, a page looked at closely, or a thing held in the hands. */
+type Steered = "scene" | "page" | "hands";
 
 let taken: { what: Steered; by: ReturnType<typeof listener> } | null = null;
 // The stick that asked for steering (up, to explore) is still tilted: it only
@@ -93,9 +96,9 @@ export function steering(): boolean {
   return taken !== null && taken.by === listener();
 }
 
-/** Only a page is moved: no turning. */
-export function steeringPage(): boolean {
-  return steering() && taken?.what === "page";
+/** The D-pad moves what is steered too: a page, or what is in the hands. */
+export function steeringNear(): boolean {
+  return steering() && taken?.what !== "scene";
 }
 
 let holder: ReturnType<typeof listener>;
@@ -138,13 +141,13 @@ const pullOf = (left: number, right: number) =>
 
 const count = (set: Set<string>) => [...keys].filter((name) => set.has(name)).length;
 
-// The D-pad and the arrows know no small tilt. On a page they start gently, so
+// The D-pad and the arrows know no small tilt. Near by they start gently, so
 // a tap is a small step, and grow to a full tilt while they are held.
 const TAP = 0.4;
 const FULL_AFTER_MS = 450;
 let heldSince: number | null = null;
 
-function onPage(x: number, y: number): { x: number; y: number } {
+function gently(x: number, y: number): { x: number; y: number } {
   const length = Math.hypot(x, y);
   if (length === 0) {
     heldSince = null;
@@ -168,7 +171,7 @@ export function steer(): Steer {
   const key = (name: string) => (keys.has(name) ? 1 : 0);
   let x = clamp(cross.x + key("ArrowRight") - key("ArrowLeft"));
   let y = clamp(cross.y + key("ArrowDown") - key("ArrowUp"));
-  if (steeringPage()) ({ x, y } = onPage(x, y));
+  if (steeringNear()) ({ x, y } = gently(x, y));
   return {
     x: clamp(pad.x + x),
     y: clamp(pad.y + y),
@@ -206,7 +209,10 @@ export function padCross(x: number, y: number): void {
  */
 export function keySteer(event: KeyboardEvent, down: boolean): boolean {
   const page = holdingPage();
-  if (page ? !PAGE_KEYS.has(event.key) && !(steering() && ARROWS.has(event.key)) : !STEER_KEYS.has(event.key)) {
+  const steers = page
+    ? PAGE_KEYS.has(event.key) || (steering() && ARROWS.has(event.key))
+    : STEER_KEYS.has(event.key) && !(taken?.what === "hands" && event.key.startsWith("Page"));
+  if (!steers) {
     // One let go after what it moved has ended.
     if (!down) keys.delete(event.key);
     return false;

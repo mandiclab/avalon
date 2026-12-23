@@ -62,6 +62,7 @@ export const sr: Texts = {
     folders: some("folder", "foldera", "foldera"),
     tickets: some("karta", "karte", "karata"),
     screenshots,
+    trophies: some("pehar", "pehara", "pehara"),
   },
 
   common: {
@@ -152,8 +153,24 @@ export const sr: Texts = {
     rotate: "Okreni",
     hours: (hours) => `${number(hours)} sati igranja`,
     perfect: (n) => `${n} igara sa svim dostignućima`,
-    trophies: (n, all) => `${games(n)} · ${achievements(all)}`,
-    noTrophies: "Otključaj sva dostignuća neke igre i njen pehar stoji ovde.",
+  },
+
+  trophies: {
+    none: "Otključaj sva dostignuća neke igre i njen pehar stoji ovde.",
+    completed: "Završeno",
+    completedOn: (day) => `Završeno ${day}`,
+    played: "Igrano",
+    last: (name) => `Poslednje: ${name}`,
+    rarest: (name) => `Najređe: ${name}`,
+    rarestOf: (percent) => `Najređe, ${percent}% igrača`,
+    inspect: "Uzmi u ruke",
+    readBack: "Pročitaj pozadi",
+    front: "Spreda",
+    openGame: "Otvori igru",
+    hide: "Skloni pehar",
+    show: "Vrati pehar",
+    hidden: "Sklonjeni pehari",
+    putAway: (n) => `${n} ${formOf(n, "sklonjen", "sklonjena", "sklonjenih")}`,
   },
 
   library: {

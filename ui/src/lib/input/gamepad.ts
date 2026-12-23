@@ -6,7 +6,7 @@ import { usedPad } from "./haptics";
 import { touch } from "./idle";
 import { padOwner, readPads } from "./pad";
 import { BUTTON, follow, holds, inUse, onPads, pads } from "./pads";
-import { holdingPage, padCross, padPull, padSteer, steered, steering, steeringPage } from "./steer";
+import { holdingPage, padCross, padPull, padSteer, steered, steering, steeringNear } from "./steer";
 
 const BUTTON_ACTIONS: ReadonlyArray<[number, Input]> = [
   [BUTTON.a, "confirm"],
@@ -148,8 +148,8 @@ function heldInputs(): Set<Input> {
   let turnX = 0;
   let turnY = 0;
   // Until something is steered, up and down on the D-pad are still actions.
-  const page = steeringPage();
-  const freeDpad = steers && !page && !steered();
+  const near = steeringNear();
+  const freeDpad = steers && !near && !steered();
   const onPage = holdingPage();
   const cross = { x: 0, y: 0 };
   for (const pad of pads()) {
@@ -169,7 +169,7 @@ function heldInputs(): Set<Input> {
     let moved = (steers || onPage) && Math.max(leftTrigger, rightTrigger) > STICK_THRESHOLD;
     if (steers) {
       // The pad tilted or pulled furthest steers.
-      const pressed = (index: number) => (page && holds(pad, index) ? 1 : 0);
+      const pressed = (index: number) => (near && holds(pad, index) ? 1 : 0);
       const crossX = pressed(BUTTON.right) - pressed(BUTTON.left);
       const crossY = pressed(BUTTON.down) - pressed(BUTTON.up);
       if (crossX || crossY) Object.assign(cross, { x: crossX, y: crossY });

@@ -36,7 +36,7 @@
   import ViewMenu, { type Destination } from "./lib/components/ViewMenu.svelte";
   import { openBackup, restoreBackup } from "./lib/backup";
   import { forgetVisited, toggleSite, type Site } from "./lib/browser/sites.svelte";
-  import { EXIT, POWER, RESTART, SLEEP } from "./lib/shapes";
+  import { EXIT, HIDE, POWER, RESTART, SHOW, SLEEP } from "./lib/shapes";
   import Search from "./lib/components/Search.svelte";
   import TopBar from "./lib/components/TopBar.svelte";
   import GameGrid, { type GridSection } from "./lib/views/GameGrid.svelte";
@@ -50,7 +50,7 @@
   import MediaHidden from "./lib/views/MediaHidden.svelte";
   import Trophies from "./lib/views/Trophies.svelte";
   import Downloads from "./lib/views/Downloads.svelte";
-  import { readTrophies } from "./lib/trophies.svelte";
+  import { trophies } from "./lib/trophies.svelte";
   import type { SeriesCard } from "./lib/media/feedCard";
   import { clipProgramme, getPlayer, seriesProgramme, showFilm, type Kind } from "./lib/media/library.svelte";
   import { pairAgain, pairControllers, pairing, pairingLines, turnBluetoothOn } from "./lib/pairing.svelte";
@@ -210,9 +210,8 @@
   // The pinned shelf it was on there, if it was on one.
   let homeShelf = $state<string | null>(null);
 
-  const perfect = $derived(ownedLoaded ? perfectGames(allGames) : null);
-  /** On Home the cursor is on the trophies, top right. */
-  let atTrophies = $state(false);
+  /** The trophies: one for every game with all its achievements, but for those put away. */
+  const perfect = $derived(ownedLoaded ? perfectGames(allGames).filter((game) => !trophies.hidden.includes(game.id)).length : null);
   /** The trophy the cursor was on in their cabinet. */
   let trophyFocus = $state<GameId | null>(null);
 
@@ -255,9 +254,9 @@
   const covering = $derived(!stage.journey && (menuOpen || optionsOpen || searching || dark));
   // Behind every screen but Home the scene steps back, so what is being set or
   // looked for reads clearly: out of focus behind games and pictures, gone
-  // behind lists and the trophies, where only the theme's colours stay. Going away, or with a
+  // behind lists, where only the theme's colours stay. Going away, or with a
   // game starting, it is itself again.
-  const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden", "padLight", "trophies", "downloads"];
+  const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden", "padLight", "downloads"];
   const look = $derived(view === "home" || goingAway || starting || stage.journey ? "clear" : LISTS.includes(view) ? "plain" : "soft");
   // It has settled once that long has passed since the look last changed, and,
   // out of focus, once the scene says it is there: gone through quickly, or with
@@ -730,11 +729,18 @@
     );
   }
 
-  /** Up from the games on Home. By the time the cabinet is opened it knows what is in it. */
-  function toTrophies(): boolean {
-    if (!perfect) return false;
-    run(readTrophies);
-    return (atTrophies = true);
+  function openTrophyMenu(game: Game, hidden: boolean) {
+    openMediaMenu(game.title, [
+      { label: say.trophies.openGame, icon: ICONS.cover, run: () => openFrom("trophies", game) },
+      {
+        label: hidden ? say.trophies.show : say.trophies.hide,
+        icon: hidden ? ICONS.show : ICONS.hide,
+        run: () => {
+          cue(hidden ? "add" : "remove");
+          trophies.hide(game.id, !hidden);
+        },
+      },
+    ]);
   }
 
   function closePage(then: (() => void) | null = null) {
@@ -957,7 +963,8 @@
     // A cover between its neighbours, on its way to either side; a shelf, up or down.
     move: "M8 4h8v16H8zM4.5 8.5L1 12l3.5 3.5M19.5 8.5L23 12l-3.5 3.5",
     moveShelf: "M4 8h16v8H4zM8.5 4.5L12 1l3.5 3.5M8.5 19.5L12 23l3.5-3.5",
-    hide: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4",
+    hide: HIDE,
+    show: SHOW,
     remove: "M5 12h14",
     shelves: "M3 5h18M3 12h18M3 19h18M7 3v4M14 10v4M10 17v4",
     // The house of the Home tile.
@@ -1486,7 +1493,6 @@
       return show(clipProgramme(thing.clip));
     }
     page = null;
-    atTrophies = false;
     feedLevel = "closed";
     if (thing.kind === "game") {
       // Its page stands over Home, with nothing beside it.
@@ -1508,13 +1514,16 @@
     if (to === "search") return openSearch();
     viewMenu = false;
     page = null;
-    atTrophies = false;
     feedLevel = "closed";
     pageLevel = "page";
     if (to === "library") openLibrary();
     else if (to === "wishlist" && view !== to) openWishlist();
     else if (to === "downloads" && view !== to) {
       downloadsFocus = null;
+      go(to);
+    }
+    else if (to === "trophies" && view !== to) {
+      trophyFocus = null;
       go(to);
     }
     else if (view !== to) go(to);
@@ -1591,8 +1600,6 @@
         owned={gamesById}
         onFeedGame={openFeedGame}
         onFeedSeries={openFeedSeries}
-        onTrophies={toTrophies}
-        above={atTrophies}
         onOptions={openGameMenu}
         pinned={pinnedShelves}
         onShelfOptions={(game, shelf) => openGameMenu(game, true, true, shelf)}
@@ -1743,7 +1750,7 @@
     </div>
   {:else if view === "trophies"}
     <div class="view" class:paged={page && !page.closing} class:returning={page?.closing} in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
-      <Trophies games={gamesById} bind:focus={trophyFocus} {run} onOpen={(game) => openFrom("trophies", game)} onBack={() => go("home")} />
+      <Trophies games={gamesById} bind:focus={trophyFocus} {run} onOptions={openTrophyMenu} onBack={() => go("home")} />
     </div>
   {:else if view === "downloads"}
     <div class="view" class:paged={page && !page.closing} class:returning={page?.closing} in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
@@ -1824,12 +1831,6 @@
         hours={ownedLoaded ? totalHours(allGames) : null}
         ready={power === "on"}
         hidden={stage.exploring || pageLevel === "screenshot" || pageLevel === "manual" || feedLevel === "pictures"}
-        chosen={atTrophies && view === "home" && !page}
-        onOpen={() => {
-          trophyFocus = null;
-          go("trophies");
-        }}
-        onLeave={() => (atTrophies = false)}
       />
     </div>
   </div>

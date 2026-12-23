@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** Where the menu's strips go. */
-  export type Destination = "search" | "home" | "library" | "browser" | "media" | "wishlist" | "downloads" | "settings";
+  export type Destination = "search" | "home" | "library" | "browser" | "media" | "wishlist" | "trophies" | "downloads" | "settings";
 </script>
 
 <script lang="ts">
@@ -54,6 +54,7 @@
     { to: "browser", place: "browser", name: say.places.browser },
     { to: "media", place: "media", name: say.places.media },
     { to: "wishlist", place: "wishlist", name: say.places.wishlist },
+    { to: "trophies", place: "trophies", name: say.places.trophies },
     { to: "downloads", place: "downloads", name: say.places.downloads },
     { to: "settings", place: "settings", name: say.places.settings },
   ];

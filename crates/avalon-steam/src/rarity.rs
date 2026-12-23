@@ -16,10 +16,19 @@ const FRESH: Duration = Duration::from_secs(24 * 60 * 60);
 /// The share of players who have each achievement of `app_id`, in percent.
 pub fn of(cache: &Cache, app_id: u32) -> HashMap<String, f32> {
     cache
-        .get(&format!("rarity-{app_id}"), FRESH, || {
+        .get(&name(app_id), FRESH, || {
             parse(&cache::fetch(&format!("{URL}?gameid={app_id}"))?)
         })
         .unwrap_or_default()
+}
+
+/// The same as it was last heard, without asking: empty if it never was.
+pub fn known(cache: &Cache, app_id: u32) -> HashMap<String, f32> {
+    cache.kept(&name(app_id)).unwrap_or_default()
+}
+
+fn name(app_id: u32) -> String {
+    format!("rarity-{app_id}")
 }
 
 #[derive(Deserialize)]

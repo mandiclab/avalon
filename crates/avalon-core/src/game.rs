@@ -128,11 +128,48 @@ pub struct Pictures {
 }
 
 /// The trophy of a game with every achievement unlocked.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Trophy {
     pub game: GameId,
     /// When the last of them was unlocked, in Unix seconds, if known.
     pub won: Option<u64>,
+    /// The name of that last one.
+    pub last: Option<String>,
+    /// The one the fewest players have, if that was ever heard.
+    pub rarest: Option<Rarest>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Rarest {
+    pub name: String,
+    /// Share of all players who have it, in percent.
+    pub percent: f32,
+}
+
+impl Trophy {
+    /// The trophy these achievements make, if every one of them is unlocked.
+    pub fn of(game: GameId, achievements: &[Achievement]) -> Option<Self> {
+        let won: Vec<(u64, &Achievement)> = achievements
+            .iter()
+            .map(|one| Some((one.unlocked_at?, one)))
+            .collect::<Option<_>>()?;
+        let last = won.iter().max_by_key(|(at, _)| *at)?;
+        let rarest = achievements
+            .iter()
+            .filter_map(|one| Some((one.rarity?, one)))
+            .min_by(|(a, _), (b, _)| a.total_cmp(b));
+        // Unlocked, but nobody knows when: 0.
+        let known = last.0 > 0;
+        Some(Self {
+            game,
+            won: known.then_some(last.0),
+            last: known.then(|| last.1.name.clone()),
+            rarest: rarest.map(|(percent, one)| Rarest {
+                name: one.name.clone(),
+                percent,
+            }),
+        })
+    }
 }
 
 /// What a game's public store page says about it.
@@ -343,5 +380,36 @@ mod tests {
         assert_eq!(id.as_str(), "steam:730");
         assert_eq!(id.source(), "steam");
         assert_eq!(id.key(), "730");
+    }
+
+    #[test]
+    fn a_trophy_takes_every_achievement() {
+        let one = |name: &str, unlocked_at, rarity| Achievement {
+            id: name.to_owned(),
+            name: name.to_owned(),
+            description: String::new(),
+            hidden: false,
+            unlocked_at,
+            icon: None,
+            icon_locked: None,
+            rarity,
+        };
+        let game = || GameId::new("steam", "10");
+        let all = [
+            one("a", Some(5), Some(40.0)),
+            one("b", Some(9), Some(0.7)),
+            one("c", Some(7), None),
+        ];
+        let trophy = Trophy::of(game(), &all).unwrap();
+        assert_eq!((trophy.won, trophy.last.as_deref()), (Some(9), Some("b")));
+        assert_eq!(trophy.rarest.unwrap().percent, 0.7);
+
+        assert!(Trophy::of(game(), &[one("a", Some(5), None), one("b", None, None)]).is_none());
+        assert!(Trophy::of(game(), &[]).is_none());
+        let undated = Trophy::of(game(), &[one("a", Some(0), None)]).unwrap();
+        assert_eq!(
+            (undated.won, undated.last, undated.rarest),
+            (None, None, None)
+        );
     }
 }

@@ -59,6 +59,7 @@ export const en = {
     folders: some("folder"),
     tickets: some("ticket"),
     screenshots: some("screenshot"),
+    trophies: some("trophy", "trophies"),
   },
 
   common: {
@@ -150,8 +151,24 @@ export const en = {
     rotate: "Rotate",
     hours: (hours: number) => `${number(hours)} hours played`,
     perfect: (n: number) => `${n} perfect games`,
-    trophies: (n: number, all: number) => `${games(n)} · ${number(all)} achievements`,
-    noTrophies: "Unlock every achievement of a game and its trophy stands here.",
+  },
+
+  trophies: {
+    none: "Unlock every achievement of a game and its trophy stands here.",
+    completed: "Completed",
+    completedOn: (day: string) => `Completed ${day}`,
+    played: "Played",
+    last: (name: string) => `Last: ${name}`,
+    rarest: (name: string) => `Rarest: ${name}`,
+    rarestOf: (percent: string) => `Rarest, ${percent}% of players`,
+    inspect: "Inspect",
+    readBack: "Read the back",
+    front: "Front",
+    openGame: "Open game",
+    hide: "Hide trophy",
+    show: "Show trophy again",
+    hidden: "Hidden trophies",
+    putAway: (n: number) => `${n} put away`,
   },
 
   library: {

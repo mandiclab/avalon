@@ -28,13 +28,8 @@ impl Cache {
         fresh: Duration,
         ask: impl FnOnce() -> Option<T>,
     ) -> Option<T> {
-        let file = self
-            .dir
-            .as_ref()
-            .map(|dir| dir.join(format!("{name}.json")));
-        let kept = || -> Option<T> {
-            serde_json::from_str(&fs::read_to_string(file.as_ref()?).ok()?).ok()
-        };
+        let file = self.file(name);
+        let kept = || self.kept(name);
         let young = file
             .as_ref()
             .and_then(|file| fs::metadata(file).ok()?.modified().ok()?.elapsed().ok())
@@ -55,6 +50,15 @@ impl Cache {
                 .and_then(|()| fs::rename(&tmp, file));
         }
         Some(answer)
+    }
+
+    /// The answer called `name` as it was kept, however old; nothing is asked.
+    pub fn kept<T: DeserializeOwned>(&self, name: &str) -> Option<T> {
+        serde_json::from_str(&fs::read_to_string(self.file(name)?).ok()?).ok()
+    }
+
+    fn file(&self, name: &str) -> Option<PathBuf> {
+        Some(self.dir.as_ref()?.join(format!("{name}.json")))
     }
 }
 
@@ -95,6 +99,8 @@ mod tests {
         assert_eq!(cache.get("a", day, || Some(2)), Some(1));
         assert_eq!(cache.get("a", Duration::ZERO, || Some(3)), Some(3));
         assert_eq!(cache.get::<u32>("a", Duration::ZERO, || None), Some(3));
+        assert_eq!(cache.kept::<u32>("a"), Some(3));
+        assert_eq!(cache.kept::<u32>("b"), None);
 
         fs::remove_dir_all(dir).unwrap();
     }

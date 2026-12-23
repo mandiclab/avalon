@@ -105,6 +105,10 @@ export interface Trophy {
   game: GameId;
   /** When the last of them was unlocked, in Unix seconds, if known. */
   won: number | null;
+  /** The name of that last one. */
+  last: string | null;
+  /** The one the fewest players have (percent of all of them), if that was ever heard. */
+  rarest: { name: string; percent: number } | null;
 }
 
 /** What a game's public store page says about it. */

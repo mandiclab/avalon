@@ -242,7 +242,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   srednjoj liniji; dugme se blago pritisne kad se upotrebi. Ispod njih je jačina plejera
   (zvučnik i linija): gore/dole menja po 10%, čuva se, a addon svira tom jačinom (Vuk, 2026-12-10). Početno je 30%, da muzika iz igara bude diskretna; ista jačina stoji i u Settings > Audio, pod imenom addona koji pušta muziku (Vuk, 2026-12-15). U malom widgetu se dugmad ispod
   ne vide (Vuk, 2026-12-10). X, bumperi i Y rade bilo gde u meniju. Plejer se otvara
-  samo iz View menija; **D-pad gore** sa igre na redu ga ne otvara (Vuk, 2026-12-10), nego od 2026-12-23 vodi na pehare gore desno. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Addon koji pušta muziku može da sakrije mali gramofon u uglu (svoje podešavanje); plejer u View meniju ostaje (Vuk, 2026-12-14).
+  samo iz View menija; **D-pad gore** sa igre na redu ga ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Addon koji pušta muziku može da sakrije mali gramofon u uglu (svoje podešavanje); plejer u View meniju ostaje (Vuk, 2026-12-14).
 - **Žive ikonice** (Vuk, 2026-12-10): kad se kocka (ili Home, +) izabere, njena ikonica jednom, tiho pokaže
   čemu služi, i vrati se kad kursor ode.
   Settings: kvadratići na klizačima odu na nova mesta. Library: gornja dva
@@ -456,7 +456,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   na maloj slici, a kad se sve smiri cela pozadina postane **jedna mala slika** (`lib/sheet.ts`) koja se crta 30 puta u sekundi.
   Ispod menija, iza slike filma i kad avalon nije ispred, stoji.
 - **Gore desno na Home:** sat, tanka crta, Steam ime i kvadratna profilna slika (čita se sa diska,
-  nalog sa kojim se Steam poslednji prijavio). Desno od slike je mesto za pehar. Status
+  nalog sa kojim se Steam poslednji prijavio). Desno od slike su sati i broj pehara, samo da se vide: kursor tamo ne ide (Vuk, 2026-12-23). Status
   online je izbačen (avalon ne može pouzdano da ga zna). U Settings **24-hour clock**
   (uključen); isključen je 12h sa AM/PM.
 - U Settings **Invert rotation** (isključen): dok se istražuje svemir, desni stik okreće i
@@ -892,11 +892,21 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
     Isto i kad je pri izlasku izabrana igra: svemir se tada budi iza njene slike, pa i on
     dobije ceo ekran umesto da ostane zamrznut gore.
   - **Pehar** i broj Perfect igara stoje desno od avatara i blesnu jednom kad broj poraste.
-  - **Vitrina sa peharima** (Vuk, 2026-12-23): sa igre na redu **gore** vodi na pehar gore desno (dobije beli okvir), a A
-    otvara vitrinu: staklene police, po 6 pehara, i svaka igra sa 100% ima **svoj pehar**. U njegovoj čaši leži planeta te igre,
-    ista kao u svemiru, pa nema dva ista. Ispod su ime igre i dan kad je otključan poslednji achievement; najnoviji je prvi.
-    Izabran poraste i ivica police zasija ispod njega. A otvara stranicu igre na achievementima, B vraća. Spojene igre imaju
-    jedan pehar, sakrivene nijedan. Iza vitrine je samo boja teme, da se planete iz svemira ne mešaju sa onima u peharima.
+  - **Vitrina sa peharima** (Vuk, 2026-12-23: prvi pehari su bili "previše nekako generično"; "da se inspektuje pa da se rotira",
+    "da se trofej sakrije", i "glupo da može samo iz igrica"): svaka igra sa 100% ima **svoj pehar** u 3D. U držaču sa dve
+    drške leži planeta te igre, ista kao u svemiru, pa nema dva ista; na crnom postolju je urezan njen logo.
+    - **Metal** kaže koliko je redak njen najređi achievement: **srebro**, **zlato** kad ga ima manje od 5% igrača, **beli porcelan**
+      ispod 1%. Procenti su Steamovi (javni, bez ključa); dok se za neku igru ne saznaju, pehar je srebrn.
+    - **Police** su od stakla, po 6 pehara, poslednji osvojen je prvi. Izabran je veći, iza njega je svetlo i polako se okreće; ime
+      igre i dan kad je završena pišu gore levo. Iza vitrine je svemir, zamućen kao iza Library.
+    - **A uzima pehar u ruke:** desni (i levi) stik ili prst po touchpadu ga okreću, L2/R2 približavaju, L1/R1 idu na sledeći. A ga
+      okrene i priđe da se pročita **poleđina**: dan, sati, broj achievementa, poslednji i najređi. Ispod postolja je redni broj
+      (№ 1 je prvi osvojen). Dok ga niko ne dodirne, okreće se sam.
+    - **Opcije:** Open game (stranica igre na achievementima) i **Hide trophy**. Sakriveni su iza male kartice na kraju poslednje
+      police, odatle se vraćaju, i ne broje se gore desno.
+    - **Ulaz** je **Trophies u View meniju**, sa svakog mesta. Dolazak na gore sa igre na Home-u je izbačen.
+    - Spojene igre imaju jedan pehar, sakrivene igre nijedan. Pehare crta avalon sam (`lib/trophy/`), bez tuđe 3D biblioteke. U
+      vitrini su slike nacrtane jednom, uživo se crta samo izabran, a kad se vitrina zatvori grafičkoj se sve vrati.
   - Između avatara i pehara: bela peščanik ikonica i ukupni sati svih igara koje nisu
     sakrivene (spojene igre se broje jednom), npr. "5,012 h" (Vuk, 2026-12-10).
 - **Svetla igara (scena `lights`, sada isključena):** u temi za svaku igru iz reda na početnom ekranu

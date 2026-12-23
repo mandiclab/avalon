@@ -18,11 +18,11 @@
   //   browser:  the globe turns half a turn and comes to rest
   //   media:    the clapperboard's arm is lifted and comes down
   //   store:    the shop's shutter rolls up, and there stands a game
+  //   trophies: a glint at the cup's edge
   //   add:      the plus reaches out and turns a quarter, to a plus again
   import Clapper from "./Clapper.svelte";
   import Globe from "./Globe.svelte";
   import ShopFront from "./ShopFront.svelte";
-  import { TROPHY } from "../shapes";
 
   interface Props {
     place: Place;
@@ -46,7 +46,10 @@
   {:else if place === "search"}
     <path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L21 21" />
   {:else if place === "trophies"}
-    <path class="solid" d={TROPHY} />
+    <!-- A cup with its two handles; the glint is seen only as it passes. -->
+    <path d="M6.5 7.5h11v2.2c0 3-2 5.1-4.4 5.6v2.2c0 1.1.6 1.8 1.7 1.8h1.4v2.2H7.8v-2.2h1.4c1.1 0 1.7-.7 1.7-1.8v-2.2C8.5 14.8 6.5 12.7 6.5 9.7z" />
+    <path d="M6.5 9H3.2c.1 2.7 1.5 4.3 4.3 4.7M17.5 9h3.3c-.1 2.7-1.5 4.3-4.3 4.7" />
+    <path class="glint" d="M20.5 0l.75 3.25L24.5 4l-3.25.75L20.5 8l-.75-3.25L16.5 4l3.25-.75z" />
   {:else if place === "downloads"}
     <!-- An arrow down, onto a tray. -->
     <path d="M12 3v12M7 10.5l5 5 5-5M3.5 16v4.5h17V16" />
@@ -88,9 +91,31 @@
     stroke-linejoin: miter;
   }
 
-  .solid {
+  /* Trophies: the glint flares up turning a little, then fades as it keeps turning. */
+  .glint {
     fill: var(--text);
     stroke: none;
+    opacity: 0;
+    transform-origin: 20.5px 4px;
+  }
+
+  .active .glint {
+    animation: glint 1400ms var(--ease-in-out) 200ms both;
+  }
+
+  @keyframes glint {
+    0% {
+      opacity: 0;
+      transform: scale(0.2) rotate(-40deg);
+    }
+    40% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+      transform: scale(0.5) rotate(35deg);
+    }
   }
 
   /* Every moving part turns and scales around points of the 24 grid. */

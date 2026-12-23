@@ -66,7 +66,7 @@ pub trait GameSource: Send + Sync {
         None
     }
 
-    /// The same without asking the network, so without how rare each is.
+    /// The same without asking the network: how rare each is only if it was asked before.
     fn known_achievements(&self, id: &GameId) -> Option<Vec<Achievement>> {
         self.achievement_list(id)
     }

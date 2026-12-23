@@ -17,3 +17,7 @@ export const RESTART = "M20 12a8 8 0 1 1-2.6-5.9M20 3.5v4h-4";
 
 /** Shutting the computer down: the power symbol. */
 export const POWER = "M12 3v8.5M6.5 6.5a8 8 0 1 0 11 0";
+
+/** Out of sight: an eye struck through. */
+export const HIDE = "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 20L20 4";
+export const SHOW = "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5";

@@ -93,7 +93,7 @@ impl Catalog {
             .unwrap_or_default())
     }
 
-    /// The same from this computer only: at once, but without how rare each is.
+    /// The same from this computer only: at once, and how rare each is as it was last heard, if it was.
     pub fn known_achievements(&self, id: &GameId) -> Result<Vec<Achievement>> {
         Ok(self
             .source(id.source())?

@@ -6,6 +6,7 @@ use std::{
     collections::HashSet,
     iter,
     sync::{MutexGuard, PoisonError},
+    thread,
 };
 
 use avalon_core::{
@@ -171,35 +172,56 @@ pub fn pictures(state: State<'_, AppState>) -> CommandResult<Vec<Pictures>> {
     Ok(pictures)
 }
 
+/// How many games Steam is asked of at once.
+const ASKED_AT_ONCE: usize = 8;
+
 /// A trophy for every game with all its achievements, the newest first; a
-/// game merged into another has it in that one. Read from this computer only.
+/// game merged into another has it in that one. Read from this computer only,
+/// unless `ask`: then how rare the achievements are is asked of the network
+/// for the games it was never heard of.
 #[tauri::command(async)]
-pub fn trophies(state: State<'_, AppState>) -> CommandResult<Vec<Trophy>> {
+pub fn trophies(state: State<'_, AppState>, ask: bool) -> CommandResult<Vec<Trophy>> {
     let games = visible_games(&state)?;
     let absorbed: HashSet<&GameId> = games.iter().flat_map(|game| &game.merged).collect();
-    let mut trophies: Vec<Trophy> = games
+    let catalog = &state.catalog;
+    let trophy = |game: &Game| {
+        iter::once(&game.id)
+            .chain(&game.merged)
+            .filter_map(|id| {
+                let mut list = catalog.known_achievements(id).ok()?;
+                if ask && !list.is_empty() && list.iter().all(|one| one.rarity.is_none()) {
+                    list = catalog.achievement_list(id).ok()?;
+                }
+                Trophy::of(game.id.clone(), &list)
+            })
+            .min_by_key(|trophy| trophy.won.unwrap_or(u64::MAX))
+            .unwrap_or_else(|| Trophy {
+                game: game.id.clone(),
+                won: None,
+                last: None,
+                rarest: None,
+            })
+    };
+    let perfect: Vec<&Game> = games
         .iter()
         .filter(|game| !absorbed.contains(&game.id))
         .filter(|game| {
             game.achievements
                 .is_some_and(|has| has.total > 0 && has.unlocked >= has.total)
         })
-        .map(|game| Trophy {
-            game: game.id.clone(),
-            won: iter::once(&game.id)
-                .chain(&game.merged)
-                .filter_map(|id| won(&state.catalog.known_achievements(id).ok()?))
-                .min(),
-        })
         .collect();
+    let mut trophies: Vec<Trophy> = Vec::with_capacity(perfect.len());
+    for some in perfect.chunks(ASKED_AT_ONCE) {
+        thread::scope(|scope| {
+            let asked: Vec<_> = some
+                .iter()
+                .map(|game| scope.spawn(|| trophy(game)))
+                .collect();
+            trophies.extend(asked.into_iter().filter_map(|one| one.join().ok()));
+        });
+    }
     trophies.sort_by_key(|trophy| Reverse(trophy.won));
     Ok(trophies)
-}
-
-/// When the last of a game's achievements was unlocked, if all of them are.
-fn won(achievements: &[Achievement]) -> Option<u64> {
-    let times: Option<Vec<u64>> = achievements.iter().map(|one| one.unlocked_at).collect();
-    times?.into_iter().max().filter(|&time| time > 0)
 }
 
 /// What the game's public store page says; may take as long as the network does.

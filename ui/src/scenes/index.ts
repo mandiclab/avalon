@@ -12,6 +12,8 @@ import Space from "./space/Space.svelte";
 /** A game can be found in the scene (stage.find): the camera goes to it. */
 export const finds = true;
 export { BODY, drawBody } from "./space/portrait";
+export { findPalettes, knownPalette, type Palette } from "./space/palette";
+export { hash } from "./space/random";
 
 /**
  * What a scene draws out of focus, as one small picture, `passed` ms after the
