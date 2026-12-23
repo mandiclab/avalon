@@ -16,9 +16,13 @@ use std::{
 };
 
 use avalon_pads::{Button, Family, Pad, Pads, Triggers};
-use tauri::{AppHandle, Emitter, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
-use crate::{log, overlay, play};
+use crate::{
+    front, log,
+    mouse::{self, Mouse},
+    overlay, play,
+};
 
 const EVENT: &str = "pads";
 
@@ -26,6 +30,8 @@ const EVENT: &str = "pads";
 const FOLLOWED: Duration = Duration::from_millis(4);
 /// Behind a game only the main button counts.
 const BEHIND: Duration = Duration::from_millis(16);
+/// As often as an ordinary mouse, while one of them is the mouse.
+const MOUSE: Duration = Duration::from_millis(8);
 /// With none connected, how soon a new one is noticed.
 const NONE: Duration = Duration::from_millis(500);
 /// Batteries go down slowly.
@@ -70,6 +76,9 @@ enum Task {
     },
     Dress(Dress),
     Click(bool),
+    /// Into whatever has the front, from the keyboard over it.
+    Write(String),
+    Strike(mouse::Key),
 }
 
 /// What the interface wants of the controllers beside being told of them.
@@ -91,6 +100,18 @@ pub fn pads_dress(dress: Dress) {
 #[tauri::command]
 pub fn pads_click(on: bool) {
     ask(Task::Click(on));
+}
+
+/// Writes into whatever has the front.
+#[tauri::command]
+pub fn mouse_write(text: String) {
+    ask(Task::Write(text));
+}
+
+/// Presses a key there.
+#[tauri::command]
+pub fn mouse_strike(key: mouse::Key) {
+    ask(Task::Strike(key));
 }
 
 fn ask(task: Task) {
@@ -150,6 +171,7 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
     let mut full = false;
     let mut click = false;
     let mut charged_at: Option<Instant> = None;
+    let mut mouse = Mouse::new();
     loop {
         let changed = pads.read();
 
@@ -170,6 +192,23 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
                 told = now;
                 told_at = Instant::now();
             }
+        }
+
+        // Over a launcher or a window of Steam's one of them is the mouse.
+        let is_mouse = mouse::is_on() && !pads.all().is_empty() && {
+            let home = pages.iter().any(|page| page != overlay::LABEL);
+            let playing = play::playing();
+            let wanted = mouse::wanted(!pages.is_empty(), home, playing.is_some());
+            if wanted {
+                let window = playing.map_or(0, |playing| playing.window);
+                if let Some(whose) = mouse.work(pads.all(), window) {
+                    overlay::keyboard(app, family(whose));
+                }
+            }
+            wanted
+        };
+        if !is_mouse {
+            mouse.rest();
         }
 
         if changed || charged_at.is_none_or(|at| at.elapsed() >= BATTERY) {
@@ -209,7 +248,13 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
                 Err(RecvTimeoutError::Disconnected) => return,
             }
         } else {
-            thread::sleep(if pages.is_empty() { BEHIND } else { FOLLOWED });
+            thread::sleep(if !pages.is_empty() {
+                FOLLOWED
+            } else if is_mouse {
+                MOUSE
+            } else {
+                BEHIND
+            });
             None
         };
         for task in first.into_iter().chain(asked.try_iter()) {
@@ -227,17 +272,28 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
                 } => pads.rumble(id, strong, weak, milliseconds),
                 Task::Dress(wanted) => dress = Some(wanted),
                 Task::Click(on) => click = on,
+                Task::Write(text) => mouse.write(&text),
+                Task::Strike(key) => mouse.strike(key),
             }
         }
     }
 }
 
-/// Over a game it brings up the overlay, and takes it away. In front, avalon's
+/// Over a game it brings up the overlay, and takes it away; from a window of
+/// Steam's it leads back to avalon. In front, avalon's
 /// pages answer it themselves.
 fn main_button(app: &AppHandle) {
     let in_front = following(|pages| pages.iter().any(|page| page != overlay::LABEL));
-    if !in_front && play::playing().is_some() {
+    if in_front {
+        return;
+    }
+    if play::playing().is_some() {
         overlay::toggle(app);
+    } else if mouse::over_steam() {
+        overlay::hide(app);
+        if let Some(main) = app.get_webview_window("main") {
+            front::come_back(&main);
+        }
     }
 }
 

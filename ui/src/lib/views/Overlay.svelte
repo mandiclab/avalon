@@ -3,14 +3,17 @@
   import { listen } from "@tauri-apps/api/event";
   import { onMount } from "svelte";
   import { cue } from "../audio";
+  import Keyboard, { type Typist } from "../browser/Keyboard.svelte";
   import { api, imageSources } from "../api";
   import FallbackImage from "../components/FallbackImage.svelte";
-  import Hints from "../components/Hints.svelte";
+  import Hints, { type Hint } from "../components/Hints.svelte";
   import { inOrder } from "../achievements";
   import { clock as clockOf } from "../format";
   import { onAction, padBatteries, startInput, type Action, type Charge } from "../input";
+  import { usedDevice, type Device } from "../input/device.svelte";
   import { settings } from "../settings.svelte";
   import { readSound, setComputerVolume, sound } from "../sound.svelte";
+  import { stage } from "../stage.svelte";
   import type { Achievement, Game, GameId } from "../types";
 
   // avalon's own overlay, in its own see-through window over the game (see
@@ -19,8 +22,11 @@
   // controllers' batteries, the game, how long it has been played, its newest
   // achievements, how loud the computer is, and the way back: to the game (B, or
   // the main button again), to avalon with the game left running, or out of it.
+  //
+  // The same window shows avalon's keyboard over a launcher or a game, alone:
+  // it writes into whatever has the front (src-tauri/src/mouse).
 
-  type Playing = { id: GameId; since: number; mayPause: boolean; paused: boolean };
+  type Playing = { id: GameId; since: number; mayPause: boolean; paused: boolean; mouse: boolean };
 
   let playing = $state<Playing | null>(null);
   let game = $state<Game | null>(null);
@@ -35,7 +41,7 @@
   let quitting = $state(false);
   let error = $state<string | null>(null);
 
-  type Row = { name: string } & ({ run: () => void } | { volume: true });
+  type Row = { name: string; is?: string; mouse?: true } & ({ run: () => void } | { volume: true });
 
   const back = () => invoke("overlay_close");
   const rows = $derived<Row[]>([
@@ -44,6 +50,12 @@
     ...(playing?.mayPause ? [{ name: playing.paused ? "Resume game" : "Pause game", run: pause }] : []),
     // Where the system lets it be set.
     ...(sound.volume === null ? [] : [{ name: "Volume", volume: true as const }]),
+    {
+      name: "Mouse and keyboard",
+      is: playing?.mouse ? "On" : "Off",
+      mouse: true,
+      run: () => invoke("overlay_mouse", { on: !playing?.mouse }),
+    },
     { name: "Go to avalon", run: () => invoke("overlay_to_avalon") },
     { name: quitting ? "Are you sure?" : "Quit game", run: quit },
   ]);
@@ -70,6 +82,13 @@
     invoke("overlay_quit").catch((cause) => (error = String(cause)));
   }
 
+  /** What the controller does then. */
+  const MOUSE_HINTS: Hint[] = [
+    { button: "sticks", label: "Mouse" },
+    { button: "confirm", label: "Click" },
+    { button: "continue", label: "Keyboard" },
+  ];
+
   /** How loud the computer is, the game with it. */
   const VOLUME_STEPS = 20;
   function louder(step: number) {
@@ -81,7 +100,28 @@
 
   const readBatteries = () => padBatteries().then((read) => (batteries = read), () => {});
 
+  let typing = $state(false);
+  const strike = (key: string) => invoke("mouse_strike", { key });
+  const typist: Typist = {
+    type: (text) => invoke("mouse_write", { text }),
+    erase: () => strike("erase"),
+    enter: () => strike("enter"),
+    move: (by) => strike(by < 0 ? "left" : "right"),
+    step: (by) => {
+      strike(by < 0 ? "up" : "down");
+      return "text";
+    },
+    close: () => invoke("overlay_keyboard_close"),
+  };
+
+  /** Shown over what is to be written into, without the focus. */
+  function write(device: Device) {
+    usedDevice(device);
+    stage.unfocused = typing = true;
+  }
+
   async function load() {
+    stage.unfocused = typing = false;
     shown++;
     focus = 0;
     quitting = false;
@@ -107,12 +147,21 @@
       now = Date.now();
       readBatteries();
     }, 15_000);
-    const off = listen("overlay-shown", load);
+    const offs = [
+      listen("overlay-shown", load),
+      listen<string>("overlay-keyboard", ({ payload }) => write(payload === "playstation" ? "playstation" : "xbox")),
+    ];
+    // Gone, it is the menu again.
+    const hidden = () => {
+      if (document.hidden) stage.unfocused = typing = false;
+    };
+    document.addEventListener("visibilitychange", hidden);
     load();
     return () => {
       stopInput();
       clearInterval(clock);
-      off.then((stop) => stop());
+      document.removeEventListener("visibilitychange", hidden);
+      for (const off of offs) off.then((stop) => stop());
     };
   });
 
@@ -162,6 +211,9 @@
 </script>
 
 <div class="overlay">
+  {#if typing}
+    <Keyboard {typist} enter="Enter" />
+  {:else}
   {#key shown}
     <div class="scrim"></div>
     <aside class="panel">
@@ -220,6 +272,7 @@
           <li class:focused={focus === i}>
             <div class="plate"></div>
             <span>{row.name}</span>
+            {#if row.is}<span class="value">{row.is}</span>{/if}
             {#if "volume" in row}
               {@const level = sound.volume ?? 0}
               <div class="volume" role="meter" aria-label="Volume" aria-valuenow={level * 100}>
@@ -233,7 +286,7 @@
 
       <div class="hints">
         <Hints
-          hints={[
+          hints={rows[focus]?.mouse ? MOUSE_HINTS : [
             "volume" in (rows[focus] ?? rows[0]) ? { button: "move", label: "Volume" } : { button: "confirm", label: "Select" },
             { button: "back", label: "Back to game" },
           ]}
@@ -241,6 +294,7 @@
       </div>
     </aside>
   {/key}
+  {/if}
 </div>
 
 <style>
@@ -265,7 +319,7 @@
     left: 0;
     display: flex;
     flex-direction: column;
-    gap: 2.8vh;
+    gap: 2.2vh;
     width: 56vh;
     padding: 5vh 4.5vh 4.5vh;
     background: rgb(8 8 10 / 0.88);
@@ -438,7 +492,7 @@
   .actions {
     display: flex;
     flex-direction: column;
-    gap: 0.8vh;
+    gap: 0.7vh;
     margin-top: auto;
   }
 
@@ -447,7 +501,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 5.2vh;
+    height: 4.9vh;
     padding: 0 2.4vh;
     font-size: 2.2vh;
     font-weight: 700;

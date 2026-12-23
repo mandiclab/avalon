@@ -86,9 +86,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Naš overlay:** dok se igra igra (avalon sakriven), **glavno dugme** (Xbox, PS, Steam) otvara avalonov providan
   prozor preko igre: igra se zatamni, a sleva uklizi panel sa satom, logom igre, koliko se igra
   ova sesija i achievementima (x / y i tri najnovija). Pored sata su
-  baterije džojstika koji ih javljaju. Dole: **Back to game**, **Volume** (jačina celog računara, levo/desno), **Go to avalon**
-  (igra ostaje upaljena) i **Pause game** / **Resume game** (vidi ispod) i
-  **Quit game** (prvo pita "Are you sure?"; igra još može da pita za čuvanje) (Vuk, 2026-12-23). **B** ili opet
+  baterije džojstika koji ih javljaju. Dole: **Back to game**, **Volume** (jačina celog računara, levo/desno), **Pause game** /
+  **Resume game** i **Mouse and keyboard** (vidi ispod), **Go to avalon** (igra ostaje upaljena) i **Quit game** (prvo pita "Are you sure?"; igra još može da pita za čuvanje) (Vuk, 2026-12-23). **B** ili opet
   glavno dugme vraća u igru. Ništa se ne ubacuje u igru (anti-cheat nema na šta da se buni), pa
   radi preko igara u prozoru i borderless fullscreenu, a preko pravog exclusive fullscreena ne
   može. Igra i dalje čuje kontroler dok je overlay otvoren (većina igara se pauzira ili ne
@@ -97,6 +96,13 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   ništa ne ubacuje); nastavi se na Resume game, na povratak u igru, na Quit i kad se avalon zatvori ili padne. Ostaje
   pauzirana i kad se ode u avalon. Ne nudi se za igre koje se po Steamovoj strani igraju preko mreže (online, LAN, MMO, VAC,
   ili samo piše "multi-player"), ni kad u folderu igre stoji anti-cheat, ni kad se to ne zna. Igra za dvoje na istom ekranu sme.
+- **Kursor i tastatura svuda** (Vuk, 2026-12-23): preko igrinog launchera i prozora koje avalon otvori u Steamu (instalacija,
+  Properties, provera fajlova) džojstik je sam od sebe miš; preko igre se to pali u overlayu (Mouse and keyboard). Levi stik
+  ili prst na touchpadu pomera, A ili pritisnut touchpad je klik (drži se za prevlačenje), X desni klik, desni stik skroluje,
+  krstić su strelice, B je Escape, Y otvara avalonovu tastaturu koja piše u ono što je napred (igra ne gubi fokus). Kursor je
+  avalonov biser i na Windowsu zameni sistemsku strelicu tek kad se džojstik pomeri, a vrati je čim posao prestane. Na
+  Linuxu i Macu ostaje sistemski kursor. Miš ne beži na drugi ekran. Iz Steamovog prozora glavno dugme vraća u avalon.
+  Kroz prozore pokrenute kao administrator ne može (Windows ne da). Touchpad pomera i kursor u avalonovom browseru.
 - **Store:** pločica Store (levo od Library) otvara Steamov **Big Picture** pa u njemu store
   (`steam://open/bigpicture`, pa `steam://store`). Prijava, kupovina, wishlist i instalacija su
   Steamovi. Kad se Big Picture pojavi, avalon se sakrije; kad se Big Picture zatvori, avalon se

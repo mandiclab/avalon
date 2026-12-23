@@ -67,7 +67,8 @@ export function startGamepad(): () => void {
     // still held when we regain focus must be released first, so the button that
     // quit a game can never launch it again.
     // A game that is starting has the focus before it is seen; B still stops waiting.
-    const active = document.hasFocus() || (stage.starting !== null && !document.hidden);
+    // The keyboard over a game writes into it, so the game keeps the focus.
+    const active = document.hasFocus() || ((stage.starting !== null || stage.unfocused === true) && !document.hidden);
     follow(active);
     const held = heldInputs();
     // The same when steering ends: the stick still tilted does not step on.
@@ -113,7 +114,7 @@ export function startGamepad(): () => void {
   const onFront = () => look();
   // Hidden, it was followed no longer, and may not have heard of it.
   const onVisible = () => {
-    if (!document.hidden) follow(document.hasFocus(), true);
+    if (!document.hidden) follow(document.hasFocus() || stage.unfocused === true, true);
     look();
   };
   const stopPads = onPads(look);

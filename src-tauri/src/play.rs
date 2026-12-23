@@ -23,7 +23,7 @@ use crate::{
     feed::{self, Feeds},
     front,
     game_window::{self, Found, Search},
-    log, pause,
+    log, mouse, pause,
 };
 
 /// How often the store is asked whether the game runs yet, while starting...
@@ -56,6 +56,8 @@ pub struct Playing {
     /// It may be stopped in its place (src/pause).
     pub may_pause: bool,
     pub paused: bool,
+    /// The controller is the mouse over it (src/mouse).
+    pub mouse: bool,
 }
 
 static PLAYING: Mutex<Option<Playing>> = Mutex::new(None);
@@ -65,6 +67,7 @@ pub fn playing() -> Option<Playing> {
     let playing = PLAYING.lock().unwrap_or_else(|e| e.into_inner()).clone();
     playing.map(|playing| Playing {
         paused: pause::is_paused(),
+        mouse: mouse::is_on(),
         ..playing
     })
 }
@@ -161,7 +164,11 @@ fn set_playing(id: &GameId, found: Option<Found>) {
         window: found.map_or(0, |found| found.window),
         may_pause,
         paused: false,
+        mouse: false,
     });
+    if let Some(found) = found {
+        mouse::game_window(found.full);
+    }
 }
 
 /// Finds out whether it may be stopped in its place, beside everything else:
@@ -248,6 +255,7 @@ fn watch(
         // decides for itself).
         *PLAYING.lock().unwrap_or_else(|e| e.into_inner()) = None;
         pause::resume();
+        mouse::turn(false);
         log::note("game", format!("{id} is over"));
         crate::overlay::hide(&app);
         front::come_back(&window);

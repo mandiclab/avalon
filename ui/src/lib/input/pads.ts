@@ -78,7 +78,7 @@ export function onPads(then: (first: boolean) => void): () => void {
       held,
       axes: part(axes, 100) as Pad["axes"],
       triggers: part(triggers, 100) as Pad["triggers"],
-      finger: finger && (part(finger, 1000) as [number, number]),
+      finger: finger && (part(finger, 5000) as [number, number]),
     }));
     const first = awaiting;
     awaiting = false;

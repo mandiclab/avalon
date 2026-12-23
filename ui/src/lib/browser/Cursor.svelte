@@ -21,6 +21,9 @@
   /** Screen heights a second, the stick pushed all the way. */
   const SPEED = 1.15;
   const SCROLL_SPEED = 2.4;
+  /** A finger across the whole touchpad, in screen heights; the pad is lower than it is wide. */
+  const SLIDE = 1.5;
+  const PAD_SHAPE = 0.45;
   const TELL_MS = 15;
   /** Two presses this near each other, in time and place (vh), are a double click. */
   const DOUBLE_MS = 420;
@@ -81,6 +84,9 @@
     if (right.x || right.y) scroll(right.x * reach * SCROLL_SPEED, right.y * reach * SCROLL_SPEED);
     else tell();
   }
+
+  /** From a finger on the touchpad. */
+  export const slide = (byX: number, byY: number) => put(x + byX * innerHeight * SLIDE, y + byY * innerHeight * SLIDE * PAD_SHAPE);
 
   export function press() {
     // Asleep it was not seen: the first press only shows where it is.

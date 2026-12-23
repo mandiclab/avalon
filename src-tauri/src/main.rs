@@ -17,6 +17,7 @@ mod layers;
 mod log;
 mod manual;
 mod media;
+mod mouse;
 mod overlay;
 mod pads;
 mod pairing;
@@ -94,9 +95,13 @@ macro_rules! handler {
             feed::wishlist,
             overlay::overlay_playing,
             overlay::overlay_close,
+            overlay::overlay_keyboard_close,
+            overlay::overlay_mouse,
             overlay::overlay_pause,
             overlay::overlay_quit,
             overlay::overlay_to_avalon,
+            pads::mouse_strike,
+            pads::mouse_write,
             pads::pads_batteries,
             pads::pads_click,
             pads::pads_dress,
@@ -285,6 +290,7 @@ fn main() {
         .run(|app, event| {
             if let RunEvent::Exit = event {
                 pause::resume();
+                mouse::undress();
                 app.state::<Arc<Screens>>().close();
                 log::end();
             }

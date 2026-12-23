@@ -10,7 +10,7 @@ use avalon_core::{
 use serde::{Serialize, Serializer};
 use tauri::State;
 
-use crate::{AppState, log};
+use crate::{AppState, log, mouse};
 
 /// Errors reach the UI as plain messages, and are written down on their way there.
 #[derive(Debug)]
@@ -170,7 +170,9 @@ pub fn patch_notes(state: State<'_, AppState>, id: GameId) -> CommandResult<Opti
 /// checking its files, uninstalling it).
 #[tauri::command(async)]
 pub fn manage_game(state: State<'_, AppState>, id: GameId, action: Manage) -> CommandResult<()> {
-    Ok(state.catalog.manage(&id, action)?)
+    state.catalog.manage(&id, action)?;
+    mouse::steam_window();
+    Ok(())
 }
 
 /// Who is signed in (name and picture), if any source knows.
@@ -235,7 +237,9 @@ pub fn set_played_version(
 
 #[tauri::command(async)]
 pub fn launch_game(state: State<'_, AppState>, id: GameId) -> CommandResult<()> {
-    Ok(state.catalog.launch(&id)?)
+    state.catalog.launch(&id)?;
+    mouse::steam_window();
+    Ok(())
 }
 
 /// Games being downloaded right now; the UI asks every few seconds.

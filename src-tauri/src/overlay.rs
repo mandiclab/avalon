@@ -13,7 +13,7 @@ use tauri::{
 
 use crate::{
     commands::CommandResult,
-    front, pause,
+    front, mouse, pause,
     play::{self, Playing},
 };
 
@@ -58,10 +58,45 @@ pub fn toggle(app: &AppHandle) {
     if overlay.is_visible().unwrap_or(false) {
         overlay_close(app.clone());
     } else {
+        let _ = overlay.set_focusable(true);
         front::show(&overlay);
         let _ = overlay.set_focus();
         let _ = overlay.emit("overlay-shown", ());
     }
+}
+
+/// avalon's keyboard, over a launcher or a game that is to be written into:
+/// that one keeps the focus. `whose`: the controller's buttons to be shown.
+pub fn keyboard(app: &AppHandle, whose: &str) {
+    let Some(overlay) = window(app) else { return };
+    let _ = overlay.set_focusable(false);
+    show_behind_focus(&overlay);
+    front::show(&overlay);
+    let _ = overlay.emit("overlay-keyboard", whose);
+}
+
+/// Windows gives the focus to a window that is shown, unless it is there
+/// already or was asked for in this way.
+fn show_behind_focus(window: &WebviewWindow) {
+    #[cfg(windows)]
+    if let Ok(handle) = window.hwnd() {
+        use windows::Win32::{
+            Foundation::HWND,
+            UI::WindowsAndMessaging::{SW_SHOWNOACTIVATE, ShowWindow},
+        };
+        // SAFETY: a window of avalon's own; what it was before is of no use.
+        unsafe {
+            let _ = ShowWindow(HWND(handle.0), SW_SHOWNOACTIVATE);
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = window;
+}
+
+/// The keyboard goes; what it wrote into has had the focus all along.
+#[tauri::command]
+pub fn overlay_keyboard_close(app: AppHandle) {
+    hide(&app);
 }
 
 /// Hides it without touching the game (the game has closed).
@@ -92,6 +127,14 @@ pub fn overlay_pause(on: bool) -> CommandResult<()> {
     }
     pause::resume();
     Ok(())
+}
+
+/// The mouse and the keyboard from the controller, over the game (src/mouse);
+/// back to it either way.
+#[tauri::command]
+pub fn overlay_mouse(app: AppHandle, on: bool) {
+    mouse::turn(on);
+    overlay_close(app);
 }
 
 /// Asks the game to close, and goes: it may still ask to save, in front.

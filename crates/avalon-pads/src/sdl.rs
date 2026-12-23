@@ -7,7 +7,7 @@ use std::{
 
 use sdl3_sys::everything::*;
 
-use crate::{Battery, Button, Family, State, Triggers};
+use crate::{Battery, Button, Family, State, TOUCHPAD, Triggers};
 
 /// Below this a stick is taken as resting: it never lies quite still. The
 /// interface's own dead zone is larger.
@@ -167,7 +167,7 @@ impl Handle {
         let mut percent: c_int = -1;
         let state = unsafe { SDL_GetGamepadPowerInfo(self.pad, &mut percent) };
         let known = state != SDL_POWERSTATE_NO_BATTERY && (0..=100).contains(&percent);
-        known.then(|| Battery {
+        known.then_some(Battery {
             percent: percent as u8,
             charging: matches!(state, SDL_POWERSTATE_CHARGING | SDL_POWERSTATE_CHARGED),
         })
@@ -222,7 +222,8 @@ impl Handle {
                 ptr::null_mut(),
             )
         };
-        (told && down).then(|| [x, y].map(|way| (way.clamp(0.0, 1.0) * 1000.0).round() as i16))
+        (told && down)
+            .then(|| [x, y].map(|way| (way.clamp(0.0, 1.0) * f32::from(TOUCHPAD)).round() as i16))
     }
 
     pub fn rumble(&self, strong: f32, weak: f32, milliseconds: u32) {

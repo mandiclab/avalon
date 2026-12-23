@@ -52,6 +52,8 @@ export const stage = $state<{
   page: string | null;
   /** The game starting, if one is: only the scene shows (and its game glows stronger). */
   starting: string | null;
+  /** The window is shown without the focus, and the controller is its own all the same: the keyboard over a game. */
+  unfocused?: boolean;
   /** A game is starting, or avalon has stepped aside for it (or for the store): no music plays. */
   quiet: boolean;
   /** Nobody sees avalon: it has stepped aside, or its window is hidden or wholly covered. Everything rests. */

@@ -36,6 +36,8 @@ export interface Hands {
   release?: (button: PadButton) => void;
   /** Both sticks as they stand, at every reading; `seconds` since the one before. */
   sticks: (left: Stick, right: Stick, seconds: number) => void;
+  /** A finger went this far on the touchpad (1: across all of it). Whoever wants it has the touchpad pressed as A, too. */
+  slide?: (x: number, y: number) => void;
   /** A key of the keyboard; true: it was taken, and is no action. */
   key?: (event: KeyboardEvent, down: boolean) => boolean;
 }
@@ -50,6 +52,8 @@ const LONGEST_STEP_S = 0.05;
 const taken: { hands: Hands; by: ReturnType<typeof listener> }[] = [];
 /** When each button held fires again; Infinity: it was held before, and must be let go first. */
 const due = new Map<PadButton, number>();
+/** Where the finger was, and on which controller. */
+let finger: { id: number; at: [number, number] } | null = null;
 let owner: Hands | null = null;
 let last = 0;
 
@@ -82,10 +86,11 @@ export function readPads(pads: readonly Pad[], now: number, first: boolean): Pad
       const pulled = button === "lt" ? pad.triggers[0] : button === "rt" ? pad.triggers[1] : null;
       if (pulled === null ? holds(pad, BUTTON[button]) : pulled > TRIGGER_PULL) held.add(button);
     }
+    if (next?.slide && holds(pad, BUTTON.touchpad)) held.add("a");
     const [lx, ly, rx, ry] = pad.axes;
     if (Math.hypot(lx, ly) > Math.hypot(left.x, left.y)) Object.assign(left, { x: lx, y: ly });
     if (Math.hypot(rx, ry) > Math.hypot(right.x, right.y)) Object.assign(right, { x: rx, y: ry });
-    if (held.size > before || Math.max(Math.hypot(lx, ly), Math.hypot(rx, ry)) > 0.5) used = pad;
+    if (held.size > before || (next?.slide && pad.finger) || Math.max(Math.hypot(lx, ly), Math.hypot(rx, ry)) > 0.5) used = pad;
   }
 
   if (next !== owner || first) {
@@ -108,6 +113,12 @@ export function readPads(pads: readonly Pad[], now: number, first: boolean): Pad
     due.set(button, now + (at === undefined ? REPEAT_DELAY_MS : REPEAT_INTERVAL_MS));
     mine.press(button, at !== undefined);
   }
+  const touched = pads.find((pad) => pad.finger);
+  if (mine.slide && finger && touched?.finger && touched.id === finger.id) {
+    const [x, y] = [touched.finger[0] - finger.at[0], touched.finger[1] - finger.at[1]];
+    if (x || y) mine.slide(x, y);
+  }
+  finger = touched?.finger ? { id: touched.id, at: touched.finger } : null;
   mine.sticks(left, right, Math.min((now - last) / 1000, LONGEST_STEP_S));
   last = now;
   return used;

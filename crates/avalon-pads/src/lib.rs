@@ -46,6 +46,9 @@ pub enum Button {
     Touchpad,
 }
 
+/// The far edge of a touchpad.
+pub const TOUCHPAD: i16 = 5000;
+
 /// How a controller stands. Coarse enough that one lying on a table does not change.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct State {
@@ -54,7 +57,7 @@ pub struct State {
     pub sticks: [i8; 4],
     /// Left and right, 0 to 100.
     pub triggers: [i8; 2],
-    /// Where a finger is on the touchpad, each way 0 to 1000.
+    /// Where a finger is on the touchpad, each way 0 to [`TOUCHPAD`].
     pub finger: Option<[i16; 2]>,
 }
 

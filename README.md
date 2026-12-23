@@ -49,6 +49,10 @@ none. How to make the key is at the top of [scripts/build-release.mjs](scripts/b
 | View, then Search | F | Search everything you have, and the web |
 | Xbox / PS / Steam button | Home | System menu; over a game (the controller's button only), avalon's overlay |
 
+Over a game's launcher or a window of Steam's the controller is the mouse: the left
+stick or the touchpad moves it, A clicks, X is the right button, the right stick
+scrolls, B is Escape and Y brings a keyboard. Over a game it is turned on in the overlay.
+
 ## Addons
 
 Addons are made and installed as plain folders: see [ADDONS.md](ADDONS.md).
