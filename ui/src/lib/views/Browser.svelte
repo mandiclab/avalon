@@ -235,18 +235,24 @@
     stroke-width: 1.6;
   }
 
+  /* Five over four, both as wide as the search. */
   .apps {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(20, 1fr);
     gap: 2vh;
     margin-top: 3.4vh;
   }
 
   .app {
     display: grid;
+    grid-column: span 5;
     place-items: center;
-    aspect-ratio: 16 / 9;
+    height: 18.5vh;
     background: radial-gradient(130% 150% at 22% 0%, var(--light), var(--depth) 85%);
+  }
+
+  .app:nth-child(-n + 5) {
+    grid-column: span 4;
   }
 
   .app svg {

@@ -44,6 +44,9 @@ type Result<T, E> = std::result::Result<T, E>;
 /// would be taken for hidden and stop being drawn. Films start by themselves.
 const ENGINE_ARGS: &str = "--disable-features=CalculateNativeWinOcclusion,msWebOOUI,msPdfOOUI \
                            --autoplay-policy=no-user-gesture-required";
+/// YouTube has a page for televisions and consoles, and gives it only to them:
+/// anything else is sent to the usual one. As this one it has films up to 4K.
+const TV_AGENT: &str = "Mozilla/5.0 (PS4; Leanback Shell) Cobalt/26.lts.0-qa; compatible;";
 const PAGE_SCRIPT: &str = include_str!("page.js");
 /// Run among uBlock Origin's own files: true once its scripts are in place for
 /// the pages to come, false if they are not in five seconds.
@@ -90,6 +93,10 @@ struct Page {
     frames: Vec<ICoreWebView2Frame2>,
     loading: bool,
     failed: bool,
+    /// It is there as a television.
+    tv: bool,
+    /// What it says it is anywhere else.
+    agent: String,
 }
 
 /// A page waits for a yes or a no.
@@ -128,6 +135,10 @@ thread_local! {
 
 fn with<T>(task: impl FnOnce(&mut Browser) -> T) -> Option<T> {
     BROWSER.with_borrow_mut(|browser| browser.as_mut().map(task))
+}
+
+fn page_of(id: u32) -> Option<Page> {
+    with(|browser| browser.pages.iter().find(|page| page.id == id).cloned()).flatten()
 }
 
 fn top_page() -> Option<Page> {
@@ -210,9 +221,10 @@ fn start(app: &AppHandle, dir: &Path, shield: Option<PathBuf>, url: &str, top: i
 /// puts them back a moment later. A page that came first would go without them,
 /// and YouTube, which never loads itself anew, would show ads until it is left.
 fn first_page(page: &Page, shield: Option<PathBuf>, url: String) -> Com {
-    let view = page.view.clone();
+    let (id, view) = (page.id, page.view.clone());
     let Some(shield) = shield else {
-        return navigate(&view, &url);
+        visit_in(id, &url);
+        return Ok(());
     };
     let profile: ICoreWebView2Profile7 =
         unsafe { view.cast::<ICoreWebView2_13>()?.Profile()?.cast()? };
@@ -222,7 +234,7 @@ fn first_page(page: &Page, shield: Option<PathBuf>, url: String) -> Com {
             return;
         }
         emit("browser-shield", shielded);
-        let _ = navigate(&view, &url);
+        visit_in(id, &url);
         dismiss_lookout();
     });
     unsafe {
@@ -245,16 +257,19 @@ fn first_page(page: &Page, shield: Option<PathBuf>, url: String) -> Com {
 /// In a moment: it may be the one speaking now, and the engine hangs when a page
 /// is closed from within its own answer.
 fn dismiss_lookout() {
+    soon(|| {
+        if let Some(lookout) = with(|browser| browser.lookout.take()).flatten() {
+            let _ = unsafe { lookout.Close() };
+        }
+    });
+}
+
+/// Once the engine is done with what it is telling now.
+fn soon(task: impl FnOnce() + Send + 'static) {
     let Some(app) = with(|browser| browser.app.clone()) else {
         return;
     };
-    thread::spawn(move || {
-        app.run_on_main_thread(|| {
-            if let Some(lookout) = with(|browser| browser.lookout.take()).flatten() {
-                let _ = unsafe { lookout.Close() };
-            }
-        })
-    });
+    thread::spawn(move || app.run_on_main_thread(task));
 }
 
 /// Tells `then` whether uBlock Origin came up. Only its own files may ask the
@@ -369,6 +384,13 @@ fn add_page(controller: ICoreWebView2Controller) -> Com<Option<Page>> {
         unsafe { controller.Close()? };
         return Ok(None);
     };
+    let mut agent = PWSTR::null();
+    unsafe {
+        view.Settings()?
+            .cast::<ICoreWebView2Settings2>()?
+            .UserAgent(&mut agent)?
+    };
+    let agent = take_pwstr(agent);
     let page = Page {
         id,
         controller,
@@ -376,6 +398,8 @@ fn add_page(controller: ICoreWebView2Controller) -> Com<Option<Page>> {
         frames: Vec::new(),
         loading: true,
         failed: false,
+        tv: false,
+        agent,
     };
     set_up(&page)?;
     unsafe {
@@ -454,6 +478,12 @@ unsafe fn follow(page: &Page) -> Com {
                 // Nothing of this computer opens in a page.
                 if !is_web(&url) && !url.starts_with("about:") && !url.starts_with("data:") {
                     return args.SetCancel(true);
+                }
+                if dress(id, &url)? {
+                    // Where the page went by itself, or back: that is on its way
+                    // as what it was, and is asked for anew.
+                    soon(move || visit_in(id, &url));
+                    return Ok(());
                 }
                 change(id, |page| {
                     page.loading = true;
@@ -640,6 +670,36 @@ fn gone() {
     emit("browser-gone", ());
 }
 
+/// Has the page ask for `url` as a television, or as itself again; true if that
+/// is a change. The engine only heeds it for what is asked for after.
+fn dress(id: u32, url: &str) -> Com<bool> {
+    let Some(page) = page_of(id) else {
+        return Ok(false);
+    };
+    let tv = is_for_tv(url, page.tv);
+    if tv == page.tv {
+        return Ok(false);
+    }
+    change_quietly(id, |page| page.tv = tv);
+    let agent = if tv { TV_AGENT } else { &page.agent };
+    unsafe {
+        page.view
+            .Settings()?
+            .cast::<ICoreWebView2Settings2>()?
+            .SetUserAgent(&HSTRING::from(agent))?
+    };
+    Ok(true)
+}
+
+/// Signing in from such a page (`was`) goes on as a television too.
+fn is_for_tv(url: &str, was: bool) -> bool {
+    let under = |page: &str| {
+        url.strip_prefix(page)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with(['/', '?', '#']))
+    };
+    under("https://www.youtube.com/tv") || (was && under("https://accounts.google.com"))
+}
+
 fn is_web(url: &str) -> bool {
     let start = url.get(..8).unwrap_or(url).to_ascii_lowercase();
     start.starts_with("https://") || start.starts_with("http://")
@@ -687,6 +747,7 @@ fn state_of(page: &Page) -> Com<PageState> {
         failed: page.failed,
         can_go_forward: forward.as_bool(),
         fullscreen: fullscreen.as_bool(),
+        tv: page.tv,
     })
 }
 
@@ -760,6 +821,13 @@ pub fn visit(url: &str) {
     if let Some(page) = top_page()
         && is_web(url)
     {
+        visit_in(page.id, url);
+    }
+}
+
+fn visit_in(id: u32, url: &str) {
+    if let Some(page) = page_of(id) {
+        let _ = dress(id, url);
         let _ = navigate(&page.view, url);
     }
 }
@@ -955,4 +1023,19 @@ pub fn forget(dir: &Path) -> Result<(), String> {
         thread::sleep(PAUSE);
     }
     Err("The browser's data is still in use. Try again in a moment.".to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_for_tv;
+
+    #[test]
+    fn only_youtubes_page_for_televisions_and_signing_in_from_it_are_for_one() {
+        assert!(is_for_tv("https://www.youtube.com/tv", false));
+        assert!(is_for_tv("https://www.youtube.com/tv#/watch?v=1", false));
+        assert!(!is_for_tv("https://www.youtube.com/tvshow", true));
+        assert!(!is_for_tv("https://www.youtube.com/", true));
+        assert!(is_for_tv("https://accounts.google.com/signin", true));
+        assert!(!is_for_tv("https://accounts.google.com/signin", false));
+    }
 }

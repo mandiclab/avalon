@@ -13,6 +13,8 @@ export interface PageState {
   canGoForward: boolean;
   /** A film has the whole screen. */
   fullscreen: boolean;
+  /** It is made for a television, and gone through with a remote. */
+  tv: boolean;
 }
 
 export interface Choice {
@@ -40,7 +42,7 @@ export interface Mouse {
 type Task = { task: "pick"; index: number } | { task: "seek"; by: number } | { task: "reveal" | "toggle" | "fill" | "shrink" };
 
 /** The keys that are pressed for what they do, with their codes. */
-const CODES = { Backspace: 8, Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, F24: 135 };
+const CODES = { Backspace: 8, Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, F24: 135, MediaPlayPause: 179 };
 export type NamedKey = keyof typeof CODES;
 
 const MODIFIERS = { alt: 1, ctrl: 2, meta: 4, shift: 8 };

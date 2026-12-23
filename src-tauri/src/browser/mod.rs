@@ -103,6 +103,8 @@ struct PageState {
     can_go_forward: bool,
     /// A film (or anything else) has the whole screen.
     fullscreen: bool,
+    /// It is made for a television, and gone through with a remote.
+    tv: bool,
 }
 
 /// Brings the window over avalon and has it open `url`.

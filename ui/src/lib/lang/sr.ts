@@ -448,6 +448,7 @@ export const sr: Texts = {
     forward: "Napred",
     usualSize: "Uobičajena veličina",
     closePage: "Zatvori stranicu",
+    holdToLeave: "Drži za izlaz",
     noDownload: "Ovde se fajlovi ne preuzimaju",
     notSecure: (host) => `Nije bezbedno · ${host}`,
     shieldOn: "uBlock Origin je uključen",

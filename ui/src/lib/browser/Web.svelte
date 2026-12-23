@@ -17,6 +17,7 @@
   import Cursor from "./Cursor.svelte";
   import Keyboard, { KEYBOARD_VH } from "./Keyboard.svelte";
   import { page, type Choice, type NamedKey, type PageState, type Told } from "./page";
+  import { remote } from "./remote";
   import { hostOf, isKept, kept, setZoom, toggleSite, visited } from "./sites.svelte";
   import SiteIcon from "./SiteIcon.svelte";
 
@@ -30,6 +31,9 @@
   // on, the triggers make the page smaller and larger. Y: where to go. B: back,
   // and from the first page out, to the browser's own. Pressing the right stick
   // gives a film the whole screen.
+  //
+  // A page made for a television has all of the screen, no cursor, and the
+  // controller for a remote (remote.ts).
 
   const BAR_VH = 7;
   /** A page is laid out as wide as this at its usual size: large enough to be read from the couch. */
@@ -42,6 +46,8 @@
   /** And one that says nothing at all, after this. */
   const SHOW_ANYWAY_MS = 8000;
   const NOTE_MS = 3500;
+  /** How a page for a television is left stands over it this long. */
+  const TV_HINT_MS = 7000;
   const CURSOR_REST_MS = 3500;
 
   /** The window covers everything: going in, and going out. */
@@ -63,6 +69,9 @@
 
   const open_ = $derived(shown !== null);
   const full = $derived(shown?.fullscreen ?? false);
+  const tv = $derived(shown?.tv ?? false);
+  /** The page has all of the screen. */
+  const whole = $derived(full || tv);
   const over = $derived(menu || addressing || list !== null || question !== null || covered);
 
   const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -74,7 +83,7 @@
   // the page first and the page makes room then, unseen; going, the other way round.
   $effect(() => {
     if (!open_) return;
-    const top = pixels(full ? 0 : barHeight());
+    const top = pixels(whole ? 0 : barHeight());
     if (!typing || input.device === "keyboard") {
       page.layout(top, pixels(innerHeight));
       return;
@@ -88,7 +97,8 @@
   });
 
   $effect(() => {
-    if (open_) page.zoom((innerWidth / PAGE_WIDTH) * kept.zoom);
+    // A page for a television fits itself to any screen, and shows films as sharp as that screen: it is told the real one.
+    if (open_) page.zoom(tv ? 1 / devicePixelRatio : (innerWidth / PAGE_WIDTH) * kept.zoom);
   });
 
   async function open(url: string) {
@@ -145,6 +155,17 @@
     return () => clearTimeout(gone);
   });
 
+  let tvHint = $state(false);
+  $effect(() => {
+    if (!tv || covered) return;
+    tvHint = true;
+    const gone = setTimeout(() => (tvHint = false), TV_HINT_MS);
+    return () => {
+      clearTimeout(gone);
+      tvHint = false;
+    };
+  });
+
   function changePage(state: PageState) {
     if (leaving || !/^https?:/.test(state.url)) return;
     const mine = opening;
@@ -154,7 +175,7 @@
     if (covered && (state.failed || state.title)) {
       setTimeout(() => mine === opening && (covered = false), state.loading ? SHOW_AFTER_MS : 0);
     }
-    if (!state.loading && !state.failed && state.title) visited({ url: state.url, title: state.title, icon: state.icon });
+    if (!state.tv && !state.loading && !state.failed && state.title) visited({ url: state.url, title: state.title, icon: state.icon });
   }
 
   function hear(told: Told) {
@@ -196,8 +217,7 @@
         return write();
       case "lb":
       case "rb":
-        cue("move");
-        return void page.tell({ task: "seek", by: button === "lb" ? -SEEK_S : SEEK_S });
+        return seek(button === "lb" ? -1 : 1);
       case "lt":
       case "rt":
         return resize(button === "lt" ? -ZOOM_STEP : ZOOM_STEP);
@@ -215,6 +235,11 @@
     else if (button === "a") cursor?.release();
   }
 
+  const seek = (way: 1 | -1) => {
+    cue("move");
+    page.tell({ task: "seek", by: way * SEEK_S });
+  };
+
   const lean = ({ x, y }: Stick): Stick => {
     const tilt = Math.hypot(x, y);
     const scale = tilt < STICK_DEAD_ZONE ? 0 : curve(tilt) / tilt;
@@ -228,7 +253,10 @@
     // avalon's main button, on a keyboard.
     if (event.key === "Home") return false;
     const chord = event.ctrlKey || event.altKey;
-    if (down && event.key === "Escape") back();
+    if (tv && event.key === "Escape") {
+      if (down && event.repeat) leave();
+      else if (down) page.tap("Escape");
+    } else if (down && event.key === "Escape") back();
     else if (down && event.key === "Tab") openMenu();
     else if (down && event.key === "F11") page.fill();
     else if (down && event.key === "F5") page.go("reload");
@@ -246,17 +274,21 @@
     if (covered) return onAction((action) => (action === "back" ? void leave() : cue(null)));
     const stops = [
       onAction(() => {}),
-      takePad({
-        press,
-        release,
-        sticks: (left, right, seconds) => cursor?.steer(lean(left), lean(right), seconds),
-        touch: {
-          slide: (x, y) => cursor?.touch.slide(x, y),
-          scroll: (x, y) => cursor?.touch.scroll(x, y),
-          tap: () => cursor?.touch.tap(),
-        },
-        key,
-      }),
+      takePad(
+        tv
+          ? { ...remote({ leave, menu: openMenu, search: write, seek }), key }
+          : {
+              press,
+              release,
+              sticks: (left, right, seconds) => cursor?.steer(lean(left), lean(right), seconds),
+              touch: {
+                slide: (x, y) => cursor?.touch.slide(x, y),
+                scroll: (x, y) => cursor?.touch.scroll(x, y),
+                tap: () => cursor?.touch.tap(),
+              },
+              key,
+            },
+      ),
     ];
     return () => stops.reverse().forEach((stop) => stop());
   });
@@ -296,12 +328,12 @@
     const mine = here !== null && isKept(here.url);
     return [
       { label: say.browser.address, icon: ICONS.search, run: then(() => (addressing = true)) },
-      { label: full ? say.browser.leaveFull : say.browser.full, icon: ICONS.full, run: then(page.fill) },
+      ...(tv ? [] : [{ label: full ? say.browser.leaveFull : say.browser.full, icon: ICONS.full, run: then(page.fill) }]),
       { label: say.keyboard.name, icon: ICONS.keyboard, run: then(() => (typing = { lines: false })) },
       { label: say.browser.reload, icon: ICONS.reload, run: then(() => page.go("reload")) },
       ...(shown?.canGoForward ? [{ label: say.browser.forward, icon: ICONS.forward, run: then(() => page.go("forward")) }] : []),
-      ...(here ? [{ label: mine ? say.browser.removeSite : say.browser.addSite, icon: mine ? ICONS.drop : ICONS.keep, run: then(() => toggleSite(here)) }] : []),
-      ...(kept.zoom !== 1 ? [{ label: say.browser.usualSize, icon: ICONS.size, run: then(() => setZoom(1)) }] : []),
+      ...(here && !tv ? [{ label: mine ? say.browser.removeSite : say.browser.addSite, icon: mine ? ICONS.drop : ICONS.keep, run: then(() => toggleSite(here)) }] : []),
+      ...(kept.zoom !== 1 && !tv ? [{ label: say.browser.usualSize, icon: ICONS.size, run: then(() => setZoom(1)) }] : []),
       { label: say.browser.closePage, icon: ICONS.leave, run: then(leave) },
     ];
   });
@@ -314,7 +346,7 @@
 
   // A real mouse works too: it moves the same cursor.
   function move(event: PointerEvent) {
-    if (!over && (event.movementX || event.movementY)) cursor?.put(event.clientX, event.clientY);
+    if (!over && !tv && (event.movementX || event.movementY)) cursor?.put(event.clientX, event.clientY);
   }
 
   $effect(() => setMasterVolume(settings.volume));
@@ -366,12 +398,12 @@
 
 <svelte:window
   onpointermove={move}
-  onpointerdown={(event) => !over && event.button === 0 && cursor?.press()}
+  onpointerdown={(event) => !over && !tv && event.button === 0 && cursor?.press()}
   onpointerup={(event) => event.button === 0 && cursor?.release()}
-  onwheel={(event) => !over && cursor?.scroll(event.deltaX, event.deltaY)}
+  onwheel={(event) => !over && !tv && cursor?.scroll(event.deltaX, event.deltaY)}
 />
 
-{#if shown && !full}
+{#if shown && !whole}
   <header style:height="{BAR_VH}vh" transition:fade={{ duration: duration.micro }}>
     <span class="icon"><SiteIcon site={{ url: shown.url, title: shown.title, icon: shown.icon }} /></span>
     <span class="title">{shown.title || hostOf(shown.url)}</span>
@@ -408,7 +440,7 @@
   </div>
 {/if}
 
-<Cursor bind:this={cursor} top={full ? 0 : BAR_VH} hidden={over || typing !== null} rest={CURSOR_REST_MS} />
+<Cursor bind:this={cursor} top={whole ? 0 : BAR_VH} hidden={over || tv || typing !== null} rest={CURSOR_REST_MS} />
 
 {#if typing}
   <Keyboard
@@ -416,7 +448,8 @@
     typist={{
       type: page.type,
       erase: () => page.tap("Backspace"),
-      enter: () => page.tap("Enter"),
+      // A page for a television has a keyboard of its own up: Enter would press what is chosen on it.
+      enter: () => (tv ? (typing = null) : page.tap("Enter")),
       move: (by) => page.tap(by < 0 ? "ArrowLeft" : "ArrowRight"),
       step: (by) => {
         page.tap(by < 0 ? "ArrowUp" : "ArrowDown");
@@ -467,6 +500,17 @@
     ]}
     onClose={() => answer(!question?.choice)}
   />
+{/if}
+
+{#if tvHint && !over}
+  <div class="tv-hint" transition:fade={{ duration: duration.element }}>
+    <Hints
+      hints={[
+        { button: "back", label: say.browser.holdToLeave },
+        { button: "options", label: say.common.menu },
+      ]}
+    />
+  </div>
 {/if}
 
 {#if note}
@@ -626,6 +670,14 @@
     background: rgb(9 12 24 / 0.94);
     font-size: 2vh;
     font-weight: 600;
+  }
+
+  .tv-hint {
+    position: fixed;
+    right: 3vh;
+    bottom: 3vh;
+    padding: 1.4vh 2vh;
+    background: rgb(9 12 24 / 0.94);
   }
 
   .cover {

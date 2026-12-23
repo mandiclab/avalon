@@ -576,7 +576,7 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - Profil (prijave, kolačići) je svoj, u podacima avalona (`browser/profile`). Lozinke se ne pamte.
 
 **Početna strana**
-- Pretraga gore, pod njom osam aplikacija: YouTube, YouTube Music, TikTok, Twitch, Netflix, Spotify, Instagram, Reddit.
+- Pretraga gore, pod njom devet aplikacija: YouTube, YouTube on TV, YouTube Music, TikTok, Twitch, Netflix, Spotify, Instagram, Reddit.
 - "My sites": šta god se doda iz menija dok je stranica otvorena. Skida se dugmetom opcija.
 - Opcije > "Forget history and sign-ins" briše sve posećeno i sve prijave, posle "Are you sure?".
 
@@ -593,6 +593,18 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - Liste (`select`) i pitanja stranice se otvaraju kao avalonovi meniji.
 - Prozor koji otvori link dolazi preko prethodnog i B ga zatvara. Prozor koji niko nije tražio se ne otvara.
 - Stranice nemaju kameru, mikrofon, lokaciju ni obaveštenja, ne skidaju fajlove i ne pokreću druge programe.
+
+**YouTube on TV** (Vuk, 2026-12-23; za probu, običan YouTube ostaje kakav je)
+- To je YouTube kakav je na televizorima i konzolama (youtube.com/tv), svoja pločica pored običnog. YouTube ga daje samo
+  televizorima, pa mu se avalon tu predstavlja kao PS4 (sa drugim predstavljanjima je najviše 720p, sa ovim do 4K). Važi samo za tu
+  stranu i za prijavu sa nje; sve ostalo i dalje vidi običan browser.
+- Strana ima ceo ekran, bez trake i bez kursora, a džojstik je daljinski: krstić i LS idu, A bira (drži se za njihov meni),
+  X pauza, LB i RB 10 sekundi, Y avalonova pretraga, Menu dugme meni.
+- **B** ide nazad u njihovoj strani, a **držanje B izlazi** u browser avalona. Prvih 7 sekundi to piše dole desno.
+- uBlock i tu skida reklame pre snimaka (provereno 2026-12-23, bez prijave), ali takav snimak onda čeka oko 8 do 10 sekundi na crnom,
+  a na njihovoj početnoj ostaje poneka pločica „Sponsored".
+- Kod: `ui/src/lib/browser/remote.ts`, `is_for_tv` i `dress` u `pages.rs`. WebView2 novo predstavljanje primeni tek na sledeći
+  zahtev, a isti zahtev dvaput zaredom ne šalje; zato se postavlja pre nego što se strana zatraži.
 
 **Tastatura**
 - QWERTY za dva palca (Vuk, 2026-12-21): svaki stik ima svoju polovinu i svoj krug koji stoji na njenoj sredini (D i K).

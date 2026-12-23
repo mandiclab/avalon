@@ -450,6 +450,7 @@ export const en = {
     forward: "Forward",
     usualSize: "Usual size",
     closePage: "Close the page",
+    holdToLeave: "Hold to leave",
     noDownload: "Files are not downloaded here",
     notSecure: (host: string) => `Not secure · ${host}`,
     shieldOn: "uBlock Origin is on",
