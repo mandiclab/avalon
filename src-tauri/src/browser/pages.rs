@@ -8,7 +8,8 @@
 //!
 //! The pages never have the focus of the system: what is pressed and typed
 //! reaches them through the engine's own protocol for it (DevTools' `Input`),
-//! where it counts as the real thing, and they are told they are in front.
+//! where it counts as the real thing, and they are told they are in front. What
+//! is scrolled comes as from a wheel (`stage.rs`).
 //!
 //! All of it lives on the main thread, as the engine asks. Nothing is borrowed
 //! while the engine is called: it may call back at once.
@@ -28,13 +29,20 @@ use tauri::{AppHandle, Emitter};
 use webview2_com::{Microsoft::Web::WebView2::Win32::*, *};
 use windows::{
     Win32::{
-        Foundation::{HWND, RECT},
-        UI::WindowsAndMessaging::{DestroyWindow, GetClientRect, ShowCursor},
+        Foundation::{HWND, POINT, RECT},
+        Graphics::DirectComposition::IDCompositionVisual,
+        UI::WindowsAndMessaging::{
+            DestroyWindow, GetClientRect, SPI_GETWHEELSCROLLCHARS, SPI_GETWHEELSCROLLLINES,
+            SYSTEM_PARAMETERS_INFO_ACTION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, ShowCursor,
+            SystemParametersInfoW,
+        },
     },
     core::{BOOL, HSTRING, Interface, PCWSTR, PWSTR},
 };
 
-use super::{Go, Hush, Key, LABEL, Mouse, MouseKind, Order, PageState, Playing, ublock::Ublock};
+use super::{
+    Go, Hush, Key, LABEL, Mouse, MouseKind, Order, PageState, Playing, stage::Stage, ublock::Ublock,
+};
 use crate::{
     commands::{CommandError, CommandResult},
     layers::{Under, hide_under, make_under, show_under},
@@ -75,6 +83,7 @@ const BLACK: COREWEBVIEW2_COLOR = COREWEBVIEW2_COLOR {
 struct Browser {
     app: AppHandle,
     frame: HWND,
+    stage: Rc<Stage>,
     engine: Option<ICoreWebView2Environment>,
     /// The last one is on top.
     pages: Vec<Page>,
@@ -84,6 +93,7 @@ struct Browser {
     top: i32,
     bottom: i32,
     zoom: f64,
+    wheel: Wheel,
     question: Option<Question>,
     last_id: u32,
     /// uBlock Origin came up.
@@ -120,6 +130,8 @@ impl Browser {
 struct Page {
     id: u32,
     controller: ICoreWebView2Controller,
+    /// Where it is drawn.
+    spot: IDCompositionVisual,
     view: ICoreWebView2,
     /// The pages within the page (a player, a sign-in).
     frames: Vec<ICoreWebView2Frame2>,
@@ -287,15 +299,18 @@ fn come_back(app: &AppHandle, url: &str, top: i32) -> Com {
 
 fn start(app: &AppHandle, dir: &Path, shield: Option<PathBuf>, url: &str, top: i32) -> Com {
     let Under { window, height } = make_under(app, LABEL)?;
+    let stage = Rc::new(Stage::new(window)?);
     BROWSER.set(Some(Browser {
         app: app.clone(),
         frame: window,
+        stage,
         engine: None,
         pages: Vec::new(),
         lookout: None,
         top,
         bottom: height,
         zoom: 1.0,
+        wheel: Wheel::new(),
         question: None,
         last_id: 0,
         shielded: false,
@@ -466,8 +481,8 @@ fn open_page(
     else {
         return Ok(());
     };
-    let made =
-        CreateCoreWebView2ControllerCompletedHandler::create(Box::new(move |made, controller| {
+    let made = CreateCoreWebView2CompositionControllerCompletedHandler::create(Box::new(
+        move |made, controller| {
             let opened = made.and_then(|()| {
                 let controller = controller.ok_or_else(windows::core::Error::empty)?;
                 let Some(page) = add_page(controller, base, asked.is_some())? else {
@@ -487,16 +502,26 @@ fn open_page(
                 gone();
             }
             opened
-        }));
-    unsafe { engine.CreateCoreWebView2Controller(frame, &made) }
+        },
+    ));
+    unsafe {
+        engine
+            .cast::<ICoreWebView2Environment3>()?
+            .CreateCoreWebView2CompositionController(frame, &made)
+    }
 }
 
 /// None when the browser was left meanwhile.
-fn add_page(controller: ICoreWebView2Controller, base: bool, asked: bool) -> Com<Option<Page>> {
+fn add_page(
+    drawn: ICoreWebView2CompositionController,
+    base: bool,
+    asked: bool,
+) -> Com<Option<Page>> {
+    let controller: ICoreWebView2Controller = drawn.cast()?;
     let view = unsafe { controller.CoreWebView2()? };
-    let Some((id, zoom)) = with(|browser| {
+    let Some((id, zoom, stage)) = with(|browser| {
         browser.last_id += 1;
-        (!browser.hidden).then_some((browser.last_id, browser.zoom))
+        (!browser.hidden).then(|| (browser.last_id, browser.zoom, browser.stage.clone()))
     })
     .flatten() else {
         unsafe { controller.Close()? };
@@ -509,9 +534,12 @@ fn add_page(controller: ICoreWebView2Controller, base: bool, asked: bool) -> Com
             .UserAgent(&mut agent)?
     };
     let agent = take_pwstr(agent);
+    let spot = stage.spot()?;
+    unsafe { drawn.SetRootVisualTarget(&spot)? };
     let page = Page {
         id,
         controller,
+        spot,
         view,
         frames: Vec::new(),
         loading: true,
@@ -1099,8 +1127,14 @@ pub fn lay_out(top: i32, bottom: i32) {
 
 fn place() {
     let Some(page) = top_page() else { return };
-    let Some((frame, top, bottom)) = with(|browser| (browser.frame, browser.top, browser.bottom))
-    else {
+    let Some((frame, stage, top, bottom)) = with(|browser| {
+        (
+            browser.frame,
+            browser.stage.clone(),
+            browser.top,
+            browser.bottom,
+        )
+    }) else {
         return;
     };
     let mut rect = RECT::default();
@@ -1110,6 +1144,7 @@ fn place() {
         rect.top = top.clamp(0, rect.bottom - 1);
         let _ = page.controller.SetBounds(rect);
     }
+    let _ = stage.show(&page.spot, rect.top);
 }
 
 /// Where the user goes from the page in front. One that plays is not left for
@@ -1236,13 +1271,19 @@ pub fn mouse(mouse: &Mouse) {
         }
         let _ = page.controller.ZoomFactor(&mut zoom);
     }
-    let scale = scale * zoom;
     let kind = match mouse.kind {
         MouseKind::Move => "mouseMoved",
         MouseKind::Press => "mousePressed",
         MouseKind::Release => "mouseReleased",
-        MouseKind::Scroll => "mouseWheel",
+        MouseKind::Scroll => {
+            let at = POINT {
+                x: mouse.x as i32 - rect.left,
+                y: mouse.y as i32 - rect.top,
+            };
+            return scroll(&page, at, [mouse.scroll_x, mouse.scroll_y], scale);
+        }
     };
+    let scale = scale * zoom;
     let pressing = matches!(mouse.kind, MouseKind::Press | MouseKind::Release);
     protocol(
         &page.view,
@@ -1254,11 +1295,119 @@ pub fn mouse(mouse: &Mouse) {
             "button": if pressing || mouse.held { "left" } else { "none" },
             "buttons": u8::from(mouse.held),
             "clickCount": mouse.clicks,
-            "deltaX": mouse.scroll_x / scale,
-            "deltaY": mouse.scroll_y / scale,
             "pointerType": "mouse",
         }),
     );
+}
+
+/// The wheel that scrolls the pages.
+struct Wheel {
+    /// What was scrolled across and down, and was too little to be told yet.
+    owed: [f64; 2],
+    /// It goes across, not up or down.
+    across: bool,
+    turned_at: Instant,
+}
+
+impl Wheel {
+    fn new() -> Self {
+        Self {
+            owed: [0.0; 2],
+            across: false,
+            turned_at: Instant::now(),
+        }
+    }
+
+    /// What it is to be turned by, across and down, for so many points.
+    ///
+    /// The engine stays with what a movement began on: turned across within it,
+    /// a shelf would stand still, as the page is what goes. So the other way is
+    /// a movement of its own, and waits for the one before to come to rest.
+    fn turn(&mut self, by: [f64; 2]) -> [i32; 2] {
+        /// A notch of an ordinary wheel as Windows counts it, and what the usual one scrolls.
+        const NOTCH: f64 = 120.0;
+        const NOTCH_SCROLLS: f64 = 100.0;
+        /// It goes the other way once it goes that much more there.
+        const TURNED: f64 = 2.0;
+        /// How long a page takes to rest, and a shelf that may still go on to its next picture.
+        const PAGE_RESTS: Duration = Duration::from_millis(240);
+        const SHELF_RESTS: Duration = Duration::from_millis(520);
+        let [across, down] = by.map(f64::abs);
+        let (turned, rests) = if self.across {
+            (down > TURNED * across, SHELF_RESTS)
+        } else {
+            (across > TURNED * down, PAGE_RESTS)
+        };
+        if turned {
+            if self.turned_at.elapsed() < rests {
+                return [0; 2];
+            }
+            self.across = !self.across;
+            self.owed = [0.0; 2];
+        }
+        self.turned_at = Instant::now();
+        let ways = [SPI_GETWHEELSCROLLCHARS, SPI_GETWHEELSCROLLLINES];
+        [0, 1].map(|way| {
+            let owed = &mut self.owed[way];
+            *owed += by[way] / NOTCH_SCROLLS * NOTCH * USUAL_LINES / notch_lines(ways[way]);
+            // Only whole ones can be told; what is left is for the next.
+            let turn = owed.round();
+            *owed -= turn;
+            turn as i32
+        })
+    }
+}
+
+/// Scrolls the page across and down. The engine takes what comes close together
+/// for one movement, and evens it out by itself.
+fn scroll(page: &Page, mut at: POINT, by: [f64; 2], scale: f64) {
+    /// In points: from so far off, it is a new movement to the engine at once.
+    const ASIDE: f64 = 16.0;
+    let told = with(|browser| {
+        let turns = browser.wheel.turn(by.map(|by| by / scale));
+        (turns, browser.wheel.across)
+    });
+    let (Some(([across, down], aside)), Ok(drawn)) = (told, page.controller.cast()) else {
+        return;
+    };
+    let drawn: ICoreWebView2CompositionController = drawn;
+    if aside {
+        let aside = (ASIDE * scale) as i32;
+        at.x += if at.x > aside { -aside } else { aside };
+    }
+    for (kind, turn) in [
+        (COREWEBVIEW2_MOUSE_EVENT_KIND_HORIZONTAL_WHEEL, across),
+        // A wheel counts away from the hand.
+        (COREWEBVIEW2_MOUSE_EVENT_KIND_WHEEL, -down),
+    ] {
+        if turn != 0 {
+            let keys = COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_NONE;
+            let _ = unsafe { drawn.SendMouseInput(kind, keys, turn as u32, at) };
+        }
+    }
+}
+
+/// What a notch of the wheel scrolls by, unless the user has set it otherwise.
+const USUAL_LINES: f64 = 3.0;
+
+/// How far a notch goes on this computer, as set for its own mouse: a page
+/// heeds that, and avalon's scrolling is not to depend on it.
+fn notch_lines(way: SYSTEM_PARAMETERS_INFO_ACTION) -> f64 {
+    const MOST: u32 = 100;
+    let mut lines = 0u32;
+    let asked = unsafe {
+        SystemParametersInfoW(
+            way,
+            0,
+            Some((&raw mut lines).cast()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+    };
+    // None, or whole pages at a time: taken for the usual.
+    match lines {
+        1..=MOST if asked.is_ok() => f64::from(lines),
+        _ => USUAL_LINES,
+    }
 }
 
 pub fn key(key: &Key) {

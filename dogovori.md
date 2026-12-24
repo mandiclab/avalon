@@ -648,6 +648,12 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
   onda prevlači; pritisak na stik ili touchpad klikne tamo gde je kursor bio trenutak ranije.
 - **RS ide u jednom smeru** (Vuk, 2026-12-24): gore i dole je pravo gore i dole, pa ga polica koja ide ustranu ne uhvati ni kad je palac
   kos. Ustranu ide tek kad se jasno povuče levo ili desno.
+- **Skrol je gladak u sva četiri smera** (Vuk, 2026-12-24: „levo desno idalje secka", „kada dođe do granice da se glatko i lepo završi", „oba
+  treba da budu maksimalno dobra"): stikom i sa dva prsta strana krene blago, ide ravnomerno i blago stane, i na kraju police ili strane, gde
+  mirno stoji. Seckalo je zbog avalona, ne zbog touchpada: svaki korak je stranici bio poseban skrol, pa su je police vraćale nazad, a na kraju
+  je poskakivala. Sad joj skrol stiže kao sa pravog točkića, jedan pokret od početka do kraja, i ona ga sama izravna.
+- Kad se iz skrola dole odmah skrene ustranu, prvo se strana smiri, pa krene polica (oko četvrt sekunde; iz police na dole do pola
+  sekunde). Bez toga bi polica stajala dok god se drži stik. Kod: `stage.rs`, `Wheel` i `scroll` u `pages.rs`.
 - X pauza, LB i RB 10 sekundi nazad i napred, pritisak na RS ceo ekran.
 - **Veličina stranice** (Vuk, 2026-12-24: LT i RT se pritiskaju slučajno): **drži se Y**, pa LT i RT smanjuju i povećavaju. Dok se drži, dole
   piše kolika je. Sami LT i RT ne rade ništa. Y pušten odmah i dalje radi svoje.

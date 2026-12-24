@@ -21,6 +21,8 @@ mod pages;
 #[path = "elsewhere.rs"]
 mod pages;
 #[cfg(windows)]
+mod stage;
+#[cfg(windows)]
 mod ublock;
 
 use std::{
