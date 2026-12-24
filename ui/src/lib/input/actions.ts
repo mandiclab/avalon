@@ -12,11 +12,15 @@ export type Direction = "up" | "down" | "left" | "right";
     for the music player. X is also the second thing to do with what is in
     focus, where a hint says so (the wishlist, on the Store cube). */
 export type Action = Direction | "confirm" | "back" | "options" | "grab" | "drop" | "pause" | "previous" | "next";
-/** What devices send: the actions, plus four that never reach a view: "menu"
+/** What devices send: the actions, plus those that never reach a view: "menu"
     (the controller's main button, Xbox, PS, ...) for the system menu, "media"
-    (View, M) for the View menu, "continue" (Y, C) for the music, and "search" (F). */
+    (View, M) for the View menu, "continue" (Y, C) for the music, "search" (F), "louder" and "quieter"
+    (the right stick up and down, + and -) for how loud it is. */
 export type Input = Action | Global;
-type Global = "menu" | "media" | "continue" | "search";
+type Global = "menu" | "media" | "continue" | "search" | "louder" | "quieter";
+
+/** Held, it goes on and on. */
+export const repeats = (input: Input) => isDirection(input) || input === "louder" || input === "quieter";
 
 export function isDirection(action: Input): action is Direction {
   return action === "up" || action === "down" || action === "left" || action === "right";
@@ -45,16 +49,15 @@ export function onAction(handler: Handler): () => void {
 
 // The main button and View are not for the views: they always reach the
 // system menu and the music player, which open or close themselves.
-const globals: Partial<Record<Global, () => void>> = {};
+// Of several who answer one, the last that asked for it does.
+const globals = new Map<Global, (() => void)[]>();
 let lastMenu = 0;
 // A press that shakes is one press.
 const MENU_DEBOUNCE_MS = 250;
 
 function onGlobal(input: Global, handler: () => void): () => void {
-  globals[input] = handler;
-  return () => {
-    if (globals[input] === handler) delete globals[input];
-  };
+  globals.set(input, [...(globals.get(input) ?? []), handler]);
+  return () => void globals.set(input, (globals.get(input) ?? []).filter((one) => one !== handler));
 }
 
 /** Sets who answers the main button; returns the unsubscribe function. */
@@ -69,9 +72,17 @@ export const onContinue = (handler: () => void) => onGlobal("continue", handler)
 /** Sets who answers F, the search; returns the unsubscribe function. */
 export const onSearch = (handler: () => void) => onGlobal("search", handler);
 
+/** Sets who answers the right stick up (1) and down (-1), a step for each; returns the unsubscribe function. */
+export function onLoudness(handler: (by: 1 | -1) => void): () => void {
+  const stops = [onGlobal("louder", () => handler(1)), onGlobal("quieter", () => handler(-1))];
+  return () => stops.forEach((stop) => stop());
+}
+
 export function emit(action: Input): void {
   onBeat(() => deliver(action));
 }
+
+const isGlobal = (input: Input): input is Global => !(input in DEFAULT_SOUND);
 
 function deliver(action: Input): void {
   if (action === "menu") {
@@ -79,8 +90,8 @@ function deliver(action: Input): void {
     if (now - lastMenu < MENU_DEBOUNCE_MS) return;
     lastMenu = now;
   }
-  if (action === "menu" || action === "media" || action === "continue" || action === "search") {
-    globals[action]?.();
+  if (isGlobal(action)) {
+    globals.get(action)?.at(-1)?.();
     return;
   }
   // Every action sounds; the view may pick a different sound (or none) with `cue`.

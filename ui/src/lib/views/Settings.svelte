@@ -30,7 +30,7 @@
   import { gallery, giveKey, readGallery } from "../gallery.svelte";
   import { onAction, type Action } from "../input";
   import { language, LANGUAGES, say } from "../lang";
-  import { media, setTotalVolume, setVolume } from "../media.svelte";
+  import { loudnessOf, media, setTotalVolume, setVolume } from "../media.svelte";
   import { KIND, KINDS } from "../media/kinds";
   import type { Kind } from "../media/library.svelte";
   import { duration } from "../motion";
@@ -134,7 +134,9 @@
   });
   // What plays music now (the games' music, or the user's own songs), under its own name.
   const playerRow: Row = {
-    volume: "player",
+    get volume() {
+      return loudnessOf(media.source);
+    },
     get name() {
       return media.source?.name ?? say.settings.player.name;
     },
@@ -700,7 +702,7 @@
   function stepVolume(key: KeysOf<number>, step: number) {
     const next = Math.round(clamp(settings[key] + step * VOLUME_STEP, 1) * 10) / 10;
     if (next === settings[key]) return cue("bump");
-    if (key === "player") setVolume(next);
+    if (key === "player" || key === "songs") setVolume(key, next);
     else if (key === "volume") setTotalVolume(next);
     else setSetting(key, next);
     // A sound at the new level answers the step (music is heard as it changes).

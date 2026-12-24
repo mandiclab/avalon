@@ -4,10 +4,26 @@
 
 use std::path::Path;
 
-use lofty::file::TaggedFile;
+use lofty::file::{FileType, TaggedFile};
 use lofty::picture::{Picture, PictureType};
 use lofty::prelude::*;
 use serde::{Deserialize, Serialize};
+
+/// How the sound of a song is kept in its file.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Format {
+    /// "FLAC", "MP3", "AAC"...
+    pub kind: String,
+    /// Nothing was left out to make it small.
+    pub lossless: bool,
+    /// Kilobits a second.
+    pub kbps: Option<u32>,
+    /// Samples a second.
+    pub rate: Option<u32>,
+    /// Bits in a sample, where the file has them.
+    pub bits: Option<u8>,
+}
 
 /// A song's tags; anything the file does not say is left out.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -33,6 +49,8 @@ pub struct Tags {
     /// Its length in seconds.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub duration: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub format: Option<Format>,
     /// It carries a picture (its cover), served by `picture`.
     pub picture: bool,
 }
@@ -54,6 +72,7 @@ fn tags_of(file: &TaggedFile) -> Tags {
     let duration = file.properties().duration().as_secs_f64();
     let mut tags = Tags {
         duration: (duration > 0.0).then_some(duration),
+        format: format_of(file),
         ..Tags::default()
     };
     if let Some(tag) = file.primary_tag().or_else(|| file.first_tag()) {
@@ -75,6 +94,34 @@ fn tags_of(file: &TaggedFile) -> Tags {
         tags.picture = !tag.pictures().is_empty();
     }
     tags
+}
+
+fn format_of(file: &TaggedFile) -> Option<Format> {
+    let sound = file.properties();
+    let bits = sound.bit_depth();
+    let (kind, lossless) = match file.file_type() {
+        FileType::Flac => ("FLAC", true),
+        FileType::Wav => ("WAV", true),
+        FileType::Aiff => ("AIFF", true),
+        FileType::Ape => ("APE", true),
+        FileType::WavPack => ("WavPack", true),
+        // Two kinds of sound come in the same file: only one of them has bits.
+        FileType::Mp4 if bits.is_some() => ("ALAC", true),
+        FileType::Mp4 | FileType::Aac => ("AAC", false),
+        FileType::Mpeg => ("MP3", false),
+        FileType::Opus => ("Opus", false),
+        FileType::Vorbis => ("Vorbis", false),
+        FileType::Mpc => ("Musepack", false),
+        FileType::Speex => ("Speex", false),
+        _ => return None,
+    };
+    Some(Format {
+        kind: kind.to_owned(),
+        lossless,
+        kbps: sound.audio_bitrate().filter(|kbps| *kbps > 0),
+        rate: sound.sample_rate().filter(|rate| *rate > 0),
+        bits: bits.filter(|bits| lossless && *bits > 0),
+    })
 }
 
 /// The song's cover picture (the front cover, or else the first one) and its
@@ -119,6 +166,29 @@ mod tests {
         assert_eq!(read(&path), Tags::default());
         assert!(picture(&path).is_none());
         std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn a_song_says_how_its_sound_is_kept() {
+        const RATE: u32 = 96_000;
+        let sound = vec![0u8; 6 * 960];
+        let mut song = b"RIFF".to_vec();
+        song.extend((36 + sound.len() as u32).to_le_bytes());
+        song.extend(b"WAVEfmt ");
+        song.extend(16u32.to_le_bytes());
+        song.extend([1, 0, 2, 0]);
+        song.extend(RATE.to_le_bytes());
+        song.extend((RATE * 6).to_le_bytes());
+        song.extend([6, 0, 24, 0]);
+        song.extend(b"data");
+        song.extend((sound.len() as u32).to_le_bytes());
+        song.extend(sound);
+        let path = std::env::temp_dir().join(format!("avalon-format-{}.wav", std::process::id()));
+        std::fs::write(&path, song).unwrap();
+        let format = read(&path).format.unwrap();
+        std::fs::remove_file(path).unwrap();
+        assert_eq!((format.kind.as_str(), format.lossless), ("WAV", true));
+        assert_eq!((format.rate, format.bits), (Some(RATE), Some(24)));
     }
 
     #[test]

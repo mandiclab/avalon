@@ -36,6 +36,6 @@ pub use music::{Album, Song};
 pub use places::{Place, folders_in};
 pub use sound::RATE;
 pub use subtitles::legacy_encoding;
-pub use tags::Tags;
+pub use tags::{Format, Tags};
 pub use tickets::Ticket;
 pub use watched::Watched;

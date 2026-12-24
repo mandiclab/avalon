@@ -49,6 +49,7 @@
   import GamePage, { type PageLevel } from "./lib/views/GamePage.svelte";
   import Browser from "./lib/views/Browser.svelte";
   import Media, { openOn } from "./lib/views/Media.svelte";
+  import Music from "./lib/views/Music.svelte";
   import PadLight from "./lib/views/PadLight.svelte";
   import Pairing from "./lib/views/Pairing.svelte";
   import MediaFolders from "./lib/views/MediaFolders.svelte";
@@ -79,7 +80,7 @@
   import { getUpdate, lookNowAndThen, putUpdate, updates } from "./lib/updates.svelte";
   import { played } from "./lib/versions";
 
-  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden" | "padLight" | "pairing" | "trophies" | "downloads";
+  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden" | "padLight" | "pairing" | "trophies" | "downloads" | "player";
 
   let view = $state<View>(spokeAnew ? "settings" : "home");
   let power = $state<Power>("booting");
@@ -1553,7 +1554,7 @@
     searching = false;
     if (thing.kind === "song") {
       cue("toggleOn");
-      return playSongs(thing.album.songs, thing.album.songs.indexOf(thing.song));
+      return playSongs(thing.album.songs, thing.album.songs.indexOf(thing.song), thing.album.title);
     }
     if (thing.kind === "video") {
       cue("launch");
@@ -1584,8 +1585,22 @@
   }
 
   /** From the View menu straight to one of the main places. */
+  /** The full player: whose, and where it was opened from. */
+  let playerOf = $state<"music" | "games">("music");
+  let playerFrom: View = "home";
+  function openPlayer(which: "music" | "games") {
+    if (view !== "player") playerFrom = view;
+    playerOf = which;
+    go("player");
+  }
+
   function travel(to: Destination) {
     closeMenus();
+    if (to === "music" || to === "games") {
+      page = null;
+      feedLevel = "closed";
+      return openPlayer(to);
+    }
     if (to === "search") return openSearch();
     if (to === "store") return openStore();
     // Home was left some time ago, perhaps by the very cube of where this leads: the
@@ -1812,6 +1827,18 @@
         />
       </div>
     {/key}
+  {:else if view === "player"}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }} onoutrostart={() => (stage.filmShows = false)}>
+      <Music
+        which={playerOf}
+        games={gamesById}
+        covered={mediaMenu !== null}
+        onBack={() => {
+          cue("leave");
+          view = playerFrom;
+        }}
+      />
+    </div>
   {:else if view === "mediaFolders"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <MediaFolders {...mediaFolders} onMenu={openMediaMenu} covered={mediaMenu !== null} {run} onBack={closeMediaList} />

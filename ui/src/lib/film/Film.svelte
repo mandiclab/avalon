@@ -11,7 +11,7 @@
   import ViewMenu from "../components/ViewMenu.svelte";
   import { sendErrand, type Errand } from "../errand";
   import { clock as clockOf } from "../format";
-  import { onAction, onContinue, onMedia, onMenu, startInput, takeTouch, type Action, type Pointing } from "../input";
+  import { onAction, onContinue, onLoudness, onMedia, onMenu, startInput, takeTouch, type Action, type Pointing } from "../input";
   import { explain, say } from "../lang";
   import { clock } from "../media.svelte";
   import ViewPanel, { type Choice } from "../media/ViewPanel.svelte";
@@ -388,7 +388,7 @@
 
   $effect(() => {
     if (menu || left || adjusting) return;
-    const stops = [onAction(handle), takeTouch(fingers)];
+    const stops = [onAction(handle), takeTouch(fingers), onLoudness((by) => louder(by * VOLUME_STEP))];
     return () => stops.reverse().forEach((stop) => stop());
   });
 

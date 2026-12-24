@@ -437,9 +437,9 @@
     },
   });
 
-  const songOptions = ({ songs }: Album, at = 0): MenuOption[] => [
-    { label: say.media.play, icon: ICONS.play, run: () => (cue("toggleOn"), playSongs(songs, at)) },
-    { label: say.media.shuffle, icon: ICONS.shuffle, run: () => (cue("toggleOn"), shuffle(songs)) },
+  const songOptions = ({ songs, title }: Album, at = 0): MenuOption[] => [
+    { label: say.media.play, icon: ICONS.play, run: () => (cue("toggleOn"), playSongs(songs, at, title)) },
+    { label: say.media.shuffle, icon: ICONS.shuffle, run: () => (cue("toggleOn"), shuffle(songs, title)) },
   ];
 
   const watchedOptions = (path: string, watched: Watched | null, anew: () => void): MenuOption[] => [

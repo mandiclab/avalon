@@ -12,7 +12,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Tags, kept,
+    Format, Tags, kept,
     name::comparable,
     scan::{Found, extension},
     tags,
@@ -24,6 +24,8 @@ const READERS: usize = 4;
 const FOLDER_COVERS: [&str; 4] = ["cover", "folder", "front", "album"];
 const PICTURES: [&str; 4] = ["jpg", "jpeg", "png", "webp"];
 const VARIOUS: &str = "Various artists";
+/// What is read of a song has grown: those read before are read again.
+const READING: u32 = 1;
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -32,8 +34,12 @@ pub struct Song {
     pub title: String,
     pub artist: Option<String>,
     pub album: Option<String>,
+    pub year: Option<u32>,
     /// In seconds.
     pub duration: Option<f64>,
+    pub format: Option<Format>,
+    /// When its file was last changed, in seconds since 1970.
+    pub added: u64,
     /// A picture on this computer.
     pub cover: Option<PathBuf>,
 }
@@ -52,6 +58,8 @@ pub struct Album {
 
 #[derive(Clone, Serialize, Deserialize)]
 struct Entry {
+    #[serde(default)]
+    reading: u32,
     size: u64,
     modified: u64,
     tags: Tags,
@@ -92,9 +100,9 @@ impl Index {
     pub fn renew(&mut self, found: &[Found]) {
         let before = std::mem::take(&mut self.songs);
         let (same, changed): (Vec<_>, Vec<_>) = found.iter().partition(|file| {
-            before
-                .get(&file.path)
-                .is_some_and(|entry| (entry.size, entry.modified) == (file.size, file.modified))
+            before.get(&file.path).is_some_and(|entry| {
+                (entry.reading, entry.size, entry.modified) == (READING, file.size, file.modified)
+            })
         });
         for file in &same {
             self.songs
@@ -217,7 +225,10 @@ fn song((path, entry): (&PathBuf, &Entry)) -> Song {
         title: entry.tags.title.clone().unwrap_or(stem.into_owned()),
         artist: entry.tags.artist.clone(),
         album: entry.tags.album.clone(),
+        year: entry.tags.year,
         duration: entry.tags.duration,
+        format: entry.tags.format.clone(),
+        added: entry.modified,
         cover: entry.cover.clone(),
     }
 }
@@ -228,6 +239,7 @@ fn read(file: &Found, covers: &Path) -> Entry {
         .and_then(|(bytes, kind)| keep_cover(covers, &bytes, kind))
         .or_else(|| folder_cover(file.path.parent()?));
     Entry {
+        reading: READING,
         size: file.size,
         modified: file.modified,
         tags,
@@ -279,6 +291,7 @@ mod tests {
                 .iter()
                 .map(|(path, tags)| {
                     let entry = Entry {
+                        reading: READING,
                         size: 1,
                         modified: 1,
                         tags: tags.clone(),

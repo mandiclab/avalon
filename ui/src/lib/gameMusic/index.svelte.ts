@@ -71,6 +71,9 @@ interface Session {
 let root = "";
 let library = new Map<string, GameSongs>();
 let session: Session | null = null;
+/** The songs of the game that is heard, in the order of its folders. */
+let shown = $state.raw<{ game: string; files: string[]; at: number } | null>(null);
+export const gameSongs = () => shown;
 let active = false;
 let level = 0;
 /** The covers of the songs, once their tags are read. */
@@ -90,6 +93,17 @@ const source: Source = {
   },
   picture: (file) => covers.get(file) ?? "",
 };
+
+/** Plays this one of them now. */
+export function playGameSong(file: string): void {
+  const s = session;
+  if (!s?.voice) return;
+  const at = s.queue.indexOf(file, s.at);
+  if (at < 0) s.queue.splice(s.at + 1, 0, file);
+  if (at !== s.at) return skip(s, s.voice, at < 0 ? 1 : at - s.at);
+  s.voice.seek(0);
+  resume(s, s.voice);
+}
 
 /** Opens the folder of the songs on the computer. */
 export const openSongsFolder = () => invoke<void>("game_music_open_folder");
@@ -216,16 +230,25 @@ function round(songs: GameSongs, last: string | null = null): string[] {
 
 // ---------------------------------------------------------------- the player
 
+/** It is one of the themes of the game that is heard. */
+export const isTheme = (file: string): boolean => !!session && !!library.get(session.game)?.theme.includes(file);
+
 /** Tells the player what is playing. */
 function tell(): void {
   const voice = session?.voice;
-  if (!session || !voice) return report(source, null);
+  const songs = session && library.get(session.game);
+  if (!session || !voice) {
+    shown = null;
+    return report(source, null);
+  }
   // A song still being measured is told once it starts.
   if (!voice.span) return;
+  const files = songs ? playable(songs) : [];
+  shown = { game: session.game, files, at: files.indexOf(voice.file) };
   report(source, {
     file: voice.file,
     // A theme is just that, whatever its file is called.
-    title: library.get(session.game)?.theme.includes(voice.file) ? say.gameMusic.theme : null,
+    title: isTheme(voice.file) ? say.gameMusic.theme : null,
     game: session.game,
     position: voice.position,
     duration: Number.isFinite(voice.end) ? voice.end - voice.span.start : null,
@@ -249,6 +272,9 @@ function send(order: Command): void {
     case "continue":
       s.pinned = true;
       return resume(s, s.voice);
+    case "keep":
+      s.pinned = true;
+      return tell();
     case "resume":
       return resume(s, s.voice);
     case "seek":

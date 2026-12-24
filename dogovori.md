@@ -241,8 +241,15 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   LB i RB ih menjaju; kad je otvoren samo jedan, LB i RB su prethodna i sledeća pesma. Ispod su slika, naslov, linija sa vremenima i
   dugmad (X zatvara sajt ili film, prethodna, pusti, sledeća). A na slici otvara to gde se vidi celo. **Svira samo jedan:** ko krene, ostale
   pauzira, i svako posle nastavi gde je stao; svoja muzika čuva i svoj red pesama. X pušta i pauzira onog koji je na kartici, bilo
-  gde u meniju; Y ostaje Continue. Meni se otvara na onome što se čuje. Jačina plejera je u Settings > Audio (početno 30%, da muzika iz igara bude
-  diskretna; Vuk, 2026-12-15). Kod: `players.svelte.ts`, `PlayerCard.svelte`.
+  gde u meniju; Y ostaje Continue. Meni se otvara na onome što se čuje. Kod: `players.svelte.ts`, `PlayerCard.svelte`.
+  **Ceo plejer** (Vuk, 2026-12-24: "za muziku ... ćemo mega brutalan player", "minimalistički, ali da ima mnogo opcija", "može da bude jednostavan i pro"): A na
+  kartici muzike ga otvara preko celog ekrana, a B vraća odakle se došlo. **Simple:** veliki omot, ispod naslov, izvođač i album, i kvalitet jednom rečju
+  sa četiri crtice (**Low, Good, High, Studio**); desno lista iz koje svira, dole linija preko celog ekrana, vreme, pa mešano, prethodna, pusti, sledeća
+  i ponavljanje (lista, pa jedna pesma), i jačina. Soba oko njega svetli bojom omota. Kursor počne na dugmetu za puštanje; gore je linija (levo i desno po 5 s), pa
+  lista, a iz liste levo ili desno vodi pravo na dugmad, koliko god da je duga. X pušta i pauzira, LB i RB menjaju pesmu, **desna palica gore i dole je
+  jačina** (+ i - na tastaturi); isto u levom meniju za ceo računar i u filmu. Isti plejer ima i Game Music, sa pesmama te igre. Ko ga otvori iz Game Music, muzika te igre
+  ostaje i kad se sa nje ode. Kvalitet: MP3 do 160 kbps je Low, ostalo sa gubitkom Good, bez gubitka High, a preko 48 kHz Studio. Kod: `views/Music.svelte`, `player/`.
+  **Jačina:** muzika iz igara počinje na 30%, da bude diskretna (Vuk, 2026-12-15), a svoja muzika na 100%; svaka pamti svoju, i u Settings > Audio stoji ona koja svira.
   **D-pad gore** sa igre na redu plejer ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Omot u uglu može da se sakrije (Corner player u Game Music); plejer u View meniju ostaje (Vuk, 2026-12-14).
 - **Levi meni** (dugme View, M; radi bilo gde; iz početka 2026-12-24, Vuk: "search kao pravi search bar u punoj veličini", Home, Library, Browser "da naslažeš
   kao kockice u jednoj kategoriji, a sleep restart exit u drugoj", "boje tipa shut down da bude crvena"). Odozgo nadole (raspored: Vuk, 2026-12-24, "search na vrhu, pa ispod njega player, pa ispod playera volume"):

@@ -501,6 +501,14 @@ export const sr: Texts = {
     ok: "U redu",
   },
 
+  player: {
+    grades: ["Slab", "Dobar", "Visok", "Studijski"],
+    song: "Pesma",
+    seek: "Premotaj",
+    of: (n, all) => `${n} od ${all}`,
+    repeats: ["Ponavljanje", "Ponavlja se lista", "Ponavlja se pesma"],
+  },
+
   media: {
     start: "Početak",
     noVlc: "Filmove pušta VLC, koji je besplatan, a nema ga na ovom računaru",
@@ -573,6 +581,7 @@ export const sr: Texts = {
     seen: "Pogledano",
     play: "Pusti",
     playing: "Svira",
+    paused: "Pauzirano",
     shuffle: "Izmešaj",
     player: "Plejer",
     startOver: "Od početka",
@@ -707,7 +716,7 @@ export const sr: Texts = {
     ambient: { name: "Ambijentalna muzika", about: "Tiha muzika teme, dok ništa drugo ne svira" },
     computer: { name: "Jačina računara", about: "Sve na ovom računaru, i igre" },
     output: { name: "Izlaz zvuka", about: "Odakle se sve čuje: TV, zvučnici ili slušalice" },
-    player: { name: "Muzički plejer", about: "Muzika koju on pušta. Menja se i sa gore i dole u plejeru" },
+    player: { name: "Muzički plejer", about: "Muzika koju on pušta. Menja se i desnom palicom u plejeru" },
     language: { name: "Jezik", about: "Svega što avalon kaže. Ono što kažu igre i Steam ostaje kakvo jeste" },
     theme: { name: "Tema", about: "Boje avalona, svetlije danju i tamnije noću" },
     clock: { name: "24-časovni sat", about: "Isključeno: 12-časovni sat sa AM i PM" },

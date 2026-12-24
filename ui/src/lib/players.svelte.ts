@@ -7,9 +7,11 @@ import { emitTo, listen } from "@tauri-apps/api/event";
 import { closeWeb, nextWeb, openWeb, pauseWeb, previousWeb, toggleWeb, web, type WebPlaying } from "./browser/playing.svelte";
 import type { Site } from "./browser/sites.svelte";
 import { say } from "./lang";
-import { command, heard, media, positionNow, songName, tagsOf, waiting, type Moment, type NowPlaying, type Source } from "./media.svelte";
-import { parkSongs, resumeSongs, songs, songSource } from "./media/songs.svelte";
+import { gameSongs, isTheme, playGameSong } from "./gameMusic/index.svelte";
+import { command, heard, media, positionNow, songName, tagsOf, waiting, type Format, type Moment, type NowPlaying, type Source } from "./media.svelte";
+import { parkSongs, playAt, resumeSongs, setRepeat, setShuffled, songs, songSource, type Repeat } from "./media/songs.svelte";
 import { KIND } from "./media/kinds";
+import { setSetting, settings } from "./settings.svelte";
 
 /** Something a song is not: it says itself what it is. */
 export interface Told {
@@ -21,6 +23,27 @@ export interface Told {
   wide: boolean;
   /** Its sign stands for a missing picture. */
   site?: Site;
+}
+
+/** A song of a list; what is null is in its tags. */
+export interface Listed {
+  file: string;
+  title: string | null;
+  artist: string | null;
+  duration: number | null;
+  format: Format | null;
+}
+
+/** What it goes through. */
+export interface List {
+  name: string;
+  /** The game whose songs they are. */
+  game?: string;
+  count: number;
+  /** The one on now; -1: it is not of the list. */
+  at: number;
+  song: (i: number) => Listed;
+  play: (i: number) => void;
 }
 
 export interface Player {
@@ -35,8 +58,15 @@ export interface Player {
   /** Not there: there is nothing to go to. */
   previous?: () => void;
   next?: () => void;
-  /** To where it is seen whole; not there: to the player. */
+  /** To where it is seen whole. */
   open?: () => void;
+  /** There is a full player for it, with a list. */
+  list?: List;
+  /** It does not end with the game that is chosen. */
+  keep?: () => void;
+  seek?: (to: number) => void;
+  shuffle?: { on: boolean; set: (on: boolean) => void };
+  repeat?: { how: Repeat; set: (how: Repeat) => void };
   close?: { label: string; run: () => void };
 }
 
@@ -67,6 +97,22 @@ function music(): Player | null {
     toggle: () => (playing ? command({ action: "pause" }) : resumeSongs()),
     previous: go("previous"),
     next: go("next"),
+    list: {
+      name: songs.name,
+      count: songs.list.length,
+      at: songs.at,
+      song: (i) => {
+        const { path: file, title, artist, duration, format } = songs.list[i];
+        return { file, title, artist, duration, format };
+      },
+      play: playAt,
+    },
+    seek: (position) => {
+      if (!media.own) resumeSongs();
+      command({ action: "seek", position });
+    },
+    shuffle: { on: songs.shuffled, set: setShuffled },
+    repeat: { how: songs.repeat, set: setRepeat },
   };
 }
 
@@ -85,7 +131,27 @@ function games(): Player | null {
     alone();
     command({ action });
   };
+  const own = source.id === "game-music" ? gameSongs() : null;
   return {
+    ...(own && {
+      list: {
+        name: "",
+        game: own.game,
+        count: own.files.length,
+        at: own.at,
+        song: (i) => ({ file: own.files[i], title: isTheme(own.files[i]) ? say.gameMusic.theme : null, artist: null, duration: null, format: null }),
+        play: (i) => {
+          alone();
+          playGameSong(own.files[i]);
+        },
+      },
+      seek: (position) => {
+        alone();
+        command({ action: "seek", position });
+      },
+      keep: () => source.send({ action: "keep" }),
+      shuffle: { on: settings.gameMusicShuffle, set: (on) => setSetting("gameMusicShuffle", on) },
+    }),
     id: "games",
     sign: SIGNS.games,
     name: source.name,

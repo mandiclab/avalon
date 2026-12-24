@@ -5,6 +5,7 @@ import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { lasting } from "../format";
 import { say } from "../lang";
 import { settings } from "../settings.svelte";
+import type { Format } from "../media.svelte";
 import type { Image } from "../types";
 import type { Programme, Showing } from "../film/film";
 
@@ -46,8 +47,12 @@ export interface Song {
   title: string;
   artist: string | null;
   album: string | null;
+  year: number | null;
   /** In seconds. */
   duration: number | null;
+  format: Format | null;
+  /** When its file was last changed: seconds since 1970. */
+  added: number;
   /** A picture on this computer. */
   cover: string | null;
 }

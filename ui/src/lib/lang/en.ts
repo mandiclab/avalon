@@ -510,6 +510,16 @@ export const en = {
     ok: "OK",
   },
 
+  /** The full player, for the user's music and the games'. */
+  player: {
+    /** How good a song sounds, from the least. */
+    grades: ["Low", "Good", "High", "Studio"],
+    song: "Song",
+    seek: "Seek",
+    of: (n: number, all: number) => `${n} of ${all}`,
+    repeats: ["Repeat", "Repeating the list", "Repeating the song"],
+  },
+
   media: {
     start: "Start",
     noVlc: "Films play with VLC, which is free and not on this computer",
@@ -582,6 +592,7 @@ export const en = {
     seen: "Seen",
     play: "Play",
     playing: "Playing",
+    paused: "Paused",
     shuffle: "Shuffle",
     player: "Player",
     startOver: "Start over",
@@ -721,7 +732,7 @@ export const en = {
     ambient: { name: "Ambient music", about: "The theme's quiet music, while nothing else plays" },
     computer: { name: "Computer volume", about: "Everything on this computer, games too" },
     output: { name: "Sound output", about: "What it all comes out of: a TV, speakers or headphones" },
-    player: { name: "Music player", about: "The music it plays. Up and down in the player change it too" },
+    player: { name: "Music player", about: "The music it plays. The right stick in the player changes it too" },
     language: { name: "Language", about: "Of everything avalon says. What games and Steam say stays as it is" },
     theme: { name: "Theme", about: "avalon's colours, lighter by day and darker at night" },
     clock: { name: "24-hour clock", about: "Off: 12-hour clock with AM and PM" },

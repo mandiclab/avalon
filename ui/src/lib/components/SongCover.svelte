@@ -15,11 +15,14 @@
     tags: Tags | undefined;
     /** Whose song it is; the one that has the player, if not told. */
     source?: Source | null;
+    /** The picture as large as it is, not made small. */
+    whole?: boolean;
   }
 
-  let { now, game, tags, source = media.source }: Props = $props();
+  let { now, game, tags, source = media.source, whole = false }: Props = $props();
 
-  const picture = $derived(tags?.picture && source ? source.picture(now.file) : null);
+  // The small one may not be there: then as it is.
+  const pictures = $derived(tags?.picture && source ? [...new Set([source.picture(now.file, whole), source.picture(now.file, true)])] : []);
 
   // The next song's picture comes in over the last one, which stays whole beneath it.
   const over = (_node: Element) => ({ duration: duration.element, easing: cubicInOut, css: (t: number) => `opacity: ${t}; z-index: 1` });
@@ -29,8 +32,8 @@
 <div class="cover">
   {#key now.file}
     <div class="art" in:over out:under>
-      {#if picture}
-        <FallbackImage sources={[picture]} />
+      {#if pictures.length > 0}
+        <FallbackImage sources={pictures} />
       {:else if game}
         <div class="blurred"><FallbackImage sources={imageSources(game.artwork.hero)} /></div>
         <div class="logo"><TrimmedImage sources={imageSources(game.artwork.logo)} alt={game.title} /></div>

@@ -1,5 +1,5 @@
 import type { Input } from "./actions";
-import { emit, isDirection } from "./actions";
+import { emit, repeats } from "./actions";
 import { usedDevice } from "./device.svelte";
 import { padOwner } from "./pad";
 import { holdingPage, keySteer, releaseKeys, steering } from "./steer";
@@ -23,6 +23,10 @@ const KEY_ACTIONS: Record<string, Input> = {
   " ": "pause",
   PageUp: "previous",
   PageDown: "next",
+  "+": "louder",
+  "=": "louder",
+  "-": "quieter",
+  _: "quieter",
 };
 
 export function startKeyboard(): () => void {
@@ -57,7 +61,7 @@ export function startKeyboard(): () => void {
     event.preventDefault();
     usedDevice("keyboard");
     // Holding a key repeats movement, but never a launch or a "back".
-    if (event.repeat && !isDirection(action)) return;
+    if (event.repeat && !repeats(action)) return;
     emit(action);
   };
   const onKeyUp = (event: KeyboardEvent) => {

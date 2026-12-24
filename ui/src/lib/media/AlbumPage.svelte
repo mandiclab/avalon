@@ -42,10 +42,10 @@
       }
       case "confirm":
         cue("toggleOn");
-        return playSongs(album.songs, at);
+        return playSongs(album.songs, at, album.title);
       case "pause":
         cue("toggleOn");
-        return shuffle(album.songs);
+        return shuffle(album.songs, album.title);
       case "options":
         return onOptions(at);
       case "back":
