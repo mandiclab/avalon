@@ -20,7 +20,8 @@
   import Cursor from "./Cursor.svelte";
   import Keyboard, { KEYBOARD_VH } from "./Keyboard.svelte";
   import { page, type Choice, type NamedKey, type PageState, type Told } from "./page";
-  import { watchWeb } from "./playing.svelte";
+  import { followMusic, toldByPage, type Player } from "../players.svelte";
+  import { readFront, watchFront, watchWeb, type WebPlaying } from "./playing.svelte";
   import { remote } from "./remote";
   import { hostOf, isKept, kept, setZoom, toggleSite, visited } from "./sites.svelte";
 
@@ -437,6 +438,24 @@
     task();
   };
 
+  /** What the page in front plays, as the player in the left menu. */
+  let plays = $state.raw<WebPlaying | null>(null);
+  const front = $derived.by((): Player | null => {
+    if (!plays) return null;
+    return {
+      id: "front",
+      ...toldByPage(plays),
+      toggle: () => page.tell({ task: "toggle" }),
+      previous: plays.canPrevious ? () => page.tell({ task: "previous" }) : undefined,
+      next: plays.canNext ? () => page.tell({ task: "next" }) : undefined,
+      open: () => {},
+    };
+  });
+  // It may be another page by now, or have said nothing since it came to the front.
+  $effect(() => {
+    if (left) void readFront().then((now) => (plays = now));
+  });
+
   const options = $derived.by((): MenuOption[] => {
     const mine = shown !== null && isKept(shown.url);
     return [
@@ -494,6 +513,8 @@
     });
     const stops = [
       watchWeb(),
+      watchFront((now) => (plays = now)),
+      followMusic(() => page.tell({ task: "pause" })),
       startInput(),
       onMenu(() => {
         if (covered || question || addressing || list) return;
@@ -622,7 +643,7 @@
     }}
     onPower={(next) => leave({ next })}
     onSleep={sleep}
-    onPlay={(action) => (action === "pause" ? (cue("move"), page.tell({ task: "toggle" })) : seek(action === "next" ? 1 : -1))}
+    {front}
     onClose={() => (left = false)}
   />
 {/if}

@@ -124,17 +124,17 @@ export const en = {
 
   viewMenu: {
     go: "Go",
-    seek: "Seek",
     previous: "Previous",
     next: "Next",
     play: "Play",
     pause: "Pause",
     goOn: "Continue",
+    /** The user's own, as the player of the menu's card. */
+    music: "Music",
     /** Under the cubes there is little room. */
     restart: "Restart",
     exit: "Exit avalon",
     shutdown: "Shut down",
-    yourMusic: "Your music",
     /** Its cubes are the user's to choose and order. */
     edit: "Edit",
     add: "Add to the menu",

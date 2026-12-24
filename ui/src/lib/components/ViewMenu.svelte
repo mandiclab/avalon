@@ -1,47 +1,46 @@
 <script lang="ts" module>
   import type { MenuPlace } from "../menuCubes.svelte";
+  import type { Player } from "../players.svelte";
 
   /** Where the menu leads. */
   export type Destination = "search" | MenuPlace;
+
+  /** Which player its card was left on. */
+  let last: Player["id"] | null = null;
 </script>
 
 <script lang="ts">
-  import { convertFileSrc } from "@tauri-apps/api/core";
   import { onDestroy } from "svelte";
   import { flip } from "svelte/animate";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { cue } from "../audio";
   import { batteryWatch } from "../batteries.svelte";
-  import { closeWeb, nextWeb, openWeb, previousWeb, toggleWeb, web } from "../browser/playing.svelte";
   import SiteIcon from "../browser/SiteIcon.svelte";
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
-  import { command, heard, media, positionNow, setVolume } from "../media.svelte";
   import { addCube, cubeKey, isUsual, menuCubes, menuOffers, moveCube, removeCube, titleOf, urlOf, usualCubes, type MenuCube } from "../menuCubes.svelte";
   import { duration, glide } from "../motion";
-  import { settings } from "../settings.svelte";
+  import { openPlayers } from "../players.svelte";
   import { EXIT, POWER, RESTART, SLEEP } from "../shapes";
   import { readSound, sound, stepVolume } from "../sound.svelte";
   import type { GoingAway } from "../stage.svelte";
   import type { Game } from "../types";
   import Batteries from "./Batteries.svelte";
-  import FallbackImage from "./FallbackImage.svelte";
   import Hints, { type Hint } from "./Hints.svelte";
   import Menu, { type MenuOption } from "./Menu.svelte";
-  import MenuPlayer from "./MenuPlayer.svelte";
   import PlaceIcon from "./PlaceIcon.svelte";
+  import PlayerCard, { type Part } from "./PlayerCard.svelte";
   import Speaker from "./Speaker.svelte";
 
-  // The View button's menu, from the left: the search as the bar it opens; the
-  // music that plays, what a page of the browser plays since it was left, with
-  // the way to close it; how loud the computer is, chosen as the menu opens, so
+  // The View button's menu, from the left: the search as the bar it opens; one
+  // player for all that is open to be heard (players.svelte.ts), the bumpers
+  // changing which of them it shows; how loud the computer is, chosen as the menu opens, so
   // left and right are the volume at once, as on a remote; the cubes, avalon's
   // places at first, and whatever of those, the browser's apps and the user's sites
   // they put there and in what order (the options button, or the right trigger held to carry one); and apart from those the way out, in its own colours: the computer asleep or
-  // restarted, avalon left, the computer off. A on the music opens it out into a whole player, where left
-  // and right seek and up and down are its volume. X, the bumpers and Y work on
-  // what is heard wherever the cursor is. In the corner is how full the controllers are.
+  // restarted, avalon left, the computer off. X and the bumpers are for the
+  // player wherever the cursor is. In the corner is how full the controllers are.
   interface Props {
     games: Map<string, Game>;
     onTravel: (to: Destination) => void;
@@ -50,20 +49,16 @@
     /** Out of avalon, or the computer off: the same goodbye as the main menu's. */
     onPower: (next: GoingAway) => void;
     onSleep: () => void;
-    /** What X and the bumpers are for over something that plays in front: a page, a film. */
-    onPlay?: (action: "previous" | "next" | "pause") => void;
+    /** What plays in front, under the menu: a page, a film. */
+    front?: Player | null;
     onClose: () => void;
   }
 
-  let { games, onTravel, onVisit, onPower, onSleep, onPlay, onClose }: Props = $props();
-
-  /** One step of seeking (s), and of the player's volume. */
-  const SEEK_S = 10;
-  const VOLUME_STEP = 0.1;
+  let { games, onTravel, onVisit, onPower, onSleep, front = null, onClose }: Props = $props();
 
   type Away = GoingAway | "sleep";
   /** A cube goes by `cubeKey`. */
-  type Key = "search" | "volume" | "player" | "web" | "close" | Away | `${MenuCube["kind"]} ${string}`;
+  type Key = "search" | "volume" | Part | Away | `${MenuCube["kind"]} ${string}`;
 
   const ACROSS = 4;
   const AWAY: { next: Away; icon: string; name: string }[] = [
@@ -79,12 +74,14 @@
   /** A computer with nothing to play on has no volume. */
   let silent = $state(false);
   readSound().then(() => (silent = sound.volume === null), () => (silent = true));
-  const now = $derived(media.now);
-  const game = $derived(now?.game ? games.get(now.game) : undefined);
-  let player = $state<ReturnType<typeof MenuPlayer>>();
-  let opened = $state(false);
-  /** The music opened out into a whole player. */
-  const open = $derived(opened && now !== null);
+  const players = $derived([...(front ? [front] : []), ...openPlayers()]);
+  let which = $state(last);
+  /** The one in the card; when it is gone, the first there is. */
+  const player = $derived(players.find(({ id }) => id === which) ?? players[0]);
+  /** Which way the card last turned. */
+  let way = $state<1 | -1>(1);
+  let card = $state<ReturnType<typeof PlayerCard>>();
+  const buttons = $derived<Part[]>([...(player?.close ? ["close" as const] : []), "previous", "play", "next"]);
 
   const cubes = $derived(menuCubes());
   /** What can be put among them is shown in place of the menu; the chosen cube stays known, to put it after. */
@@ -92,7 +89,7 @@
   const offers = $derived(menuOffers());
   const inRows = (cubes: MenuCube[]) => Array.from({ length: Math.ceil(cubes.length / ACROSS) }, (_, row) => cubes.slice(row * ACROSS, (row + 1) * ACROSS).map((cube) => cubeKey(cube) as Key));
 
-  const rows = $derived<Key[][]>(adding ? inRows(offers) : [["search"], ...(now ? [["player" as const]] : []), ...(web.now ? [["web" as const], ["close" as const]] : []), ...(silent ? [] : [["volume" as const]]), ...inRows(cubes), AWAY.map(({ next }) => next)]);
+  const rows = $derived<Key[][]>(adding ? inRows(offers) : [["search"], ...(player ? [["open" as const], buttons] : []), ...(silent ? [] : [["volume" as const]]), ...inRows(cubes), AWAY.map(({ next }) => next)]);
   let chosen = $state<Key | null>(null);
   /** What is chosen; at first, and when what was has gone meanwhile, the volume. */
   const focus = $derived(chosen !== null && rows.some((row) => row.includes(chosen!)) ? chosen : adding ? rows[0]?.[0] : silent ? "search" : "volume");
@@ -121,7 +118,9 @@
   let deaf = () => {};
   function listen() {
     deaf();
-    [chosen, opened, column] = [null, false, 0];
+    [chosen, column] = [null, 0];
+    // On what is heard, else where it was left.
+    which = players.find(({ playing }) => playing)?.id ?? last;
     [adding, carried, asked] = [null, false, false];
     deaf = onAction(handle);
   }
@@ -133,7 +132,9 @@
     if (at === 0 && by < 0 && !adding) column = EXIT_COLUMN;
     // Round and round.
     const row = rows[(at + by + rows.length) % rows.length];
-    chosen = row[Math.min(column, row.length - 1)];
+    // Among the player's buttons it comes to the one that matters, and keeps its column for the cubes.
+    if (row === buttons) chosen = "play";
+    else chosen = row[Math.min(column, row.length - 1)];
   }
 
   function aside(by: 1 | -1) {
@@ -142,22 +143,18 @@
     const next = row[row.indexOf(focus) + by];
     if (!next) return cue("bump");
     cue("move");
-    column = row.indexOf(next);
+    if (row !== buttons) column = row.indexOf(next);
     chosen = next;
   }
 
   function choose() {
     if (focus === "volume") cue("bump");
-    else if (focus === "player") {
-      cue("enter");
-      opened = true;
-    } else if (focus === "web") {
-      cue("enter");
-      onClose();
-      openWeb();
-    } else if (focus === "close") {
+    else if (focus === "open") openPlayer();
+    else if (focus === "play" || focus === "previous" || focus === "next") press(focus);
+    else if (focus === "close") {
       cue("remove");
-      closeWeb();
+      player?.close?.run();
+      chosen = "play";
     } else if (focus === "sleep") onSleep();
     else if (focus === "exit" || focus === "restart" || focus === "shutdown") onPower(focus);
     else if (focus === "search") onTravel(focus);
@@ -240,53 +237,35 @@
     pick(menuCubes()[0]);
   }
 
-  /** X and the bumpers are for what the page plays: chosen, or heard, or all there is. */
-  const forWeb = $derived(web.now !== null && !open && (focus === "web" || focus === "close" || (focus !== "player" && (web.now.playing || !now))));
-
-  /** What plays, from anywhere in the menu. */
-  function music(action: "previous" | "next" | "pause") {
-    if (forWeb && web.now) {
-      if (action === "pause") {
-        cue(web.now.playing ? "toggleOff" : "toggleOn");
-        toggleWeb();
-      } else if (action === "next" ? web.now.canNext : web.now.canPrevious) {
-        cue("move");
-        (action === "next" ? nextWeb : previousWeb)();
-      } else cue("bump");
-      return;
-    }
-    if (!now) return onPlay ? onPlay(action) : cue("bump");
-    player?.press(action);
-    if (action !== "pause") {
-      cue("move");
-      command({ action });
-    } else {
-      cue(heard(now) ? "toggleOff" : "toggleOn");
-      command({ action: heard(now) ? "pause" : "resume" });
-    }
+  function openPlayer() {
+    if (!player?.open) return onTravel("media");
+    cue("enter");
+    onClose();
+    player.open();
   }
 
-  /** In the whole player. */
-  function play(action: Action) {
-    if (action === "confirm") music("pause");
-    else if (action === "back") {
-      cue("leave");
-      opened = false;
-    } else if ((action === "left" || action === "right") && now?.duration) {
-      const position = positionNow(now) + (action === "left" ? -SEEK_S : SEEK_S);
-      command({ action: "seek", position: Math.min(Math.max(position, 0), now.duration) });
-    } else if (action === "up" || action === "down") {
-      const level = Math.round((settings.player + (action === "up" ? VOLUME_STEP : -VOLUME_STEP)) * 10) / 10;
-      if (level < 0 || level > 1) return cue("bump");
-      cue("move");
-      setVolume(level);
-    } else cue("bump");
+  /** A button of the player, from anywhere in the menu. */
+  function press(part: "play" | "previous" | "next") {
+    const run = part === "play" ? player?.toggle : player?.[part];
+    if (!run) return cue("bump");
+    card?.press(part);
+    cue(part !== "play" ? "move" : player.playing ? "toggleOff" : "toggleOn");
+    run();
+  }
+
+  /** The bumpers: to another player, and with one alone through what it plays. */
+  function turn(by: 1 | -1) {
+    if (players.length < 2) return press(by > 0 ? "next" : "previous");
+    cue("move");
+    way = by;
+    last = which = players[(players.indexOf(player) + by + players.length) % players.length].id;
+    if (focus === "close") chosen = "play";
   }
 
   function handle(action: Action) {
     if (carried) carrying(action);
-    else if (action === "pause" || action === "previous" || action === "next") music(action);
-    else if (open) play(action);
+    else if (action === "pause") press("play");
+    else if (action === "previous" || action === "next") turn(action === "next" ? 1 : -1);
     else if (adding) choosing(action);
     else if (action === "up" || action === "down") step(action === "up" ? -1 : 1);
     else if (action === "left" || action === "right") aside(action === "left" ? -1 : 1);
@@ -302,22 +281,15 @@
   }
 
   const hints = $derived.by((): Hint[] => {
-    if (open)
-      return [
-        { button: "move", label: say.viewMenu.seek },
-        { button: "volume", label: say.common.volume },
-        { button: "continue", label: now?.pinned && heard(now) ? say.viewMenu.pause : say.viewMenu.goOn },
-        { button: "back", label: say.common.back },
-      ];
     if (carried) return [{ button: "move", label: say.common.move }, { button: "confirm", label: say.common.place }];
     if (adding) return [{ button: "confirm", label: say.common.add }, { button: "back", label: say.common.back }];
     const close: Hint = { button: "back", label: say.common.close };
     const edit: Hint = { button: "options", label: say.viewMenu.edit };
     if (cube) return [{ button: "confirm", label: cube.kind === "place" ? say.viewMenu.go : say.common.open }, edit, close];
-    const opens = focus === "player" || focus === "web" || focus === "search";
+    const opens = focus === "open" || focus === "search";
     return [
       focus === "volume" ? { button: "move", label: say.common.volume } : { button: "confirm", label: opens ? say.common.open : say.common.select },
-      ...(focus === "web" ? [{ button: "pause" as const, label: web.now?.playing ? say.viewMenu.pause : say.viewMenu.play }] : []),
+      ...(player ? [{ button: "pause" as const, label: player.playing ? say.viewMenu.pause : say.viewMenu.play }] : []),
       ...(cubes.length === 0 ? [edit] : []),
       close,
     ];
@@ -350,33 +322,9 @@
     <PlaceIcon place="search" />
     <span>{say.search.hint}</span>
   </div>
-  {#if now}
-    <div class="player" class:away={adding}><MenuPlayer bind:this={player} {now} {game} {open} focused={focus === "player"} /></div>
-  {/if}
-
-  <!-- What is under the player makes way while it is open. -->
-  <div class="rest" class:away={open || adding}>
-    {#if web.now}
-      {@const { url, page: title, icon, picture, site, artist, playing } = web.now}
-      <div class="web">
-        <div class="page" class:focused={focus === "web"}>
-          <span class="picture" class:wide={picture}>
-            {#key picture}
-              <FallbackImage sources={picture ? [convertFileSrc(picture, "remote")] : []} alt="">
-                {#snippet fallback()}<span class="mark"><SiteIcon site={{ url, title, icon }} /></span>{/snippet}
-              </FallbackImage>
-            {/key}
-          </span>
-          <span class="about">
-            <span class="title">{web.now.title || title}</span>
-            <span class="line">{artist ? `${artist} · ` : ""}{playing ? say.browser.playing(site) : say.browser.paused(site)}</span>
-          </span>
-        </div>
-        <div class="close" class:focused={focus === "close"}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
-          {say.browser.close(site)}
-        </div>
-      </div>
+  <div class="rest" class:away={adding}>
+    {#if player}
+      <div class="player"><PlayerCard bind:this={card} {players} {player} {way} {games} focus={focus === "open" || buttons.includes(focus as Part) ? (focus as Part) : null} /></div>
     {/if}
     {#if !silent}
       {@const level = sound.volume ?? 0}
@@ -472,7 +420,6 @@
   }
 
   .rest {
-    /* Under the opened player it may run past the bottom: hidden there, it makes no room. */
     flex: 1;
     min-height: 0;
     display: flex;
@@ -488,13 +435,11 @@
     transform: translateY(4vh);
   }
 
-  .search,
-  .player {
+  .search {
     transition: opacity var(--motion-element) var(--ease-out);
   }
 
-  .search.away,
-  .player.away {
+  .search.away {
     opacity: 0;
   }
 
@@ -540,8 +485,6 @@
   }
 
   .volume,
-  .page,
-  .close,
   .search,
   li {
     position: relative;
@@ -551,8 +494,6 @@
 
   /* The cursor, as on a tile: by its opacity. */
   .volume::after,
-  .page::after,
-  .close::after,
   .search::after,
   li::after {
     content: "";
@@ -611,88 +552,6 @@
     flex: none;
     width: 2.8vh;
     height: 2.8vh;
-  }
-
-  .web {
-    display: grid;
-    flex: none;
-    gap: 0.5vh;
-  }
-
-  .page {
-    display: flex;
-    align-items: center;
-    gap: 1.6vh;
-    height: 7.4vh;
-    padding: 0 2vh 0 0.7vh;
-  }
-
-  .picture {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 6vh;
-    height: 6vh;
-    overflow: hidden;
-  }
-
-  /* The picture of a film is a wide one. */
-  .picture.wide {
-    width: 10.6vh;
-  }
-
-  .picture :global(img) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .mark {
-    width: 3.6vh;
-    height: 3.6vh;
-    font-size: 2.4vh;
-  }
-
-  .about {
-    display: grid;
-    gap: 0.5vh;
-    min-width: 0;
-  }
-
-  .title,
-  .line {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .title {
-    font-size: 1.8vh;
-    font-weight: 700;
-  }
-
-  .line {
-    font-size: 1.5vh;
-    font-weight: 500;
-    opacity: 0.7;
-  }
-
-  .close {
-    display: flex;
-    align-items: center;
-    gap: 1.2vh;
-    height: 4.2vh;
-    padding: 0 1.8vh;
-    font-size: 1.7vh;
-    font-weight: 600;
-  }
-
-  .close svg {
-    width: 2vh;
-    height: 2vh;
-    fill: none;
-    stroke: var(--text);
-    stroke-width: 1.8;
   }
 
   ul {

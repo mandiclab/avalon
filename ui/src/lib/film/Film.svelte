@@ -16,6 +16,7 @@
   import { clock } from "../media.svelte";
   import ViewPanel, { type Choice } from "../media/ViewPanel.svelte";
   import { duration } from "../motion";
+  import { SIGNS, type Player } from "../players.svelte";
   import { DESIGNED_VOLUME, settings } from "../settings.svelte";
   import { film, languageOf, trackName, type FilmState, type Picture, type Programme, type Start, type Tracks } from "./film";
 
@@ -463,6 +464,30 @@
     }
   }
 
+  /** The film, as the player in the left menu. */
+  const front = $derived.by((): Player | null => {
+    if (!told || !showing) return null;
+    return {
+      id: "front",
+      sign: SIGNS.film,
+      name: programme!.films.length > 1 ? say.search.series : say.search.film,
+      moment: { position, duration: length || null, playing: !paused, at: performance.now() },
+      playing: !paused,
+      what: { title: showing.title, line: showing.line, pictures: [], wide: true },
+      toggle,
+      previous: at > 0 ? () => jump(at - 1) : undefined,
+      next: next ? () => jump(at + 1) : undefined,
+      open: () => {},
+      close: { label: say.film.leave, run: () => void leave() },
+    };
+  });
+
+  /** From the left menu, to another episode. */
+  function jump(to: number) {
+    left = false;
+    void goTo(to);
+  }
+
   /** From the left menu: the computer sleeps, and the film waits for it to wake. */
   function sleep() {
     cue("menuClose");
@@ -712,7 +737,7 @@
     onVisit={(visit) => leave({ visit })}
     onPower={(next) => leave({ next })}
     onSleep={sleep}
-    onPlay={(action) => (action === "pause" ? toggle() : seek(action === "next" ? FAR_S : -FAR_S))}
+    {front}
     onClose={() => (left = false)}
   />
 {/if}

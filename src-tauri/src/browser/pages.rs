@@ -973,7 +973,7 @@ fn heard(id: u32, args: Option<ICoreWebView2WebMessageReceivedEventArgs>) -> Com
 
 /// A page has begun to play, stopped, or gone on to something else.
 fn plays(id: u32, media: Media) {
-    let others = with(|browser| {
+    let told = with(|browser| {
         let page = browser.pages.iter_mut().find(|page| page.id == id)?;
         let began = media.playing && !page.plays();
         page.media = Some(media);
@@ -983,16 +983,30 @@ fn plays(id: u32, media: Media) {
             .pages
             .iter()
             .filter(|page| page.id != id && page.plays());
-        Some(if began {
+        let others: Vec<Page> = if began {
             others.cloned().collect()
         } else {
             Vec::new()
-        })
+        };
+        Some((began, others))
     });
-    for other in others.flatten().into_iter().flatten() {
+    let Some((began, others)) = told.flatten() else {
+        return;
+    };
+    for other in others {
         send(&other, &json!({ "task": "pause" }));
     }
     tell_playing();
+    if is_hidden() {
+        return;
+    }
+    if began && let Some(app) = with(|browser| browser.app.clone()) {
+        // avalon's own music makes way, as it does for what plays out of sight.
+        let _ = app.emit("browser-began", ());
+    }
+    if top_page().is_some_and(|page| page.id == id) {
+        emit("browser-front", front());
+    }
 }
 
 /// Tells avalon what plays out of sight, or that nothing does any longer.
@@ -1009,9 +1023,17 @@ fn tell_playing() {
 }
 
 pub fn playing() -> Option<Playing> {
-    let page = with(|browser| browser.kept().cloned()).flatten()?;
+    played_by(&with(|browser| browser.kept().cloned()).flatten()?)
+}
+
+/// What the page in front plays.
+pub fn front() -> Option<Playing> {
+    played_by(&top_page()?)
+}
+
+fn played_by(page: &Page) -> Option<Playing> {
     let media = page.media.clone()?;
-    let state = state_of(&page).ok()?;
+    let state = state_of(page).ok()?;
     let gone_on = if media.playing {
         page.media_at.elapsed().as_secs_f64()
     } else {

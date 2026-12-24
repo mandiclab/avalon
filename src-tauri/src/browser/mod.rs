@@ -115,7 +115,7 @@ struct PageState {
     tv: bool,
 }
 
-/// What a page plays while it is not the one in front.
+/// What a page plays: one out of sight, or the one in front.
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Playing {
@@ -200,6 +200,12 @@ pub fn browser_begin(app: AppHandle, url: String, top: i32) -> CommandResult<boo
 #[tauri::command(async)]
 pub fn browser_playing(app: AppHandle) -> CommandResult<Option<Playing>> {
     layers::on_main(&app, pages::playing)
+}
+
+/// What the page in front plays.
+#[tauri::command(async)]
+pub fn browser_front(app: AppHandle) -> CommandResult<Option<Playing>> {
+    layers::on_main(&app, pages::front)
 }
 
 #[tauri::command]

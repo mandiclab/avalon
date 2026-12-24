@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { positionNow, type NowPlaying } from "../media.svelte";
+  import { positionNow, type Moment } from "../media.svelte";
 
-  // How far the song has played: a thin line, the part played in white, and a
+  // How far it has played: a thin line, the part played in white, and a
   // dot travelling along it. Both move on the compositor (one linear
-  // animation to the end of the song), restarted only when the source says
+  // animation to its end), restarted only when the source says
   // something new (a new song, a pause, a skip).
-  let { now }: { now: NowPlaying } = $props();
+  let { now }: { now: Moment } = $props();
 
   let played: HTMLElement;
   let dot: HTMLElement;

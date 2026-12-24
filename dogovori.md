@@ -235,20 +235,19 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   kad krene pesma i kad se pritisne Y, pa se skloni; samo izbledi i nestane na svom mestu.
   **Y** (C na tastaturi) bilo gde: muzika nastavlja gde god da odeš; Y opet pauzira, pa
   opet nastavlja. Zakačena muzika se pušta tek kad je pauzirana i izabere se druga igra.
-  **View** (M) otvara levi meni (vidi **Levi meni**), a u njemu je plejer kao widget (omot, pesma, linija,
-  mala dugmad) dok nešto svira. A na plejeru
-  ga uveća u pravi plejer: veći omot, linija sa vremenima (levo/desno premotava po 10 s),
-  prethodna / play-pauza / sledeća sa dugmetom ispod svake (LB, X, RB), sve tri na istoj
-  srednjoj liniji; dugme se blago pritisne kad se upotrebi. Ispod njih je jačina plejera
-  (zvučnik i linija): gore/dole menja po 10%, čuva se, a muzika svira tom jačinom (Vuk, 2026-12-10). Početno je 30%, da muzika iz igara bude diskretna; ista jačina stoji i u Settings > Audio, pod imenom onoga što pušta muziku (Vuk, 2026-12-15). U malom widgetu se dugmad ispod
-  ne vide (Vuk, 2026-12-10). X, bumperi i Y rade bilo gde u meniju. Plejer se otvara
-  samo iz View menija; **D-pad gore** sa igre na redu ga ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Omot u uglu može da se sakrije (Corner player u Game Music); plejer u View meniju ostaje (Vuk, 2026-12-14).
+  **View** (M) otvara levi meni, a u njemu je **jedna kartica plejera** za sve što je otvoreno (Vuk, 2026-12-24: "to treba da bude
+  sve zajedno, možda na LB i RB da se šalta ako ima više stvari otvorenih", "da bude što univerzalniji"): svoja muzika, Game Music
+  (ili addon), sajt u pozadini, i ono što je ispred (film, epizoda, stranica). Gore su njihovi znaci, izabrani sa imenom, a
+  LB i RB ih menjaju; kad je otvoren samo jedan, LB i RB su prethodna i sledeća pesma. Ispod su slika, naslov, linija sa vremenima i
+  dugmad (X zatvara sajt ili film, prethodna, pusti, sledeća). A na slici otvara to gde se vidi celo. **Svira samo jedan:** ko krene, ostale
+  pauzira, i svako posle nastavi gde je stao; svoja muzika čuva i svoj red pesama. X pušta i pauzira onog koji je na kartici, bilo
+  gde u meniju; Y ostaje Continue. Meni se otvara na onome što se čuje. Jačina plejera je u Settings > Audio (početno 30%, da muzika iz igara bude
+  diskretna; Vuk, 2026-12-15). Kod: `players.svelte.ts`, `PlayerCard.svelte`.
+  **D-pad gore** sa igre na redu plejer ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Omot u uglu može da se sakrije (Corner player u Game Music); plejer u View meniju ostaje (Vuk, 2026-12-14).
 - **Levi meni** (dugme View, M; radi bilo gde; iz početka 2026-12-24, Vuk: "search kao pravi search bar u punoj veličini", Home, Library, Browser "da naslažeš
   kao kockice u jednoj kategoriji, a sleep restart exit u drugoj", "boje tipa shut down da bude crvena"). Odozgo nadole (raspored: Vuk, 2026-12-24, "search na vrhu, pa ispod njega player, pa ispod playera volume"):
   - **pretraga** kao prava traka, široka koliko i meni;
-  - plejer, samo dok ima šta da svira;
-  - **ono što svira u browseru u pozadini** (Vuk: "opcija close youtube"): slika, naslov i sajt, a A vraća na tu stranicu. Odmah ispod je
-    **Close YouTube** (ime sajta). X ga pauzira i pušta, bumperi idu na sledeće i prethodno, ako sajt to ima. Ozbiljniji plejer tek dolazi;
+  - **plejer**, jedna kartica za sve što je otvoreno (vidi **Muzički plejer**), samo dok ima šta da svira;
   - **jačina** celog računara, u koracima od 5% (Vuk: "kao daljinski na televizoru, odmah smanjiš, pojačaš, bilo gde da si"). Na njoj je kursor kad se
     meni otvori, iako nije na vrhu, pa su levo i desno odmah tiše i glasnije;
   - **mesta kao kockice**, 4 u redu, ikonica i ime: Home, Library, Browser, Media, pa Wishlist, Trophies, Downloads, Settings. One su od tamnog
@@ -262,8 +261,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - u dnu, odvojeno, **izlaz**: Sleep (noćno plav), Restart (ćilibar), Exit avalon (staklo) i Shut down (crven). Rade isto što i u glavnom meniju.
 
   **Bilo gde** (Vuk: "napravi da levi meni radi bilo gde u avalonu"): preko svakog ekrana, preko pretrage sa tastaturom i preko otvorenih opcija
-  (ono ispod ostaje kakvo je i čeka), preko stranice u browseru, YouTube on TV i filma. Nad stranicom i filmom X pauzira njih, a bumperi premotavaju kao i
-  bez menija. Mesto izabrano odatle napusti stranicu ili film (što svira, svira dalje) i avalon se otvori pravo na njemu; isto i pretraga i izlazak.
+  (ono ispod ostaje kakvo je i čeka), preko stranice u browseru, YouTube on TV i filma. Nad stranicom i filmom su oni prvi na
+  kartici plejera, pa X pauzira njih. Mesto izabrano odatle napusti stranicu ili film (što svira, svira dalje) i avalon se otvori pravo na njemu; isto i pretraga i izlazak.
   Jedino dok avalon broji sekunde do vraćanja starog ekrana (Settings > Display) ne može. Kod: `ViewMenu.svelte`, `errand.ts`.
 
   Kursor ide kroz kockice u sve četiri strane i drži svoju kolonu. Meni ide ukrug: gore sa vrha je Exit avalon, pa je izlazak
@@ -778,7 +777,7 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
 
 **Muzika**
 - Svira u istom plejeru kao i Game Music, i ide dalje svuda po avalonu. X je mešano.
-- Dok svira svoja muzika, Game Music ćuti. Plejer mu se vraća kad se red završi, ili kad je pauzirana a izabere se druga igra.
+- Dok svira svoja muzika, Game Music ćuti. Plejer mu se vraća kad se red završi, ili kad je pauzirana a izabere se druga igra; red pesama tada čeka u levom meniju.
 - Stane kad krene igra ili film, pa nastavi posle.
 
 - Slika filma ili serije iza Medije nema svoj izlazak kad se odlazi sa ekrana: ide zajedno sa njim, a tema je iza odmah tu

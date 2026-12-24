@@ -37,7 +37,7 @@ export interface WebPlaying extends Told {
   at: number;
 }
 
-type Order = { kind: "play" | "pause" | "next" | "previous" | "close" } | { kind: "seek"; value: number };
+type Order = { kind: "play" | "pause" | "next" | "previous" | "close" };
 
 /** `now` is null when nothing plays out of sight. */
 export const web = $state<{ now: WebPlaying | null }>({ now: null });
@@ -49,8 +49,6 @@ export const pauseWeb = () => order({ kind: "pause" });
 export const toggleWeb = () => (web.now?.playing ? pauseWeb() : playWeb());
 export const nextWeb = () => order({ kind: "next" });
 export const previousWeb = () => order({ kind: "previous" });
-/** To this second. */
-export const seekWeb = (value: number) => order({ kind: "seek", value });
 /** Ends it, its page too. */
 export const closeWeb = () => order({ kind: "close" });
 /** Back to its page, as it was left. */
@@ -60,18 +58,21 @@ export const openWeb = async () => {
 /** Silent while a game is starting; avalon's stepping aside and a film are seen to in Rust. */
 export const hushWeb = (on: boolean) => invoke<void>("browser_hush", { on }).catch(() => {});
 
-/** Seconds into it now (it moves on while playing). */
-export function webPosition(now: WebPlaying): number {
-  const position = now.position + (now.playing ? (performance.now() - now.at) / 1000 : 0);
-  return now.duration > 0 ? Math.min(position, now.duration) : position;
-}
-
 function siteOf({ url }: Told): string {
   const host = hostOf(url);
   return APPS.find((app) => hostOf(app.url) === host)?.name ?? host;
 }
 
-const take = (told: Told | null) => (web.now = told && { ...told, site: siteOf(told), at: performance.now() });
+const received = (told: Told | null): WebPlaying | null => told && { ...told, site: siteOf(told), at: performance.now() };
+const take = (told: Told | null) => (web.now = received(told));
+
+/** For the window over the pages: what the one in front plays. Returns what ends it. */
+export function watchFront(told: (now: WebPlaying | null) => void): () => void {
+  const stop = listen<Told | null>("browser-front", ({ payload }) => told(received(payload)));
+  return () => void stop.then((unlisten) => unlisten());
+}
+
+export const readFront = async () => received(await invoke<Told | null>("browser_front").catch(() => null));
 
 /** For as long as avalon runs; returns what ends it. */
 export function watchWeb(): () => void {

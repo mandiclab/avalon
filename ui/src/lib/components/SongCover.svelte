@@ -1,7 +1,7 @@
 <script lang="ts">
   import { cubicInOut } from "svelte/easing";
   import { imageSources } from "../api";
-  import { media, type NowPlaying, type Tags } from "../media.svelte";
+  import { media, type NowPlaying, type Source, type Tags } from "../media.svelte";
   import { duration } from "../motion";
   import type { Game } from "../types";
   import FallbackImage from "./FallbackImage.svelte";
@@ -13,11 +13,13 @@
     now: NowPlaying;
     game: Game | undefined;
     tags: Tags | undefined;
+    /** Whose song it is; the one that has the player, if not told. */
+    source?: Source | null;
   }
 
-  let { now, game, tags }: Props = $props();
+  let { now, game, tags, source = media.source }: Props = $props();
 
-  const picture = $derived(tags?.picture && media.source ? media.source.picture(now.file) : null);
+  const picture = $derived(tags?.picture && source ? source.picture(now.file) : null);
 
   // The next song's picture comes in over the last one, which stays whole beneath it.
   const over = (_node: Element) => ({ duration: duration.element, easing: cubicInOut, css: (t: number) => `opacity: ${t}; z-index: 1` });

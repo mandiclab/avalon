@@ -126,16 +126,15 @@ export const sr: Texts = {
 
   viewMenu: {
     go: "Idi",
-    seek: "Premotaj",
     previous: "Prethodna",
     next: "Sledeća",
     play: "Pusti",
     pause: "Pauza",
     goOn: "Nastavi",
+    music: "Muzika",
     restart: "Restartuj",
     exit: "Izađi",
     shutdown: "Isključi",
-    yourMusic: "Tvoja muzika",
     edit: "Uredi",
     add: "Dodaj u meni",
     remove: "Ukloni iz menija",

@@ -23,22 +23,26 @@ export interface Album {
   files: string[];
 }
 
+/** How far into something it is. */
+export interface Moment {
+  /** Seconds into it, at `at`. */
+  position: number;
+  /** Its length in seconds; null if unknown. */
+  duration: number | null;
+  playing: boolean;
+  /** When it was said (performance.now()). */
+  at: number;
+}
+
 /** What is playing now, as the source last said. */
-export interface NowPlaying {
+export interface NowPlaying extends Moment {
   file: string;
   /** What the source calls it ("Theme song"), over the song's own title. */
   title: string | null;
   /** The game the song belongs to, if any. */
   game: string | null;
-  /** Seconds into the song, at `at`. */
-  position: number;
-  /** The song's length in seconds; null if unknown. */
-  duration: number | null;
-  playing: boolean;
   /** Continued (Y): it plays on, whatever game is chosen. */
   pinned: boolean;
-  /** When the source said it (performance.now()). */
-  at: number;
 }
 
 export type Command =
@@ -91,7 +95,10 @@ export const media = $state<Media>({
 });
 
 /** What the other sources say while the user's own songs have the player. */
-let aside: Desk | null = null;
+let aside = $state<Desk | null>(null);
+
+/** The music that waits while the user's own songs have the player. */
+export const waiting = (): Pick<Desk, "source" | "now"> | null => aside;
 
 /** The user's own songs take the player. */
 export function hold(): void {
@@ -112,7 +119,6 @@ export function release(): void {
 function show(desk: Desk): void {
   Object.assign(media, desk);
   media.cued = false;
-  tagCache.clear();
 }
 
 /** The source of the user's own songs. */
@@ -156,8 +162,8 @@ function take(source: Source): Desk {
   const desk = deskOf(source);
   if (desk.source?.id === source.id) return desk;
   Object.assign(desk, { source, albums: [], corner: true });
-  if (desk === media) tagCache.clear();
-  else media.others = true;
+  tagCache.clear();
+  if (desk !== media) media.others = true;
   // The player's volume, which the source plays at.
   source.send({ action: "volume", level: loudness() });
   return desk;
@@ -200,8 +206,8 @@ export function setTotalVolume(level: number): void {
   tellVolume();
 }
 
-/** Seconds into the song now (it moves on while playing). */
-export function positionNow(now: NowPlaying): number {
+/** Seconds into it now (it moves on while playing). */
+export function positionNow(now: Moment): number {
   const moved = now.playing ? (performance.now() - now.at) / 1000 : 0;
   return now.duration === null ? now.position + moved : Math.min(now.position + moved, now.duration);
 }
@@ -209,13 +215,13 @@ export function positionNow(now: NowPlaying): number {
 const tagCache = new Map<string, Promise<Tags>>();
 
 /** A song's tags, read once. */
-export function tagsOf(file: string): Promise<Tags> {
-  const source = media.source;
+export function tagsOf(file: string, source = media.source): Promise<Tags> {
   if (!source) return Promise.resolve({ picture: false });
-  let tags = tagCache.get(file);
+  const key = `${source.id} ${file}`;
+  let tags = tagCache.get(key);
   if (!tags) {
     tags = source.tags(file).catch(() => ({ picture: false }));
-    tagCache.set(file, tags);
+    tagCache.set(key, tags);
   }
   return tags;
 }

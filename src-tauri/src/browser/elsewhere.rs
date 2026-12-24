@@ -50,6 +50,9 @@ pub fn answer(_yes: bool) {}
 pub fn playing() -> Option<Playing> {
     None
 }
+pub fn front() -> Option<Playing> {
+    None
+}
 pub fn order(_order: Order) {}
 pub fn hush(_why: Hush, _on: bool) {}
 pub fn leave() {}

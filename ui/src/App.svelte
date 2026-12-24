@@ -63,6 +63,7 @@
   import { watchIntros } from "./lib/media/intros";
   import { playSongs, watchSongs } from "./lib/media/songs.svelte";
   import { watchGameMusic } from "./lib/gameMusic/index.svelte";
+  import { shareMusic } from "./lib/players.svelte";
   import type { Thing } from "./lib/search";
   import type { Programme } from "./lib/film/film";
   import Settings, { openOnUpdate } from "./lib/views/Settings.svelte";
@@ -383,6 +384,7 @@
     const stopWeb = watchWeb();
     const stopSongs = watchSongs();
     const stopGameMusic = watchGameMusic();
+    const stopSharing = shareMusic();
     const stopMenu = onMenu(() => {
       if (power !== "on" || optionsOpen || starting) return;
       searching = viewMenu = false;
@@ -473,6 +475,7 @@
       stopInput();
       stopSongs();
       stopGameMusic();
+      stopSharing();
       stopWeb();
     };
   });
