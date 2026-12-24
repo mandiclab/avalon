@@ -5,20 +5,6 @@ import { setSetting, settings } from "./settings.svelte";
 // songs: media/songs.svelte.ts, or an addon), which plays it, says what it has for each game and
 // what is playing, and does what the player asks.
 
-/** How the sound of a song is kept in its file. */
-export interface Format {
-  /** "FLAC", "MP3"... */
-  kind: string;
-  /** Nothing was left out to make it small. */
-  lossless: boolean;
-  /** Kilobits a second. */
-  kbps: number | null;
-  /** Samples a second. */
-  rate: number | null;
-  /** Bits in a sample. */
-  bits: number | null;
-}
-
 /** What a song file says about itself (anything it does not say is left out). */
 export interface Tags {
   title?: string;
@@ -27,7 +13,6 @@ export interface Tags {
   track?: number;
   /** In seconds. */
   duration?: number;
-  format?: Format;
   /** It carries its own cover picture. */
   picture: boolean;
 }
@@ -68,9 +53,7 @@ export type Command =
   | { action: "resume" }
   | { action: "next" }
   | { action: "previous" }
-  | { action: "volume"; level: number }
-  /** It plays on wherever the user goes, or waits if it is paused. */
-  | { action: "keep" };
+  | { action: "volume"; level: number };
 
 /** Where the music comes from. */
 export interface Source {
@@ -79,8 +62,8 @@ export interface Source {
   name: string;
   send(command: Command): void;
   tags(file: string): Promise<Tags>;
-  /** URL of the picture inside a song (only for songs whose tags say it has one); `whole`: as large as it is. */
-  picture(file: string, whole?: boolean): string;
+  /** URL of the picture inside a song (only for songs whose tags say it has one). */
+  picture(file: string): string;
 }
 
 /** What a source has the player show. */
@@ -182,7 +165,7 @@ function take(source: Source): Desk {
   tagCache.clear();
   if (desk !== media) media.others = true;
   // The player's volume, which the source plays at.
-  source.send({ action: "volume", level: loudness(source) });
+  source.send({ action: "volume", level: loudness() });
   return desk;
 }
 
@@ -198,25 +181,22 @@ export function command(command: Command): void {
     media.cued = true;
     const mine = ++cueing;
     setTimeout(() => mine === cueing && (media.cued = false), CUED_MS);
-  } else if (command.action !== "volume" && command.action !== "seek" && command.action !== "keep") media.cued = false;
+  } else if (command.action !== "volume" && command.action !== "seek") media.cued = false;
   media.source.send(command);
 }
 
-/** The user's own songs have a volume of their own: the music of a game stays behind everything. */
-export type Loudness = "songs" | "player";
-export const loudnessOf = (source: { id: string } | null): Loudness => (source?.id === OWN ? "songs" : "player");
+/** How loud the source plays: the player's volume, under the total one. */
+const loudness = () => settings.player * settings.volume;
 
-/** How loud a source plays: its volume, under the total one. */
-const loudness = (source: Source) => settings[loudnessOf(source)] * settings.volume;
-
-/** Every source plays as loud as it is set, the one that waits too. */
+/** Every source plays as loud as the player is, the one that waits too. */
 function tellVolume(): void {
-  for (const source of [media.source, aside?.source]) source?.send({ action: "volume", level: loudness(source) });
+  command({ action: "volume", level: loudness() });
+  aside?.source?.send({ action: "volume", level: loudness() });
 }
 
-/** Sets a volume of the player (0 to 1) and tells the source. */
-export function setVolume(which: Loudness, level: number): void {
-  setSetting(which, level);
+/** Sets the player's volume (0 to 1) and tells the source. */
+export function setVolume(level: number): void {
+  setSetting("player", level);
   tellVolume();
 }
 

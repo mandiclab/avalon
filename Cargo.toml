@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/avalon-core", "crates/avalon-steam", "crates/avalon-addons", "crates/avalon-audio", "crates/avalon-media", "crates/avalon-pads", "src-tauri"]
+members = ["crates/avalon-core", "crates/avalon-steam", "crates/avalon-addons", "crates/avalon-media", "crates/avalon-pads", "src-tauri"]
 
 [workspace.package]
 version = "5.0.0-beta"
@@ -12,7 +12,6 @@ repository = "https://github.com/mandiclab/avalon"
 avalon-core = { path = "crates/avalon-core" }
 avalon-steam = { path = "crates/avalon-steam" }
 avalon-addons = { path = "crates/avalon-addons" }
-avalon-audio = { path = "crates/avalon-audio" }
 avalon-media = { path = "crates/avalon-media" }
 avalon-pads = { path = "crates/avalon-pads" }
 serde = { version = "1", features = ["derive"] }

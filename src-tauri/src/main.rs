@@ -19,7 +19,6 @@ mod layers;
 mod log;
 mod manual;
 mod media;
-mod media_keys;
 mod mouse;
 mod overlay;
 mod pads;
@@ -29,7 +28,6 @@ mod play;
 mod remote_images;
 mod screens;
 mod sleep;
-mod songs;
 mod sound;
 mod storage;
 mod stood;
@@ -165,18 +163,6 @@ macro_rules! handler {
             media::media_mark,
             media::media_tickets,
             media::media_ticket_away,
-            media::media_lists,
-            songs::song_order,
-            media_keys::song_shown,
-            songs::song_meters,
-            songs::song_meters_rest,
-            songs::song_sight,
-            songs::song_cliffs,
-            songs::song_cliffs_rest,
-            media::media_list_keep,
-            media::media_list_make,
-            media::media_list_rename,
-            media::media_list_remove,
             media::media_intros,
             media::media_intros_rest,
             media::media_intro,
@@ -303,8 +289,6 @@ fn main() {
             app.manage(browser::Asked::default());
             app.manage(film::Asked::default());
             app.manage(media::Media::new(app.handle())?);
-            app.manage(songs::Songs::new(app.handle())?);
-            app.manage(media_keys::Keys::default());
             app.manage(feed::Feeds::open(&paths.app_data_dir()?));
             app.manage(game_music::GameMusic::open(
                 &paths.app_data_dir()?,

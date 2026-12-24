@@ -1,10 +1,9 @@
 <script lang="ts" module>
   import type { StartFocus } from "../media/Start.svelte";
-  import Library, { openAlbum } from "../player/Library.svelte";
 
   /** The start page, or everything of a kind. */
   type Tab = "start" | Kind;
-  /** The film or series whose page is open. */
+  /** The film, series or album whose page is open. */
   type Open = { kind: Kind; key: string } | null;
 
   // Where it was left, so coming back from a film (or from Home) lands there.
@@ -18,14 +17,12 @@
   /** Media opens on this film, series or album the next time it comes. */
   export function openOn(kind: Kind, key: string): void {
     remembered.tab = kind;
-    if (kind === "music") {
-      remembered.open = null;
-      return openAlbum(key);
-    }
     remembered.focus[kind] = key;
     remembered.open = { kind, key };
   }
 
+  /** All the songs there are, as one album. */
+  const ALL_SONGS = "all songs";
   /** The start page's rows of what is new are this long. */
   const NEWEST = 20;
 </script>
@@ -42,7 +39,8 @@
   import { day } from "../format";
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
-  import { arrange, byFolder, choices, folderOf, isSeen, shown } from "../media/arrange";
+  import AlbumPage from "../media/AlbumPage.svelte";
+  import { arrange, arrangeAlbums, byFolder, choices, folderOf, isSeen, shown } from "../media/arrange";
   import Backdrop from "../media/Backdrop.svelte";
   import FilmPage from "../media/FilmPage.svelte";
   import type { Item, Section } from "../media/item";
@@ -79,13 +77,12 @@
   import { pinOption } from "../pins.svelte";
   import { ALL, isPinned, looks, OWN_ROWS, pin, setBackground, setLook, setRows, SHAPES, SIZES, SORTS, UNSEEN, type Shape, type Size, type Sort } from "../media/looks.svelte";
   import MediaGrid from "../media/MediaGrid.svelte";
-  import SongRoom from "../player/SongRoom.svelte";
   import SeriesPage from "../media/SeriesPage.svelte";
   import { playSongs, shuffle, songOn } from "../media/songs.svelte";
   import Start from "../media/Start.svelte";
   import Tabs from "../media/Tabs.svelte";
   import Tickets from "../media/Tickets.svelte";
-  import ViewPanel, { several, type Choice } from "../media/ViewPanel.svelte";
+  import ViewPanel, { type Choice } from "../media/ViewPanel.svelte";
   import { duration } from "../motion";
   import { stage } from "../stage.svelte";
 
@@ -99,15 +96,13 @@
     onMenu: (title: string, options: MenuOption[]) => void;
     /** The folders of a part, or straight to adding one. */
     onFolders: (kind: Kind, adding?: boolean) => void;
-    /** The full player. */
-    onPlayer: () => void;
     /** A menu is open over it. */
     covered: boolean;
     run: (task: () => Promise<unknown>) => Promise<void>;
     onBack: () => void;
   }
 
-  let { onShow, onMenu, onFolders, onPlayer, covered, run, onBack }: Props = $props();
+  let { onShow, onMenu, onFolders, covered, run, onBack }: Props = $props();
 
   const all = $derived(library.all);
   const albums = $derived(all?.albums ?? []);
@@ -140,7 +135,7 @@
 
   // The theme rests while a film's picture, or a page, hides all of it.
   $effect(() => {
-    stage.filmShows = !!art || !!film || !!series || musical;
+    stage.filmShows = !!art || !!film || !!series;
     return () => (stage.filmShows = false);
   });
 
@@ -237,6 +232,13 @@
     };
   }
 
+  /** Every song, by name, in one album; only where there is more than one album. */
+  const everySong = $derived.by((): Album | null => {
+    if (albums.length < 2) return null;
+    const songs = albums.flatMap((album) => album.songs).sort((a, b) => a.title.localeCompare(b.title));
+    return { id: ALL_SONGS, title: say.media.allSongs, artist: say.media.everything, year: null, cover: songs.find((song) => song.cover)?.cover ?? null, songs };
+  });
+
   // The start page: the parts, then its rows as the user arranged them, without those that are empty.
 
   const PARTS = "parts";
@@ -284,7 +286,7 @@
 
   // Everything of a kind.
 
-  const look = $derived(tab === "start" || tab === "music" ? null : looks.tabs[tab]);
+  const look = $derived(tab === "start" ? null : looks.tabs[tab]);
   const sections = $derived.by((): Section[] => {
     if (!all || tab === "start" || !look) return [];
     const one = (shape: Section["shape"], items: Item[]): Section[] => (items.length > 0 ? [{ key: "all", heading: null, shape, items }] : []);
@@ -299,7 +301,7 @@
         return one(pictures ? "wide" : "poster", pictures ? items.map(wide) : items);
       }
       case "music":
-        return [];
+        return one("square", [...(everySong ? [everySong] : []), ...arrangeAlbums(albums, look.sort)].map(albumItem));
       case "videos":
         return byFolder(all.clips, look.sort).map(({ path, name, clips }) => ({ key: path, heading: name, shape: "wide", items: clips.map(clipItem) }));
     }
@@ -309,7 +311,7 @@
   const showing = $derived(tab === "films" ? shown(all?.films ?? [], look!.show) : tab === "series" ? shown(all?.series ?? [], look!.show) : ALL);
   const summary = $derived.by(() => {
     if (tab === "start") return "";
-    const cards = sections.reduce((sum, { items }) => sum + items.length, 0);
+    const cards = sections.reduce((sum, { items }) => sum + items.length, 0) - (tab === "music" && everySong ? 1 : 0);
     return [showing !== ALL && (SHOWN[showing] ?? showing), COUNTED[tab](cards)].filter(Boolean).join(" · ");
   });
 
@@ -317,21 +319,18 @@
 
   const filmOf = (key: string) => all?.films.find(({ id }) => id === key);
   const seriesOf = (key: string) => all?.series.find(({ id }) => id === key);
-  const albumOf = (key: string) => albums.find(({ id }) => id === key);
+  const albumOf = (key: string) => (key === ALL_SONGS ? everySong : albums.find(({ id }) => id === key));
   const clipOf = (key: string) => all?.clips.find(({ path }) => path === key);
 
   const film = $derived(open?.kind === "films" ? filmOf(open.key) : undefined);
   const series = $derived(open?.kind === "series" ? seriesOf(open.key) : undefined);
-  const page = $derived(film ?? series);
+  const album = $derived(open?.kind === "music" ? albumOf(open.key) : undefined);
+  const page = $derived(film ?? series ?? album);
 
   function choose(item: Item) {
     if (item.part) return enter(item.kind);
     const clip = item.kind === "videos" && clipOf(item.key);
     if (clip) return show(clipProgramme(clip));
-    if (item.kind === "music") {
-      openAlbum(item.key);
-      return enter("music");
-    }
     cue("enter");
     open = { kind: item.kind, key: item.key };
   }
@@ -398,7 +397,6 @@
       case "options":
         return options(item, row?.key === "continue" && item?.kind !== "videos");
       case "pause":
-        if (tab === "music") return cue("bump");
         cue("menuOpen");
         changing = true;
         return;
@@ -439,9 +437,9 @@
     },
   });
 
-  const songOptions = ({ songs, title }: Album): MenuOption[] => [
-    { label: say.media.play, icon: ICONS.play, run: () => (cue("toggleOn"), playSongs(songs, 0, title)) },
-    { label: say.media.shuffle, icon: ICONS.shuffle, run: () => (cue("toggleOn"), shuffle(songs, title)) },
+  const songOptions = ({ songs }: Album, at = 0): MenuOption[] => [
+    { label: say.media.play, icon: ICONS.play, run: () => (cue("toggleOn"), playSongs(songs, at)) },
+    { label: say.media.shuffle, icon: ICONS.shuffle, run: () => (cue("toggleOn"), shuffle(songs)) },
   ];
 
   const watchedOptions = (path: string, watched: Watched | null, anew: () => void): MenuOption[] => [
@@ -461,7 +459,7 @@
         return [pinOption({ kind: "series", id: key, name: title }, onMenu), seenOption(seen ? say.media.markNotSeen : say.media.markSeen, paths, !seen), hideOption(kind, key, title)];
       }
       case "music":
-        return [...songOptions(albumOf(key)!), hideOption(kind, key, title)];
+        return [...songOptions(albumOf(key)!), ...(key === ALL_SONGS ? [] : [hideOption(kind, key, title)])];
       case "videos": {
         const clip = clipOf(key)!;
         const folder = folderOf(clip.path);
@@ -512,11 +510,24 @@
   const SIZE_NAMES: Record<Size, string> = { small: say.media.small, medium: say.media.medium, large: say.media.large };
   const SHAPE_NAMES: Record<Shape, string> = { posters: say.media.posters, pictures: say.media.pictures };
 
+  /** One of several, gone through with left and right; it does not go round. */
+  function several<T extends string>(name: string, values: T[], now: T, names: Record<string, string>, set: (value: T) => void): Choice {
+    return {
+      name,
+      value: names[now] ?? now,
+      turn: (by) => {
+        const next = values[values.indexOf(now) + by];
+        if (next === undefined) return false;
+        set(next);
+        return true;
+      },
+    };
+  }
+
   const background = $derived<Choice>({ name: say.media.backgroundPicture, on: looks.background, flip: () => setBackground(!looks.background) });
 
   const viewChoices = $derived.by((): Choice[] => {
     if (tab === "start") return [...startChoices, background];
-    if (tab === "music") return [];
     const { sort, size, shape } = look!;
     const films = tab === "films" ? all?.films : tab === "series" ? all?.series : null;
     return [
@@ -549,7 +560,7 @@
   );
 
   // Nothing in a part: no folder yet, or nothing in those there are.
-  const nothing = $derived(all !== null && tab !== "start" && (tab === "music" ? albums.length === 0 : sections.length === 0));
+  const nothing = $derived(all !== null && tab !== "start" && sections.length === 0);
   /** Why there is nothing: no folder of its own yet, still looking, or none were found. */
   const empty = $derived.by(() => {
     if (tab === "start") return { heading: "", text: "" };
@@ -562,16 +573,11 @@
     return onAction((action) => (action === "confirm" ? onFolders(tab as Kind, true) : act(action)));
   });
   $effect(() => {
-    if (nothing || tab === "music") chosen = null;
+    if (nothing) chosen = null;
   });
 
   const resting = $derived(covered || changing || !!page || tickets !== null);
 
-  /** The music has a room of its own around it. */
-  const musical = $derived(tab === "music" && !nothing && all !== null);
-  /** Something of its own lies over the whole screen. */
-  let musicOver = $state(false);
-  let musicHints = $state.raw<Hint[]>([]);
   const hints = $derived.by((): Hint[] => {
     const back: Hint = { button: "back", label: say.common.back };
     const menu: Hint = { button: "options", label: say.common.options };
@@ -579,8 +585,8 @@
     if (tickets) return ticketCount > 0 ? [{ button: "move", label: say.tickets.tickets }, menu, back] : [back];
     if (film) return [{ button: "confirm", label: say.media.play }, menu, back];
     if (series) return [{ button: "confirm", label: say.media.play }, ...(series.seasons.length > 1 ? [{ button: "bumpers" as const, label: say.media.aSeason }] : []), menu, back];
-    if (nothing) return [{ button: "confirm", label: say.media.addFolder }, ...(tab === "music" ? [] : [view]), ...(kinds.includes(tab as Kind) ? [menu] : []), back];
-    if (tab === "music") return musicHints;
+    if (album) return [{ button: "confirm", label: say.media.play }, { button: "pause", label: say.media.shuffle }, ...(on ? [{ button: "media" as const, label: say.media.player }] : []), menu, back];
+    if (nothing) return [{ button: "confirm", label: say.media.addFolder }, view, ...(kinds.includes(tab as Kind) ? [menu] : []), back];
     const plays = (chosen?.kind === "videos" && !chosen.part) || (tab === "start" && start.row === "continue");
     return [{ button: "confirm", label: plays ? say.media.play : say.common.open }, view, menu, back];
   });
@@ -593,20 +599,16 @@
 
 <Backdrop images={chosen?.background ?? []} on={looks.background} behind={tab === "start" ? "shelves" : "wall"} bind:whole={art} />
 
-{#if musical}<SongRoom />{/if}
-
 <!-- What is open stands over the shelf it was chosen from, which waits as it was. -->
 <div class="shelves" class:behind={page}>
   {#if all}
     {#key tab}
-      <div class="part" class:over={tab === "music" && musicOver} in:arrive out:fade={{ duration: duration.micro }}>
+      <div class="part" in:arrive out:fade={{ duration: duration.micro }}>
         {#if nothing}
           <div class="empty">
             <h2>{empty.heading}</h2>
             {#if empty.text}<p>{empty.text}</p>{/if}
           </div>
-        {:else if tab === "music"}
-          <Library covered={resting} bind:hints={musicHints} bind:over={musicOver} {onMenu} {onPlayer} onFolders={() => onFolders("music")} onTurn={turn} onBack={() => leave("music")} {run} />
         {:else if tab === "start"}
           <Start {rows} bind:focus={start} covered={resting} onConfirm={(item, row) => (row.key === "continue" ? goOn(item) : choose(item))} onAct={act} onChosen={(item) => (chosen = item)} />
         {:else}
@@ -639,6 +641,8 @@
         onOptions={(episode, season) => seriesOptions(series, episode.path, season)}
         onBack={closePage}
       />
+    {:else if album}
+      <AlbumPage {album} {covered} onOptions={(song) => onMenu(album.songs[song].title, songOptions(album, song))} onBack={closePage} />
     {/if}
   </div>
 {/if}
@@ -682,7 +686,7 @@
   }
 
   .tabs {
-    margin-left: 4vh;
+    margin-left: 6vh;
   }
 
   .hints {
@@ -705,11 +709,6 @@
 
   .page {
     z-index: 1;
-  }
-
-  /* Over the header too. */
-  .over {
-    z-index: 3;
   }
 
   .empty {

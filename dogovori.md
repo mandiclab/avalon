@@ -241,28 +241,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   LB i RB ih menjaju; kad je otvoren samo jedan, LB i RB su prethodna i sledeća pesma. Ispod su slika, naslov, linija sa vremenima i
   dugmad (X zatvara sajt ili film, prethodna, pusti, sledeća). A na slici otvara to gde se vidi celo. **Svira samo jedan:** ko krene, ostale
   pauzira, i svako posle nastavi gde je stao; svoja muzika čuva i svoj red pesama. X pušta i pauzira onog koji je na kartici, bilo
-  gde u meniju; Y ostaje Continue. Meni se otvara na onome što se čuje. Kod: `players.svelte.ts`, `PlayerCard.svelte`.
-  **Ceo plejer** (Vuk, 2026-12-24: "za muziku ... ćemo mega brutalan player", "minimalistički, ali da ima mnogo opcija", "može da bude jednostavan i pro"): A na
-  kartici muzike ga otvara preko celog ekrana, a B vraća odakle se došlo. **Simple:** veliki omot, ispod naslov, izvođač i album, i kvalitet jednom rečju
-  sa četiri crtice (**Low, Good, High, Studio**); desno lista iz koje svira, dole linija preko celog ekrana, vreme, pa mešano, prethodna, pusti, sledeća
-  i ponavljanje (lista, pa jedna pesma), i jačina. Soba oko njega svetli bojom omota. Kursor počne na dugmetu za puštanje; gore je linija (levo i desno po 5 s), pa
-  lista, a iz liste levo ili desno vodi pravo na dugmad, koliko god da je duga. X pušta i pauzira, LB i RB menjaju pesmu, **desna palica gore i dole je
-  jačina** (+ i - na tastaturi); isto u levom meniju za ceo računar i u filmu. Isti plejer ima i Game Music, sa pesmama te igre. Ko ga otvori iz Game Music, muzika te igre
-  ostaje i kad se sa nje ode. Kvalitet: MP3 do 160 kbps je Low, ostalo sa gubitkom Good, bez gubitka High, a preko 48 kHz Studio.
-  **FLAC napravljen od MP3** se prepozna: zvuk mu naglo prestane tamo gde i kod MP3 (ispod 20,7 kHz), pa je Good, ili Low ako prestane do 17,5 kHz. Piše se
-  „probably made from an MP3”, nikad kao sigurno. avalon svaku pesmu bez gubitka pogleda jednom, dok je muzika na ekranu, jednu po jednu, i zapamti.
-  U Show postoji i „Made from an MP3”. Kod: `crates/avalon-audio`, `src-tauri/src/songs.rs`, `player/cliffs.svelte.ts`. Kod: `views/Music.svelte`, `player/`.
-  **Svoje pesme pušta avalonov motor** (`crates/avalon-audio`, Symphonia), ne web prikaz: pesme idu jedna u drugu bez pauze, a na punoj jačini svaki uzorak ostaje isti
-  kakav je u fajlu dok ga ne uzme sistemski mikser. Na pauzi, u igri i kad svira sajt ili film motor pusti izlaz. Kad se izlaz promeni ili iskopča, pesma nastavi na novom, na
-  istom mestu. Fajl koji motor ne ume (HE-AAC) pusti web prikaz. Tasteri za muziku na tastaturi i slušalicama rade i kad avalon nije ispred (`media_keys.rs`). Jačina je
-  kriva (v²), pa pola zvuči kao pola. U njemu su i **equalizer** (10 opsega, ±12 dB; Flat, Bass, Warm, Vocal, Bright, Night; svaka promena se sama
-  sačuva kao Mine N; koliko se podigne, toliko se sve prvo utiša, da ništa ne pukne), **ista glasnoća za svaku pesmu** (−14 LUFS; tiha pesma se diže samo dokle
-  staje), kazaljke i analyzer (31 opseg, brojevi iz Rusta samo dok su na ekranu, 30 u sekundi na Low). Ravan equalizer i puna jačina ne diraju nijedan uzorak. Ekran za ovo čeka novi izgled
-  (`player/sound.ts`, `player/sound.svelte.ts`).
-  **Direktan izlaz** (za sada samo Windows, WASAPI exclusive; podešavanje `songsDirect`, isključeno dok ne dobije ekran): pesma ide na izlaz pored miksera, u svojoj frekvenciji i do
-  24 bita, a sve drugo za to vreme ćuti. Kad izlaz to odbije (zauzet, ne ume tu frekvenciju, zabranjeno), svira se obično i zna se zašto (`About.refused`). Pauza, igra, sajt i film ga
-  puste. Zvuci avalona se posle sami vrate (`audio/engine.ts`). Game Music i dalje svira web prikaz, zbog pojačavanja i stišavanja između igara.
-  **Jačina:** muzika iz igara počinje na 30%, da bude diskretna (Vuk, 2026-12-15), a svoja muzika na 100%; svaka pamti svoju, i u Settings > Audio stoji ona koja svira.
+  gde u meniju; Y ostaje Continue. Meni se otvara na onome što se čuje. Jačina plejera je u Settings > Audio (početno 30%, da muzika iz igara bude
+  diskretna; Vuk, 2026-12-15). Kod: `players.svelte.ts`, `PlayerCard.svelte`.
   **D-pad gore** sa igre na redu plejer ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Omot u uglu može da se sakrije (Corner player u Game Music); plejer u View meniju ostaje (Vuk, 2026-12-14).
 - **Levi meni** (dugme View, M; radi bilo gde; iz početka 2026-12-24, Vuk: "search kao pravi search bar u punoj veličini", Home, Library, Browser "da naslažeš
   kao kockice u jednoj kategoriji, a sleep restart exit u drugoj", "boje tipa shut down da bude crvena"). Odozgo nadole (raspored: Vuk, 2026-12-24, "search na vrhu, pa ispod njega player, pa ispod playera volume"):
@@ -748,7 +728,7 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
 - Epizoda se prepoznaje po oznaci (S01E02, 1x02, "Ime - 05"). Snimci su po folderima; mala slika im je ona koju pravi Windows.
 - Posteri, opisi, ocene i imena epizoda dolaze sa Cinemeta, bez ključa i naloga. Pita se samo za naslov filma ili serije,
   nikad za snimke i muziku. Gasi se u Settings > Media > "Details from the internet".
-- Muzika ide po albumima iz oznaka u fajlovima, sa omotima.
+- Muzika ide po albumima iz oznaka u fajlovima, sa omotima. Kad ima više albuma, prvi je "All songs".
 
 **Ekran**
 - LB i RB: **Start**, pa Films, Series, Music i Videos, uvek svi (Vuk, 2026-12-21: Music se nije video dok nema foldera). Vrsta za
@@ -795,19 +775,10 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   film obriše sa diska, i u backup-u su.
 - Posle epizode ide sledeća za 8 sekundi (može da se ugasi); A odmah, B izlazi.
 
-**Muzika** (Vuk, 2026-12-24: "računaj posebno foldere, posebno albume i da može da se sortira i filtrira", "custom plejliste ... i jedna obavezna home lista kao u Winampu")
-- Levo su delovi, desno šta je u izabranom: **Home list**, pa Playlists, Albums, Artists, Folders i Songs. Plejliste, albumi i izvođači su omoti koji se
-  otvaraju, folderi su onako kako su na disku. Ispod delova je pesma koja svira; A na njoj otvara ceo plejer. Soba svetli bojom te pesme.
-- **Y stavlja na kraj Home liste** ono na čemu je kursor: pesmu, ceo album, izvođača, folder ili plejlistu. Ista pesma je na listi jednom. Home lista se nikad ne
-  menja zato što je pušteno nešto drugo. Ako baš ona svira, nove pesme se čuju kad dođu na red.
-- A na pesmi pušta listu u kojoj je, od nje; A na pesmi koja svira otvara plejer. Iznad pesama su Play i Shuffle, a u Home listi i Save as playlist i Clear (koji pita).
-- Menu na stavci: Play next, Add to Home list, Add to a playlist (i nova), Take off this list, a na plejlisti Rename i Delete (pesme ostaju).
-  U Home listi i plejlisti pesma se **nosi** desnim okidačem gore i dole, kad je lista kako je poređana.
-- **X je izgled:** Sort by (Name, Artist, Year, Newest, Quality, Length, a u listama i Its own order), Turned round i Show (Everything, High and better, Low). Svaki deo pamti svoje.
-- Liste su M3U8 fajlovi u avalonovom folderu, pa ih čita i svaki drugi plejer, i idu u backup. Pesma čiji disk nije priključen ostaje na listi, samo se ne vidi.
-- Svira u istom plejeru kao i Game Music, i ide dalje svuda po avalonu. Dok svira svoja muzika, Game Music ćuti. Plejer mu se vraća kad se red
-  završi, ili kad je pauzirana a izabere se druga igra; red pesama tada čeka u levom meniju. Stane kad krene igra ili film, pa nastavi posle.
-  Kod: `player/Library.svelte`, `lists.svelte.ts`, `view.ts`, `crates/avalon-media/src/playlists.rs`.
+**Muzika**
+- Svira u istom plejeru kao i Game Music, i ide dalje svuda po avalonu. X je mešano.
+- Dok svira svoja muzika, Game Music ćuti. Plejer mu se vraća kad se red završi, ili kad je pauzirana a izabere se druga igra; red pesama tada čeka u levom meniju.
+- Stane kad krene igra ili film, pa nastavi posle.
 
 - Slika filma ili serije iza Medije nema svoj izlazak kad se odlazi sa ekrana: ide zajedno sa njim, a tema je iza odmah tu
   (2026-12-23; inače ceo ekran stoji dok se slika ne izgubi, pa nestane odjednom).

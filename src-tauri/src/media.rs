@@ -11,7 +11,6 @@ use std::{
 
 use avalon_media::{
     Folder, Hidden, Intros, Kind, Library, MediaLibrary, Place, Source, Ticket, Titles, folders_in,
-    playlists::{self, Playlists},
 };
 use tauri::{AppHandle, Manager, State, ipc::Channel};
 
@@ -229,50 +228,4 @@ pub fn media_tickets(media: State<'_, Media>) -> Vec<Ticket> {
 #[tauri::command(async)]
 pub fn media_ticket_away(media: State<'_, Media>, number: u32) {
     media.library().throw_ticket_away(number);
-}
-
-/// The Home list and the user's playlists.
-#[tauri::command(async)]
-pub fn media_lists(media: State<'_, Media>) -> Playlists {
-    playlists::read(&media.data)
-}
-
-/// The songs of a playlist, or without a name of the Home list, are these now.
-#[tauri::command]
-pub fn media_list_keep(
-    media: State<'_, Media>,
-    name: Option<String>,
-    songs: Vec<PathBuf>,
-) -> CommandResult<()> {
-    playlists::keep(&media.data, name.as_deref(), &songs).map_err(list_not_saved)
-}
-
-/// A new playlist; answers with its name.
-#[tauri::command]
-pub fn media_list_make(
-    media: State<'_, Media>,
-    name: String,
-    songs: Vec<PathBuf>,
-) -> CommandResult<String> {
-    playlists::make(&media.data, &name, &songs).map_err(list_not_saved)
-}
-
-/// Answers with the name it has now.
-#[tauri::command]
-pub fn media_list_rename(
-    media: State<'_, Media>,
-    name: String,
-    to: String,
-) -> CommandResult<String> {
-    playlists::rename(&media.data, &name, &to).map_err(list_not_saved)
-}
-
-/// The songs stay as they are.
-#[tauri::command]
-pub fn media_list_remove(media: State<'_, Media>, name: String) -> CommandResult<()> {
-    playlists::remove(&media.data, &name).map_err(list_not_saved)
-}
-
-fn list_not_saved(cause: std::io::Error) -> CommandError {
-    CommandError::from(format!("could not save the list: {cause}"))
 }

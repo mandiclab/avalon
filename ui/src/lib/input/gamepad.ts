@@ -1,6 +1,6 @@
 import type { Input } from "./actions";
 import { stage } from "../stage.svelte";
-import { emit, isDirection, repeats } from "./actions";
+import { emit, isDirection } from "./actions";
 import { padDevice, usedDevice } from "./device.svelte";
 import { usedPad } from "./haptics";
 import { touch } from "./idle";
@@ -95,7 +95,7 @@ export function startGamepad(): () => void {
         if (action === "grab") grabbed = true;
         emit(action);
         // While steering a held direction never repeats: one press is one step.
-        nextFire.set(action, repeats(action) && !steering() ? now + REPEAT_DELAY_MS : Infinity);
+        nextFire.set(action, isDirection(action) && !steering() ? now + REPEAT_DELAY_MS : Infinity);
       } else if (steering() && isDirection(action)) {
         nextFire.set(action, Infinity);
       } else if (now >= due) {
@@ -182,7 +182,6 @@ function heldInputs(): Set<Input> {
       if (stickX >= STICK_THRESHOLD) held.add(onPage ? "left" : "right");
       if (stickY <= -STICK_THRESHOLD) held.add("up");
       if (stickY >= STICK_THRESHOLD) held.add("down");
-      if (Math.abs(rightY) >= STICK_THRESHOLD && Math.abs(rightY) > Math.abs(rightX)) held.add(rightY < 0 ? "louder" : "quieter");
     }
     if (held.size > before || moved) {
       usedDevice(padDevice(pad));

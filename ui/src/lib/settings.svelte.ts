@@ -5,7 +5,6 @@ import { isLanguage, language, savedLanguage, type Language } from "./lang";
 import { setPace, type Graphics } from "./pace";
 import { isThemeId, type ThemeId } from "./themes";
 import { isOwn, type Own } from "./padLight";
-import { isOwnSound, isSoundId, type ChosenSound, type OwnSound } from "./player/sound";
 import { isWishSort, type WishSort } from "./wishSort";
 
 export interface Settings {
@@ -16,17 +15,8 @@ export interface Settings {
   sounds: number;
   /** Volume of the theme's quiet ambient music, 0 to 1 in tenths; 0 is off. */
   ambient: number;
-  /** Volume of the music player when a game's music plays, 0 to 1. */
+  /** Volume of the music player (the games' music, the user's own songs), 0 to 1 in tenths. */
   player: number;
-  /** The same for the user's own songs. */
-  songs: number;
-  /** How the user's songs sound (player/sound.ts): which sound is on, and those the user made. */
-  songSound: ChosenSound;
-  ownSounds: OwnSound[];
-  /** They go straight to the output, and nothing else is heard meanwhile. */
-  songsDirect: boolean;
-  /** Each is as loud as the others. */
-  songsLevel: boolean;
   /** A game's own music while it is chosen (gameMusic): whether it plays, which of its songs, in what order,
       and the small player in the corner. */
   gameMusic: boolean;
@@ -87,7 +77,7 @@ export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
 const PLAYER_VOLUME = 0.3;
 
-const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, songs: 1, songSound: "flat", ownSounds: [], songsDirect: false, songsLevel: false, gameMusic: true, gameMusicTheme: true, gameMusicSoundtrack: true, gameMusicUserTracks: true, gameMusicShuffle: false, gameMusicCorner: true, vibration: true, padLight: true, padOwn: false, padColour: [265, 100, 100], fullPads: false, clock24: true, invertRotation: false, addCards: true, trophiesOnHome: false, youtubeTv: false, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, feedSeries: true, mediaDetails: true, wishlistSort: "discount", language: "en", theme: "avalon", quietAfter: 5, graphics: null };
+const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, gameMusic: true, gameMusicTheme: true, gameMusicSoundtrack: true, gameMusicUserTracks: true, gameMusicShuffle: false, gameMusicCorner: true, vibration: true, padLight: true, padOwn: false, padColour: [265, 100, 100], fullPads: false, clock24: true, invertRotation: false, addCards: true, trophiesOnHome: false, youtubeTv: false, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, feedSeries: true, mediaDetails: true, wishlistSort: "discount", language: "en", theme: "avalon", quietAfter: 5, graphics: null };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());
@@ -137,8 +127,6 @@ function load(): Settings {
     // A theme that is no longer there falls back to avalon's own.
     if (!isThemeId(loaded.theme)) loaded.theme = DEFAULTS.theme;
     if (!isWishSort(loaded.wishlistSort)) loaded.wishlistSort = DEFAULTS.wishlistSort;
-    if (!Array.isArray(loaded.ownSounds) || !loaded.ownSounds.every(isOwnSound)) loaded.ownSounds = DEFAULTS.ownSounds;
-    if (!isSoundId(loaded.songSound) && !loaded.ownSounds.some(({ number }) => number === loaded.songSound)) loaded.songSound = DEFAULTS.songSound;
     if (!isOwn(loaded.padColour)) loaded.padColour = DEFAULTS.padColour;
     if (!isLanguage(loaded.language)) loaded.language = DEFAULTS.language;
     if (typeof loaded.quietAfter !== "number") loaded.quietAfter = DEFAULTS.quietAfter;

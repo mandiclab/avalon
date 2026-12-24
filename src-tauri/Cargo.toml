@@ -11,7 +11,6 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 avalon-addons = { workspace = true, optional = true }
-avalon-audio.workspace = true
 avalon-core.workspace = true
 avalon-media.workspace = true
 avalon-pads.workspace = true
@@ -21,7 +20,6 @@ percent-encoding = "2"
 rfd = "0.18.0"
 serde.workspace = true
 serde_json.workspace = true
-souvlaki = { version = "0.9", default-features = false, features = ["use_zbus"] }
 tauri = { version = "2", features = ["protocol-asset"] }
 tauri-plugin-updater = { version = "2", optional = true }
 ureq = "3"

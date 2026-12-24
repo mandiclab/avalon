@@ -14,7 +14,7 @@
 
   /** How large a name is while it waits. */
   const WAITING = 0.66;
-  const GAP_VH = 3.2;
+  const GAP_VH = 3.6;
 
   let names = $state<HTMLElement[]>([]);
   let widths = $state<number[]>([]);

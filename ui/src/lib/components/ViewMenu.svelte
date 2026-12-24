@@ -3,7 +3,7 @@
   import type { Player } from "../players.svelte";
 
   /** Where the menu leads. */
-  export type Destination = "search" | "music" | "games" | MenuPlace;
+  export type Destination = "search" | MenuPlace;
 
   /** Which player its card was left on. */
   let last: Player["id"] | null = null;
@@ -17,7 +17,7 @@
   import { cue } from "../audio";
   import { batteryWatch } from "../batteries.svelte";
   import SiteIcon from "../browser/SiteIcon.svelte";
-  import { onAction, onLoudness, type Action } from "../input";
+  import { onAction, type Action } from "../input";
   import { say } from "../lang";
   import { addCube, cubeKey, isUsual, menuCubes, menuOffers, moveCube, removeCube, titleOf, urlOf, usualCubes, type MenuCube } from "../menuCubes.svelte";
   import { duration, glide } from "../motion";
@@ -122,8 +122,7 @@
     // On what is heard, else where it was left.
     which = players.find(({ playing }) => playing)?.id ?? last;
     [adding, carried, asked] = [null, false, false];
-    const stops = [onAction(handle), onLoudness(louder)];
-    deaf = () => stops.forEach((stop) => stop());
+    deaf = onAction(handle);
   }
   onDestroy(() => deaf());
 
@@ -238,14 +237,8 @@
     pick(menuCubes()[0]);
   }
 
-  /** The right stick, wherever the cursor is. */
-  const louder = (by: 1 | -1) => cue(!silent && stepVolume(by) ? "move" : "bump");
-
   function openPlayer() {
-    if (!player?.open) {
-      player?.keep?.();
-      return onTravel(player?.id === "music" ? "music" : player?.list ? "games" : "media");
-    }
+    if (!player?.open) return onTravel("media");
     cue("enter");
     onClose();
     player.open();
