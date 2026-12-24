@@ -273,7 +273,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Žive ikonice** (Vuk, 2026-12-10): kad se kocka (ili Home, +) izabere, njena ikonica jednom, tiho pokaže
   čemu služi, i vrati se kad kursor ode.
   Settings: kvadratići na klizačima odu na nova mesta. Library: gornja dva
-  kvadrata zamene mesta (levi podignut preko desnog), pa donja dva. Home: kućica se iscrta
+  kvadrata zamene mesta (levi podignut preko desnog), pa donja dva; ode li kursor usput, svaki par mirno dođe do bližeg
+  kraja (oba izgledaju isto), nikad ne skoči (Vuk, 2026-12-24). Home: kućica se iscrta
   jednom linijom. + (iz početka, Vuk, 2026-12-21: okvir sa plusom u sredini je ličio na kineski znak): na pločici
   u boji teme je samo plus. Kad se izabere, krakovi plusa se
   pruže i on se okrene četvrt kruga.

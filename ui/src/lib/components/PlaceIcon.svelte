@@ -22,6 +22,7 @@
   //   add:      the plus reaches out and turns a quarter, to a plus again
   import Clapper from "./Clapper.svelte";
   import Globe from "./Globe.svelte";
+  import Shelves from "./Shelves.svelte";
   import ShopFront from "./ShopFront.svelte";
 
   interface Props {
@@ -67,10 +68,7 @@
     <path class="track-b right" d="M11 16.5h10" />
     <path class="knob-b" d="M7 14.5h4v4H7z" />
   {:else if place === "library"}
-    <rect class="tl" x="3.5" y="3.5" width="7" height="7" />
-    <rect class="tr" x="13.5" y="3.5" width="7" height="7" />
-    <rect class="bl" x="3.5" y="13.5" width="7" height="7" />
-    <rect class="br" x="13.5" y="13.5" width="7" height="7" />
+    <Shelves {active} />
   {:else if place === "home"}
     <path class="house" pathLength="1" d="M2 11.5L12 3l10 8.5M5.5 8.5v12h13v-12" />
   {:else}
@@ -166,42 +164,6 @@
   .active .track-b.right {
     transform: scaleX(0.2);
     transition-delay: 120ms;
-  }
-
-  /* Library: the upper squares swap (the left one lifted over the right),
-     then the lower ones; the picture ends as it began. */
-  .active .tl {
-    animation: lift-right 900ms var(--ease-in-out) 150ms both;
-  }
-
-  .active .tr {
-    animation: slide-left 900ms var(--ease-in-out) 150ms both;
-  }
-
-  .active .bl {
-    animation: lift-right 900ms var(--ease-in-out) 450ms both;
-  }
-
-  .active .br {
-    animation: slide-left 900ms var(--ease-in-out) 450ms both;
-  }
-
-  @keyframes lift-right {
-    20% {
-      transform: translateY(-2px);
-    }
-    80% {
-      transform: translate(10px, -2px);
-    }
-    to {
-      transform: translateX(10px);
-    }
-  }
-
-  @keyframes slide-left {
-    to {
-      transform: translateX(-10px);
-    }
   }
 
   /* Add: each arm grows along itself only, so its line stays as fine. */
