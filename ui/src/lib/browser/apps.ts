@@ -96,5 +96,21 @@ export const APPS: WebApp[] = [
   },
 ];
 
+/** Sites that are for music alone: the apps among them, and others the user may go to. */
+export const MUSIC_HOSTS = [
+  "music.youtube.com",
+  "open.spotify.com",
+  "music.apple.com",
+  "music.amazon.com",
+  "soundcloud.com",
+  "deezer.com",
+  "listen.tidal.com",
+  "tidal.com",
+  "bandcamp.com",
+  "mixcloud.com",
+  "audiomack.com",
+  "play.qobuz.com",
+];
+
 /** The apps that are shown: in the browser, among what is suggested, and pinned to Home. */
 export const apps = (): WebApp[] => APPS.filter(({ id }) => id !== YOUTUBE_TV || settings.youtubeTv);

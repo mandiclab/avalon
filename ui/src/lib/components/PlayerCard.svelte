@@ -99,7 +99,7 @@
             <SongCover now={song.song} {game} {tags} source={song.source} />
           {:else if told}
             {#key told.pictures.join()}
-              <FallbackImage sources={told.pictures} alt="">
+              <FallbackImage sources={told.pictures} alt="" onSeen={told.onSeen}>
                 {#snippet fallback()}<span class="mark">{#if told.site}<SiteIcon site={told.site} />{:else}<svg viewBox="0 0 24 24" aria-hidden="true"><path d={player.sign} /></svg>{/if}</span>{/snippet}
               </FallbackImage>
             {/key}
@@ -207,7 +207,7 @@
     background: rgb(0 0 0 / 0.35);
   }
 
-  /* The picture of a film is a wide one. */
+  /* The picture of a film or a video is a wide one. */
   .wide {
     width: 14.4vh;
   }

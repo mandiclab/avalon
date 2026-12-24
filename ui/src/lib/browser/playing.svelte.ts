@@ -6,7 +6,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { api } from "../api";
-import { APPS } from "./apps";
+import { APPS, MUSIC_HOSTS } from "./apps";
 import { hostOf } from "./sites.svelte";
 
 /** As the page last said. */
@@ -62,6 +62,27 @@ function siteOf({ url }: Told): string {
   const host = hostOf(url);
   return APPS.find((app) => hostOf(app.url) === host)?.name ?? host;
 }
+
+/** YouTube's own channels for songs, not videos: their pictures are album covers with something put at their sides. */
+const TOPIC = / - Topic$/;
+
+/** Which pictures are wide, once they were seen. */
+const wide = $state<Record<string, boolean>>({});
+/** A picture this much wider than high is a video's, not an album's. */
+const WIDE = 1.2;
+
+export function sawPicture(address: string, { naturalWidth, naturalHeight }: HTMLImageElement): void {
+  if (naturalHeight) wide[address] = naturalWidth / naturalHeight > WIDE;
+}
+
+/** Whether what plays is a video, shown by a wide picture, or a song with the square cover of its album. The picture itself tells; until it is there, the site does. */
+export function isVideo({ url, artist, picture }: Told): boolean {
+  if (!picture || TOPIC.test(artist)) return false;
+  return wide[picture] ?? !MUSIC_HOSTS.includes(hostOf(url));
+}
+
+/** Who it is by; "" when the page does not say. */
+export const artistOf = ({ artist }: Told) => artist.replace(TOPIC, "");
 
 const received = (told: Told | null): WebPlaying | null => told && { ...told, site: siteOf(told), at: performance.now() };
 const take = (told: Told | null) => (web.now = received(told));

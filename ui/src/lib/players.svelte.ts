@@ -4,7 +4,7 @@
 
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { emitTo, listen } from "@tauri-apps/api/event";
-import { closeWeb, nextWeb, openWeb, pauseWeb, previousWeb, toggleWeb, web, type WebPlaying } from "./browser/playing.svelte";
+import { artistOf, closeWeb, isVideo, nextWeb, openWeb, pauseWeb, previousWeb, sawPicture, toggleWeb, web, type WebPlaying } from "./browser/playing.svelte";
 import type { Site } from "./browser/sites.svelte";
 import { say } from "./lang";
 import { command, heard, media, positionNow, songName, tagsOf, waiting, type Moment, type NowPlaying, type Source } from "./media.svelte";
@@ -17,8 +17,10 @@ export interface Told {
   line: string;
   /** Candidate URLs, best first. */
   pictures: string[];
-  /** Its picture is a film's. */
+  /** Its picture is a film's or a video's; a song has its album's, a square one. */
   wide: boolean;
+  /** Told its picture once it is there. */
+  onSeen?: (picture: HTMLImageElement) => void;
   /** Its sign stands for a missing picture. */
   site?: Site;
 }
@@ -111,9 +113,10 @@ export function toldByPage(now: WebPlaying): Pick<Player, "sign" | "name" | "mom
     playing: now.playing,
     what: {
       title: now.title || now.page,
-      line: now.artist || now.site,
+      line: artistOf(now) || now.site,
       pictures: now.picture ? [convertFileSrc(now.picture, "remote")] : [],
-      wide: now.picture !== "",
+      wide: isVideo(now),
+      onSeen: (picture) => sawPicture(now.picture, picture),
       site: { url: now.url, title: now.page, icon: now.icon },
     },
   };

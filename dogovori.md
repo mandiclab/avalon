@@ -242,7 +242,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   LB i RB ih menjaju; kad je otvoren samo jedan, LB i RB su prethodna i sledeća pesma. Ispod su slika, naslov, linija sa vremenima i
   dugmad (X zatvara sajt ili film, prethodna, pusti, sledeća). A na slici otvara to gde se vidi celo. **Svira samo jedan:** ko krene, ostale
   pauzira, i svako posle nastavi gde je stao; svoja muzika čuva i svoj red pesama. X pušta i pauzira onog koji je na kartici, bilo
-  gde u meniju; Y ostaje Continue. Meni se otvara na onome što se čuje. Jačina plejera je u Settings > Audio (početno 30%, da muzika iz igara bude
+  gde u meniju; Y ostaje Continue. Meni se otvara na onome što se čuje. **Slika** (Vuk, 2026-12-24): video ima
+  pravougaonik kao thumbnail, a pesma kvadrat kao omot albuma. avalon to vidi po samoj slici (YouTube Music za pesmu da kvadratnu, za spot
+  široku); dok slika ne stigne, muzički sajtovi su kvadrat, ostali pravougaonik. Pesma sa YouTube kanala „Topic" je kvadrat i na YouTube-u. Jačina plejera je u Settings > Audio (početno 30%, da muzika iz igara bude
   diskretna; Vuk, 2026-12-15). Kod: `players.svelte.ts`, `PlayerCard.svelte`.
   **Nov plejer** (Vuk, 2026-12-24: "bataljuj player", dizajnira ga sam): prvi izgled (ceo ekran, muzička biblioteka) je sklonjen, a sa njim i motor koji ga
   pušta (equalizer, direktan izlaz, slike pesama). Sve je na grani `player`; na `main` se vraća tek uz izgled koji Vuk odobri.

@@ -9,7 +9,7 @@
   import Address from "../browser/Address.svelte";
   import { apps, type WebApp } from "../browser/apps";
   import Cursor from "../browser/Cursor.svelte";
-  import { web } from "../browser/playing.svelte";
+  import { artistOf, isVideo, sawPicture, web } from "../browser/playing.svelte";
   import SiteIcon from "../browser/SiteIcon.svelte";
   import { hostOf, kept, type Site } from "../browser/sites.svelte";
   import FallbackImage from "../components/FallbackImage.svelte";
@@ -173,16 +173,16 @@
     {#if web.now}
       {@const { url, page: title, icon, picture } = web.now}
       <button class="site playing" class:focused={focus === PLAYING} tabindex="-1" data-key={PLAYING} onclick={() => press(PLAYING)}>
-        <span class="picture" class:wide={picture}>
+        <span class="picture" class:wide={isVideo(web.now)}>
           {#key picture}
-            <FallbackImage sources={picture ? [convertFileSrc(picture, "remote")] : []} alt="">
+            <FallbackImage sources={picture ? [convertFileSrc(picture, "remote")] : []} alt="" onSeen={(image) => sawPicture(picture, image)}>
               {#snippet fallback()}<span class="icon"><SiteIcon site={{ url, title, icon }} /></span>{/snippet}
             </FallbackImage>
           {/key}
         </span>
         <span class="text">
           <span class="name">{web.now.title || title}</span>
-          <span class="host">{web.now.artist ? `${web.now.artist} · ` : ""}{web.now.playing ? say.browser.playing(web.now.site) : say.browser.paused(web.now.site)}</span>
+          <span class="host">{artistOf(web.now) ? `${artistOf(web.now)} · ` : ""}{web.now.playing ? say.browser.playing(web.now.site) : say.browser.paused(web.now.site)}</span>
         </span>
       </button>
     {/if}
