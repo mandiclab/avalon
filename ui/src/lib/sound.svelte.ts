@@ -31,6 +31,17 @@ export async function setComputerVolume(level: number): Promise<void> {
   }
 }
 
+/** From silence to all there is. */
+const STEPS = 20;
+/** A step louder or quieter; false at the end of it. */
+export function stepVolume(by: 1 | -1): boolean {
+  if (sound.volume === null) return false;
+  const next = Math.min(Math.max(Math.round(sound.volume * STEPS) + by, 0), STEPS) / STEPS;
+  if (next === sound.volume) return false;
+  setComputerVolume(next).catch(() => {});
+  return true;
+}
+
 export async function chooseOutput(id: string): Promise<void> {
   Object.assign(sound, await api.soundOutput(id));
 }

@@ -260,6 +260,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   samo iz View menija; **D-pad gore** sa igre na redu ga ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Addon koji pušta muziku može da sakrije mali gramofon u uglu (svoje podešavanje); plejer u View meniju ostaje (Vuk, 2026-12-14).
 - **Levi meni** (dugme View, M; iz početka 2026-12-24, Vuk: "search kao pravi search bar u punoj veličini", Home, Library, Browser "da naslažeš
   kao kockice u jednoj kategoriji, a sleep restart exit u drugoj", "boje tipa shut down da bude crvena"). Odozgo nadole:
+  - **jačina** celog računara, u koracima od 5% (Vuk: "kao daljinski na televizoru, odmah smanjiš, pojačaš, bilo gde da si"). Na njoj je kursor kad se
+    meni otvori, pa su levo i desno odmah tiše i glasnije;
   - plejer, samo dok ima šta da svira;
   - **pretraga** kao prava traka, široka koliko i meni;
   - **mesta kao kockice**, 4 u redu, ikonica i ime: Home, Library, Browser, Media, pa Wishlist, Trophies, Downloads, Settings. One su od tamnog

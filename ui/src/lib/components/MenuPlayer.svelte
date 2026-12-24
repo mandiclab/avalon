@@ -10,6 +10,7 @@
   import ButtonGlyph from "./ButtonGlyph.svelte";
   import Progress from "./Progress.svelte";
   import Record from "./Record.svelte";
+  import Speaker from "./Speaker.svelte";
 
   // The music in the View menu: a small widget (the sleeve and the record, the
   // song, its line, its buttons) that opens out into a whole player: the record
@@ -71,15 +72,7 @@
   <div class="deck"><Record {now} {game} {tags} settled={asItIs} /></div>
   <!-- The volume, under the buttons in the whole player: a line filled as loud as it is. -->
   <div class="volume" aria-label={say.common.volumeAt(Math.round(settings.player * 100))}>
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path class="speaker" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
-      {#if settings.player > 0}
-        <path d="M15.5 9a4 4 0 0 1 0 6" />
-        {#if settings.player > 0.5}<path d="M18 6.5a7.5 7.5 0 0 1 0 11" />{/if}
-      {:else}
-        <path d="M15.5 9.5l5 5M20.5 9.5l-5 5" />
-      {/if}
-    </svg>
+    <span class="speaker"><Speaker level={settings.player} /></span>
     <div class="level"><div class="fill" style:transform="scaleX({settings.player})"></div></div>
   </div>
   {#key open}
@@ -202,14 +195,9 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  .volume svg {
+  .speaker {
     width: 2.6vh;
     height: 2.6vh;
-    fill: none;
-    stroke: var(--text);
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
 
   .song {

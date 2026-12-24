@@ -15,17 +15,20 @@
   import { duration } from "../motion";
   import { settings } from "../settings.svelte";
   import { EXIT, POWER, RESTART, SLEEP } from "../shapes";
+  import { readSound, sound, stepVolume } from "../sound.svelte";
   import type { GoingAway } from "../stage.svelte";
   import type { Game } from "../types";
   import Batteries from "./Batteries.svelte";
   import Hints from "./Hints.svelte";
   import MenuPlayer from "./MenuPlayer.svelte";
   import PlaceIcon from "./PlaceIcon.svelte";
+  import Speaker from "./Speaker.svelte";
 
-  // The View button's menu, from the left: the music that plays, the search
-  // as the bar it opens, avalon's places as cubes, and apart from those the way
-  // out, in its own colours: the computer asleep or restarted, avalon left, the
-  // computer off. A on the music opens it out into a whole player, where left
+  // The View button's menu, from the left: how loud the computer is, chosen as
+  // the menu opens, so left and right are the volume at once, as on a remote; the
+  // music that plays, the search as the bar it opens, avalon's places as cubes,
+  // and apart from those the way out, in its own colours: the computer asleep or
+  // restarted, avalon left, the computer off. A on the music opens it out into a whole player, where left
   // and right seek and up and down are its volume. X, the bumpers and Y work on
   // the music wherever the cursor is. In the corner is how full the controllers are.
   interface Props {
@@ -45,7 +48,7 @@
 
   type Place = Exclude<Destination, "search">;
   type Away = GoingAway | "sleep";
-  type Key = "player" | Destination | Away;
+  type Key = "volume" | "player" | Destination | Away;
 
   const PLACES: Place[][] = [
     ["home", "library", "browser", "media"],
@@ -61,6 +64,9 @@
   const EXIT_COLUMN = AWAY.findIndex(({ next }) => next === "exit");
 
   const batteries = batteryWatch();
+  /** A computer with nothing to play on has no volume. */
+  let silent = $state(false);
+  readSound().then(() => (silent = sound.volume === null), () => (silent = true));
   const now = $derived(media.now);
   const settled = untrack(() => media.now !== null);
   const game = $derived(now?.game ? games.get(now.game) : undefined);
@@ -69,7 +75,7 @@
   /** The music opened out into a whole player. */
   const open = $derived(opened && now !== null);
 
-  const rows = $derived<Key[][]>([...(now ? [["player" as const]] : []), ["search"], ...PLACES, AWAY.map(({ next }) => next)]);
+  const rows = $derived<Key[][]>([...(silent ? [] : [["volume" as const]]), ...(now ? [["player" as const]] : []), ["search"], ...PLACES, AWAY.map(({ next }) => next)]);
   let chosen = $state<Key | null>(null);
   /** What is chosen; what has gone meanwhile leaves the cursor on top. */
   const focus = $derived(chosen !== null && rows.some((row) => row.includes(chosen!)) ? chosen : rows[0][0]);
@@ -96,6 +102,7 @@
   }
 
   function aside(by: 1 | -1) {
+    if (focus === "volume") return cue(stepVolume(by) ? "move" : "bump");
     const row = rows.find((row) => row.includes(focus))!;
     const next = row[row.indexOf(focus) + by];
     if (!next) return cue("bump");
@@ -105,7 +112,8 @@
   }
 
   function choose() {
-    if (focus === "player") {
+    if (focus === "volume") cue("bump");
+    else if (focus === "player") {
       cue("enter");
       opened = true;
     } else if (focus === "sleep") onSleep();
@@ -168,6 +176,14 @@
 <div class="veil" transition:fade={{ duration: duration.element, easing: cubicOut }}></div>
 <div class="panel" role="dialog" aria-label={say.common.view} transition:slide onintrostart={listen} onoutrostart={() => deaf()}>
   <div class="batteries"><Batteries batteries={batteries.all} /></div>
+  {#if !silent}
+    {@const level = sound.volume ?? 0}
+    <div class="volume" class:focused={focus === "volume"} aria-label={say.common.volumeAt(Math.round(level * 100))}>
+      <Speaker {level} />
+      <div class="level"><div style:transform="scaleX({level})"></div></div>
+      <span>{Math.round(level * 100)}%</span>
+    </div>
+  {/if}
   {#if now}
     <MenuPlayer bind:this={player} {now} {game} {open} {settled} focused={focus === "player"} />
   {/if}
@@ -208,7 +224,9 @@
             { button: "back", label: say.common.back },
           ]
         : [
-            { button: "confirm", label: focus === "player" || focus === "search" ? say.common.open : AWAY.some(({ next }) => next === focus) ? say.common.select : say.viewMenu.go },
+            focus === "volume"
+              ? { button: "move", label: say.common.volume }
+              : { button: "confirm", label: focus === "player" || focus === "search" ? say.common.open : AWAY.some(({ next }) => next === focus) ? say.common.select : say.viewMenu.go },
             { button: "back", label: say.common.close },
           ]}
     />
@@ -264,6 +282,7 @@
     transform: translateY(4vh);
   }
 
+  .volume,
   .search,
   li {
     position: relative;
@@ -272,6 +291,7 @@
   }
 
   /* The cursor, as on a tile: by its opacity. */
+  .volume::after,
   .search::after,
   li::after {
     content: "";
@@ -287,18 +307,45 @@
     opacity: 1;
   }
 
+  .volume,
   .search {
     display: flex;
     align-items: center;
     gap: 1.6vh;
     height: 6.6vh;
     padding: 0 2vh;
+  }
+
+  .search {
     font-size: 2vh;
     font-weight: 500;
     color: rgb(244 244 245 / 0.75);
     --stroke: 1.5;
   }
 
+  .level {
+    flex: 1;
+    height: 0.6vh;
+    overflow: hidden;
+    background: rgb(255 255 255 / 0.18);
+  }
+
+  .level > div {
+    height: 100%;
+    background: var(--text);
+    transform-origin: 0 50%;
+    transition: transform var(--motion-micro) var(--ease-out);
+  }
+
+  .volume span {
+    min-width: 5.4vh;
+    font-size: 2vh;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .volume > :global(svg),
   .search > :global(svg) {
     flex: none;
     width: 2.8vh;

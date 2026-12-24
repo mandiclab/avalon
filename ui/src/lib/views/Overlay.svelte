@@ -14,7 +14,7 @@
   import { usedDevice, type Device } from "../input/device.svelte";
   import { explain, say } from "../lang";
   import { settings } from "../settings.svelte";
-  import { readSound, setComputerVolume, sound } from "../sound.svelte";
+  import { readSound, sound, stepVolume } from "../sound.svelte";
   import { stage } from "../stage.svelte";
   import type { Achievement, Game, GameId } from "../types";
 
@@ -90,15 +90,6 @@
     { button: "confirm", label: say.overlay.click },
     { button: "continue", label: say.keyboard.name },
   ];
-
-  /** How loud the computer is, the game with it. */
-  const VOLUME_STEPS = 20;
-  function louder(step: number) {
-    const next = Math.min(Math.max(Math.round((sound.volume ?? 0) * VOLUME_STEPS) + step, 0), VOLUME_STEPS) / VOLUME_STEPS;
-    if (next === sound.volume) return cue("bump");
-    setComputerVolume(next).catch(() => {});
-    cue("move");
-  }
 
   const readBatteries = () => padBatteries().then((read) => (batteries = read), () => {});
 
@@ -183,7 +174,8 @@
       case "left":
       case "right":
         if (!("volume" in rows[focus])) return cue("bump");
-        louder(action === "left" ? -1 : 1);
+        // The computer's, the game with it.
+        cue(stepVolume(action === "left" ? -1 : 1) ? "move" : "bump");
         break;
       case "confirm": {
         const row = rows[focus];
