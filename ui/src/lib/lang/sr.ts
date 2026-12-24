@@ -477,6 +477,7 @@ export const sr: Texts = {
     forward: "Napred",
     usualSize: "Uobičajena veličina",
     leave: "Izađi iz browsera",
+    home: "Početna browsera",
     holdToLeave: "Drži za izlaz",
     noDownload: "Ovde se fajlovi ne preuzimaju",
     notSecure: (host) => `Nije bezbedno · ${host}`,

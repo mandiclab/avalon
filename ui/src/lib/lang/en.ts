@@ -481,6 +481,8 @@ export const en = {
     forward: "Forward",
     usualSize: "Usual size",
     leave: "Leave the browser",
+    /** Its own page, with the search and the apps. */
+    home: "Browser home",
     holdToLeave: "Hold to leave",
     noDownload: "Files are not downloaded here",
     notSecure: (host: string) => `Not secure · ${host}`,

@@ -5,12 +5,14 @@
   import { say } from "../lang";
   import { duration } from "../motion";
   import { settings } from "../settings.svelte";
+  import { HOUSE } from "../shapes";
   import { apps } from "./apps";
   import type { PageState } from "./page";
   import { hostOf, isKept, kept } from "./sites.svelte";
   import SiteIcon from "./SiteIcon.svelte";
 
-  // The bar over a web page: back and on, where it is (pressed: where to go),
+  // The bar over a web page: back and on, the house (out to the browser's own
+  // page), where it is (pressed: where to go),
   // the bookmarks (the apps, then the user's own sites), and the star that adds
   // the page to them, which stays where it is as they grow. The cursor comes into it as into the page (Cursor.svelte).
   interface Props {
@@ -24,12 +26,13 @@
     pointed: HTMLElement | null;
     onBack: () => void;
     onForward: () => void;
+    onHome: () => void;
     onAddress: () => void;
     onKeep: () => void;
     onGo: (url: string) => void;
   }
 
-  let { page, height, shield, now, quiet, pointed, onBack, onForward, onAddress, onKeep, onGo }: Props = $props();
+  let { page, height, shield, now, quiet, pointed, onBack, onForward, onHome, onAddress, onKeep, onGo }: Props = $props();
 
   /** The user's own that there is room for. */
   const MOST_OWN = 6;
@@ -55,6 +58,7 @@
   <button class="sign" class:off={!page.canGoForward} tabindex="-1" data-name={say.browser.forward} aria-label={say.browser.forward} onclick={onForward}>
     {@render sign("M9 4.5l7.5 7.5L9 19.5")}
   </button>
+  <button class="sign" tabindex="-1" data-name={say.browser.home} aria-label={say.browser.home} onclick={onHome}>{@render sign(HOUSE)}</button>
   <button class="where" tabindex="-1" data-name={say.browser.address} onclick={onAddress}>
     <span class="icon"><SiteIcon site={page} /></span>
     <span class="title">{page.title || hostOf(page.url)}</span>

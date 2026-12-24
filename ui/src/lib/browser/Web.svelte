@@ -534,6 +534,7 @@
     {pointed}
     onBack={() => (shown?.canGoBack ? back() : cue("bump"))}
     onForward={() => forward()}
+    onHome={() => leave({ to: "browser" })}
     onAddress={write}
     onKeep={keep}
     onGo={goTo}
