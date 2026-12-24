@@ -26,6 +26,8 @@ interface Told {
   position: number;
   /** In seconds; 0 when unknown, or for a broadcast. */
   duration: number;
+  /** How loud the page has it, 0 to 1. */
+  volume: number;
   canNext: boolean;
   canPrevious: boolean;
 }
@@ -37,7 +39,7 @@ export interface WebPlaying extends Told {
   at: number;
 }
 
-type Order = { kind: "play" | "pause" | "next" | "previous" | "close" };
+type Order = { kind: "play" | "pause" | "next" | "previous" | "close" } | { kind: "volume"; value: number };
 
 /** `now` is null when nothing plays out of sight. */
 export const web = $state<{ now: WebPlaying | null }>({ now: null });
@@ -49,6 +51,11 @@ export const pauseWeb = () => order({ kind: "pause" });
 export const toggleWeb = () => (web.now?.playing ? pauseWeb() : playWeb());
 export const nextWeb = () => order({ kind: "next" });
 export const previousWeb = () => order({ kind: "previous" });
+/** Its own volume, which its page has too; nothing else is louder or quieter for it. */
+export const setWebVolume = (level: number) => {
+  if (web.now) web.now = turned(web.now, level);
+  return order({ kind: "volume", value: level });
+};
 /** Ends it, its page too. */
 export const closeWeb = () => order({ kind: "close" });
 /** Back to its page, as it was left. */
@@ -84,7 +91,19 @@ export function isVideo({ url, artist, picture }: Told): boolean {
 /** Who it is by; "" when the page does not say. */
 export const artistOf = ({ artist }: Told) => artist.replace(TOPIC, "");
 
-const received = (told: Told | null): WebPlaying | null => told && { ...told, site: siteOf(told), at: performance.now() };
+/** Turned louder or quieter, it is shown so at once; what the page says meanwhile may be from before. */
+const TURNING_MS = 600;
+let turning: { level: number; until: number } | null = null;
+export function turned(now: WebPlaying, level: number): WebPlaying {
+  turning = { level, until: performance.now() + TURNING_MS };
+  return { ...now, volume: level };
+}
+
+function received(told: Told | null): WebPlaying | null {
+  if (!told) return null;
+  const volume = turning && performance.now() < turning.until ? turning.level : told.volume;
+  return { ...told, volume, site: siteOf(told), at: performance.now() };
+}
 const take = (told: Told | null) => (web.now = received(told));
 
 /** For the window over the pages: what the one in front plays. Returns what ends it. */

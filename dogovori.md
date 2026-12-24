@@ -240,7 +240,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   sve zajedno, možda na LB i RB da se šalta ako ima više stvari otvorenih", "da bude što univerzalniji"): svoja muzika, Game Music
   (ili addon), sajt u pozadini, i ono što je ispred (film, epizoda, stranica). Gore su njihovi znaci (sajt ima svoj, isti beli znak kao u kockicama; Vuk, 2026-12-24), izabrani sa imenom, a
   LB i RB ih menjaju; kad je otvoren samo jedan, LB i RB su prethodna i sledeća pesma. Ispod su slika, naslov, linija sa vremenima i
-  dugmad (X zatvara sajt ili film, prethodna, pusti, sledeća). A na slici otvara to gde se vidi celo. **Svira samo jedan:** ko krene, ostale
+  dugmad (X zatvara sajt ili film, prethodna, pusti, sledeća), pa **jačina samo onoga što je na kartici** (Vuk, 2026-12-24: „da može njen zvuk da se
+  šteluje a ne ceo avalonov"): levo i desno po 5%, jedan red iznad jačine celog računara. Za sajt je to njegova sopstvena jačina, pa što se na YouTube Music
+  stiša na pola, odavde se pojača do kraja, i ostane tako za sledeće pesme; za muziku je to jačina plejera iz Settings, za film jačina filma. A na slici otvara to gde se vidi celo. **Svira samo jedan:** ko krene, ostale
   pauzira, i svako posle nastavi gde je stao; svoja muzika čuva i svoj red pesama. X pušta i pauzira onog koji je na kartici, bilo
   gde u meniju; Y ostaje Continue. Meni se otvara na onome što se čuje. **Slika** (Vuk, 2026-12-24): video ima
   pravougaonik kao thumbnail, a pesma kvadrat kao omot albuma. avalon to vidi po samoj slici (YouTube Music za pesmu da kvadratnu, za spot

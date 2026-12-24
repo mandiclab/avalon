@@ -131,6 +131,8 @@ pub struct Playing {
     /// Seconds into it as this is told, and how long it is (0: unknown, or a broadcast).
     position: f64,
     duration: f64,
+    /// How loud the page has it, 0 to 1.
+    volume: f64,
     can_next: bool,
     can_previous: bool,
 }
@@ -145,6 +147,8 @@ pub enum Order {
     Previous,
     /// To this second.
     Seek(f64),
+    /// As loud as this, 0 to 1, for the page alone.
+    Volume(f64),
     Close,
 }
 

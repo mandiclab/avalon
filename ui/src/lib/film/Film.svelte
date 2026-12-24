@@ -478,6 +478,7 @@
       previous: at > 0 ? () => jump(at - 1) : undefined,
       next: next ? () => jump(at + 1) : undefined,
       open: () => {},
+      volume: { level: volume, set: setLoudness },
       close: { label: say.film.leave, run: () => void leave() },
     };
   });

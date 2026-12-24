@@ -4,12 +4,13 @@
 
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { emitTo, listen } from "@tauri-apps/api/event";
-import { artistOf, closeWeb, isVideo, nextWeb, openWeb, pauseWeb, previousWeb, sawPicture, toggleWeb, web, type WebPlaying } from "./browser/playing.svelte";
+import { artistOf, closeWeb, isVideo, nextWeb, openWeb, pauseWeb, previousWeb, sawPicture, setWebVolume, toggleWeb, web, type WebPlaying } from "./browser/playing.svelte";
 import type { Site } from "./browser/sites.svelte";
 import { say } from "./lang";
-import { command, heard, media, positionNow, songName, tagsOf, waiting, type Moment, type NowPlaying, type Source } from "./media.svelte";
+import { command, heard, media, positionNow, setVolume, songName, tagsOf, waiting, type Moment, type NowPlaying, type Source } from "./media.svelte";
 import { parkSongs, resumeSongs, songs, songSource } from "./media/songs.svelte";
 import { KIND } from "./media/kinds";
+import { setSetting, settings } from "./settings.svelte";
 
 /** Something a song is not: it says itself what it is. */
 export interface Told {
@@ -37,6 +38,8 @@ export interface Player {
   /** Not there: there is nothing to go to. */
   previous?: () => void;
   next?: () => void;
+  /** Its own, 0 to 1, apart from the computer's. */
+  volume: { level: number; set: (level: number) => void };
   /** To where it is seen whole; not there: to the player. */
   open?: () => void;
   close?: { label: string; run: () => void };
@@ -49,6 +52,9 @@ export const SIGNS = {
   video: "M2.5 5.5h19v13h-19zM10 9v6l5-3z",
   film: KIND.films.icon,
 };
+
+/** The user's songs and the music of the games are as loud as each other: the volume of avalon's player. */
+const ownVolume = () => ({ level: settings.player, set: setVolume });
 
 /** The user's songs, once some were played. */
 function music(): Player | null {
@@ -69,6 +75,7 @@ function music(): Player | null {
     toggle: () => (playing ? command({ action: "pause" }) : resumeSongs()),
     previous: go("previous"),
     next: go("next"),
+    volume: ownVolume(),
   };
 }
 
@@ -101,6 +108,7 @@ function games(): Player | null {
     },
     previous: go("previous"),
     next: go("next"),
+    volume: ownVolume(),
   };
 }
 
@@ -131,16 +139,24 @@ function site(): Player | null {
     toggle: () => void toggleWeb(),
     previous: now.canPrevious ? () => void previousWeb() : undefined,
     next: now.canNext ? () => void nextWeb() : undefined,
+    volume: { level: now.volume, set: (level) => void setWebVolume(level) },
     open: () => void openWeb(),
     close: { label: say.browser.close(now.site), run: () => void closeWeb() },
   };
 }
 
 /** The songs of avalon's own window, for the one over a page: it only shows them and passes on what is pressed. */
-let elsewhere = $state.raw<Player | null>(null);
+let elsewhere = $state.raw<Omit<Player, "volume"> | null>(null);
+const loudElsewhere = () => ({
+  level: settings.player,
+  set: (level: number) => {
+    setSetting("player", level);
+    void emitTo("main", "music-volume", level);
+  },
+});
 
 /** All there is in this window, the user's songs first. */
-export const openPlayers = (): Player[] => [music() ?? elsewhere, games(), site()].filter((player) => player !== null);
+export const openPlayers = (): Player[] => [music() ?? (elsewhere && { ...elsewhere, volume: loudElsewhere() }), games(), site()].filter((player) => player !== null);
 
 const OVER = "browser";
 type Sent = Pick<Player, "name" | "playing"> & { told: Told; position: number; duration: number | null };
@@ -168,6 +184,7 @@ export function shareMusic(): () => void {
   const heard = [
     listen("music-asked", () => void send().catch(() => {})),
     listen<Pressed>("music-pressed", ({ payload }) => music()?.[payload]?.()),
+    listen<number>("music-volume", ({ payload }) => setVolume(payload)),
   ];
   return () => {
     stop();

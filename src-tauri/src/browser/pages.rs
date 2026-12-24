@@ -164,6 +164,7 @@ struct Media {
     picture: String,
     position: f64,
     duration: f64,
+    volume: f64,
     can_next: bool,
     can_previous: bool,
 }
@@ -1054,6 +1055,7 @@ fn played_by(page: &Page) -> Option<Playing> {
         playing: media.playing,
         position: (media.position + gone_on).min(most),
         duration: media.duration,
+        volume: media.volume,
         can_next: media.can_next,
         can_previous: media.can_previous,
     })
@@ -1062,7 +1064,9 @@ fn played_by(page: &Page) -> Option<Playing> {
 /// From avalon, to what plays out of sight.
 pub fn order(order: Order) {
     let Some(page) = with(|browser| {
-        browser.resumes = None;
+        if !matches!(order, Order::Volume(_)) {
+            browser.resumes = None;
+        }
         browser.kept().cloned()
     })
     .flatten() else {
@@ -1074,6 +1078,7 @@ pub fn order(order: Order) {
         Order::Next => json!({ "task": "next" }),
         Order::Previous => json!({ "task": "previous" }),
         Order::Seek(position) => json!({ "task": "seekTo", "position": position }),
+        Order::Volume(level) => json!({ "task": "volume", "level": level.clamp(0.0, 1.0) }),
         Order::Close if is_hidden() => return end(),
         Order::Close => return close_page(page.id),
     };

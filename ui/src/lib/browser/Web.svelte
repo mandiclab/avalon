@@ -21,7 +21,7 @@
   import Keyboard, { KEYBOARD_VH } from "./Keyboard.svelte";
   import { page, type Choice, type NamedKey, type PageState, type Told } from "./page";
   import { followMusic, toldByPage, type Player } from "../players.svelte";
-  import { readFront, watchFront, watchWeb, type WebPlaying } from "./playing.svelte";
+  import { readFront, turned, watchFront, watchWeb, type WebPlaying } from "./playing.svelte";
   import { remote } from "./remote";
   import { hostOf, isKept, kept, setZoom, toggleSite, visited } from "./sites.svelte";
 
@@ -448,6 +448,13 @@
       toggle: () => page.tell({ task: "toggle" }),
       previous: plays.canPrevious ? () => page.tell({ task: "previous" }) : undefined,
       next: plays.canNext ? () => page.tell({ task: "next" }) : undefined,
+      volume: {
+        level: plays.volume,
+        set: (level) => {
+          if (plays) plays = turned(plays, level);
+          page.tell({ task: "volume", level });
+        },
+      },
       open: () => {},
     };
   });

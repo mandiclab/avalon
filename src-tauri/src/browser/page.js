@@ -108,9 +108,36 @@
     return [...everyMedia()].filter((element) => element.readyState > 0).sort((a, b) => a.paused - b.paused || size(b) - size(a))[0];
   };
 
+  // How loud the page has what it plays is the page's own, and avalon can change
+  // it from out of sight. YouTube counts it by itself, apart from how loud the film
+  // was made; elsewhere it is the film's.
+  const loud = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "volume");
+  /** What avalon set, and what the page had before: a page may begin its next song with that again. */
+  let asked = null;
+  /** avalon turned it all the way down: it is still what plays. */
+  let silenced = false;
+  Object.defineProperty(HTMLMediaElement.prototype, "volume", {
+    ...loud,
+    set(value) {
+      if (asked && Math.abs(value - asked.was) < 0.005) value = asked.to;
+      else asked = null;
+      loud.set.call(this, value);
+    },
+  });
+  /** YouTube's player around it, if it is one. */
+  const tube = (element) => {
+    const player = element.closest?.(".html5-video-player");
+    return typeof player?.getVolume === "function" && typeof player.setVolume === "function" ? player : null;
+  };
+  const volumeOf = (element) => {
+    if (element.muted && !silenced) return 0;
+    const volume = tube(element)?.getVolume();
+    return Number.isFinite(volume) ? volume / 100 : element.volume;
+  };
+
   // avalon shows what is heard, and has it go on out of sight. What is silent (a
   // picture that moves, a trailer without its sound) is not told of.
-  const isHeard = (element) => !element.paused && !element.ended && !element.muted && element.volume > 0;
+  const isHeard = (element) => !element.paused && !element.ended && (silenced || (!element.muted && element.volume > 0));
   /** Between two songs nothing plays for a moment: that is no end. */
   const PAUSE_MS = 1500;
   const answers = {};
@@ -134,6 +161,7 @@
       picture: /^https:/.test(pictures[0]?.src ?? "") ? pictures[0].src : "",
       position: heard.currentTime || 0,
       duration: Number.isFinite(heard.duration) ? heard.duration : 0,
+      volume: volumeOf(heard),
       canNext: !!answers.nexttrack || !!nextButton(),
       canPrevious: !!answers.previoustrack,
     });
@@ -252,6 +280,25 @@
     },
     seekTo({ position }) {
       if (heard) heard.currentTime = position;
+    },
+    /** `level`: 0 to 1. */
+    volume({ level }) {
+      if (!heard) return;
+      silenced = level === 0;
+      const player = tube(heard);
+      if (player) {
+        if (level > 0 && player.isMuted?.()) player.unMute();
+        player.setVolume(Math.round(level * 100));
+        // YouTube Music's own slider does not hear of it.
+        for (const slider of document.querySelectorAll("#volume-slider, #expand-volume-slider")) slider.value = Math.round(level * 100);
+      } else {
+        if (level > 0) heard.muted = false;
+        const was = asked?.was ?? heard.volume;
+        asked = null;
+        heard.volume = level;
+        asked = { was, to: level };
+      }
+      later(60, false);
     },
     seek({ by }) {
       const playing = media();

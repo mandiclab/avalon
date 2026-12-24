@@ -35,7 +35,7 @@
 
   // The View button's menu, from the left: the search as the bar it opens; one
   // player for all that is open to be heard (players.svelte.ts), the bumpers
-  // changing which of them it shows; how loud the computer is, chosen as the menu opens, so
+  // changing which of them it shows, with how loud that one is by itself; how loud the computer is, chosen as the menu opens, so
   // left and right are the volume at once, as on a remote; the cubes, avalon's
   // places at first, and whatever of those, the browser's apps and the user's sites
   // they put there and in what order (the options button, or the right trigger held to carry one); and apart from those the way out, in its own colours: the computer asleep or
@@ -61,6 +61,8 @@
   type Key = "search" | "volume" | Part | Away | `${MenuCube["kind"]} ${string}`;
 
   const ACROSS = 4;
+  /** From silence to all there is, as the computer's. */
+  const LOUD_STEPS = 20;
   const AWAY: { next: Away; icon: string; name: string }[] = [
     { next: "sleep", icon: SLEEP, name: say.power.sleep },
     { next: "restart", icon: RESTART, name: say.viewMenu.restart },
@@ -90,7 +92,7 @@
   let offers = $state.raw<MenuCube[]>([]);
   const inRows = (cubes: MenuCube[]) => Array.from({ length: Math.ceil(cubes.length / ACROSS) }, (_, row) => cubes.slice(row * ACROSS, (row + 1) * ACROSS).map((cube) => cubeKey(cube) as Key));
 
-  const rows = $derived<Key[][]>(adding ? inRows(offers) : [["search"], ...(player ? [["open" as const], buttons] : []), ...(silent ? [] : [["volume" as const]]), ...inRows(cubes), AWAY.map(({ next }) => next)]);
+  const rows = $derived<Key[][]>(adding ? inRows(offers) : [["search"], ...(player ? [["open" as const], buttons, ["loud" as const]] : []), ...(silent ? [] : [["volume" as const]]), ...inRows(cubes), AWAY.map(({ next }) => next)]);
   let chosen = $state<Key | null>(null);
   /** What is chosen; at first, and when what was has gone meanwhile, the volume. */
   const focus = $derived(chosen !== null && rows.some((row) => row.includes(chosen!)) ? chosen : adding ? rows[0]?.[0] : silent ? "search" : "volume");
@@ -140,6 +142,7 @@
 
   function aside(by: 1 | -1) {
     if (focus === "volume") return cue(stepVolume(by) ? "move" : "bump");
+    if (focus === "loud") return turnPlayer(by);
     const row = rows.find((row) => row.includes(focus))!;
     const next = row[row.indexOf(focus) + by];
     if (!next) return cue("bump");
@@ -148,8 +151,17 @@
     chosen = next;
   }
 
+  /** What plays, louder or quieter by itself. */
+  function turnPlayer(by: 1 | -1) {
+    const { level, set } = player!.volume;
+    const next = Math.min(Math.max(Math.round(level * LOUD_STEPS) + by, 0), LOUD_STEPS) / LOUD_STEPS;
+    if (next === level) return cue("bump");
+    cue("move");
+    set(next);
+  }
+
   function choose() {
-    if (focus === "volume") cue("bump");
+    if (focus === "volume" || focus === "loud") cue("bump");
     else if (focus === "open") openPlayer();
     else if (focus === "play" || focus === "previous" || focus === "next") press(focus);
     else if (focus === "close") {
@@ -298,7 +310,7 @@
     if (cube) return [{ button: "confirm", label: cube.kind === "place" ? say.viewMenu.go : say.common.open }, edit, close];
     const opens = focus === "open" || focus === "search";
     return [
-      focus === "volume" ? { button: "move", label: say.common.volume } : { button: "confirm", label: opens ? say.common.open : say.common.select },
+      focus === "volume" || focus === "loud" ? { button: "move", label: say.common.volume } : { button: "confirm", label: opens ? say.common.open : say.common.select },
       ...(player ? [{ button: "pause" as const, label: player.playing ? say.viewMenu.pause : say.viewMenu.play }] : []),
       ...(cubes.length === 0 ? [edit] : []),
       close,
@@ -334,7 +346,7 @@
   </div>
   <div class="rest" class:away={adding}>
     {#if player}
-      <div class="player"><PlayerCard bind:this={card} {players} {player} {way} {games} focus={focus === "open" || buttons.includes(focus as Part) ? (focus as Part) : null} /></div>
+      <div class="player"><PlayerCard bind:this={card} {players} {player} {way} {games} focus={focus === "open" || focus === "loud" || buttons.includes(focus as Part) ? (focus as Part) : null} /></div>
     {/if}
     {#if !silent}
       {@const level = sound.volume ?? 0}

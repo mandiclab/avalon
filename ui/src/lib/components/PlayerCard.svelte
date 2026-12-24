@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** What of it can be chosen. */
-  export type Part = "open" | "close" | "previous" | "play" | "next";
+  export type Part = "open" | "close" | "previous" | "play" | "next" | "loud";
 </script>
 
 <script lang="ts">
@@ -16,11 +16,12 @@
   import FallbackImage from "./FallbackImage.svelte";
   import Progress from "./Progress.svelte";
   import SongCover from "./SongCover.svelte";
+  import Speaker from "./Speaker.svelte";
 
   // The one player in the View menu, for whatever is open to be heard. On top
   // the signs of all that is, the shown one with its name, between the bumpers
   // that go through them; under it that one: its picture and names, how far it
-  // is, and its buttons.
+  // is, its buttons, and how loud it is itself.
   interface Props {
     players: Player[];
     player: Player;
@@ -127,6 +128,11 @@
         {@render button("play", player.playing ? say.viewMenu.pause : say.viewMenu.play, player.playing ? "M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" : "M7 4l13 8-13 8z")}
         {@render button("next", say.viewMenu.next, "M16.5 5H19v14h-2.5zM5 5v14l10.5-7z", !!player.next)}
       </div>
+      <div class="loud" class:focused={focus === "loud"} aria-label={say.common.volumeAt(Math.round(player.volume.level * 100))}>
+        <Speaker level={player.volume.level} />
+        <div class="level"><div style:transform="scaleX({player.volume.level})"></div></div>
+        <span>{Math.round(player.volume.level * 100)}%</span>
+      </div>
     </div>
   {/key}
 </section>
@@ -134,7 +140,7 @@
 <style>
   .card {
     position: relative;
-    height: 26vh;
+    height: 31.4vh;
     overflow: hidden;
     background: rgb(255 255 255 / 0.07);
   }
@@ -284,7 +290,7 @@
   .buttons {
     position: absolute;
     right: 1.2vh;
-    bottom: 0.7vh;
+    bottom: 6.1vh;
     left: 1.2vh;
     display: flex;
     justify-content: center;
@@ -328,7 +334,48 @@
     opacity: 0.3;
   }
 
+  .loud {
+    position: absolute;
+    right: 0.9vh;
+    bottom: 0.9vh;
+    left: 0.9vh;
+    display: flex;
+    align-items: center;
+    gap: 1.4vh;
+    height: 4.4vh;
+    padding: 0 0.9vh;
+  }
+
+  .loud > :global(svg) {
+    flex: none;
+    width: 2.3vh;
+    height: 2.3vh;
+  }
+
+  .level {
+    flex: 1;
+    height: 0.36vh;
+    overflow: hidden;
+    background: rgb(255 255 255 / 0.25);
+  }
+
+  .level > div {
+    height: 100%;
+    background: var(--text);
+    transform-origin: 0 50%;
+    transition: transform var(--motion-micro) var(--ease-out);
+  }
+
+  .loud span {
+    min-width: 4.4vh;
+    font-size: 1.7vh;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
   /* The cursor, as on a tile: by its opacity. */
+  .loud::after,
   .open::after,
   .button::after {
     content: "";
