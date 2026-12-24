@@ -62,7 +62,8 @@ export const page = {
   tell: (task: Task) => invoke<void>("browser_tell", { task }),
   zoom: (factor: number) => invoke<void>("browser_zoom", { factor }),
   answer: (yes: boolean) => invoke<void>("browser_answer", { yes }),
-  end: () => invoke<void>("browser_end"),
+  /** What plays goes on out of sight, if it is of one of the sites in `only`; without it, whatever it is. */
+  end: (only: string[] | null) => invoke<void>("browser_end", { only }),
   hide: () => invoke<void>("browser_hide"),
 
   key(key: NamedKey, down: boolean): void {

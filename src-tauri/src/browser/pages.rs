@@ -882,6 +882,15 @@ fn parts(url: &str) -> (String, &str) {
     )
 }
 
+/// Whether it is on one of these sites, or a part of one ("artist.bandcamp.com").
+fn is_of(url: &str, sites: &[String]) -> bool {
+    let host = parts(url).0;
+    sites.iter().any(|site| {
+        host.strip_suffix(site.as_str())
+            .is_some_and(|before| before.is_empty() || before.ends_with('.'))
+    })
+}
+
 /// The page YouTube has for televisions is a site of its own.
 fn same_site(one: &str, other: &str) -> bool {
     parts(one).0 == parts(other).0 && is_for_tv(one, false) == is_for_tv(other, false)
@@ -1511,11 +1520,14 @@ fn show_pointer(shown: bool) {
     unsafe { ShowCursor(shown) };
 }
 
-/// The browser is left. A page that plays goes on, out of sight; the others go.
-pub fn leave() {
+/// The browser is left. A page that plays goes on, out of sight, if it is of
+/// one of the sites in `only` (without it, any); the others go.
+pub fn leave(only: Option<&[String]>) {
     answer(false);
     let left = with(|browser| {
-        let at = browser.pages.iter().rposition(Page::plays)?;
+        let stays =
+            |page: &Page| page.plays() && only.is_none_or(|only| is_of(&address(page), only));
+        let at = browser.pages.iter().rposition(stays)?;
         if browser.dead {
             return None;
         }
@@ -1578,7 +1590,20 @@ pub fn forget(dir: &Path) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_for_tv, leads_on, same_site};
+    use super::{is_for_tv, is_of, leads_on, same_site};
+
+    #[test]
+    fn a_site_is_known_by_its_name_and_its_parts() {
+        let music = ["music.youtube.com", "bandcamp.com"].map(str::to_owned);
+        assert!(is_of("https://music.youtube.com/watch?v=1", &music));
+        assert!(is_of("https://artist.bandcamp.com/album/1", &music));
+        assert!(!is_of("https://www.youtube.com/watch?v=1", &music));
+        assert!(!is_of("https://notbandcamp.com/", &music));
+        assert!(!is_of(
+            "https://www.tiktok.com/?u=music.youtube.com",
+            &music
+        ));
+    }
 
     #[test]
     fn a_site_asked_for_by_its_name_is_seen_as_it_was_left() {

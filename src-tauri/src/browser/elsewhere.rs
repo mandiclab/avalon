@@ -55,5 +55,5 @@ pub fn front() -> Option<Playing> {
 }
 pub fn order(_order: Order) {}
 pub fn hush(_why: Hush, _on: bool) {}
-pub fn leave() {}
+pub fn leave(_only: Option<&[String]>) {}
 pub fn end() {}

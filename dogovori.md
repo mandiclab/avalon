@@ -271,7 +271,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 
   **Bilo gde** (Vuk: "napravi da levi meni radi bilo gde u avalonu"): preko svakog ekrana, preko pretrage sa tastaturom i preko otvorenih opcija
   (ono ispod ostaje kakvo je i čeka), preko stranice u browseru, YouTube on TV i filma. Nad stranicom i filmom su oni prvi na
-  kartici plejera, pa X pauzira njih. Mesto izabrano odatle napusti stranicu ili film (što svira, svira dalje) i avalon se otvori pravo na njemu; isto i pretraga i izlazak.
+  kartici plejera, pa X pauzira njih. Mesto izabrano odatle napusti stranicu ili film (muzički sajt svira dalje) i avalon se otvori pravo na njemu; isto i pretraga i izlazak.
   Jedino dok avalon broji sekunde do vraćanja starog ekrana (Settings > Display) ne može. Kod: `ViewMenu.svelte`, `errand.ts`.
 
   Kursor ide kroz kockice u sve četiri strane i drži svoju kolonu. Meni ide ukrug: gore sa vrha je Exit avalon, pa je izlazak
@@ -620,14 +620,16 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - Profil (prijave, kolačići) je svoj, u podacima avalona (`browser/profile`). Lozinke se ne pamte.
 
 **Svira i kad se izađe** (Vuk, 2026-12-24: „da YouTube i YouTube Music i šta god već radi i u pozadini kada se izađe iz browsera")
-- Šta god se čuje na sajtu kad se izađe, svira dalje dok se šeta po avalonu. Pauzirano ili bez zvuka se gasi kao i ranije.
-- **B držan pola sekunde izlazi iz browsera** odakle god, da se snimak ne izgubi idući nazad. Kratak B i dalje ide nazad. Isto je u
-  meniju, „Leave the browser".
+- **Šta svira dalje** (Vuk, 2026-12-24: TikTok je svirao i posle izlaska; „one koje puštaju samo muziku one da, a ove druge da se drži B"):
+  **muzički sajtovi** (YouTube Music, Spotify, pa Apple Music, SoundCloud, Deezer, Tidal, Bandcamp...; spisak `MUSIC_HOSTS` u `apps.ts`) sviraju dalje
+  kako god da se izađe. **Svi ostali** (YouTube, TikTok, Twitch, Netflix...) se ugase, osim ako se izađe **držanjem B** pola sekunde; to radi odakle
+  god, a u meniju na stranici je isto što i „Leave it playing". Pauzirano ili bez zvuka se gasi uvek.
+- Kratak B i dalje ide nazad.
 - Na početnoj strani browsera, pod pretragom, je red sa onim što svira: A vraća na tu stranu kakva je ostavljena, a opcije imaju
   **Close YouTube** (ili kako se već sajt zove). Isto to ima i levi meni.
 - Pločica istog sajta vraća na ono što svira, ne otvara ga ispočetka. Drugi sajt dođe preko njega, a prvi svira dalje dok i taj nešto ne
   pusti: **čuje se samo ono što je poslednje krenulo**. Tako i iz trake: Spotify preko YouTube-a, i nazad.
-- **Y** bilo gde u avalonu pauzira sajt i pušta ga dalje. **Držan B na YouTube on TV** isto ostavlja snimak da svira. Sopstvena muzika i sajt pauziraju jedno drugo; ambijent i muzika addona ćute dok
+- **Y** bilo gde u avalonu pauzira sajt i pušta ga dalje. **Držan B na YouTube on TV** isto ostavlja snimak da svira, a B na njegovom prvom ekranu ga gasi. Sopstvena muzika i sajt pauziraju jedno drugo; ambijent i muzika addona ćute dok
   sajt svira.
 - Ućuti čim igra počne da se pokreće, u Steamovoj prodavnici i dok ide film, pa sam nastavi posle. Uspavljivanje ga pauzira, izlazak iz
   avalona ga gasi, a „Forget history and sign-ins" ga prvo zatvori.
@@ -662,7 +664,7 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
   piše kolika je. Sami LT i RT ne rade ništa. Y pušten odmah i dalje radi svoje.
 - Ono što se podešava klizačem (jačina na YouTube Music) RS ne dira, samo se prevlači kursorom (Vuk, 2026-12-24).
 - **Traka** (Vuk, 2026-12-24): sleva strelice nazad i napred (blede kad nema kuda), pa **kućica** (Vuk: „home dugme da se vratim u browser,
-  kao kućicu malu"), koja odakle god vraća na početnu stranu browsera, a što svira, svira dalje; pa ime strane, a klik na njega otvara Search or address.
+  kao kućicu malu"), koja odakle god vraća na početnu stranu browsera (muzika svira dalje); pa ime strane, a klik na njega otvara Search or address.
   Desno su bookmarkovi: osam aplikacija kao **beli znaci, bez boja i kocki** (Vuk, 2026-12-24: „jednobojne jednostavne minimalisticke ikonice"), pa do šest sajtova sa „My sites", i **zvezda** koja stranu na kojoj si
   doda ili skine. Kursor ulazi u traku kao i u stranu; pod znakom na kom stoji piše kako se zove. Na drugi sajt se tako ide jednim klikom,
   bez izlaska na početnu stranu. Na džojstiku B i dalje ide nazad. Kod: `Bar.svelte`.

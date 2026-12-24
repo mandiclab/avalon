@@ -499,6 +499,8 @@ export const en = {
     forward: "Forward",
     usualSize: "Usual size",
     leave: "Leave the browser",
+    /** What plays there goes on out of sight. */
+    leavePlaying: "Leave it playing",
     /** Its own page, with the search and the apps. */
     home: "Browser home",
     holdToLeave: "Hold to leave",

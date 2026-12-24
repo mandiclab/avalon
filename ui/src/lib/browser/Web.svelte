@@ -15,6 +15,7 @@
   import { duration } from "../motion";
   import { DESIGNED_VOLUME, settings } from "../settings.svelte";
   import Address from "./Address.svelte";
+  import { isMusic, MUSIC_HOSTS } from "./apps";
   import Bar from "./Bar.svelte";
   import Choices from "./Choices.svelte";
   import Cursor from "./Cursor.svelte";
@@ -134,8 +135,11 @@
     addressing = typing = list = question = null;
   }
 
-  /** `errand`: what avalon does then, still unseen. */
-  async function leave(errand?: Errand) {
+  /**
+   * Music plays on once it is left, anything else only if it was left to
+   * (`playsOn`). `errand`: what avalon does then, still unseen.
+   */
+  async function leave({ errand, playsOn = false }: { errand?: Errand; playsOn?: boolean } = {}) {
     if (leaving) return;
     leaving = true;
     const mine = ++opening;
@@ -143,7 +147,7 @@
     close();
     covered = true;
     await wait(duration.screen);
-    await page.end();
+    await page.end(playsOn ? null : MUSIC_HOSTS);
     if (errand) sendErrand(errand);
     shown = null;
     covered = false;
@@ -278,7 +282,7 @@
     if (!tv) page.tell({ task: "unfocus" });
   }
 
-  // B goes back; held it leaves at once, from however deep, and what plays there plays on.
+  // B goes back; held it leaves at once, from however deep, and what plays there plays on, whatever it is.
   const LEAVES_MS = 500;
   let away: number | undefined;
 
@@ -301,7 +305,7 @@
       case "b":
         away = window.setTimeout(() => {
           away = undefined;
-          leave();
+          leave({ playsOn: true });
         }, LEAVES_MS);
         return;
       case "x":
@@ -357,7 +361,7 @@
     if (event.key === "Home") return false;
     const chord = event.ctrlKey || event.altKey;
     if (tv && event.key === "Escape") {
-      if (down && event.repeat) leave();
+      if (down && event.repeat) leave({ playsOn: true });
       else if (!down && !leaving) page.tap("Escape");
     } else if (down && event.key === "Escape") back();
     else if (down && event.key === "Tab") openMenu();
@@ -379,7 +383,7 @@
       onAction(() => {}),
       takePad(
         tv
-          ? { ...remote({ leave: () => leave(), menu: openMenu, search: write, seek }), key }
+          ? { ...remote({ leave: () => leave({ playsOn: true }), menu: openMenu, search: write, seek }), key }
           : {
               press,
               release,
@@ -428,6 +432,7 @@
     full: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
     size: "M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6",
     leave: "M5 5l14 14M19 5L5 19",
+    playsOn: "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11",
     yes: "M4 12.5l5 5L20 6.5",
   };
 
@@ -460,7 +465,7 @@
   });
   // It may be another page by now, or have said nothing since it came to the front.
   $effect(() => {
-    if (left) void readFront().then((now) => (plays = now));
+    if (left || menu) void readFront().then((now) => (plays = now));
   });
 
   const options = $derived.by((): MenuOption[] => {
@@ -473,6 +478,7 @@
       ...(shown?.canGoForward ? [{ label: say.browser.forward, icon: ICONS.forward, run: then(forward) }] : []),
       ...(shown && !tv ? [{ label: mine ? say.browser.removeSite : say.browser.addSite, icon: mine ? ICONS.drop : ICONS.keep, run: then(keep) }] : []),
       ...(kept.zoom !== 1 && !tv ? [{ label: say.browser.usualSize, icon: ICONS.size, run: then(() => setZoom(1)) }] : []),
+      ...(plays?.playing && !isMusic(hostOf(plays.url)) ? [{ label: say.browser.leavePlaying, icon: ICONS.playsOn, run: then(() => leave({ playsOn: true })) }] : []),
       { label: say.browser.leave, icon: ICONS.leave, run: then(() => leave()) },
     ];
   });
@@ -562,7 +568,7 @@
     {pointed}
     onBack={() => (shown?.canGoBack ? back() : cue("bump"))}
     onForward={() => forward()}
-    onHome={() => leave({ to: "browser" })}
+    onHome={() => leave({ errand: { to: "browser" } })}
     onAddress={write}
     onKeep={keep}
     onGo={goTo}
@@ -643,12 +649,12 @@
 {#if left}
   <ViewMenu
     games={new Map()}
-    onTravel={(to) => leave({ to })}
+    onTravel={(to) => leave({ errand: { to } })}
     onVisit={(url) => {
       left = false;
       goTo(url);
     }}
-    onPower={(next) => leave({ next })}
+    onPower={(next) => leave({ errand: { next } })}
     onSleep={sleep}
     {front}
     onClose={() => (left = false)}

@@ -96,7 +96,7 @@ export const APPS: WebApp[] = [
   },
 ];
 
-/** Sites that are for music alone: the apps among them, and others the user may go to. */
+/** Sites that are for music alone, and play on when the browser is left: the apps among them, and others the user may go to. */
 export const MUSIC_HOSTS = [
   "music.youtube.com",
   "open.spotify.com",
@@ -111,6 +111,9 @@ export const MUSIC_HOSTS = [
   "audiomack.com",
   "play.qobuz.com",
 ];
+
+/** It is for music alone; a part of such a site is too ("artist.bandcamp.com"). */
+export const isMusic = (host: string) => MUSIC_HOSTS.some((site) => host === site || host.endsWith(`.${site}`));
 
 /** The apps that are shown: in the browser, among what is suggested, and pinned to Home. */
 export const apps = (): WebApp[] => APPS.filter(({ id }) => id !== YOUTUBE_TV || settings.youtubeTv);

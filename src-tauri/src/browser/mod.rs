@@ -8,7 +8,8 @@
 //! cursor and the keyboard. It has the focus all the while, hears the
 //! controller, and passes on what the pages are to feel.
 //!
-//! A page that plays something goes on when the browser is left, out of sight.
+//! A page that plays something can go on when the browser is left, out of sight:
+//! a site for music by itself, any other when it is left to play on.
 //! avalon is told what it is (`browser-playing`), and has it paused, brought
 //! back and closed from there.
 //!
@@ -273,10 +274,11 @@ pub fn browser_answer(yes: bool) {
     pages::answer(yes);
 }
 
-/// The window covers the pages again: they go, but for one that plays, and avalon wakes behind it.
+/// The window covers the pages again: they go, but for one that plays and may
+/// play on, and avalon wakes behind it. `only`: the sites that may; any without it.
 #[tauri::command(async)]
-pub fn browser_end(app: AppHandle) -> CommandResult<()> {
-    layers::on_main(&app, pages::leave)?;
+pub fn browser_end(app: AppHandle, only: Option<Vec<String>>) -> CommandResult<()> {
+    layers::on_main(&app, move || pages::leave(only.as_deref()))?;
     layers::wake(&app);
     Ok(())
 }
