@@ -20,6 +20,7 @@ mod music;
 mod name;
 mod pictures;
 mod places;
+pub mod playlists;
 mod scan;
 mod sound;
 mod subtitles;

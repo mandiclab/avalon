@@ -735,7 +735,7 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
 - Epizoda se prepoznaje po oznaci (S01E02, 1x02, "Ime - 05"). Snimci su po folderima; mala slika im je ona koju pravi Windows.
 - Posteri, opisi, ocene i imena epizoda dolaze sa Cinemeta, bez ključa i naloga. Pita se samo za naslov filma ili serije,
   nikad za snimke i muziku. Gasi se u Settings > Media > "Details from the internet".
-- Muzika ide po albumima iz oznaka u fajlovima, sa omotima. Kad ima više albuma, prvi je "All songs".
+- Muzika ide po albumima iz oznaka u fajlovima, sa omotima.
 
 **Ekran**
 - LB i RB: **Start**, pa Films, Series, Music i Videos, uvek svi (Vuk, 2026-12-21: Music se nije video dok nema foldera). Vrsta za
@@ -782,10 +782,19 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   film obriše sa diska, i u backup-u su.
 - Posle epizode ide sledeća za 8 sekundi (može da se ugasi); A odmah, B izlazi.
 
-**Muzika**
-- Svira u istom plejeru kao i Game Music, i ide dalje svuda po avalonu. X je mešano.
-- Dok svira svoja muzika, Game Music ćuti. Plejer mu se vraća kad se red završi, ili kad je pauzirana a izabere se druga igra; red pesama tada čeka u levom meniju.
-- Stane kad krene igra ili film, pa nastavi posle.
+**Muzika** (Vuk, 2026-12-24: "računaj posebno foldere, posebno albume i da može da se sortira i filtrira", "custom plejliste ... i jedna obavezna home lista kao u Winampu")
+- Levo su delovi, desno šta je u izabranom: **Home list**, pa Playlists, Albums, Artists, Folders i Songs. Plejliste, albumi i izvođači su omoti koji se
+  otvaraju, folderi su onako kako su na disku. Ispod delova je pesma koja svira; A na njoj otvara ceo plejer. Soba svetli bojom te pesme.
+- **Y stavlja na kraj Home liste** ono na čemu je kursor: pesmu, ceo album, izvođača, folder ili plejlistu. Ista pesma je na listi jednom. Home lista se nikad ne
+  menja zato što je pušteno nešto drugo. Ako baš ona svira, nove pesme se čuju kad dođu na red.
+- A na pesmi pušta listu u kojoj je, od nje; A na pesmi koja svira otvara plejer. Iznad pesama su Play i Shuffle, a u Home listi i Save as playlist i Clear (koji pita).
+- Menu na stavci: Play next, Add to Home list, Add to a playlist (i nova), Take off this list, a na plejlisti Rename i Delete (pesme ostaju).
+  U Home listi i plejlisti pesma se **nosi** desnim okidačem gore i dole, kad je lista kako je poređana.
+- **X je izgled:** Sort by (Name, Artist, Year, Newest, Quality, Length, a u listama i Its own order), Turned round i Show (Everything, High and better, Low). Svaki deo pamti svoje.
+- Liste su M3U8 fajlovi u avalonovom folderu, pa ih čita i svaki drugi plejer, i idu u backup. Pesma čiji disk nije priključen ostaje na listi, samo se ne vidi.
+- Svira u istom plejeru kao i Game Music, i ide dalje svuda po avalonu. Dok svira svoja muzika, Game Music ćuti. Plejer mu se vraća kad se red
+  završi, ili kad je pauzirana a izabere se druga igra; red pesama tada čeka u levom meniju. Stane kad krene igra ili film, pa nastavi posle.
+  Kod: `player/Library.svelte`, `lists.svelte.ts`, `view.ts`, `crates/avalon-media/src/playlists.rs`.
 
 - Slika filma ili serije iza Medije nema svoj izlazak kad se odlazi sa ekrana: ide zajedno sa njim, a tema je iza odmah tu
   (2026-12-23; inače ceo ekran stoji dok se slika ne izgubi, pa nestane odjednom).

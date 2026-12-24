@@ -1,11 +1,12 @@
 // Puts what there is in the order the user likes, and leaves out what they do
 // not want to see now.
 
-import { nameOf, type Album, type Clip, type Film, type Series } from "./library.svelte";
+import { nameOf, type Clip, type Film, type Series } from "./library.svelte";
 import { ALL, UNSEEN, type Look, type Sort } from "./looks.svelte";
 
 /** "The Matrix" stands under M. */
-const byName = (a: string, b: string) => plain(a).localeCompare(plain(b), undefined, { numeric: true });
+export const byName = (a: string, b: string) => letters.compare(plain(a), plain(b));
+const letters = new Intl.Collator(undefined, { numeric: true });
 const plain = (title: string) => title.replace(/^(the|a|an)\s+/i, "");
 
 const yearOf = (one: Film | Series) => one.year ?? (Number.parseInt(one.about?.years ?? "") || 0);
@@ -37,15 +38,6 @@ export function choices(all: (Film | Series)[]): string[] {
 
 /** A genre of which nothing is left shows everything. */
 export const shown = (all: (Film | Series)[], show: string) => (choices(all).includes(show) ? show : ALL);
-
-export function arrangeAlbums(albums: Album[], sort: Sort): Album[] {
-  const orders: Partial<Record<Sort, (a: Album, b: Album) => number>> = {
-    artist: (a, b) => byName(a.artist, b.artist) || (a.year ?? 0) - (b.year ?? 0),
-    year: (a, b) => (b.year ?? 0) - (a.year ?? 0),
-  };
-  const first = orders[sort] ?? (() => 0);
-  return [...albums].sort((a, b) => first(a, b) || byName(a.title, b.title));
-}
 
 export const folderOf = (path: string) => path.replace(/[\\/][^\\/]*$/, "");
 

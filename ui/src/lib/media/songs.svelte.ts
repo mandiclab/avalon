@@ -20,6 +20,8 @@ export type Repeat = "off" | "all" | "one";
 /** As the user sees them. */
 let list = $state.raw<Song[]>([]);
 let name = $state("");
+/** The user's list it is (player/lists.svelte.ts), which it follows as that one changes; null: it is only what was put on. */
+let from: string | null = null;
 /** Their places in the list, in the order they are played. */
 let order = $state.raw<number[]>([]);
 /** Which of that order is on. */
@@ -84,24 +86,49 @@ export const songSource: Source = {
 export const songOn = () => (media.own ? (now?.file ?? null) : null);
 
 /** Plays these songs from the `first`th. */
-export function playSongs(songs: Song[], first: number, called: string): void {
+export function playSongs(songs: Song[], first: number, called: string, of: string | null = null): void {
   if (songs.length === 0) return;
   shuffled = false;
-  begin(songs, inTurn(songs.length), first, called);
+  begin(songs, inTurn(songs.length), first, called, of);
 }
 
 /** In no order, and all of them before any again. */
-export function shuffle(songs: Song[], called: string): void {
+export function shuffle(songs: Song[], called: string, of: string | null = null): void {
   if (songs.length === 0) return;
   shuffled = true;
-  begin(songs, mixed(inTurn(songs.length)), 0, called);
+  begin(songs, mixed(inTurn(songs.length)), 0, called, of);
 }
 
-function begin(songs: Song[], turns: number[], first: number, called: string): void {
-  [list, order, at, name] = [songs, turns, first, called];
+function begin(songs: Song[], turns: number[], first: number, called: string, of: string | null): void {
+  [list, order, at, name, from] = [songs, turns, first, called, of];
   broken = 0;
   if (!media.own) hold();
   start();
+}
+
+/** After the song on now, whatever comes then; with none on, at once. */
+export function playNext(songs: Song[], called: string): void {
+  if (!now || list.length === 0) return playSongs(songs, 0, called);
+  const place = order[at] + 1;
+  // No longer the user's list, which stays as it was.
+  from = null;
+  list = [...list.slice(0, place), ...songs, ...list.slice(place)];
+  const turns = order.map((i) => (i >= place ? i + songs.length : i));
+  order = [...turns.slice(0, at + 1), ...songs.map((_, i) => place + i), ...turns.slice(at + 1)];
+}
+
+/** The user's list that plays has other songs now, or another name (`called`): the one on now plays on. */
+export function followList(of: string, songs: Song[], is = of, called = name): void {
+  if (from !== of) return;
+  [from, name] = [is, called];
+  const on = list[order[at]];
+  const place = songs.findIndex(({ path }) => path === on?.path);
+  // It was taken off: what was put on is played to its end.
+  if (place < 0) return void (from = null);
+  const places = new Map(songs.map(({ path }, i) => [path, i]));
+  const kept = order.flatMap((i) => places.get(list[i].path) ?? []);
+  const turns = shuffled ? [...kept, ...inTurn(songs.length).filter((i) => !kept.includes(i))] : inTurn(songs.length);
+  [list, order, at] = [songs, turns, turns.indexOf(place)];
 }
 
 /** Plays the `i`th of the list there is. */

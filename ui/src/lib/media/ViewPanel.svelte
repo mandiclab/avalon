@@ -4,6 +4,20 @@
     | { name: string; value: string; turn: (by: 1 | -1) => boolean }
     /** Turned on and off; `carry` moves it among those like it. */
     | { name: string; on: boolean; flip: () => void; carry?: (by: 1 | -1) => boolean };
+
+  /** One of several, gone through with left and right; it does not go round. */
+  export function several<T extends string>(name: string, values: T[], now: T, names: Record<string, string>, set: (value: T) => void): Choice {
+    return {
+      name,
+      value: names[now] ?? now,
+      turn: (by) => {
+        const next = values[values.indexOf(now) + by];
+        if (next === undefined) return false;
+        set(next);
+        return true;
+      },
+    };
+  }
 </script>
 
 <script lang="ts">
@@ -19,7 +33,7 @@
   // How a part of Media looks, or the film that is on, on a panel at the right
   // edge. What is under it follows at once, so it is seen while it is chosen. B,
   // or the button that opened it, closes it.
-  let { title, choices, onClose }: { title: string; choices: Choice[]; onClose: () => void } = $props();
+  let { title, about, choices, onClose }: { title: string; about?: string; choices: Choice[]; onClose: () => void } = $props();
 
   let at = $state(0);
   /** The row is picked up: up and down carry it. */
@@ -96,7 +110,8 @@
 </script>
 
 <div class="panel" role="dialog" aria-label={title} transition:fly={{ x: "100%", opacity: 1, duration: duration.screen, easing: cubicOut }}>
-  <h2>{title}</h2>
+  <h2 class:alone={!about}>{title}</h2>
+  {#if about}<p>{about}</p>{/if}
   <ul>
     {#each choices as one, i (one.name)}
       <li class:focused={i === at} class:carried={carried && i === at}>
@@ -131,9 +146,20 @@
   }
 
   h2 {
-    margin: 0 0 4vh;
+    margin: 0;
     font-size: 3.4vh;
     font-weight: 600;
+  }
+
+  .alone {
+    margin-bottom: 4vh;
+  }
+
+  p {
+    margin: 0.8vh 0 3.4vh;
+    font-size: 2vh;
+    font-weight: 500;
+    color: rgb(244 244 245 / 0.66);
   }
 
   ul {

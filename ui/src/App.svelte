@@ -1821,6 +1821,7 @@
           onShow={show}
           onMenu={openMediaMenu}
           onFolders={openMediaFolders}
+          onPlayer={() => openPlayer("music")}
           covered={mediaMenu !== null}
           {run}
           onBack={() => go("home")}
