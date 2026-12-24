@@ -21,14 +21,14 @@ export interface Told {
   wide: boolean;
   /** Told its picture once it is there. */
   onSeen?: (picture: HTMLImageElement) => void;
-  /** Its sign stands for a missing picture. */
-  site?: Site;
 }
 
 export interface Player {
   id: "music" | "games" | "web" | "front";
   /** On a 24 grid. */
   sign: string;
+  /** Its own sign stands for that one. */
+  site?: Site;
   name: string;
   moment: Moment;
   playing: boolean;
@@ -105,9 +105,10 @@ function games(): Player | null {
 }
 
 /** What a page plays, as it says it. */
-export function toldByPage(now: WebPlaying): Pick<Player, "sign" | "name" | "moment" | "playing" | "what"> {
+export function toldByPage(now: WebPlaying): Pick<Player, "sign" | "site" | "name" | "moment" | "playing" | "what"> {
   return {
     sign: SIGNS.video,
+    site: { url: now.url, title: now.page, icon: now.icon },
     name: now.site,
     moment: { position: now.position, duration: now.duration || null, playing: now.playing, at: now.at },
     playing: now.playing,
@@ -117,7 +118,6 @@ export function toldByPage(now: WebPlaying): Pick<Player, "sign" | "name" | "mom
       pictures: now.picture ? [convertFileSrc(now.picture, "remote")] : [],
       wide: isVideo(now),
       onSeen: (picture) => sawPicture(now.picture, picture),
-      site: { url: now.url, title: now.page, icon: now.icon },
     },
   };
 }

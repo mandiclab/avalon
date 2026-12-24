@@ -310,7 +310,7 @@
     <span class="icon"><PlaceIcon place={cube.id} /></span>
     <span class="name">{say.places[cube.id]}</span>
   {:else}
-    <span class="icon site"><SiteIcon site={cube.kind === "site" ? cube.site : { url: urlOf(cube), title: "", icon: "" }} /></span>
+    <span class="icon site"><SiteIcon site={cube.kind === "site" ? cube.site : { url: urlOf(cube), title: "", icon: "" }} plain /></span>
     <span class="name">{titleOf(cube)}</span>
   {/if}
 {/snippet}

@@ -73,6 +73,10 @@
   });
 </script>
 
+{#snippet signOf({ sign, site }: Player)}
+  {#if site}<SiteIcon {site} plain />{:else}<svg viewBox="0 0 24 24" aria-hidden="true"><path d={sign} /></svg>{/if}
+{/snippet}
+
 {#snippet button(part: Part, label: string, path: string, there = true)}
   <span class="button {part}" class:focused={focus === part} class:missing={!there} aria-label={label} role="img">
     <svg bind:this={buttons[part]} viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
@@ -84,7 +88,7 @@
     {#if players.length > 1}<ButtonGlyph button="previous" />{/if}
     {#each players as one (one.id)}
       <span class="sign" class:on={one.id === player.id}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={one.sign} /></svg>
+        <span class="own">{@render signOf(one)}</span>
         {#if one.id === player.id}<span class="which">{one.name}</span>{/if}
       </span>
     {/each}
@@ -100,7 +104,7 @@
           {:else if told}
             {#key told.pictures.join()}
               <FallbackImage sources={told.pictures} alt="" onSeen={told.onSeen}>
-                {#snippet fallback()}<span class="mark">{#if told.site}<SiteIcon site={told.site} />{:else}<svg viewBox="0 0 24 24" aria-hidden="true"><path d={player.sign} /></svg>{/if}</span>{/snippet}
+                {#snippet fallback()}<span class="mark">{@render signOf(player)}</span>{/snippet}
               </FallbackImage>
             {/key}
           {/if}
@@ -170,10 +174,18 @@
     stroke-width: 1.5;
   }
 
-  .sign svg {
+  .own {
     flex: none;
     width: 2.3vh;
     height: 2.3vh;
+    font-size: 2vh;
+  }
+
+  .own svg,
+  .mark svg {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   .last {

@@ -45,6 +45,8 @@ impl RemoteImages {
             Some(bytes) => Response::builder()
                 .header(header::CONTENT_TYPE, content_type(&url))
                 .header(header::CACHE_CONTROL, "max-age=31536000, immutable")
+                // avalon reads some of them, to draw them in one colour.
+                .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
                 .body(bytes),
             None => Response::builder()
                 .status(StatusCode::NOT_FOUND)
@@ -114,6 +116,8 @@ fn content_type(url: &str) -> &'static str {
     match extension(url) {
         "png" => "image/png",
         "webp" => "image/webp",
+        "svg" => "image/svg+xml",
+        "ico" => "image/x-icon",
         _ => "image/jpeg",
     }
 }
