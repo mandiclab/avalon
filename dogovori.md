@@ -794,8 +794,10 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   **Novi Steam Controller** radi kao običan džojstik (dugmići kao na Xboxu), kablom, preko svog prijemnika i Bluetooth-a, i kad
   Steam nije upaljen. Dok Steam radi, on od svakog pritiska pravi i taster; avalon taj taster prepozna i ne računa ga
   (`steam-keys.ts`), pa jedan pritisak ostaje jedan.
-- **Uparivanje džojstika** (Vuk, 2026-12-23): Settings > Controls > **Pair a controller** otvara meni sa uputstvom koje dugme da
-  se drži, i dok je otvoren avalon traži i sam uparuje svaki džojstik koji to traži (taj džojstik još ne može ništa da
+- **Uparivanje džojstika** (Vuk, 2026-12-23): Settings > Controls > **Pair a controller** otvara ekran (2026-12-24, ranije meni bez
+  ičega što se kreće): DualSense i Xbox džojstik, na kojima svetlucaju dugmići koji se drže. Kad se neki nađe, dođe u sredinu i
+  svetlo mu trepće kao na pravom; kad je uparen, zasija bojom kojom će svetleti i linija ispod se napuni. Dok se bilo šta čeka,
+  niz liniju ide svetlo, isto kao dok se strana u Browseru učitava. Dok je ekran otvoren, avalon traži i sam uparuje svaki džojstik koji to traži (taj džojstik još ne može ništa da
   pritisne). Ako je Bluetooth ugašen, tu je Turn Bluetooth on. Džojstik koji je već bio uparen, a ne povezuje se (na primer posle
   drugog računara), avalon ne dira sam nego ponudi "Pair ... again". Ništa osim džojstika se ne uparuje. Na Linuxu isto preko
   `bluetoothctl`; na Macu se otvore sistemska podešavanja, jer drugačije ne može.

@@ -1,4 +1,4 @@
-// Pairing a controller over Bluetooth, while the menu for it is open
+// Pairing a controller over Bluetooth, while the screen for it is open
 // (src-tauri/src/pairing): what the Rust side found, and how far it is with it.
 
 import { invoke } from "@tauri-apps/api/core";
@@ -42,15 +42,11 @@ const STAGES: Record<Stage, (name: string) => string> = {
   failed: say.controllers.failed,
 };
 
-/** What is said above the choices: how it is done, and what is happening. */
-export function pairingLines(): string[] {
-  if (pairing.bluetooth === "missing") return [say.controllers.noBluetooth, say.controllers.cable];
-  if (pairing.bluetooth === "off") return [say.controllers.bluetoothOff];
-  if (pairing.bluetooth === "settings") return [say.controllers.inSystem];
+/** What is happening now. */
+export function pairingLine(): string {
+  if (pairing.bluetooth === "missing") return `${say.controllers.noBluetooth}. ${say.controllers.cable}`;
+  if (pairing.bluetooth === "off") return say.controllers.bluetoothOff;
+  if (pairing.bluetooth === "settings") return say.controllers.inSystem;
   const last = pairing.found.at(-1);
-  return [
-    say.controllers.playstation,
-    say.controllers.xbox,
-    last ? STAGES[last.stage](last.name) : say.controllers.looking,
-  ];
+  return last ? STAGES[last.stage](last.name) : say.controllers.looking;
 }

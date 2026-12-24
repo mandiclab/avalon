@@ -47,6 +47,7 @@
   import Browser from "./lib/views/Browser.svelte";
   import Media, { openOn } from "./lib/views/Media.svelte";
   import PadLight from "./lib/views/PadLight.svelte";
+  import Pairing from "./lib/views/Pairing.svelte";
   import MediaFolders from "./lib/views/MediaFolders.svelte";
   import MediaHidden from "./lib/views/MediaHidden.svelte";
   import Trophies from "./lib/views/Trophies.svelte";
@@ -55,7 +56,6 @@
   import { trophies } from "./lib/trophies.svelte";
   import type { SeriesCard } from "./lib/media/feedCard";
   import { clipProgramme, getPlayer, seriesProgramme, showFilm, type Kind } from "./lib/media/library.svelte";
-  import { pairAgain, pairControllers, pairing, pairingLines, turnBluetoothOn } from "./lib/pairing.svelte";
   import { gameLamp, ownLamp, themeLamp } from "./lib/padLight";
   import { watchIntros } from "./lib/media/intros";
   import { playSongs, watchSongs } from "./lib/media/songs.svelte";
@@ -74,7 +74,7 @@
   import { getUpdate, lookNowAndThen, putUpdate, updates } from "./lib/updates.svelte";
   import { played } from "./lib/versions";
 
-  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden" | "padLight" | "trophies" | "downloads";
+  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden" | "padLight" | "pairing" | "trophies" | "downloads";
 
   let view = $state<View>(spokeAnew ? "settings" : "home");
   let power = $state<Power>("booting");
@@ -157,7 +157,6 @@
   /** The language chosen: everything goes dark, and the page starts anew in it. */
   let speaking = $state<Language | null>(null);
   /** Controllers are being paired (Settings > Controls). */
-  let pairMenu = $state(false);
   /** A backup was picked (Settings > System): whether it is to be put back. */
   let backupMenu = $state(false);
   /** What avalon goes away for, when it is to start again by itself: a backup put back, a new version. */
@@ -251,14 +250,14 @@
   // going out at once.
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
-    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || languageMenu || speaking !== null || pairMenu || backupMenu || picking !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || languageMenu || speaking !== null || backupMenu || picking !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
   const covering = $derived(!stage.journey && (menuOpen || optionsOpen || searching || dark));
   // Behind every screen but Home the scene steps back, so what is being set or
   // looked for reads clearly: out of focus behind games and pictures, gone
   // behind lists, where only the theme's colours stay. Going away, or with a
   // game starting, it is itself again.
-  const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden", "padLight", "downloads"];
+  const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden", "padLight", "pairing", "downloads"];
   const look = $derived(view === "home" || goingAway || starting || stage.journey ? "clear" : LISTS.includes(view) ? "plain" : "soft");
   // It has settled once that long has passed since the look last changed, and,
   // out of focus, once the scene says it is there: gone through quickly, or with
@@ -321,7 +320,7 @@
     };
   });
   // Not while something is being waited for: a controller, an answer, a game.
-  const mayRest = $derived(power === "on" && stage.front && !stage.away && !starting && !pairMenu && screenMenu !== "keep");
+  const mayRest = $derived(power === "on" && stage.front && !stage.away && !starting && view !== "pairing" && screenMenu !== "keep");
   $effect(() => {
     if (mayRest) return watchQuiet();
   });
@@ -988,7 +987,6 @@
     properties: "M4 7h9M17 7h3M15 4.5v5M4 17h3M11 17h9M9 14.5v5",
     verify: "M4 12.5l5 5L20 6.5",
     // Its rune.
-    bluetooth: "M6.5 7.5l11 9L12 21V3l5.5 4.5-11 9",
     // A TV on its two feet.
     screen: "M3 5h18v12H3zM7.5 17L6 20M16.5 17l1.5 3",
     // A speech bubble with an A in it.
@@ -1201,26 +1199,6 @@
       },
     }));
 
-  // What asks to be paired is paired by itself, for as long as the menu is open.
-  $effect(() => {
-    if (pairMenu) return pairControllers(() => cue("add"));
-  });
-  const pairOptions = $derived<MenuOption[]>([
-    ...(pairing.bluetooth === "off" ? [{ label: say.controllers.bluetoothOn, icon: ICONS.bluetooth, run: () => run(turnBluetoothOn) }] : []),
-    {
-      label: say.common.done,
-      icon: ICONS.verify,
-      run: () => {
-        cue("menuClose");
-        pairMenu = false;
-      },
-    },
-    // Last: one that is found while the cursor stands on Done does not push it away.
-    ...pairing.found
-      .filter(({ stage }) => stage === "known")
-      .map(({ id, name }) => ({ label: say.controllers.again(name), icon: ICONS.bluetooth, run: () => run(() => pairAgain(id)) })),
-  ]);
-
   /** Downloads the new version, and avalon goes away for it. */
   async function update() {
     if (running) return showError(say.game.stillOn);
@@ -1325,7 +1303,6 @@
     screenMenu = null;
     outputMenu = false;
     languageMenu = false;
-    pairMenu = false;
     backupMenu = false;
     picking = null;
     givingKey = false;
@@ -1737,10 +1714,7 @@
           onHiddenMedia={() => openMediaList("mediaHidden")}
           onScreen={chooseScreen}
           onPadLight={() => go("padLight")}
-          onPair={() => {
-            cue("menuOpen");
-            pairMenu = true;
-          }}
+          onPair={() => go("pairing")}
           onLanguage={() => {
             cue("menuOpen");
             languageMenu = true;
@@ -1786,6 +1760,16 @@
   {:else if view === "padLight"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <PadLight
+        onBack={() => {
+          cue("leave");
+          view = "settings";
+        }}
+      />
+    </div>
+  {:else if view === "pairing"}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <Pairing
+        {run}
         onBack={() => {
           cue("leave");
           view = "settings";
@@ -2011,18 +1995,6 @@
     onClose={() => {
       cue("menuClose");
       languageMenu = false;
-    }}
-  />
-{/if}
-
-{#if pairMenu}
-  <Menu
-    title={say.asked.pair}
-    lines={pairingLines()}
-    options={pairOptions}
-    onClose={() => {
-      cue("menuClose");
-      pairMenu = false;
     }}
   />
 {/if}

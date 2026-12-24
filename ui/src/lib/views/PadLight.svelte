@@ -1,6 +1,7 @@
 <script lang="ts">
   import { cue } from "../audio";
   import Hints from "../components/Hints.svelte";
+  import PadPicture from "../components/PadPicture.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
@@ -78,18 +79,9 @@
   />
 </header>
 
-<main style:--light={shines ?? "transparent"}>
-  <!-- A DualSense from above, its light on both sides of the touchpad. -->
-  <div class="pad" class:lit={shines}>
-    <i></i>
-    <svg viewBox="0 0 160 104" aria-hidden="true">
-      <path class="body" d="M36 9c8-2 15-3 20-3l3 3h42l3-3c5 0 12 1 20 3 7 2 11 6 14 14l12 46c3 14 2 27-8 29-7 1-12-4-16-12l-8-16c-2-4-5-6-9-6H51c-4 0-7 2-9 6l-8 16c-4 8-9 13-16 12-10-2-11-15-8-29l12-46c3-8 7-12 14-14z" />
-      <path class="part" d="M55 11h50l-3 25c-.4 2.5-1.5 3.5-4 3.5H62c-2.5 0-3.600-1-4-3.5z" />
-      <circle class="part" cx="59" cy="54" r="8.5" /><circle class="part" cx="101" cy="54" r="8.5" />
-      <path class="part" d="M34 22h5v6h6v5h-6v6h-5v-6h-6v-5h6z" />
-      <circle class="part" cx="123" cy="21.5" r="3.200" /><circle class="part" cx="123" cy="39.5" r="3.200" /><circle class="part" cx="114" cy="30.5" r="3.200" /><circle class="part" cx="132" cy="30.5" r="3.200" />
-      <path class="light" d="M51.5 11.5l3.200 26.5M108.5 11.5l-3.200 26.5" />
-    </svg>
+<main>
+  <div class="pad">
+    <PadPicture kind="playstation" light={shines ? "on" : "out"} colour={shines ?? "transparent"} />
   </div>
 
   <ul>
@@ -135,48 +127,8 @@
   }
 
   .pad {
-    position: relative;
     width: 50vh;
-    height: 32.5vh;
     margin-bottom: 3.4vh;
-  }
-
-  /* What the light throws around it. */
-  .pad i {
-    position: absolute;
-    inset: -30% -20% -5%;
-    background: radial-gradient(closest-side, var(--light), transparent);
-    opacity: 0;
-    transition: opacity var(--motion-element) var(--ease-out);
-  }
-
-  .lit i {
-    opacity: 0.3;
-  }
-
-  svg {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .body {
-    fill: rgb(10 11 18 / 0.72);
-    stroke: rgb(244 244 245 / 0.75);
-    stroke-width: 0.9;
-  }
-
-  .part {
-    stroke: rgb(244 244 245 / 0.4);
-    stroke-width: 0.8;
-  }
-
-  .light {
-    stroke: var(--light);
-    stroke-width: 2.4;
   }
 
   ul {

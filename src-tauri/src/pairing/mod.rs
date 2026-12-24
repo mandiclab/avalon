@@ -1,4 +1,4 @@
-//! Pairing a controller over Bluetooth without a mouse. While the menu for it
+//! Pairing a controller over Bluetooth without a mouse. While the screen for it
 //! is open avalon looks for controllers that ask to be paired (someone holds
 //! their button for it), and pairs them as they are found: the one being paired
 //! cannot press anything itself.
@@ -73,7 +73,7 @@ struct Told {
     found: Vec<Found>,
 }
 
-/// One looking, from the menu's opening to its closing.
+/// One looking, from the opening of the screen to its closing.
 struct Look {
     app: AppHandle,
     going: AtomicBool,

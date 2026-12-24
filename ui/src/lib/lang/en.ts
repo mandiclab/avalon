@@ -657,7 +657,6 @@ export const en = {
   asked: {
     output: "Sound output",
     language: "Language",
-    pair: "Pair a controller",
     restore: "Restore this backup?",
     restoreYes: "Restore and start again",
     restoreNo: "Keep what is here",

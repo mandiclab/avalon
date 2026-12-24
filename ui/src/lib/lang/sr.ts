@@ -651,7 +651,6 @@ export const sr: Texts = {
   asked: {
     output: "Izlaz zvuka",
     language: "Jezik",
-    pair: "Upari kontroler",
     restore: "Vratiti ovu kopiju?",
     restoreYes: "Vrati i pokreni ponovo",
     restoreNo: "Zadrži ovo što je ovde",
