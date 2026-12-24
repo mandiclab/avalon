@@ -250,16 +250,24 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   kad krene pesma i kad se pritisne Y, pa se skloni; samo izbledi i nestane na svom mestu.
   **Y** (C na tastaturi) bilo gde: muzika nastavlja gde god da odeš; Y opet pauzira, pa
   opet nastavlja. Zakačena muzika se pušta tek kad je pauzirana i izabere se druga igra.
-  **View** (M) otvara meni sleva: gore plejer kao widget (omot i ploča, pesma, linija,
-  mala dugmad), ispod trake za brz odlazak (Search, Home, Library, Browser, Media, Wishlist, Downloads, Settings), a ispod njih, malo odvojeno,
-  Sleep, Restart computer, Exit avalon i Shut down computer, isto kao u glavnom meniju (Vuk, 2026-12-10; Sleep i Restart 2026-12-22). Meni ide ukrug: gore sa vrha
-  je dno, pa je Exit avalon i dalje dva puta gore od otvaranja, a dole sa dna je opet vrh (Vuk, 2026-12-21). A na plejeru
+  **View** (M) otvara levi meni (vidi **Levi meni**), a u njemu je plejer kao widget (omot i ploča, pesma, linija,
+  mala dugmad) dok nešto svira. A na plejeru
   ga uveća u pravi plejer: veća ploča, linija sa vremenima (levo/desno premotava po 10 s),
   prethodna / play-pauza / sledeća sa dugmetom ispod svake (LB, X, RB), sve tri na istoj
   srednjoj liniji; dugme se blago pritisne kad se upotrebi. Ispod njih je jačina plejera
   (zvučnik i linija): gore/dole menja po 10%, čuva se, a addon svira tom jačinom (Vuk, 2026-12-10). Početno je 30%, da muzika iz igara bude diskretna; ista jačina stoji i u Settings > Audio, pod imenom addona koji pušta muziku (Vuk, 2026-12-15). U malom widgetu se dugmad ispod
   ne vide (Vuk, 2026-12-10). X, bumperi i Y rade bilo gde u meniju. Plejer se otvara
   samo iz View menija; **D-pad gore** sa igre na redu ga ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Addon koji pušta muziku može da sakrije mali gramofon u uglu (svoje podešavanje); plejer u View meniju ostaje (Vuk, 2026-12-14).
+- **Levi meni** (dugme View, M; iz početka 2026-12-24, Vuk: "search kao pravi search bar u punoj veličini", Home, Library, Browser "da naslažeš
+  kao kockice u jednoj kategoriji, a sleep restart exit u drugoj", "boje tipa shut down da bude crvena"). Odozgo nadole:
+  - plejer, samo dok ima šta da svira;
+  - **pretraga** kao prava traka, široka koliko i meni;
+  - **mesta kao kockice**, 4 u redu, ikonica i ime: Home, Library, Browser, Media, pa Wishlist, Trophies, Downloads, Settings. One su od tamnog
+    stakla, ne u boji teme (Vuk: "ne moraju ti dugmići da budu u boji avalona");
+  - u dnu, odvojeno, **izlaz**: Sleep (noćno plav), Restart (ćilibar), Exit avalon (staklo) i Shut down (crven). Rade isto što i u glavnom meniju.
+
+  Kursor ide kroz kockice u sve četiri strane i drži svoju kolonu. Meni ide ukrug: gore sa vrha je Exit avalon, pa je izlazak
+  jednom gore i A (ranije dva puta gore, Vuk, 2026-12-21), a dole sa dna je opet vrh. Čim meni krene da odlazi, ono što se pritisne ide ekranu ispod.
 - **Žive ikonice** (Vuk, 2026-12-10): kad se kocka (ili Home, +) izabere, njena ikonica jednom, tiho pokaže
   čemu služi, i vrati se kad kursor ode.
   Settings: kvadratići na klizačima odu na nova mesta. Library: gornja dva

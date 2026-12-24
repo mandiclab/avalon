@@ -132,7 +132,9 @@ export const sr: Texts = {
     play: "Pusti",
     pause: "Pauza",
     goOn: "Nastavi",
-    nothing: "Ništa ne svira. Tvoja muzika je u Medijima.",
+    restart: "Restartuj",
+    exit: "Izađi",
+    shutdown: "Isključi",
     yourMusic: "Tvoja muzika",
   },
 

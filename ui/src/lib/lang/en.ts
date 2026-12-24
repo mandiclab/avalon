@@ -130,7 +130,10 @@ export const en = {
     play: "Play",
     pause: "Pause",
     goOn: "Continue",
-    nothing: "Nothing playing. Your own music is in Media.",
+    /** Under the cubes there is little room. */
+    restart: "Restart",
+    exit: "Exit avalon",
+    shutdown: "Shut down",
     yourMusic: "Your music",
   },
 
