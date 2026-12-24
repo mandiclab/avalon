@@ -42,6 +42,8 @@ const NO_ROW = 0.62;
 /** Names keep below the top bar (fraction of the height). */
 const NAMES_TOP = 0.11;
 
+/** At home it is nearer than it would just fit: the outermost planets may go past the edges, all of them grow. */
+const HOME_ZOOM = 1.35;
 /** Behind another screen the scene is out of focus and nearer, with the whole height of the screen to itself: this much
     larger than it would just fit... */
 const SOFT_ZOOM = 1.6;
@@ -368,7 +370,7 @@ export class Space {
     // The room above the row moves as the row does, from wherever it is now.
     this.shelfMove = from !== null && layout.shelfTop !== null && from !== layout.shelfTop ? { from, elapsed: 0 } : null;
     this.frame();
-    if (entering) Object.assign(this.aim, { cx: 0, cz: 0, zoom: this.fit, turn: 0, tilt: ELEVATION });
+    if (entering) Object.assign(this.aim, { cx: 0, cz: 0, zoom: this.home(), turn: 0, tilt: ELEVATION });
     this.stir();
   }
 
@@ -510,22 +512,28 @@ export class Space {
     return true;
   }
 
-  /** Where the system sits: centred in the room above the row, as large as fits. */
+  /** How near it is while not explored. */
+  private home(): number {
+    return this.fit + (this.layout.soft ? 0 : Math.log(HOME_ZOOM));
+  }
+
+  /** Where the system sits: centred in the room above the row, as large as fits (and at home a little nearer). */
   private frame() {
     const { soft } = this.layout;
     const top = this.height * TOP;
     const bottom = soft ? this.height - top : (this.shelfLine() ?? this.height * NO_ROW) - this.height * ABOVE_ROW;
     const room = Math.max(bottom - top, this.height * 0.2);
     const fits = Math.min((this.width * (1 - 2 * SIDE)) / (2 * this.halfWidth), room / (2 * this.halfDepth * SIN));
-    const k = fits * (soft ? SOFT_ZOOM : 1);
     const wasFit = this.fit;
-    this.fit = Math.log(k);
+    this.fit = Math.log(fits * (soft ? SOFT_ZOOM : 1));
     this.aim.ox = this.width / 2;
     this.aim.oy = top + room / 2;
     // Travelling it goes its own way.
     if (this.layout.journey) return;
     if (!this.layout.exploring) {
-      Object.assign(this.aim, { cx: 0, cz: 0, zoom: this.fit, turn: 0, tilt: ELEVATION });
+      const zoom = this.home();
+      const k = Math.exp(zoom);
+      Object.assign(this.aim, { cx: 0, cz: 0, zoom, turn: 0, tilt: ELEVATION });
       // The whole screen as this view sees it, which the wanderers cross (and go on crossing while out of focus).
       if (!soft) Object.assign(this.sky, {
         left: -this.aim.ox / k,
