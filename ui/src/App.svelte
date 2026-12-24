@@ -14,6 +14,7 @@
   import { explain, language, LANGUAGES, say, type Language } from "./lib/lang";
   import { onSale, readWishlist, wishLine, wishlist, wishlistSections, wishTag } from "./lib/wishlist.svelte";
   import { WISH_SORTS, WISH_SORT_NAMES, type WishSort } from "./lib/wishSort";
+  import { addCube, inMenu, removeCube, type MenuCube } from "./lib/menuCubes.svelte";
   import { noteFailure } from "./lib/failures";
   import { fresh } from "./lib/fresh";
   import { dressPads, input, onContinue, onMedia, onMenu, onSearch, startInput } from "./lib/input";
@@ -396,7 +397,7 @@
       viewMenu = !viewMenu;
     });
     // The same menu over a page or a film leads here.
-    const stopErrands = onErrand((errand) => ("to" in errand ? travel(errand.to) : powerOff(errand.next)));
+    const stopErrands = onErrand((errand) => ("to" in errand ? travel(errand.to) : "visit" in errand ? visit(errand.visit) : powerOff(errand.next)));
     // F on a keyboard; with a controller the search is in the View menu.
     const stopSearch = onSearch(() => {
       if (power !== "on" || starting || menuOpen || viewMenu || optionsOpen || searching) return;
@@ -1416,10 +1417,26 @@
   /** On the browser's page: what can be done with a site put there, and with all that was visited. */
   const browserOptions = ({ site, app, sure }: { site: Site | null; app: WebApp | null; sure: boolean }): MenuOption[] => [
     ...(app ? [pinAppOption(app)] : []),
+    ...(app || site ? [menuCubeOption(app ? { kind: "app", id: app.id } : { kind: "site", site: { ...site! } })] : []),
     ...(site ? [{ label: say.browser.removeSite, icon: ICONS.remove, run: () => dropSite(site) }] : []),
     ...(web.now ? [{ label: say.browser.close(web.now.site), icon: ICONS.quit, run: endWeb }] : []),
     { label: sure ? say.common.sure : say.browser.forget, icon: ICONS.uninstall, run: () => forgetBrowsing(site, sure) },
   ];
+
+  /** Into the View menu, or off it. */
+  function menuCubeOption(cube: MenuCube): MenuOption {
+    const there = inMenu(cube);
+    return {
+      label: there ? say.viewMenu.removeThere : say.viewMenu.addThere,
+      // A panel at the left edge.
+      icon: `M3 4h18v16H3zM10 4v16${there ? "M13.5 12h5" : "M13.5 12h5M16 9.5v5"}`,
+      run: () => {
+        browserMenu = null;
+        cue(there ? "remove" : "add");
+        (there ? removeCube : addCube)(cube);
+      },
+    };
+  }
 
   function pinAppOption({ id, name }: WebApp): MenuOption {
     const option = pinOption({ kind: "app", id, name }, openMediaMenu);
@@ -1556,10 +1573,18 @@
     } else go("media");
   }
 
+  /** From the View menu to an app or a site of the browser. */
+  function visit(url: string) {
+    closeMenus();
+    cue("enter");
+    run(() => api.browserOpen(url));
+  }
+
   /** From the View menu straight to one of the main places. */
   function travel(to: Destination) {
     closeMenus();
     if (to === "search") return openSearch();
+    if (to === "store") return openStore();
     // Home was left some time ago, perhaps by the very cube of where this leads: the
     // way back is to its beginning, not to that.
     if (view !== "home" && view !== to) homeFocus = homeShelf = null;
@@ -1906,7 +1931,7 @@
 />
 
 {#if viewMenu}
-  <ViewMenu games={gamesById} onTravel={travel} onPower={powerOff} onSleep={sleep} onClose={() => (viewMenu = false)} />
+  <ViewMenu games={gamesById} onTravel={travel} onVisit={visit} onPower={powerOff} onSleep={sleep} onClose={() => (viewMenu = false)} />
 {/if}
 
 {#if searching}

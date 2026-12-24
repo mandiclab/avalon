@@ -136,6 +136,13 @@ export const sr: Texts = {
     exit: "Izađi",
     shutdown: "Isključi",
     yourMusic: "Tvoja muzika",
+    edit: "Uredi",
+    add: "Dodaj u meni",
+    remove: "Ukloni iz menija",
+    usual: "Kako je bilo na početku",
+    sites: "I sajtovi sa zvezdom u browseru mogu ovde.",
+    addThere: "Dodaj u meni View",
+    removeThere: "Ukloni iz menija View",
   },
 
   search: {

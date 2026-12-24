@@ -135,6 +135,15 @@ export const en = {
     exit: "Exit avalon",
     shutdown: "Shut down",
     yourMusic: "Your music",
+    /** Its cubes are the user's to choose and order. */
+    edit: "Edit",
+    add: "Add to the menu",
+    remove: "Remove from the menu",
+    usual: "As it was at first",
+    sites: "Sites with a star in the browser can be put here too.",
+    /** The same from the browser's page. */
+    addThere: "Add to the View menu",
+    removeThere: "Remove from the View menu",
   },
 
   search: {

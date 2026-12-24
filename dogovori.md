@@ -251,6 +251,12 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     meni otvori, iako nije na vrhu, pa su levo i desno odmah tiše i glasnije;
   - **mesta kao kockice**, 4 u redu, ikonica i ime: Home, Library, Browser, Media, pa Wishlist, Trophies, Downloads, Settings. One su od tamnog
     stakla, ne u boji teme (Vuk: "ne moraju ti dugmići da budu u boji avalona");
+  - **kockice su po izboru** (Vuk, 2026-12-24: "da može da se customizuje i mesto i aplikacije na njemu, a aplikacije mogu da budu i web stranice, da bude
+    baš handy"): dugme opcija na kockici daje **Move**, **Add to the menu**, **Remove from the menu** i, kad je nešto menjano, **As it was at first**.
+    Drži se RT (Shift) i kockica se nosi, kao igra na redu. Add pokaže na istom mestu sve čega nema u meniju: mesta (i Store), aplikacije iz browsera i
+    sajtove sa zvezdom; A je stavi odmah iza kockice sa koje se krenulo. Aplikacija i sajt imaju svoj znak, beo na staklu kao i ostali. Isto se
+    dodaje i sa početne strane browsera, u opcijama aplikacije ili sajta (**Add to the View menu**). Iz menija preko stranice drugi sajt se otvara na tom
+    istom mestu, preko filma film se napusti. Koliko god da ih je: kad ne stanu, redovi klize za kursorom. Kod: `menuCubes.svelte.ts`, ide i u backup;
   - u dnu, odvojeno, **izlaz**: Sleep (noćno plav), Restart (ćilibar), Exit avalon (staklo) i Shut down (crven). Rade isto što i u glavnom meniju.
 
   **Bilo gde** (Vuk: "napravi da levi meni radi bilo gde u avalonu"): preko svakog ekrana, preko pretrage sa tastaturom i preko otvorenih opcija

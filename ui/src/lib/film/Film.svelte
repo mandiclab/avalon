@@ -709,6 +709,7 @@
   <ViewMenu
     games={new Map()}
     onTravel={(to) => leave({ to })}
+    onVisit={(visit) => leave({ visit })}
     onPower={(next) => leave({ next })}
     onSleep={sleep}
     onPlay={(action) => (action === "pause" ? toggle() : seek(action === "next" ? FAR_S : -FAR_S))}

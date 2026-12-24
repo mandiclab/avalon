@@ -5,7 +5,7 @@ import { emitTo, listen } from "@tauri-apps/api/event";
 import type { Destination } from "./components/ViewMenu.svelte";
 import type { GoingAway } from "./stage.svelte";
 
-export type Errand = { to: Destination } | { next: GoingAway };
+export type Errand = { to: Destination } | { next: GoingAway } | { visit: string };
 
 const EVENT = "errand";
 

@@ -616,6 +616,10 @@
   <ViewMenu
     games={new Map()}
     onTravel={(to) => leave({ to })}
+    onVisit={(url) => {
+      left = false;
+      goTo(url);
+    }}
     onPower={(next) => leave({ next })}
     onSleep={sleep}
     onPlay={(action) => (action === "pause" ? (cue("move"), page.tell({ task: "toggle" })) : seek(action === "next" ? 1 : -1))}
