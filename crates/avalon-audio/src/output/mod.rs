@@ -13,6 +13,8 @@ pub use crate::link::{Feeder, SIDES};
 pub struct Want {
     /// Straight to the output, past the system's mixer: nothing else is heard meanwhile.
     pub direct: bool,
+    /// Every song as loud as the others.
+    pub level: bool,
 }
 
 /// The song it is opened for.

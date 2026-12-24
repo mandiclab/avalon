@@ -4,6 +4,7 @@
 
 import { Channel, invoke } from "@tauri-apps/api/core";
 import type { Song } from "../media/library.svelte";
+import { settings } from "../settings.svelte";
 import { stage } from "../stage.svelte";
 
 /** Where the sound stops, in Hz; null: it fades out by itself, as music does. */
@@ -13,7 +14,8 @@ export const cliffOf = (file: string): number | null => cliffs.get(file) ?? null
 
 /** Looks at those not known yet, for as long as the component is there and avalon is seen. */
 export function watchCliffs(songs: () => Song[]): void {
-  const files = $derived(songs().flatMap(({ path, format }) => (format?.lossless ? path : [])));
+  // How loud each is comes out of it too, and that is needed of all.
+  const files = $derived(songs().flatMap(({ path, format }) => (format?.lossless || settings.songsLevel ? path : [])));
   $effect(() => {
     if (stage.away || files.length === 0) return;
     const found = new Channel<{ file: string; cliff: number | null }[]>((news) => {

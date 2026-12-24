@@ -1,6 +1,7 @@
 //! A whole song as a small grey picture: time from left to right, pitch from
 //! the bottom up, and how bright says how loud. And from it where the sound
-//! stops dead, which tells a FLAC that was made from an MP3.
+//! stops dead, which tells a FLAC that was made from an MP3; and how loud it is
+//! to the ear, all in all (EBU R 128).
 
 use std::{
     fs::File,
@@ -8,7 +9,10 @@ use std::{
     path::Path,
 };
 
+use ebur128::{EbuR128, Mode};
 use realfft::RealFftPlanner;
+
+use serde::{Deserialize, Serialize};
 
 use crate::reader::Reader;
 
@@ -33,6 +37,10 @@ const SILENCE: i32 = 60;
 const SHARE: f32 = 0.95;
 /// Music may end by itself this low.
 const LOWEST_ROW: usize = ROWS / 9;
+/// All songs are brought to this, in LUFS: as loud as the streaming services play them.
+const AS_LOUD_AS: f32 = -14.0;
+/// Nothing is heard.
+const SILENT: f32 = -70.0;
 /// It is said to the nearest of these.
 const STEP_HZ: f32 = 500.0;
 
@@ -42,6 +50,27 @@ pub struct Picture {
     pub grey: Vec<u8>,
     /// The highest pitch the file can hold, in Hz.
     pub top: u32,
+    pub loudness: Loudness,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Loudness {
+    /// In LUFS.
+    pub all: f32,
+    /// Its highest sample; 1 is as high as one can be.
+    pub peak: f32,
+}
+
+impl Loudness {
+    /// What the song is multiplied with to be as loud as every other; a quiet one with high peaks only as far as they fit.
+    pub fn gain(self) -> f32 {
+        if self.all <= SILENT {
+            return 1.0;
+        }
+        10_f32
+            .powf((AS_LOUD_AS - self.all) / 20.0)
+            .min(1.0 / self.peak.max(0.01))
+    }
 }
 
 /// Reads all of the song; none once `stop` says so.
@@ -70,12 +99,17 @@ pub fn look(path: &Path, stop: impl Fn() -> bool) -> Result<Option<Picture>, Str
     let mut before = 0_usize;
     let mut looks: Vec<[f32; ROWS]> = Vec::new();
     let mut ended = false;
+    let mut meter = EbuR128::new(channels as u32, rate, Mode::I | Mode::SAMPLE_PEAK)
+        .map_err(|cause| cause.to_string())?;
     while !ended {
         if stop() {
             return Ok(None);
         }
         match reader.read() {
             Ok(Some(samples)) => {
+                meter
+                    .add_frames_f32(samples)
+                    .map_err(|cause| cause.to_string())?;
                 let share = 1.0 / channels as f32;
                 let moments = samples.chunks_exact(channels);
                 sound.extend(moments.map(|them| them.iter().sum::<f32>() * share));
@@ -130,6 +164,12 @@ pub fn look(path: &Path, stop: impl Fn() -> bool) -> Result<Option<Picture>, Str
     Ok(Some(Picture {
         grey,
         top: rate / 2,
+        loudness: Loudness {
+            all: (meter.loudness_global().unwrap_or_default() as f32).max(SILENT),
+            peak: (0..channels as u32)
+                .filter_map(|channel| meter.sample_peak(channel).ok())
+                .fold(0.0, f64::max) as f32,
+        },
     }))
 }
 
@@ -171,6 +211,8 @@ impl Picture {
         encoder.set_depth(png::BitDepth::Eight);
         encoder
             .add_text_chunk(TOP.to_owned(), self.top.to_string())
+            .and_then(|()| encoder.add_text_chunk(LOUD.to_owned(), self.loudness.all.to_string()))
+            .and_then(|()| encoder.add_text_chunk(PEAK.to_owned(), self.loudness.peak.to_string()))
             .and_then(|()| encoder.write_header())
             .and_then(|mut writer| {
                 writer.write_image_data(&self.grey)?;
@@ -188,16 +230,25 @@ impl Picture {
         }
         reader.next_frame(&mut grey).map_err(io::Error::other)?;
         let texts = &reader.info().uncompressed_latin1_text;
-        let top = texts.iter().find(|text| text.keyword == TOP);
-        let top = top.and_then(|text| text.text.parse().ok());
+        let number = |of: &str| {
+            let text = texts.iter().find(|text| text.keyword == of);
+            let number = text.and_then(|text| text.text.parse::<f32>().ok());
+            number.ok_or_else(|| io::Error::other(format!("no {of} in it")))
+        };
         Ok(Self {
             grey,
-            top: top.ok_or_else(|| io::Error::other("no pitch in it"))?,
+            top: number(TOP)? as u32,
+            loudness: Loudness {
+                all: number(LOUD)?,
+                peak: number(PEAK)?,
+            },
         })
     }
 }
 
 const TOP: &str = "top";
+const LOUD: &str = "loudness";
+const PEAK: &str = "peak";
 
 #[cfg(test)]
 mod tests {
@@ -244,6 +295,38 @@ mod tests {
         let path = std::env::temp_dir().join(format!("avalon-look-{}.png", std::process::id()));
         picture.save(&path).unwrap();
         assert_eq!(Picture::open(&path).unwrap(), picture);
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn songs_are_brought_to_the_same_loudness() {
+        // A full tone of 1 kHz on both sides is 0 LUFS.
+        let tone: Vec<i32> = (0..44_100 * 3)
+            .flat_map(|i| {
+                let turn = std::f64::consts::TAU * 1000.0 / 44_100.0;
+                [((f64::from(i) * turn).sin() * 0.5 * 8_388_607.0) as i32; 2]
+            })
+            .collect();
+        let path = wav("loud", 44_100, 2, &tone);
+        let Loudness { all, peak } = look(&path, || false).unwrap().unwrap().loudness;
+        assert!((all + 6.0).abs() < 0.2, "{all}");
+        assert!((peak - 0.5).abs() < 0.01, "{peak}");
+        let gain = Loudness { all, peak }.gain();
+        assert!((20.0 * gain.log10() + 8.0).abs() < 0.2, "{gain}");
+        // It would be cut off if it were raised all the way.
+        let quiet = Loudness {
+            all: -30.0,
+            peak: 0.5,
+        };
+        assert_eq!(quiet.gain(), 2.0);
+        assert_eq!(
+            Loudness {
+                all: SILENT,
+                peak: 0.0
+            }
+            .gain(),
+            1.0
+        );
         std::fs::remove_file(path).unwrap();
     }
 

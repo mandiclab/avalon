@@ -9,6 +9,11 @@ use std::sync::{
 
 use rtrb::{Consumer, Producer, RingBuffer};
 
+use crate::{
+    equalizer::{BANDS, Equalizer, Gains, headroom},
+    meters::Tap,
+};
+
 /// Left and right.
 pub const SIDES: usize = 2;
 /// So much is read ahead.
@@ -34,6 +39,9 @@ pub struct Link {
     open: AtomicBool,
     silent: AtomicBool,
     volume: AtomicU32,
+    /// The equalizer's bands, and what is taken off all of it to make room for them.
+    gains: [AtomicU32; BANDS],
+    room: AtomicU32,
     /// From the store to the ear, in microseconds.
     delay: AtomicU32,
     /// The output is gone, or has changed under it.
@@ -46,12 +54,32 @@ pub struct Feeder {
     taken: u64,
     /// How far in it is, 0 to 1.
     fade: f32,
-    volume: f32,
+    volume: Slide,
+    room: Slide,
+    equalizer: Equalizer,
+    tap: Arc<Tap>,
+    shown: Producer<f32>,
     /// Nothing was there the last time.
     stalled: bool,
 }
 
-pub fn link(rate: u32, volume: f32) -> (Arc<Link>, Producer<f32>, Feeder) {
+/// What it is to do with every song.
+#[derive(Clone, Copy, Debug)]
+pub struct Sound {
+    pub volume: f32,
+    pub gains: Gains,
+}
+
+impl Default for Sound {
+    fn default() -> Self {
+        Self {
+            volume: 1.0,
+            gains: [0.0; BANDS],
+        }
+    }
+}
+
+pub fn link(rate: u32, sound: &Sound, tap: Arc<Tap>) -> (Arc<Link>, Producer<f32>, Feeder) {
     let (to, samples) = RingBuffer::new(rate as usize * STORE_SECONDS * SIDES);
     let link = Arc::new(Link {
         rate,
@@ -61,19 +89,30 @@ pub fn link(rate: u32, volume: f32) -> (Arc<Link>, Producer<f32>, Feeder) {
         whole: AtomicBool::new(false),
         open: AtomicBool::new(true),
         silent: AtomicBool::new(false),
-        volume: AtomicU32::new(volume.to_bits()),
+        volume: AtomicU32::default(),
+        gains: Default::default(),
+        room: AtomicU32::default(),
         delay: AtomicU32::new(0),
         lost: AtomicBool::new(false),
     });
+    link.set_sound(sound);
     let feeder = Feeder {
         samples,
         link: link.clone(),
         taken: 0,
         fade: 0.0,
-        volume,
+        volume: Slide::new(rate, sound.volume),
+        room: Slide::new(rate, room_for(&sound.gains)),
+        equalizer: Equalizer::new(rate, &sound.gains),
+        shown: tap.begin(rate),
+        tap,
         stalled: true,
     };
     (link, to, feeder)
+}
+
+fn room_for(gains: &Gains) -> f32 {
+    10_f32.powf(-headroom(gains) / 20.0)
 }
 
 impl Link {
@@ -104,8 +143,13 @@ impl Link {
         self.silent.load(Ordering::Acquire)
     }
 
-    pub fn set_volume(&self, volume: f32) {
-        self.volume.store(volume.to_bits(), Ordering::Relaxed);
+    pub fn set_sound(&self, sound: &Sound) {
+        let set = |to: &AtomicU32, value: f32| to.store(value.to_bits(), Ordering::Relaxed);
+        set(&self.volume, sound.volume);
+        set(&self.room, room_for(&sound.gains));
+        for (to, gain) in self.gains.iter().zip(sound.gains) {
+            set(to, gain);
+        }
     }
 
     pub fn is_lost(&self) -> bool {
@@ -192,16 +236,39 @@ impl Feeder {
         }
     }
 
-    /// At full volume the samples stay exactly as they are.
+    /// With the equalizer flat and at full volume the samples stay exactly as they are.
     fn turn(&mut self, samples: &mut [f32]) {
-        let goal = f32::from_bits(self.link.volume.load(Ordering::Relaxed));
-        if self.volume == 1.0 && goal == 1.0 {
+        let get = |from: &AtomicU32| f32::from_bits(from.load(Ordering::Relaxed));
+        self.room.over(samples, get(&self.link.room));
+        self.equalizer.set(&self.link.gains.each_ref().map(get));
+        self.equalizer.change(samples);
+        // The instruments show the song, however quietly it is played.
+        if self.tap.is_watched() {
+            let _ = self.shown.push_partial_slice(samples);
+        }
+        self.volume.over(samples, get(&self.link.volume));
+    }
+}
+
+/// Something all of it is multiplied with, which never jumps.
+struct Slide {
+    at: f32,
+    step: f32,
+}
+
+impl Slide {
+    fn new(rate: u32, at: f32) -> Self {
+        let step = 1.0 / (VOLUME_SECONDS * rate as f32);
+        Self { at, step }
+    }
+
+    fn over(&mut self, samples: &mut [f32], goal: f32) {
+        if self.at == 1.0 && goal == 1.0 {
             return;
         }
-        let step = 1.0 / (VOLUME_SECONDS * self.link.rate as f32);
         for frame in samples.as_chunks_mut::<SIDES>().0 {
-            self.volume += (goal - self.volume).clamp(-step, step);
-            frame.iter_mut().for_each(|sample| *sample *= self.volume);
+            self.at += (goal - self.at).clamp(-self.step, self.step);
+            frame.iter_mut().for_each(|sample| *sample *= self.at);
         }
     }
 }

@@ -18,8 +18,9 @@ fn main() -> Result<(), String> {
     let start = Instant::now();
     let picture = spectrum::look(song, || false)?.ok_or("stopped")?;
     println!(
-        "cliff {:?}, looked at in {:?}",
+        "cliff {:?}, {:?}, looked at in {:?}",
         picture.cliff(),
+        picture.loudness,
         start.elapsed()
     );
     if let Some(file) = args.next() {

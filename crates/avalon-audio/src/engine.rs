@@ -3,7 +3,7 @@
 //! business but to be told in time.
 
 use std::{
-    collections::VecDeque,
+    collections::{HashMap, VecDeque},
     path::{Path, PathBuf},
     sync::{
         Arc,
@@ -16,8 +16,10 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    equalizer::{Gains, MOST_DB},
     feed::Feed,
-    link::{Link, link},
+    link::{Link, Sound, link},
+    meters::{self, Reading, Tap, Watching},
     output::{About, Kind, Open, Output, Want},
     reader::Reader,
 };
@@ -31,6 +33,10 @@ const OFF: f64 = 0.15;
 /// An output that is gone is asked for again this often, and so many times.
 const AGAIN: Duration = Duration::from_millis(400);
 const TIMES: u32 = 10;
+/// Songs are to be equally loud, and how loud this one is is not known yet: most are too loud.
+const UNKNOWN_GAIN: f32 = 0.6;
+/// From what was guessed to what is known, in seconds.
+const GAIN_SECONDS: f32 = 1.0;
 
 /// `key` names one playing of a song: the same song again is another one.
 #[derive(Debug, Deserialize)]
@@ -54,8 +60,17 @@ pub enum Order {
     Volume {
         level: f32,
     },
+    /// In dB, each up to 12 up or down.
+    Equalizer {
+        gains: Gains,
+    },
     Want {
         want: Want,
+    },
+    /// What a song is multiplied with to be as loud as the others.
+    Loudness {
+        file: PathBuf,
+        gain: f32,
     },
     /// Forgets the song.
     Stop,
@@ -87,11 +102,16 @@ pub enum Told {
     Ended { key: u64 },
 }
 
-pub struct Engine(Sender<Order>);
+pub struct Engine {
+    orders: Sender<Order>,
+    tap: Arc<Tap>,
+}
 
 impl Engine {
     pub fn new(open: Open, tell: impl FnMut(Told) + Send + 'static) -> Self {
         let (orders, from) = mpsc::channel();
+        let tap = Arc::<Tap>::default();
+        let shown = tap.clone();
         thread::Builder::new()
             .name("songs".to_owned())
             .spawn(move || {
@@ -100,7 +120,9 @@ impl Engine {
                     open,
                     tell: Box::new(tell),
                     want: Want::default(),
-                    volume: 1.0,
+                    sound: Sound::default(),
+                    gains: HashMap::new(),
+                    tap: shown,
                     on: None,
                     at: 0.0,
                     next: None,
@@ -110,12 +132,17 @@ impl Engine {
                 player.run(&from);
             })
             .expect("a thread can be begun");
-        Self(orders)
+        Self { orders, tap }
+    }
+
+    /// What the instruments show, so many times a second, for as long as it is held.
+    pub fn watch(&self, times: u32, tell: impl FnMut(Reading) + Send + 'static) -> Watching {
+        meters::watch(self.tap.clone(), times, tell)
     }
 
     pub fn order(&self, order: Order) {
         // It is there for as long as this is.
-        let _ = self.0.send(order);
+        let _ = self.orders.send(order);
     }
 }
 
@@ -130,6 +157,29 @@ struct Song {
 struct Track {
     song: Arc<Song>,
     reader: Reader,
+    /// What it is multiplied with now; none: it has not begun.
+    gain: Option<f32>,
+    louder: Vec<f32>,
+}
+
+impl Track {
+    /// The next of its samples, as loud as they are to be.
+    fn read(&mut self, goal: f32) -> Option<&[f32]> {
+        let channels = self.reader.channels();
+        let samples = self.reader.read().ok()??;
+        let gain = self.gain.get_or_insert(goal);
+        if *gain == 1.0 && goal == 1.0 {
+            return Some(samples);
+        }
+        let step = 1.0 / (GAIN_SECONDS * self.song.kind.rate as f32);
+        self.louder.clear();
+        for frame in samples.chunks_exact(channels) {
+            *gain += (goal - *gain).clamp(-step, step);
+            self.louder
+                .extend(frame.iter().map(|sample| sample * *gain));
+        }
+        Some(&self.louder)
+    }
 }
 
 impl Track {
@@ -153,6 +203,8 @@ impl Track {
         Ok(Self {
             song: Arc::new(song),
             reader,
+            gain: None,
+            louder: Vec::new(),
         })
     }
 }
@@ -182,7 +234,10 @@ struct Player {
     open: Open,
     tell: Box<dyn FnMut(Told) + Send>,
     want: Want,
-    volume: f32,
+    sound: Sound,
+    /// Of the songs whose loudness is known.
+    gains: HashMap<PathBuf, f32>,
+    tap: Arc<Tap>,
     /// The song on now; while it rests, `at` says where.
     on: Option<Arc<Song>>,
     at: f64,
@@ -265,15 +320,24 @@ impl Player {
                 }
             }
             Order::Volume { level } => {
-                self.volume = level.clamp(0.0, 1.0);
-                if let Some(playing) = &self.playing {
-                    playing.link.set_volume(self.volume);
-                }
+                self.sound.volume = level.clamp(0.0, 1.0);
+                self.set_sound();
+            }
+            Order::Equalizer { gains } => {
+                self.sound.gains = gains.map(|gain| gain.clamp(-MOST_DB, MOST_DB));
+                self.set_sound();
+            }
+            Order::Loudness { file, gain } => {
+                self.gains.insert(file, gain);
             }
             Order::Want { want } => {
-                if want != self.want {
-                    self.want = want;
+                let (before, reads_on) = (self.want, self.playing.is_some() && !self.is_pausing());
+                self.want = want;
+                if reads_on && want.direct != before.direct {
                     self.reopen();
+                } else if reads_on && want.level != before.level {
+                    self.at = self.position();
+                    self.play_here();
                 }
             }
             Order::Stop => {
@@ -281,6 +345,12 @@ impl Player {
                 self.on = None;
                 self.next = None;
             }
+        }
+    }
+
+    fn set_sound(&self) {
+        if let Some(playing) = &self.playing {
+            playing.link.set_sound(&self.sound);
         }
     }
 
@@ -437,9 +507,9 @@ impl Player {
 
     fn begin(&mut self, song: &Song) -> Result<Playing, String> {
         let mut made = None;
-        let volume = self.volume;
+        let (sound, tap) = (self.sound, &self.tap);
         let output = (self.open)(self.want, song.kind, &mut |rate| {
-            let (link, to, feeder) = link(rate, volume);
+            let (link, to, feeder) = link(rate, &sound, tap.clone());
             made = Some((link, Feed::new(to, rate)));
             feeder
         })?;
@@ -457,9 +527,6 @@ impl Player {
 
     /// On another output, or the same one in another way.
     fn reopen(&mut self) {
-        if self.playing.is_none() || self.is_pausing() {
-            return;
-        }
         self.at = self.position();
         self.keep_next();
         self.playing = None;
@@ -524,8 +591,14 @@ impl Player {
             return;
         };
         let (rate, channels) = (track.reader.rate(), track.reader.channels());
+        let goal = if self.want.level {
+            let known = self.gains.get(&track.song.file);
+            known.copied().unwrap_or(UNKNOWN_GAIN)
+        } else {
+            1.0
+        };
         // What cannot be read any further ends there.
-        if let Ok(Some(samples)) = track.reader.read()
+        if let Some(samples) = track.read(goal)
             && playing.feed.push(samples, rate, channels).is_ok()
         {
             return;
@@ -807,6 +880,38 @@ mod tests {
         );
         engine.order(Order::Seek { at: 9.9 });
         until(&told, |one| matches!(one, Told::Ended { key: 1 }));
+        std::fs::remove_file(song).unwrap();
+    }
+
+    #[test]
+    fn it_is_as_loud_as_the_others_and_the_instruments_show_it_however_quietly_it_plays() {
+        let turn = std::f64::consts::TAU * 1000.0 / 48_000.0;
+        let tone: Vec<i32> = (0..96_000)
+            .flat_map(|i| [((f64::from(i) * turn).sin() * 0.8 * 8_388_607.0) as i32; 2])
+            .collect();
+        let song = wav("engine-7", 48_000, 2, &tone);
+        let (open, heard) = tape(48_000, 1);
+        let (engine, told) = engine(open);
+        let (level, direct) = (true, false);
+        engine.order(Order::Want {
+            want: Want { direct, level },
+        });
+        let (file, gain) = (song.clone(), 0.5);
+        engine.order(Order::Loudness { file, gain });
+        engine.order(Order::Volume { level: 0.1 });
+        let (to, readings) = mpsc::channel();
+        let _watching = engine.watch(60, move |reading| drop(to.send(reading)));
+        engine.order(Order::Play {
+            song: cue(1, &song),
+            at: 0.0,
+        });
+        until(&told, |one| matches!(one, Told::On { playing: true, .. }));
+        thread::sleep(Duration::from_millis(900));
+        let shown = readings.try_iter().last().unwrap();
+        // 0.8 by 0.5.
+        assert!((shown.needles[0] + 8.0).abs() < 0.3, "{shown:?}");
+        let top = heard.lock().unwrap().iter().copied().fold(0.0, f32::max);
+        assert!((top - 0.04).abs() < 0.001, "{top}");
         std::fs::remove_file(song).unwrap();
     }
 

@@ -45,13 +45,13 @@ let web = false;
 let audio: HTMLAudioElement | null = null;
 let level = 1;
 
-const order = (what: Record<string, unknown>) => void invoke("song_order", { order: what }).catch(() => {});
+export const orderDeck = (what: Record<string, unknown>) => void invoke("song_order", { order: what }).catch(() => {});
 
 /** Begins to listen to both; returns what ends that. */
 export function watchDeck(to: Listener): () => void {
   listener = to;
   // One left over from before the page was loaded again.
-  order({ action: "stop" });
+  orderDeck({ action: "stop" });
   const told = listen<Told>("song-told", ({ payload }) => hear(payload));
   return () => {
     listener = null;
@@ -74,12 +74,12 @@ export function playOn(song: Cue, at = 0): void {
   cue = song;
   wanted = true;
   leaveWeb();
-  order({ action: "play", song, at });
+  orderDeck({ action: "play", song, at });
 }
 
 /** What comes after the one on now; null: nothing. */
 export function followOn(song: Cue | null): void {
-  if (!web) order({ action: "next", song });
+  if (!web) orderDeck({ action: "next", song });
 }
 
 /** The engine went on to the one that was to come. */
@@ -90,25 +90,25 @@ export function wentOn(song: Cue): void {
 export function pauseDeck(): void {
   wanted = false;
   if (web) audio!.pause();
-  else order({ action: "pause" });
+  else orderDeck({ action: "pause" });
 }
 
 export function resumeDeck(): void {
   wanted = true;
   if (web) void audio!.play().catch(() => {});
-  else order({ action: "resume" });
+  else orderDeck({ action: "resume" });
 }
 
 export function seekDeck(at: number): void {
   if (web) audio!.currentTime = at;
-  else order({ action: "seek", at });
+  else orderDeck({ action: "seek", at });
 }
 
 /** 0 to 1, as the user sets it: half of it sounds half as loud. */
 export function setDeckVolume(to: number): void {
   level = to ** 2;
   if (audio) audio.volume = level;
-  order({ action: "volume", level });
+  orderDeck({ action: "volume", level });
 }
 
 /** Forgets the song. */
@@ -116,7 +116,7 @@ export function stopDeck(): void {
   cue = null;
   wanted = false;
   leaveWeb();
-  order({ action: "stop" });
+  orderDeck({ action: "stop" });
 }
 
 function leaveWeb(): void {

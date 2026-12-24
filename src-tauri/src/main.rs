@@ -168,6 +168,8 @@ macro_rules! handler {
             media::media_lists,
             songs::song_order,
             media_keys::song_shown,
+            songs::song_meters,
+            songs::song_meters_rest,
             songs::song_sight,
             songs::song_cliffs,
             songs::song_cliffs_rest,

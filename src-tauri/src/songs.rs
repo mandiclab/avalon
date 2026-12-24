@@ -8,15 +8,16 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Mutex, MutexGuard, OnceLock, PoisonError,
-        atomic::{AtomicU32, Ordering},
+        atomic::{AtomicBool, AtomicU32, Ordering},
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use avalon_audio::{
-    engine::{Engine, Order},
+    engine::{Cue, Engine, Order},
+    meters::{Reading, Watching},
     output,
-    spectrum::{self, Picture},
+    spectrum::{self, Loudness, Picture},
 };
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State, ipc::Channel};
@@ -39,11 +40,18 @@ struct Known {
     modified: u64,
     /// In Hz; none: the sound fades out by itself, as music does.
     cliff: Option<u32>,
+    loudness: Option<Loudness>,
 }
 
 pub struct Songs {
     /// There from the first song on.
     engine: OnceLock<Engine>,
+    /// Every song is to be as loud as the others.
+    level: AtomicBool,
+    /// The song on now, and the one after it.
+    cued: Mutex<[Option<PathBuf>; 2]>,
+    /// The instruments are on the screen.
+    watching: Mutex<Option<Watching>>,
     pictures: PathBuf,
     file: PathBuf,
     known: Mutex<Option<HashMap<PathBuf, Known>>>,
@@ -75,6 +83,9 @@ impl Songs {
         let cache = app.path().app_cache_dir()?.join("media");
         Ok(Self {
             engine: OnceLock::new(),
+            level: AtomicBool::new(false),
+            cued: Mutex::default(),
+            watching: Mutex::default(),
             pictures: cache.join("sound"),
             file: cache.join("sound.json"),
             known: Mutex::default(),
@@ -122,8 +133,8 @@ impl Songs {
             },
             Ok,
         )?;
-        let cliff = picture.cliff();
-        let found = Known { modified, cliff };
+        let found = Known::of(&picture, modified);
+        let cliff = found.cliff;
         let new = self.known(|known| known.insert(song.to_owned(), found).is_none());
         if new {
             self.keep();
@@ -149,6 +160,27 @@ impl Songs {
         }
     }
 
+    /// Tells the engine how loud it is: at once if that is known, or as soon as it is.
+    fn weigh(&self, app: &AppHandle, engine: &Engine, song: &Path) {
+        let known = self.known(|known| known.get(song).copied());
+        let same = known.filter(|known| Some(known.modified) == modified(song));
+        let file = song.to_owned();
+        if let Some(known) = same {
+            let gain = known.loudness.map_or(1.0, Loudness::gain);
+            return engine.order(Order::Loudness { file, gain });
+        }
+        let app = app.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            let songs = app.state::<Songs>();
+            let _ = songs.sight(&file);
+            let loudness = songs.known(|known| known.get(&file)?.loudness);
+            if let (Some(loudness), Some(engine)) = (loudness, songs.engine.get()) {
+                let gain = loudness.gain();
+                engine.order(Order::Loudness { file, gain });
+            }
+        });
+    }
+
     /// Looks at those it does not know, one after another, for as long as it is its turn.
     fn look_through(&self, songs: Vec<PathBuf>, turn: u32, found: impl Fn(Vec<Found>)) {
         let unknown = |song: &PathBuf| {
@@ -164,23 +196,30 @@ impl Songs {
                 continue;
             };
             let gives_way = || enough() || self.asked.load(Ordering::Relaxed) > 0;
-            let cliff = loop {
+            let known = loop {
                 if enough() {
                     break None;
                 }
                 let _one = lock(&self.looking);
                 match spectrum::look(&song, gives_way) {
-                    Ok(Some(picture)) => break Some(picture.cliff()),
+                    Ok(Some(picture)) => break Some(Known::of(&picture, modified)),
                     // It gave way: again, once the other has its picture.
                     Ok(None) => {}
                     // It cannot be read: nothing is known of it, and it is not asked about again.
-                    Err(_) => break Some(None),
+                    Err(_) => {
+                        break Some(Known {
+                            modified,
+                            cliff: None,
+                            loudness: None,
+                        });
+                    }
                 }
                 drop(_one);
                 std::thread::sleep(REST);
             };
-            let Some(cliff) = cliff else { break };
-            self.known(|known| known.insert(song.clone(), Known { modified, cliff }));
+            let Some(one) = known else { break };
+            let cliff = one.cliff;
+            self.known(|known| known.insert(song.clone(), one));
             news.push(Found { file: song, cliff });
             if news.len() == TOGETHER {
                 self.keep();
@@ -191,6 +230,16 @@ impl Songs {
         if !news.is_empty() {
             self.keep();
             found(news);
+        }
+    }
+}
+
+impl Known {
+    fn of(picture: &Picture, modified: u64) -> Self {
+        Self {
+            modified,
+            cliff: picture.cliff(),
+            loudness: Some(picture.loudness),
         }
     }
 }
@@ -208,11 +257,44 @@ fn lock<T>(one: &Mutex<T>) -> MutexGuard<'_, T> {
 #[tauri::command]
 pub fn song_order(app: AppHandle, songs: State<'_, Songs>, order: Order) {
     let engine = songs.engine.get_or_init(|| {
+        let app = app.clone();
         Engine::new(output::of_this_computer(), move |told| {
             let _ = app.emit_to("main", "song-told", told);
         })
     });
+    let mut cued = lock(&songs.cued);
+    match &order {
+        Order::Play { song, .. } => *cued = [Some(song.file.clone()), None],
+        Order::Next { song } => cued[1] = song.as_ref().map(|Cue { file, .. }| file.clone()),
+        Order::Want { want } => songs.level.store(want.level, Ordering::Relaxed),
+        _ => {}
+    }
+    let named = matches!(
+        order,
+        Order::Play { .. } | Order::Next { .. } | Order::Want { .. }
+    );
+    if named && songs.level.load(Ordering::Relaxed) {
+        for file in cued.iter().flatten() {
+            songs.weigh(&app, engine, file);
+        }
+    }
     engine.order(order);
+}
+
+/// What the instruments show, so many times a second, until `song_meters_rest`.
+#[tauri::command]
+pub fn song_meters(songs: State<'_, Songs>, times: u32, shown: Channel<Reading>) {
+    let watching = songs.engine.get().map(|engine| {
+        engine.watch(times, move |reading| {
+            let _ = shown.send(reading);
+        })
+    });
+    *lock(&songs.watching) = watching;
+}
+
+#[tauri::command]
+pub fn song_meters_rest(songs: State<'_, Songs>) {
+    *lock(&songs.watching) = None;
 }
 
 /// The picture of a song, made now if there is none yet.

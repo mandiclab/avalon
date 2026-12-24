@@ -10,6 +10,7 @@ import { say } from "../lang";
 import { command, hold, media, OWN, positionNow, release, report, type Command, type NowPlaying, type Source } from "../media.svelte";
 import { stage } from "../stage.svelte";
 import { followOn, pauseDeck, playOn, resumeDeck, seekDeck, setDeckVolume, stopDeck, watchDeck, wentOn, type Going } from "./deck";
+import { watchSound } from "../player/sound.svelte";
 import { coverUrl, smallPicture, type Song } from "./library.svelte";
 
 /** This far into a song, "previous" goes back to its beginning. */
@@ -337,6 +338,7 @@ export function watchSongs(): () => void {
   const keys = listen<Command | { action: "toggle" }>("media-key", ({ payload }) => media.own && pressed(payload));
   const leave = watchDeck({ going, ended, failed, silent: () => (wanted = false) });
   const stop = $effect.root(() => {
+    watchSound();
     const some = $derived(now !== null);
     $effect(() => {
       if (!media.own || !some) return;
