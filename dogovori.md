@@ -96,7 +96,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Naš overlay:** dok se igra igra (avalon sakriven), **glavno dugme** (Xbox, PS, Steam) otvara avalonov providan
   prozor preko igre: igra se zatamni, a sleva uklizi panel sa satom, logom igre, koliko se igra
   ova sesija i achievementima (x / y i tri najnovija). Pored sata su
-  baterije džojstika koji ih javljaju. Dole: **Back to game**, **Volume** (jačina celog računara, levo/desno), **Pause game** /
+  baterije svih povezanih džojstika. Dole: **Back to game**, **Volume** (jačina celog računara, levo/desno), **Pause game** /
   **Resume game** i **Mouse and keyboard** (vidi ispod), **Go to avalon** (igra ostaje upaljena) i **Quit game** (prvo pita "Are you sure?"; igra još može da pita za čuvanje) (Vuk, 2026-12-23). **B** ili opet
   glavno dugme vraća u igru. Ništa se ne ubacuje u igru (anti-cheat nema na šta da se buni), pa
   radi preko igara u prozoru i borderless fullscreenu, a preko pravog exclusive fullscreena ne
@@ -883,7 +883,9 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
   tastaturi, okidači DualSense-a kvrcnu na svako slovo. Motorići im se čuju kad se spremaju, pa se spreme tek kad palac krene preko
   slova džojstikom; ko kuca krstićem i A, ne čuje ih (2026-12-23).
 - **Baterija džojstika** (Vuk, 2026-12-23): uvek piše u uglu View menija, kao i u overlayu, a na Home (gore desno, ispred sata) samo
-  kad padne na 20% ili manje i ne puni se; tada je i ostatak u njoj crven. Pita se na pola minuta, i to samo dok je avalon napred.
+  kad padne na 20% ili manje i ne puni se; tada je i ostatak u njoj crven. **Uz bateriju je nacrtan džojstik** (PlayStation ili Xbox oblik), da
+  se zna čija je, i pišu **svi koji su povezani**, jedan do drugog (Vuk, 2026-12-24); četiri i više idu bez crteža baterije, samo džojstik
+  i procenat. Džojstik koji bateriju ne javlja ima utikač kad je na kablu, inače upitnik. Pita se na pola minuta, i to samo dok je avalon napred.
   DualSense preko Bluetooth-a je javlja samo u punom režimu.
 - **Vibracije:** uz svaki zvuk kontroler koji je poslednji korišćen diskretno zavibrira,
   kratko i lagano, različito za svaku radnju (najjače pri pokretanju igre). Prekidač

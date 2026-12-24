@@ -420,6 +420,7 @@ export const sr: Texts = {
     playstation: "PlayStation: drži PS i Create dok svetlo ne počne brzo da trepće",
     xbox: "Xbox: drži malo dugme na gornjoj ivici dok X ne počne brzo da trepće",
     looking: "Traži se. Upariće se sam",
+    batteryUnknown: (name) => `${name}: ne javlja koliko mu je puna baterija`,
     battery: (name, percent, charging) => `${name}: ${percent}%${charging ? ", puni se" : ""}`,
   },
 

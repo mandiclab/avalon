@@ -421,6 +421,7 @@ export const en = {
     playstation: "PlayStation: hold PS and Create until the light blinks fast",
     xbox: "Xbox: hold the small button on its top edge until the X blinks fast",
     looking: "Looking for it. It pairs by itself",
+    batteryUnknown: (name: string) => `${name}: it does not tell how full its battery is`,
     battery: (name: string, percent: number, charging: boolean) => `${name}: ${percent}%${charging ? ", charging" : ""}`,
   },
 

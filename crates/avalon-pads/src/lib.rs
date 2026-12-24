@@ -108,7 +108,8 @@ pub struct Pad {
     pub state: State,
     /// Unknown for some, and for a PlayStation one over Bluetooth until it speaks in full.
     pub battery: Option<Battery>,
-    wireless: bool,
+    /// Not on a cable.
+    pub wireless: bool,
     sony: bool,
     /// What it was last given; none: nothing yet.
     lit: Option<[u8; 3]>,

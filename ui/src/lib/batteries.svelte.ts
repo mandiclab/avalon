@@ -1,4 +1,4 @@
-// How full the controllers are, for the screens that show it. Only those that
+// How full the controllers are, for the screens that show it. Not all of them
 // tell: over Bluetooth a DualSense does so only as a full PlayStation controller.
 
 import { padBatteries, type Charge } from "./input";
@@ -8,7 +8,7 @@ const LOW = 20;
 const EVERY_MS = 30_000;
 
 /** Time to plug it in. */
-export const isLow = ({ percent, charging }: Pick<Charge, "percent" | "charging">) => percent <= LOW && !charging;
+export const isLow = ({ percent, charging }: Pick<Charge, "percent" | "charging">) => percent !== null && percent <= LOW && !charging;
 
 /** To be made while a component is; asked for again now and then, and not while avalon is away. */
 export function batteryWatch(): { readonly all: Charge[] } {

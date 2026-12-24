@@ -124,12 +124,15 @@ export function clickingTriggers(on: boolean): void {
 export interface Charge {
   id: number;
   name: string;
-  /** 0 to 100. */
-  percent: number;
+  family: PadFamily;
+  /** 0 to 100; null: it does not tell. */
+  percent: number | null;
   charging: boolean;
+  /** On a cable. */
+  wired: boolean;
 }
 
-/** The batteries of the controllers that tell of them. */
+/** The batteries of all the controllers there are. */
 export const padBatteries = () => invoke<Charge[]>("pads_batteries");
 
 /** Vibrates one: the heavy motor and the light one, 0 to 1. */

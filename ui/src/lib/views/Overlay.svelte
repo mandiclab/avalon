@@ -339,6 +339,7 @@
   }
 
   .clock {
+    flex: none;
     margin: 0;
     font-size: 4.4vh;
     font-weight: 600;

@@ -44,7 +44,7 @@ const PLAYERS: [[u8; 3]; 4] = [[0, 70, 255], [255, 16, 16], [20, 220, 40], [255,
 
 /// The pages that follow the controllers now, by the names of their windows.
 static FOLLOWING: Mutex<Vec<String>> = Mutex::new(Vec::new());
-/// How full their batteries are, those that say.
+/// How full their batteries are.
 static BATTERIES: Mutex<Vec<Charge>> = Mutex::new(Vec::new());
 static TASKS: OnceLock<Sender<Task>> = OnceLock::new();
 
@@ -52,9 +52,12 @@ static TASKS: OnceLock<Sender<Task>> = OnceLock::new();
 pub struct Charge {
     id: u32,
     name: String,
-    /// 0 to 100.
-    percent: u8,
+    family: &'static str,
+    /// 0 to 100; none: it does not say.
+    percent: Option<u8>,
     charging: bool,
+    /// On a cable.
+    wired: bool,
 }
 
 #[tauri::command]
@@ -223,7 +226,7 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
         if changed || charged_at.is_none_or(|at| at.elapsed() >= BATTERY) {
             charged_at = Some(Instant::now());
             *BATTERIES.lock().unwrap_or_else(PoisonError::into_inner) =
-                pads.all().iter().filter_map(Charge::of).collect();
+                pads.all().iter().map(Charge::of).collect();
         }
 
         if let Some(dress) = dress {
@@ -350,13 +353,15 @@ impl Told {
 }
 
 impl Charge {
-    fn of(pad: &Pad) -> Option<Self> {
-        pad.battery.map(|battery| Self {
+    fn of(pad: &Pad) -> Self {
+        Self {
             id: pad.id,
             name: pad.name.clone(),
-            percent: battery.percent,
-            charging: battery.charging,
-        })
+            family: family(pad.family),
+            percent: pad.battery.map(|battery| battery.percent),
+            charging: pad.battery.is_some_and(|battery| battery.charging),
+            wired: !pad.wireless,
+        }
     }
 }
 
