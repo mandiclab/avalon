@@ -25,6 +25,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
 
 use crate::{
+    browser,
     commands::{CommandError, CommandResult},
     layers,
 };
@@ -156,6 +157,7 @@ pub fn film_asked(asked: State<'_, Asked>) -> Option<Programme> {
 #[tauri::command(async)]
 pub fn film_begin(app: AppHandle, path: PathBuf, start: Start) -> CommandResult<()> {
     player::begin(&app, Path::new(&path), start)?;
+    browser::hush(&app, browser::Hush::Film, true);
     layers::rest(&app);
     Ok(())
 }
@@ -169,6 +171,7 @@ pub fn film_control(control: Control) {
 #[tauri::command(async)]
 pub fn film_end(app: AppHandle) {
     player::end(&app);
+    browser::hush(&app, browser::Hush::Film, false);
     layers::wake(&app);
 }
 

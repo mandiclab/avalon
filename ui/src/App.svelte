@@ -36,6 +36,7 @@
   import ViewMenu, { type Destination } from "./lib/components/ViewMenu.svelte";
   import { openBackup, restoreBackup } from "./lib/backup";
   import { APPS, type WebApp } from "./lib/browser/apps";
+  import { closeWeb, hushWeb, pauseWeb, toggleWeb, watchWeb, web } from "./lib/browser/playing.svelte";
   import { forgetVisited, toggleSite, type Site } from "./lib/browser/sites.svelte";
   import { EXIT, HIDE, OFF_HOME, POWER, RESTART, SHOW, SLEEP, TO_HOME } from "./lib/shapes";
   import Search from "./lib/components/Search.svelte";
@@ -297,6 +298,8 @@
     stage.quiet = aside || starting !== null;
   });
   $effect(() => setAside(aside));
+  // What plays in the browser out of sight is silent for a game from its start.
+  $effect(() => void hushWeb(starting !== null));
   // The controllers' light: the user's own, or of the game that is chosen, open
   // or starting, or else the theme's. Going by many games it waits for one to be stayed on. In
   // a game it stays as it was, unless the game has one of its own.
@@ -342,7 +345,8 @@
         launchingId === null &&
         !stage.quiet &&
         !playing &&
-        !heard(media.now),
+        !heard(media.now) &&
+        !web.now?.playing,
     ),
   );
 
@@ -372,6 +376,7 @@
     const onVisible = () => (hidden = document.hidden);
     document.addEventListener("visibilitychange", onVisible);
     const stopInput = startInput();
+    const stopWeb = watchWeb();
     const stopSongs = watchSongs();
     const stopMenu = onMenu(() => {
       if (power !== "on" || optionsOpen || starting) return;
@@ -390,10 +395,19 @@
       if (power !== "on" || starting || menuOpen || optionsOpen || searching) return;
       openSearch();
     });
+    /** Y paused what plays in the browser: Y again is for that, unless a song of the user's was begun. */
+    let webStilled = false;
     // Y keeps the music playing wherever you go; pressed again it pauses, and
     // again it carries on.
     const stopContinue = onContinue(() => {
       const now = media.now;
+      // What plays in the browser is what is heard, whatever else waits.
+      const goesOn = webStilled && !(media.own && heard(now));
+      if (power === "on" && !starting && web.now && (web.now.playing || !now || goesOn)) {
+        webStilled = web.now.playing;
+        cue(webStilled ? "toggleOff" : "toggleOn");
+        return void toggleWeb();
+      }
       if (power !== "on" || starting || !now) return cue("bump");
       if (!now.pinned) {
         cue("toggleOn");
@@ -449,6 +463,7 @@
       document.removeEventListener("visibilitychange", onVisible);
       stopInput();
       stopSongs();
+      stopWeb();
     };
   });
 
@@ -1289,12 +1304,14 @@
     menuOpen = false;
     viewMenu = false;
     if (heard(media.now)) command({ action: "pause" });
+    pauseWeb();
     setTimeout(() => run(() => api.sleep()), duration.scene);
   }
 
   function powerOff(next: GoingAway) {
     if (goingAway) return;
     cue(null);
+    pauseWeb();
     menuOpen = false;
     viewMenu = false;
     gameMenu = null;
@@ -1395,6 +1412,7 @@
   const browserOptions = ({ site, app, sure }: { site: Site | null; app: WebApp | null; sure: boolean }): MenuOption[] => [
     ...(app ? [pinAppOption(app)] : []),
     ...(site ? [{ label: say.browser.removeSite, icon: ICONS.remove, run: () => dropSite(site) }] : []),
+    ...(web.now ? [{ label: say.browser.close(web.now.site), icon: ICONS.quit, run: endWeb }] : []),
     { label: sure ? say.common.sure : say.browser.forget, icon: ICONS.uninstall, run: () => forgetBrowsing(site, sure) },
   ];
 
@@ -1434,6 +1452,12 @@
       },
     };
     openMediaMenu(pin.name, [...(pin.kind === "series" ? [all] : []), pinOption(pin, openMediaMenu)]);
+  }
+
+  function endWeb() {
+    cue("remove");
+    browserMenu = null;
+    closeWeb();
   }
 
   function dropSite(site: Site) {

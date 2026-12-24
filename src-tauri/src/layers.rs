@@ -105,7 +105,7 @@ pub fn on_main<T: Send + 'static>(
 }
 
 #[cfg(windows)]
-pub use under::{Under, make_under};
+pub use under::{Under, hide_under, make_under, show_under};
 
 #[cfg(windows)]
 mod under {
@@ -118,9 +118,9 @@ mod under {
             Graphics::Gdi::{BLACK_BRUSH, GetStockObject, HBRUSH},
             System::LibraryLoader::GetModuleHandleW,
             UI::WindowsAndMessaging::{
-                CreateWindowExW, DefWindowProcW, GetWindowRect, RegisterClassW, SWP_NOACTIVATE,
-                SWP_SHOWWINDOW, SetWindowPos, WNDCLASSW, WS_CLIPCHILDREN, WS_EX_NOACTIVATE,
-                WS_EX_TOOLWINDOW, WS_POPUP,
+                CreateWindowExW, DefWindowProcW, GetWindowRect, RegisterClassW, SW_HIDE,
+                SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowPos, ShowWindow, WNDCLASSW,
+                WS_CLIPCHILDREN, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
             },
         },
         core::{Error, PCWSTR, Result, w},
@@ -135,6 +135,13 @@ mod under {
     /// Makes it right behind the window called `label` and as large. On the main
     /// thread, which is then the one to destroy it.
     pub fn make_under(app: &AppHandle, label: &str) -> Result<Under> {
+        let window = unsafe { make_frame() }?;
+        let height = show_under(app, label, window)?;
+        Ok(Under { window, height })
+    }
+
+    /// Puts it there, again if it was hidden. Returns its height.
+    pub fn show_under(app: &AppHandle, label: &str, window: HWND) -> Result<i32> {
         let over = super::over(app, label).ok_or_else(Error::empty)?;
         let over = HWND(over.hwnd().map_err(|_| Error::empty())?.0);
         // SAFETY: both windows are there, and this is the thread they live on.
@@ -142,7 +149,6 @@ mod under {
             let mut rect = RECT::default();
             GetWindowRect(over, &mut rect)?;
             let (width, height) = (rect.right - rect.left, rect.bottom - rect.top);
-            let window = make_frame(&rect)?;
             SetWindowPos(
                 window,
                 Some(over),
@@ -152,11 +158,17 @@ mod under {
                 height,
                 SWP_NOACTIVATE | SWP_SHOWWINDOW,
             )?;
-            Ok(Under { window, height })
+            Ok(height)
         }
     }
 
-    unsafe fn make_frame(rect: &RECT) -> Result<HWND> {
+    /// Out of sight, with what is drawn in it.
+    pub fn hide_under(window: HWND) {
+        // SAFETY: a window that is not there is only not hidden.
+        let _ = unsafe { ShowWindow(window, SW_HIDE) };
+    }
+
+    unsafe fn make_frame() -> Result<HWND> {
         const CLASS: PCWSTR = w!("avalon-under");
         static REGISTERED: OnceLock<()> = OnceLock::new();
 
@@ -187,10 +199,10 @@ mod under {
                 CLASS,
                 w!("avalon under"),
                 WS_POPUP | WS_CLIPCHILDREN,
-                rect.left,
-                rect.top,
-                rect.right - rect.left,
-                rect.bottom - rect.top,
+                0,
+                0,
+                1,
+                1,
                 None,
                 None,
                 Some(instance),

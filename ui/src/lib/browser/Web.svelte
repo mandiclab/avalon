@@ -271,6 +271,10 @@
     if (!tv) page.tell({ task: "unfocus" });
   }
 
+  // B goes back; held it leaves at once, from however deep, and what plays there plays on.
+  const LEAVES_MS = 500;
+  let away: number | undefined;
+
   let cursor = $state<ReturnType<typeof Cursor>>();
   /** What of the bar the cursor is on. */
   let pointed = $state.raw<HTMLElement | null>(null);
@@ -288,7 +292,11 @@
       case "leftStick":
         return cursor?.press("stick");
       case "b":
-        return void back();
+        away = window.setTimeout(() => {
+          away = undefined;
+          leave();
+        }, LEAVES_MS);
+        return;
       case "x":
         cue("move");
         return void page.tell({ task: "toggle" });
@@ -315,6 +323,11 @@
     const arrow = ARROWS[button];
     if (arrow) page.key(arrow, false);
     else if (button === "y") letGo();
+    else if (button === "b" && away !== undefined) {
+      clearTimeout(away);
+      away = undefined;
+      back();
+    }
     else if (button === "a" || button === "leftStick") cursor?.release();
   }
 
@@ -338,7 +351,7 @@
     const chord = event.ctrlKey || event.altKey;
     if (tv && event.key === "Escape") {
       if (down && event.repeat) leave();
-      else if (down) page.tap("Escape");
+      else if (!down && !leaving) page.tap("Escape");
     } else if (down && event.key === "Escape") back();
     else if (down && event.key === "Tab") openMenu();
     else if (down && event.key === "F11") page.fill();
@@ -373,7 +386,11 @@
             },
       ),
     ];
-    return () => stops.reverse().forEach((stop) => stop());
+    return () => {
+      clearTimeout(away);
+      away = undefined;
+      stops.reverse().forEach((stop) => stop());
+    };
   });
 
   function openMenu() {
@@ -416,7 +433,7 @@
       ...(shown?.canGoForward ? [{ label: say.browser.forward, icon: ICONS.forward, run: then(forward) }] : []),
       ...(shown && !tv ? [{ label: mine ? say.browser.removeSite : say.browser.addSite, icon: mine ? ICONS.drop : ICONS.keep, run: then(keep) }] : []),
       ...(kept.zoom !== 1 && !tv ? [{ label: say.browser.usualSize, icon: ICONS.size, run: then(() => setZoom(1)) }] : []),
-      { label: say.browser.closePage, icon: ICONS.leave, run: then(leave) },
+      { label: say.browser.leave, icon: ICONS.leave, run: then(leave) },
     ];
   });
 

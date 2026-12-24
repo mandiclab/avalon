@@ -5,6 +5,7 @@
 import { api } from "../lib/api";
 import * as media from "../lib/media.svelte";
 import { bringThemes, type ShelfTheme } from "../lib/shelfThemes.svelte";
+import { web } from "../lib/browser/playing.svelte";
 import { stage } from "../lib/stage.svelte";
 import { addonPage, addonUrl, addons, type Addon } from "./api";
 
@@ -24,8 +25,8 @@ let themed: string[] = [];
 
 let container: HTMLElement | null = null;
 let front = document.hasFocus();
-/** avalon is in front, no game is starting or played and the user's own music is not on: an addon may play. */
-const isActive = () => front && !stage.quiet && !media.media.own;
+/** avalon is in front, no game is starting or played, and neither the user's own music nor a site is heard: an addon may play. */
+const isActive = () => front && !stage.quiet && !media.media.own && !web.now?.playing;
 let active = isActive();
 
 /** Events an addon can listen to, and their current value for that addon. */
@@ -60,6 +61,7 @@ export function startAddons(): () => void {
     $effect(() => {
       void stage.quiet;
       void media.media.own;
+      void web.now?.playing;
       updateActive();
     });
   });

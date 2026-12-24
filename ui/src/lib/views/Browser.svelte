@@ -4,20 +4,23 @@
 </script>
 
 <script lang="ts">
+  import { convertFileSrc } from "@tauri-apps/api/core";
   import { cue } from "../audio";
   import Address from "../browser/Address.svelte";
   import { apps, type WebApp } from "../browser/apps";
   import Cursor from "../browser/Cursor.svelte";
+  import { web } from "../browser/playing.svelte";
   import SiteIcon from "../browser/SiteIcon.svelte";
   import { hostOf, kept, type Site } from "../browser/sites.svelte";
+  import FallbackImage from "../components/FallbackImage.svelte";
   import Hints from "../components/Hints.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import { onAction, takeTouch, type Action, type Direction } from "../input";
   import { say } from "../lang";
   import { nextInDirection, placeIn } from "../navigation";
 
-  // The browser's own page: where to go. The search on top, under it the apps,
-  // then the sites the user put here. A page opens over avalon, in a window of
+  // The browser's own page: where to go. The search on top, under it what plays
+  // since it was left, the apps, then the sites the user put here. A page opens over avalon, in a window of
   // its own (browser/Web.svelte), and B there comes back here.
   interface Props {
     onOpen: (url: string) => void;
@@ -28,7 +31,8 @@
 
   let { onOpen, onOptions, onBack }: Props = $props();
 
-  /** The search, an app (its id) or a site (its address). */
+  /** The search, what plays (PLAYING), an app (its id) or a site (its address). */
+  const PLAYING = "playing";
   let chosen = $state(remembered.key);
   let writing = $state(false);
   let root = $state<HTMLElement>();
@@ -36,8 +40,8 @@
   const shown = $derived(apps());
   const app = $derived(shown.find((app) => app.id === chosen));
   const own = $derived(kept.sites.find((site) => site.url === chosen));
-  // A chosen site that was taken off leaves the cursor on the search.
-  const focus = $derived(app || own ? chosen : "search");
+  // A chosen site that was taken off leaves the cursor on the search, as does what played, closed.
+  const focus = $derived(app || own || (chosen === PLAYING && web.now) ? chosen : "search");
   $effect(() => {
     remembered.key = focus;
   });
@@ -82,6 +86,7 @@
   function press(key: string) {
     chosen = key;
     if (key === "search") write();
+    else if (key === PLAYING) open(web.now!.url);
     else open(shown.find((app) => app.id === key)?.url ?? key);
   }
 
@@ -94,8 +99,7 @@
       case "right":
         return go(action);
       case "confirm":
-        if (focus === "search") return write();
-        return open(app?.url ?? focus);
+        return press(focus);
       case "options":
         cue("menuOpen");
         return onOptions(own ?? null, app ?? null);
@@ -110,7 +114,7 @@
     // From the search, which is over all of them, to the first.
     if (focus === "search" && direction === "down") {
       cue("move");
-      chosen = shown[0].id;
+      chosen = web.now ? PLAYING : shown[0].id;
       return;
     }
     const within = root;
@@ -152,7 +156,7 @@
   <ScreenTitle place="browser" name={say.places.browser} />
   <Hints
     hints={[
-      { button: "confirm", label: focus === "search" ? say.browser.write : say.common.open },
+      { button: "confirm", label: focus === "search" ? say.browser.write : focus === PLAYING ? say.browser.goBack : say.common.open },
       { button: "options", label: say.common.options },
       { button: "back", label: say.common.back },
     ]}
@@ -165,6 +169,23 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L21 21" /></svg>
       {say.browser.hint}
     </button>
+
+    {#if web.now}
+      {@const { url, page: title, icon, picture } = web.now}
+      <button class="site playing" class:focused={focus === PLAYING} tabindex="-1" data-key={PLAYING} onclick={() => press(PLAYING)}>
+        <span class="picture" class:wide={picture}>
+          {#key picture}
+            <FallbackImage sources={picture ? [convertFileSrc(picture, "remote")] : []} alt="">
+              {#snippet fallback()}<span class="icon"><SiteIcon site={{ url, title, icon }} /></span>{/snippet}
+            </FallbackImage>
+          {/key}
+        </span>
+        <span class="text">
+          <span class="name">{web.now.title || title}</span>
+          <span class="host">{web.now.artist ? `${web.now.artist} · ` : ""}{web.now.playing ? say.browser.playing(web.now.site) : say.browser.paused(web.now.site)}</span>
+        </span>
+      </button>
+    {/if}
 
     <div class="apps" class:nine={shown.length > 8}>
       {#each shown as app (app.id)}
@@ -268,7 +289,8 @@
     transform: scale(1.06);
   }
 
-  .search.focused {
+  .search.focused,
+  .playing.focused {
     transform: scale(1.015);
   }
 
@@ -352,6 +374,21 @@
     height: 11vh;
     padding: 0 2vh;
     background: rgb(255 255 255 / 0.07);
+  }
+
+  .playing {
+    height: 10vh;
+    margin-top: 2vh;
+    padding-left: 1.2vh;
+  }
+
+  .picture {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 7.6vh;
+    height: 7.6vh;
+    overflow: hidden;
   }
 
   .icon {

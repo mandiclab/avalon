@@ -6,15 +6,16 @@
 //! Its page is hidden with it, not only the window: to a page that is still
 //! shown the browser keeps reading the controllers, all the while a game plays.
 
-use tauri::{Emitter, Webview, WebviewWindow};
+use tauri::{Emitter, Manager, Webview, WebviewWindow};
 
-use crate::{pads, sleep};
+use crate::{browser, pads, sleep};
 
 const EVENT: &str = "aside";
 
 /// Hides avalon: what it stepped aside for has the screen.
 pub fn step_aside(window: &WebviewWindow) {
     let _ = window.emit(EVENT, true);
+    browser::hush(window.app_handle(), browser::Hush::Aside, true);
     hide(window);
 }
 
@@ -40,5 +41,6 @@ pub fn come_back(window: &WebviewWindow) {
     show(window);
     let _ = window.unminimize();
     let _ = window.set_focus();
+    browser::hush(window.app_handle(), browser::Hush::Aside, false);
     let _ = window.emit(EVENT, false);
 }

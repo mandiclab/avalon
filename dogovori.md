@@ -592,8 +592,24 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
   ni u jednom browseru na Chromiumu, a Lite je od istog autora i čisti i reklame na YouTube-u.
 - Dva prozora: dole stranice, preko njih providan prozor avalona sa trakom, kursorom, tastaturom i menijem. Stranica
   nije deo avalona i ne može da dohvati ništa njegovo.
-- Dok je stranica otvorena avalon iza nje miruje, kao iza igre. Kad se izađe, stranice se gase cele.
+- Dok je stranica otvorena avalon iza nje miruje, kao iza igre. Kad se izađe, stranice se gase cele, osim one koja pušta zvuk.
 - Profil (prijave, kolačići) je svoj, u podacima avalona (`browser/profile`). Lozinke se ne pamte.
+
+**Svira i kad se izađe** (Vuk, 2026-12-24: „da YouTube i YouTube Music i šta god već radi i u pozadini kada se izađe iz browsera")
+- Šta god se čuje na sajtu kad se izađe, svira dalje dok se šeta po avalonu. Pauzirano ili bez zvuka se gasi kao i ranije.
+- **B držan pola sekunde izlazi iz browsera** odakle god, da se snimak ne izgubi idući nazad. Kratak B i dalje ide nazad. Isto je u
+  meniju, „Leave the browser".
+- Na početnoj strani browsera, pod pretragom, je red sa onim što svira: A vraća na tu stranu kakva je ostavljena, a opcije imaju
+  **Close YouTube** (ili kako se već sajt zove). Isto to dobija i levi meni, kad se bude radio.
+- Pločica istog sajta vraća na ono što svira, ne otvara ga ispočetka. Drugi sajt dođe preko njega, a prvi svira dalje dok i taj nešto ne
+  pusti: **čuje se samo ono što je poslednje krenulo**. Tako i iz trake: Spotify preko YouTube-a, i nazad.
+- **Y** bilo gde u avalonu pauzira sajt i pušta ga dalje. **Držan B na YouTube on TV** isto ostavlja snimak da svira. Sopstvena muzika i sajt pauziraju jedno drugo; ambijent i muzika addona ćute dok
+  sajt svira.
+- Ućuti čim igra počne da se pokreće, u Steamovoj prodavnici i dok ide film, pa sam nastavi posle. Uspavljivanje ga pauzira, izlazak iz
+  avalona ga gasi, a „Forget history and sign-ins" ga prvo zatvori.
+- Slika se u pozadini ne crta, pa skoro ništa ne košta (oko 3 % jednog jezgra).
+- Kod: stranica sama kaže šta svira (`page.js`), `leave`, `come_back`, `order` i `hush` u `pages.rs`, a za ekrane avalona
+  `ui/src/lib/browser/playing.svelte.ts`.
 
 **Početna strana**
 - Pretraga gore, pod njom osam aplikacija: YouTube, YouTube Music, TikTok, Twitch, Netflix, Spotify, Instagram, Reddit.
@@ -623,7 +639,7 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
   predlozima. Ako sajt svoje polje krije iza dugmeta, avalon ga otvori; ako pretragu nema, avalonovo polje traži samo na tom sajtu (preko
   Google-a). Za drugi sajt se ide kroz meni, Search or address, ili kroz traku.
 - **B u pretrazi zatvara samo pretragu** (Vuk, 2026-12-24): i tastaturu i predloge sajta. Tek sledeći B ide nazad.
-- Menu dugme meni. B izlazi iz celog ekrana, pa ide nazad, pa sa prve strane u browser avalona.
+- Menu dugme meni. B izlazi iz celog ekrana, pa ide nazad, pa sa prve strane u browser avalona. Držan izlazi odmah.
 - Stranica je široka kao na 1440 tačaka, da se čita sa kauča. Kursor se skloni kad miruje.
 - Windows-ov kursor je sakriven dok je stranica otvorena (sama stranica ga je crtala preko avalona), a vrati se kad se izađe
   (Vuk, 2026-12-21). Pravi miš i dalje radi: pomera avalonov kursor.

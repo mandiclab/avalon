@@ -98,13 +98,85 @@
   const SLIDERS = "input[type=range], [role=slider], tp-yt-paper-slider, .volume, [class*='volume-slider'], [class*='volume-bar']";
   addEventListener("wheel", (event) => event.composedPath().some((node) => node.matches?.(SLIDERS)) && event.stopImmediatePropagation(), { capture: true, passive: true });
 
+  // What plays. Some pages play what is nowhere in them (Spotify), so each is
+  // known by its having been played.
+  const known = new Set();
+  const everyMedia = () => new Set([...document.querySelectorAll("video, audio"), ...known]);
   /** The film or the song that matters: one playing before one that is not, then the biggest. */
   const media = () => {
     const size = (element) => element.clientWidth * element.clientHeight;
-    return [...document.querySelectorAll("video, audio")]
-      .filter((element) => element.readyState > 0)
-      .sort((a, b) => a.paused - b.paused || size(b) - size(a))[0];
+    return [...everyMedia()].filter((element) => element.readyState > 0).sort((a, b) => a.paused - b.paused || size(b) - size(a))[0];
   };
+
+  // avalon shows what is heard, and has it go on out of sight. What is silent (a
+  // picture that moves, a trailer without its sound) is not told of.
+  const isHeard = (element) => !element.paused && !element.ended && !element.muted && element.volume > 0;
+  /** Between two songs nothing plays for a moment: that is no end. */
+  const PAUSE_MS = 1500;
+  const answers = {};
+  let heard = null;
+  let telling = 0;
+  const tellMedia = (sure) => {
+    const now = [...everyMedia()].filter(isHeard).sort((a, b) => (b.duration || 0) - (a.duration || 0))[0];
+    if (!now && !heard) return;
+    if (!now && !sure && !heard.paused) return later(PAUSE_MS, true);
+    // Paused by hand is told at once; ended or emptied, it is waited for the next.
+    if (!now && !sure && (heard.ended || heard.readyState === 0)) return later(PAUSE_MS, true);
+    heard = now ?? heard;
+    const about = navigator.mediaSession?.metadata;
+    const pictures = [...(about?.artwork ?? [])].sort((a, b) => parseInt(b.sizes) - parseInt(a.sizes));
+    say({
+      kind: "media",
+      playing: !!now,
+      // A player within a page has no name to go by: the page's own is.
+      title: (about?.title || (window === top ? document.title : "")).slice(0, 200),
+      artist: (about?.artist || "").slice(0, 200),
+      picture: /^https:/.test(pictures[0]?.src ?? "") ? pictures[0].src : "",
+      position: heard.currentTime || 0,
+      duration: Number.isFinite(heard.duration) ? heard.duration : 0,
+      canNext: !!answers.nexttrack || !!nextButton(),
+      canPrevious: !!answers.previoustrack,
+    });
+  };
+  const nextButton = () => {
+    const button = document.querySelector(".ytp-next-button");
+    return button?.getAttribute("aria-disabled") === "true" ? null : button;
+  };
+  const later = (ms, sure) => {
+    clearTimeout(telling);
+    telling = setTimeout(tellMedia, ms, sure);
+  };
+  const TOLD_ON = ["playing", "pause", "ended", "seeked", "durationchange", "volumechange", "emptied"];
+  const follow = (element) => {
+    if (known.has(element)) return;
+    // Those that are done with are forgotten.
+    for (const old of known) if (old.paused && old !== heard && !old.isConnected) known.delete(old);
+    known.add(element);
+    for (const event of TOLD_ON) element.addEventListener(event, () => later(60, false));
+  };
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function (...args) {
+    follow(this);
+    return play.apply(this, args);
+  };
+  addEventListener("playing", ({ target }) => target instanceof HTMLMediaElement && (follow(target), later(60, false)), true);
+  // What it is called often comes after it has begun; and only the page knows what is next.
+  const session = window.MediaSession?.prototype;
+  const named = session && Object.getOwnPropertyDescriptor(session, "metadata");
+  if (named?.set) {
+    Object.defineProperty(session, "metadata", {
+      ...named,
+      set(value) {
+        named.set.call(this, value);
+        if (heard) later(60, false);
+      },
+    });
+    const setActionHandler = session.setActionHandler;
+    session.setActionHandler = function (action, handler) {
+      setActionHandler.call(this, action, handler);
+      answers[action] = handler;
+    };
+  }
 
   // Its own button first: the player then knows, and keeps its controls over the film.
   const FILLS = [".ytp-fullscreen-button", "[data-a-target='player-fullscreen-button']", "[data-uia='control-fullscreen-enter']"];
@@ -166,7 +238,20 @@
       else playing?.pause();
     },
     pause() {
-      for (const playing of document.querySelectorAll("video, audio")) playing.pause();
+      for (const playing of everyMedia()) if (!playing.paused) playing.pause();
+    },
+    play() {
+      heard?.play().catch(() => {});
+    },
+    next() {
+      if (answers.nexttrack) answers.nexttrack({ action: "nexttrack" });
+      else nextButton()?.click();
+    },
+    previous() {
+      answers.previoustrack?.({ action: "previoustrack" });
+    },
+    seekTo({ position }) {
+      if (heard) heard.currentTime = position;
     },
     seek({ by }) {
       const playing = media();

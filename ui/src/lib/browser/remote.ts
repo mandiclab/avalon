@@ -49,10 +49,12 @@ export function remote(asks: Asks): Pick<Hands, "press" | "release" | "sticks"> 
         return page.key(key, true);
       }
       if (button === "b") {
-        if (!again) {
-          backSince = now;
-          page.tap("Escape");
-        } else if (now - backSince > HOLD_MS) asks.leave();
+        // Not until it is let go: held, it leaves what plays there playing.
+        if (!again) backSince = now;
+        else if (backSince && now - backSince > HOLD_MS) {
+          backSince = 0;
+          asks.leave();
+        }
         return;
       }
       if (again) return;
@@ -66,6 +68,10 @@ export function remote(asks: Asks): Pick<Hands, "press" | "release" | "sticks"> 
     release(button) {
       const key = KEYS[button];
       if (key) page.key(key, false);
+      else if (button === "b" && backSince) {
+        backSince = 0;
+        page.tap("Escape");
+      }
     },
 
     sticks({ x, y }: Stick) {

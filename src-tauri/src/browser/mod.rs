@@ -8,6 +8,10 @@
 //! cursor and the keyboard. It has the focus all the while, hears the
 //! controller, and passes on what the pages are to feel.
 //!
+//! A page that plays something goes on when the browser is left, out of sight.
+//! avalon is told what it is (`browser-playing`), and has it paused, brought
+//! back and closed from there.
+//!
 //! On other systems there is no such engine to build on: a page opens in the
 //! user's own browser.
 
@@ -109,6 +113,50 @@ struct PageState {
     tv: bool,
 }
 
+/// What a page plays while it is not the one in front.
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Playing {
+    /// The page: where it is, what it is called, its icon.
+    url: String,
+    page: String,
+    icon: String,
+    title: String,
+    artist: String,
+    /// Its picture's address; "" when it has none.
+    picture: String,
+    playing: bool,
+    /// Seconds into it as this is told, and how long it is (0: unknown, or a broadcast).
+    position: f64,
+    duration: f64,
+    can_next: bool,
+    can_previous: bool,
+}
+
+/// What avalon may have it do.
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase", tag = "kind", content = "value")]
+pub enum Order {
+    Play,
+    Pause,
+    Next,
+    Previous,
+    /// To this second.
+    Seek(f64),
+    Close,
+}
+
+/// Why it is silent for a while: it goes on by itself once no reason is left.
+#[derive(Clone, Copy, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum Hush {
+    /// avalon stepped aside, for a game or the store.
+    Aside,
+    /// A game is starting.
+    Starting,
+    Film,
+}
+
 /// Brings the window over avalon and has it open `url`.
 #[tauri::command(async)]
 pub fn browser_open(app: AppHandle, asked: State<'_, Asked>, url: String) -> CommandResult<()> {
@@ -146,12 +194,35 @@ pub fn browser_begin(app: AppHandle, url: String, top: i32) -> CommandResult<boo
     Ok(blocks)
 }
 
+/// What plays out of sight, if anything does.
+#[tauri::command(async)]
+pub fn browser_playing(app: AppHandle) -> CommandResult<Option<Playing>> {
+    layers::on_main(&app, pages::playing)
+}
+
+#[tauri::command]
+pub fn browser_order(order: Order) {
+    pages::order(order);
+}
+
+/// A game is starting, or no longer.
+#[tauri::command]
+pub fn browser_hush(app: AppHandle, on: bool) {
+    hush(&app, Hush::Starting, on);
+}
+
+/// What plays out of sight is silent for as long as something else is to be heard.
+pub fn hush(app: &AppHandle, why: Hush, on: bool) {
+    let _ = app.run_on_main_thread(move || pages::hush(why, on));
+}
+
 /// Which strip of the window the page has: from `top` to `bottom`.
 #[tauri::command]
 pub fn browser_layout(top: i32, bottom: i32) {
     pages::lay_out(top, bottom);
 }
 
+/// Another site; one that plays is not left for it, but stays under it.
 #[tauri::command]
 pub fn browser_visit(url: String) {
     pages::visit(&url);
@@ -190,10 +261,10 @@ pub fn browser_answer(yes: bool) {
     pages::answer(yes);
 }
 
-/// The window covers the pages again: they go, and avalon wakes behind it.
+/// The window covers the pages again: they go, but for one that plays, and avalon wakes behind it.
 #[tauri::command(async)]
 pub fn browser_end(app: AppHandle) -> CommandResult<()> {
-    layers::on_main(&app, pages::end)?;
+    layers::on_main(&app, pages::leave)?;
     layers::wake(&app);
     Ok(())
 }
@@ -204,9 +275,10 @@ pub fn browser_hide(app: AppHandle) {
     layers::leave(&app, LABEL);
 }
 
-/// Forgets every page visited, its cookies and sign-ins. Only while no page is open.
+/// Forgets every page visited, its cookies and sign-ins. What still plays is closed first.
 #[tauri::command(async)]
 pub fn browser_forget(app: AppHandle) -> CommandResult<()> {
+    layers::on_main(&app, pages::end)?;
     pages::forget(&folder(&app)?).map_err(CommandError::from)
 }
 

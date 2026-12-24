@@ -2,6 +2,8 @@
 // like any other (media.svelte.ts). While it is on it has the player to itself.
 
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { untrack } from "svelte";
+import { pauseWeb, web } from "../browser/playing.svelte";
 import { say } from "../lang";
 import { command, hold, media, OWN, release, report, type Command, type Source } from "../media.svelte";
 import { stage } from "../stage.svelte";
@@ -128,6 +130,8 @@ function start(lands: number): void {
 
 function play(): void {
   if (!wanted || stage.quiet) return;
+  // The last to begin is heard, here or in the browser.
+  if (web.now?.playing) pauseWeb();
   // Not played because another was asked for meanwhile, or because it cannot be: then "error" says so.
   player().play().catch(() => {});
 }
@@ -173,7 +177,15 @@ export function watchSongs(): () => void {
       if (stage.quiet) {
         audio.pause();
         tell();
-      } else play();
+      } else untrack(() => !web.now?.playing && play());
+    });
+    // A site that plays out of sight pauses it, as if by hand.
+    let plays = false;
+    $effect(() => {
+      const now = web.now?.playing ?? false;
+      if (now === plays) return;
+      plays = now;
+      if (now && media.own && audio) untrack(() => send({ action: "pause" }));
     });
     // Paused, it makes way for the music of the next game chosen, if something plays that.
     let game = stage.game?.id;
