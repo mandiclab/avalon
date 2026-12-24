@@ -679,6 +679,9 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
   a levo i desno kroz tekst. Čim se palac pomeri, A opet kuca. Važi svuda gde je ova tastatura, i u pretrazi celog avalona.
 - X briše, Y razmak, LB velika slova (dvaput: stalno), RB znakovi, Menu dugme Enter, B zatvara. Kroz tekst se ide
   tasterima < i > pored razmaka.
+- **Dolazi lagano** (Vuk, 2026-12-24: otvaranje mu je bilo previše naglo, i sa strane i iz browsera; hoće "lepo prefinjeno lagano kao i
+  ostatak avalona"): tastatura, polje za pretragu i zatamnjenje iza njih izrone zajedno, malo odozdo, za 650 ms (šablon Površina u motion.ts),
+  a odu za 320 ms. Kuca se odmah, ne čeka se kraj. Tek kad tastatura stigne, stranica se skupi, i polako dođe do polja.
 - Dolazi sama kad se klikne u polje; stranica se skupi iznad nje. Sa pravom tastaturom se ne crta, samo se kuca.
 
 ## Media
@@ -1027,6 +1030,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | Strana igre | 420 ms | kreće odmah, mekano se smiri | Omot raste iz reda na stranu i pozadina se zatamni; ostali omoti odu za 280 ms, a logo, Play, brojke i dugmad dođu od 140. ms, svako 40 ms za prethodnim. Nazad isto unazad, za petinu brže |
 | Drugi nivo | 480 ms | kreće odmah, mekano se smiri | Pozadina strane igre se zamagli, omot ode u ugao, redovi se podignu; nazad za petinu brže |
 | List uputstva | oko 1 s | kreće odmah, mekano legne | Okretanje lista uputstva; sledeći može da krene pre nego što prethodni legne |
+| Površina  | 650 ms   | brz početak, nežan kraj | Tastatura i pretraga dolaze preko ekrana, malo odozdo; odu za 320 ms, lagan početak i kraj |
 | Element   | 280 ms   | brz početak, nežan kraj | Izbor igre, skrol reda, naslov            |
 | Klizanje  | 450 ms   | odlučan početak, mekano sletanje (quart) | Pomeranje igre u redu i susedi koji se sklanjaju |
 | Pritisak  | 380 ms   | odlučan početak, mekano vraćanje | Dodavanje i uklanjanje igre |

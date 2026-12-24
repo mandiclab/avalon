@@ -20,12 +20,11 @@
 </script>
 
 <script lang="ts">
-  import { cubicOut } from "svelte/easing";
   import { cue } from "../audio";
   import Hints from "../components/Hints.svelte";
   import { clickingTriggers, input, onAction, STICK_DEAD_ZONE, takePad, type PadButton, type Stick } from "../input";
   import { say } from "../lang";
-  import { duration, easing } from "../motion";
+  import { duration, easing, surface } from "../motion";
   import { HALF, keyAt, leaned, LAYOUTS, REST, ROWS, settle, type KeyCap, type Layout, type PlacedKey, type Side, type Spot } from "./keys";
 
   // The on-screen keyboard, for both thumbs. Each has its half and rests on the
@@ -258,12 +257,6 @@
     enter: "M19 5.5V13H5.5M10 8.5L5.5 13l4.5 4.5",
   };
 
-  // It rises from under the screen, and goes back there.
-  const rise = (_node: Element) => ({
-    duration: duration.element,
-    easing: cubicOut,
-    css: (_t: number, u: number) => `transform: translateY(${u * 100}%)`,
-  });
 </script>
 
 {#snippet cap(key: PlacedKey, thumb: boolean)}
@@ -282,7 +275,7 @@
 {/snippet}
 
 {#if input.device !== "keyboard"}
-  <div class="keyboard" style:height="{KEYBOARD_VH}vh" transition:rise role="group" aria-label={say.keyboard.name}>
+  <div class="keyboard" style:height="{KEYBOARD_VH}vh" transition:surface={{ by: "24%" }} role="group" aria-label={say.keyboard.name}>
     <div class="keys" style:--key="{KEY}vh" style:--tall="{TALL}vh" style:--space="{SPACE}vh" style:width="{left(2 * HALF) - SPACE}vh" style:height="{ROWS * (TALL + SPACE) - SPACE}vh">
       {#each LAYOUTS[layout] as key (`${key.row} ${key.x}`)}
         <span

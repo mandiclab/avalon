@@ -1,7 +1,5 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { cubicOut } from "svelte/easing";
-  import { fade } from "svelte/transition";
   import { cue } from "../audio";
   import Field from "../browser/Field.svelte";
   import Keyboard from "../browser/Keyboard.svelte";
@@ -13,7 +11,7 @@
   import { KIND } from "../media/kinds";
   import { library, nameOf, readAgain } from "../media/library.svelte";
   import Picture from "../media/Picture.svelte";
-  import { duration, textRise } from "../motion";
+  import { surface, textRise } from "../motion";
   import { find, prepare, type Thing } from "../search";
   import type { Game, Image } from "../types";
 
@@ -115,8 +113,8 @@
   }
 </script>
 
-<div class="veil" transition:fade={{ duration: duration.element, easing: cubicOut }}></div>
-<div class="search" transition:fade={{ duration: duration.micro, easing: cubicOut }}>
+<div class="veil" transition:surface={{ by: "0px" }}></div>
+<div class="search" transition:surface={{ by: "3vh" }}>
   <Field {written} chosen={index === -1} hint={say.search.hint} />
   <ul>
     {#each rows as row, i (row.key)}

@@ -96,7 +96,7 @@
     const room = setTimeout(async () => {
       await page.layout(top, bottom);
       page.tell({ task: "reveal" });
-    }, duration.element);
+    }, duration.scene);
     return () => clearTimeout(room);
   });
 

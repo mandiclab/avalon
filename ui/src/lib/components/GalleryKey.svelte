@@ -1,13 +1,11 @@
 <script lang="ts">
-  import { cubicOut } from "svelte/easing";
-  import { fade } from "svelte/transition";
   import { cue } from "../audio";
   import Field from "../browser/Field.svelte";
   import Keyboard from "../browser/Keyboard.svelte";
   import { erased, line, moved, typed } from "../browser/line";
   import { giveKey } from "../gallery.svelte";
   import { say } from "../lang";
-  import { duration } from "../motion";
+  import { surface } from "../motion";
 
   // Where the user gives avalon their key for SteamGridDB: written, or pasted
   // (what was copied on the site). It is tried at once, and kept only if it is
@@ -62,8 +60,8 @@
   }
 </script>
 
-<div class="veil" transition:fade={{ duration: duration.element, easing: cubicOut }}></div>
-<div class="ask" transition:fade={{ duration: duration.micro, easing: cubicOut }}>
+<div class="veil" transition:surface={{ by: "0px" }}></div>
+<div class="ask" transition:surface={{ by: "3vh" }}>
   <h2>{say.artwork.keyTitle}</h2>
   <p>{say.artwork.keyAbout}</p>
   <Field {written} chosen={way === -1} hint={say.artwork.keyHint} />

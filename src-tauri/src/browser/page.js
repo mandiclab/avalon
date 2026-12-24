@@ -219,7 +219,7 @@
     },
     reveal() {
       const field = focused();
-      if (isField(field)) field.scrollIntoView({ block: "center" });
+      if (isField(field)) field.scrollIntoView({ block: "center", behavior: "smooth" });
     },
     fill() {
       if (document.fullscreenElement) return tasks.shrink();

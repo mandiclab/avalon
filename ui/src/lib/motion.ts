@@ -146,6 +146,24 @@ export function viewSwap(_node: Element, { leaving }: { leaving: boolean }): Tra
   };
 }
 
+const there = new WeakSet<Element>();
+
+/**
+ * What is written into, and what it is written with, coming over the screen
+ * (scene): it rises the last bit of the way (`by`, a CSS length) as it fades in,
+ * and goes the same way in half the time (screen). For `transition:`, so one
+ * that is closed while still coming turns back from where it is.
+ */
+export function surface(node: Element, { by }: { by: string }): TransitionConfig {
+  const leaving = there.has(node);
+  there.add(node);
+  return {
+    duration: leaving ? duration.screen : duration.scene,
+    easing: leaving ? cubicInOut : cubicOut,
+    css: (t, u) => `opacity: ${t}; transform: translateY(calc(${by} * ${u}));`,
+  };
+}
+
 /** A line of text appearing (element): rises a little while fading in. */
 export function textRise(_node: Element): TransitionConfig {
   return {

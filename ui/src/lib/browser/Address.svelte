@@ -1,9 +1,7 @@
 <script lang="ts">
-  import { cubicOut } from "svelte/easing";
-  import { fade } from "svelte/transition";
   import { cue } from "../audio";
   import { say } from "../lang";
-  import { duration, textRise } from "../motion";
+  import { surface, textRise } from "../motion";
   import Field from "./Field.svelte";
   import Keyboard from "./Keyboard.svelte";
   import { erased, line, moved, typed } from "./line";
@@ -49,8 +47,8 @@
   }
 </script>
 
-<div class="veil" transition:fade={{ duration: duration.element, easing: cubicOut }}></div>
-<div class="address" transition:fade={{ duration: duration.micro, easing: cubicOut }}>
+<div class="veil" transition:surface={{ by: "0px" }}></div>
+<div class="address" transition:surface={{ by: "3vh" }}>
   <Field {written} chosen={index === -1} hint={within ? say.browser.searchOn(hostOf(within)) : current ? hostOf(current) : say.browser.hint} />
   <ul>
     {#each known as site, i (site.url)}
