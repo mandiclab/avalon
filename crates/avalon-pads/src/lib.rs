@@ -8,9 +8,19 @@
 mod sdl;
 mod touch;
 
-use std::{collections::HashMap, marker::PhantomData, time::Instant};
+use std::{
+    collections::HashMap,
+    marker::PhantomData,
+    time::{Duration, Instant},
+};
 
 pub use touch::{ACROSS, Touch};
+
+/// One not touched for so long while another was used has been put down: nobody plays with it.
+const PUT_DOWN: Duration = Duration::from_secs(60);
+/// While it connects, a PlayStation one over Bluetooth shows a light of its own
+/// and may miss the one it is given: after so long it is given it once more.
+const CONNECTED: Duration = Duration::from_secs(5);
 
 /// Whose buttons it has, for what is shown on the screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,6 +75,14 @@ impl State {
     pub fn holds(&self, button: Button) -> bool {
         self.buttons & (1 << button as u32) != 0
     }
+
+    /// Someone has it in their hands: a stick that does not lie quite straight says nothing.
+    fn in_hand(&self) -> bool {
+        const PUSHED: u8 = 25;
+        self.buttons != 0
+            || self.touch.on
+            || (self.sticks.iter().chain(&self.triggers)).any(|way| way.unsigned_abs() > PUSHED)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -94,6 +112,11 @@ pub struct Pad {
     sony: bool,
     /// What it was last given; none: nothing yet.
     lit: Option<[u8; 3]>,
+    came: Instant,
+    /// It has been given its light again after connecting.
+    lit_again: bool,
+    /// When it was last in someone's hands, since a controller last came.
+    used: Option<Instant>,
     feels: Triggers,
     fingers: touch::Follower,
     handle: sdl::Handle,
@@ -139,6 +162,8 @@ impl Pads {
         self.pads
             .retain(|pad| there.contains(&pad.handle.instance()) && pad.handle.connected());
         let mut changed = self.pads.len() != before;
+        let now = Instant::now();
+        let mut came = false;
         for instance in there {
             if self
                 .pads
@@ -158,19 +183,29 @@ impl Pads {
                     wireless: handle.wireless(),
                     sony: handle.sony(),
                     lit: None,
+                    came: now,
+                    lit_again: false,
+                    used: None,
                     feels: Triggers::Free,
                     fingers: touch::Follower::default(),
                     handle,
                 });
-                changed = true;
+                came = true;
             }
         }
-        let now = Instant::now();
+        changed |= came;
         for pad in &mut self.pads {
+            // One is often turned on (or paired) in place of the one held until now.
+            if came {
+                pad.used = None;
+            }
             pad.state = pad.handle.state();
             let pressed = pad.state.holds(Button::Touchpad);
             pad.state.touch = pad.fingers.read(pad.handle.fingers(), pressed, now);
             pad.battery = pad.handle.battery();
+            if !came && pad.state.in_hand() {
+                pad.used = Some(now);
+            }
         }
         changed
     }
@@ -213,21 +248,41 @@ impl Pads {
         }
     }
 
-    /// Gives each its light, where it has one that can be reached: `colour` is
-    /// asked with the player's number, from 0. Only what is new is sent.
-    pub fn light(&mut self, colour: impl Fn(usize) -> [u8; 3]) {
+    /// Those that are played with, if there are two or more. One that only lies
+    /// there turned on is not a player's.
+    fn players(&self) -> Vec<u32> {
+        let last = self.pads.iter().filter_map(|pad| pad.used).max();
+        let played = |pad: &&Pad| {
+            pad.used
+                .zip(last)
+                .is_some_and(|(used, last)| last.duration_since(used) < PUT_DOWN)
+        };
+        let mut players: Vec<u32> = self.pads.iter().filter(played).map(|pad| pad.id).collect();
+        if players.len() < 2 {
+            return Vec::new();
+        }
         // The one that was there first is the first player, also when it comes back.
-        let mut players: Vec<u32> = self.pads.iter().map(|pad| pad.id).collect();
         players.sort_unstable();
+        players
+    }
+
+    /// Gives each its light, where it has one that can be reached: `colour` is
+    /// asked with the player's number, from 0, when two or more play. Only what
+    /// is new is sent.
+    pub fn light(&mut self, colour: impl Fn(Option<usize>) -> [u8; 3]) {
+        let players = self.players();
         for pad in &mut self.pads {
             if !pad.open_to_effects(self.full) {
                 pad.lit = None;
                 continue;
             }
-            let player = players.iter().position(|id| *id == pad.id).unwrap_or(0);
-            let colour = colour(player);
+            if !pad.lit_again && pad.came.elapsed() > CONNECTED {
+                pad.lit_again = true;
+                pad.lit = None;
+            }
+            let colour = colour(players.iter().position(|id| *id == pad.id));
             if pad.lit != Some(colour) {
-                pad.handle.light(colour);
+                pad.handle.light(colour, pad.lit.is_none());
                 pad.lit = Some(colour);
             }
         }

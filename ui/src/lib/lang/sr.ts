@@ -669,7 +669,7 @@ export const sr: Texts = {
     strength: "Jačina boje",
     brightness: "Osvetljenost",
     mix: "Podesi",
-    players: "Sa dva ili više kontrolera svaki igrač ima svoju boju.",
+    players: "Dok se koriste dva ili više kontrolera, svaki igrač ima svoju boju.",
   },
 
   settings: {

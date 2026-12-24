@@ -676,7 +676,7 @@ export const en = {
     strength: "Strength",
     brightness: "Brightness",
     mix: "Mix",
-    players: "With two or more controllers, each player has a colour of their own.",
+    players: "While two or more controllers are being used, each player has a colour of their own.",
   },
 
   settings: {

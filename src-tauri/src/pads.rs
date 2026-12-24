@@ -39,7 +39,7 @@ const BATTERY: Duration = Duration::from_secs(2);
 /// Sticks alone are told of this often: more than a screen can show.
 const STICKS: Duration = Duration::from_millis(8);
 
-/// The lights of the players when there are two or more: blue, red, green, pink.
+/// The lights of the players when two or more play: blue, red, green, pink.
 const PLAYERS: [[u8; 3]; 4] = [[0, 70, 255], [255, 16, 16], [20, 220, 40], [255, 40, 160]];
 
 /// The pages that follow the controllers now, by the names of their windows.
@@ -84,7 +84,7 @@ enum Task {
 /// What the interface wants of the controllers beside being told of them.
 #[derive(Clone, Copy, serde::Deserialize)]
 pub struct Dress {
-    /// The colour of their light when only one is there; none: no light at all.
+    /// The colour of their light when only one is played with; none: no light at all.
     light: Option<[u8; 3]>,
     /// A PlayStation one over Bluetooth may be had to speak in full (see avalon-pads).
     full: bool,
@@ -174,6 +174,15 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
     let mut mouse = Mouse::new();
     loop {
         let changed = pads.read();
+        if changed {
+            let names: Vec<&str> = pads.all().iter().map(|pad| pad.name.as_str()).collect();
+            let there = if names.is_empty() {
+                "none".into()
+            } else {
+                names.join(", ")
+            };
+            log::note("controllers", format!("connected now: {there}"));
+        }
 
         let held = pads.all().iter().any(|pad| pad.state.holds(Button::Main));
         if held && !main_held {
@@ -225,11 +234,10 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
                 full = allowed;
                 pads.set_full(full);
             }
-            let several = pads.all().len() > 1;
-            pads.light(|player| match dress.light {
-                Some(_) if several => PLAYERS[player % PLAYERS.len()],
-                Some(colour) => colour,
-                None => [0; 3],
+            pads.light(|player| match (dress.light, player) {
+                (Some(_), Some(player)) => PLAYERS[player % PLAYERS.len()],
+                (Some(colour), None) => colour,
+                (None, _) => [0; 3],
             });
         }
         // Never left clicking in a game.

@@ -238,8 +238,15 @@ impl Handle {
         unsafe { SDL_RumbleGamepad(self.pad, force(strong), force(weak), milliseconds) };
     }
 
-    pub fn light(&self, [red, green, blue]: [u8; 3]) {
-        unsafe { SDL_SetGamepadLED(self.pad, red, green, blue) };
+    /// `anew`: whatever it was given before. The same colour twice within five
+    /// seconds SDL keeps to itself, so one that is next to it goes first.
+    pub fn light(&self, [red, green, blue]: [u8; 3], anew: bool) {
+        unsafe {
+            if anew {
+                SDL_SetGamepadLED(self.pad, red, green, blue ^ 1);
+            }
+            SDL_SetGamepadLED(self.pad, red, green, blue);
+        }
     }
 
     pub fn triggers(&self, feel: Triggers) {
@@ -378,18 +385,50 @@ mod tests {
         pads.read();
         assert!(pads.all().iter().any(|pad| pad.family == Family::Steam));
 
-        // Each player has a light of their own, sent once.
-        attach(0x054c, 0x0ce6);
+        // The light, sent once: everyone's own when two play, but the common one
+        // while the other only lies there, as after a new one is paired with it.
+        let press = |pads: &mut crate::Pads, stick| {
+            for down in [true, false] {
+                // SAFETY: it is open until the test ends.
+                unsafe { SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_SOUTH.0, down) };
+                pads.read();
+                pads.read();
+            }
+        };
+        let lights = |pads: &mut crate::Pads| {
+            LIGHTS.lock().unwrap().clear();
+            for _ in 0..3 {
+                pads.light(|player| player.map_or([7, 7, 7], |player| [player as u8, 9, 9]));
+                pads.read();
+            }
+            let mut lit = std::mem::take(&mut *LIGHTS.lock().unwrap());
+            // Not those that only go before.
+            lit.retain(|[_, _, blue]| blue % 2 == 1);
+            lit
+        };
+        let (_, old) = attach(0x054c, 0x0ce6);
         pads.read();
-        LIGHTS.lock().unwrap().clear();
-        for _ in 0..3 {
-            pads.light(|player| [player as u8, 9, 9]);
-            pads.read();
+        press(&mut pads, old);
+        assert_eq!(lights(&mut pads), [[7, 7, 7]; 2]);
+        let (_, new) = attach(0x054c, 0x0ce6);
+        pads.read();
+        press(&mut pads, new);
+        assert_eq!(lights(&mut pads), [[7, 7, 7]]);
+        press(&mut pads, old);
+        assert_eq!(lights(&mut pads), [[0, 9, 9], [1, 9, 9]]);
+        // Put down, it leaves the other one alone again.
+        for pad in &mut pads.pads {
+            pad.used = pad.used.and_then(|used| used.checked_sub(crate::PUT_DOWN));
         }
-        let first = (pads.all().len() - 2) as u8;
-        assert_eq!(*LIGHTS.lock().unwrap(), [[first, 9, 9], [first + 1, 9, 9]]);
+        press(&mut pads, new);
+        assert_eq!(lights(&mut pads), [[7, 7, 7]; 2]);
         pads.forget_lights();
-        pads.light(|_| [1, 2, 3]);
-        assert_eq!(LIGHTS.lock().unwrap().len(), 4);
+        assert_eq!(lights(&mut pads).len(), 3);
+        // Once more when it has surely connected.
+        for pad in &mut pads.pads {
+            pad.came = pad.came.checked_sub(crate::CONNECTED).unwrap();
+        }
+        assert_eq!(lights(&mut pads).len(), 3);
+        assert_eq!(lights(&mut pads).len(), 0);
     }
 }
