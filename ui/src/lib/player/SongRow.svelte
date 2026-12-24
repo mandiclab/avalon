@@ -2,6 +2,7 @@
   import { say } from "../lang";
   import { clock, songName, tagsOf, type Source, type Tags } from "../media.svelte";
   import type { Listed } from "../players.svelte";
+  import { cliffOf } from "./cliffs.svelte";
   import Quality from "./Quality.svelte";
   import { gradeOf } from "./quality";
 
@@ -40,7 +41,7 @@
   </span>
   <span class="title">{song.title ?? songName(song.file, tags)}</span>
   <span class="artist">{artist ?? ""}</span>
-  {#if format}<span class="quality"><Quality grade={gradeOf(format)} /></span>{/if}
+  {#if format}<span class="quality"><Quality grade={gradeOf(format, cliffOf(song.file))} /></span>{/if}
   <span class="length">{length ? clock(length) : ""}</span>
 </div>
 

@@ -510,7 +510,7 @@ export const sr: Texts = {
     parts: { home: "Početna lista", playlists: "Plejliste", albums: "Albumi", artists: "Izvođači", folders: "Folderi", songs: "Pesme" },
     sorts: { own: "Kako su poređane", title: "Ime", artist: "Izvođač", year: "Godina", added: "Najnovije", quality: "Kvalitet", length: "Trajanje" },
     turned: "Obrnuto",
-    shows: { all: "Sve", high: "Visok i bolji", low: "Slab" },
+    shows: { all: "Sve", high: "Visok i bolji", low: "Slab", fake: "Napravljeno od MP3" },
     eachItsOwn: "Svaki deo pamti svoje",
     unknownArtist: "Nepoznat izvođač",
     saveAs: "Sačuvaj kao plejlistu",

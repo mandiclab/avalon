@@ -5,7 +5,8 @@ import { byName } from "../media/arrange";
 import type { Album, Song } from "../media/library.svelte";
 import type { Place, SongLook, SongSort } from "../media/looks.svelte";
 import { say } from "../lang";
-import { gradeOf, type Grade } from "./quality";
+import { cliffOf } from "./cliffs.svelte";
+import { gradeOf, isFake, type Grade } from "./quality";
 
 export type Part = "home" | "playlists" | "albums" | "artists" | "folders" | "songs";
 export const PARTS: Part[] = ["home", "playlists", "albums", "artists", "folders", "songs"];
@@ -19,11 +20,11 @@ export interface Group {
   songs: Song[];
 }
 
-const grade = (song: Song): Grade | 0 => (song.format ? gradeOf(song.format) : 0);
+const grade = (song: Song): Grade | 0 => (song.format ? gradeOf(song.format, cliffOf(song.path)) : 0);
 const total = (songs: Song[], of: (song: Song) => number) => songs.reduce((sum, song) => sum + of(song), 0);
 const most = (songs: Song[], of: (song: Song) => number) => songs.reduce((best, song) => Math.max(best, of(song)), 0);
 
-const isShown = ({ show }: SongLook) => (song: Song) => show === "all" || (show === "high" ? grade(song) >= 3 : grade(song) === 1);
+const isShown = ({ show }: SongLook) => (song: Song) => show === "all" || (show === "high" ? grade(song) >= 3 : show === "low" ? grade(song) === 1 : !!song.format && isFake(song.format, cliffOf(song.path)));
 
 type Order<T> = Partial<Record<SongSort, (a: T, b: T) => number>>;
 

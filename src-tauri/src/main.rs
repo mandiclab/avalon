@@ -28,6 +28,7 @@ mod play;
 mod remote_images;
 mod screens;
 mod sleep;
+mod songs;
 mod sound;
 mod storage;
 mod stood;
@@ -164,6 +165,9 @@ macro_rules! handler {
             media::media_tickets,
             media::media_ticket_away,
             media::media_lists,
+            songs::song_sight,
+            songs::song_cliffs,
+            songs::song_cliffs_rest,
             media::media_list_keep,
             media::media_list_make,
             media::media_list_rename,
@@ -294,6 +298,7 @@ fn main() {
             app.manage(browser::Asked::default());
             app.manage(film::Asked::default());
             app.manage(media::Media::new(app.handle())?);
+            app.manage(songs::Songs::new(app.handle())?);
             app.manage(feed::Feeds::open(&paths.app_data_dir()?));
             app.manage(game_music::GameMusic::open(
                 &paths.app_data_dir()?,

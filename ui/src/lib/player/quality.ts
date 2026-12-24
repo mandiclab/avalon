@@ -12,7 +12,16 @@ const CD_HZ = 48_000;
 const LOW_KBPS: Record<string, number> = { Opus: 96, AAC: 128, Vorbis: 128 };
 const LOW_KBPS_MP3 = 160;
 
-export function gradeOf({ kind, lossless, kbps, rate }: Format): Grade {
+/** The sound of an MP3 stops below this, however good it is; of a poor one below the other. */
+const MP3_STOPS_HZ = 20_700;
+const POOR_MP3_STOPS_HZ = 17_500;
+
+/** Probably made from an MP3, by where its sound stops: it says it has everything, but has not. */
+export const isFake = ({ lossless }: Format, cliff: number | null): boolean => lossless && cliff !== null && cliff < MP3_STOPS_HZ;
+
+export function gradeOf(format: Format, cliff: number | null = null): Grade {
+  const { kind, lossless, kbps, rate } = format;
+  if (isFake(format, cliff)) return cliff! <= POOR_MP3_STOPS_HZ ? 1 : 2;
   if (lossless) return (rate ?? 0) > CD_HZ ? 4 : 3;
   return kbps !== null && kbps <= (LOW_KBPS[kind] ?? LOW_KBPS_MP3) ? 1 : 2;
 }

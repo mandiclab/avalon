@@ -10,6 +10,7 @@
   import Rows from "../media/Rows.svelte";
   import type { Repeat } from "../media/songs.svelte";
   import { duration } from "../motion";
+  import { cliffOf } from "../player/cliffs.svelte";
   import Elapsed from "../player/Elapsed.svelte";
   import { lightOf, PLAIN, type Colour } from "../player/light";
   import Quality from "../player/Quality.svelte";
@@ -68,7 +69,7 @@
     return () => (current = false);
   });
   const format = $derived((list && list.at >= 0 ? list.song(list.at).format : null) ?? tags?.format);
-  const grade = $derived(format && gradeOf(format));
+  const grade = $derived(format && gradeOf(format, file ? cliffOf(file) : null));
   const title = $derived(what && (what.song.title ?? songName(what.song.file, tags)));
   const by = $derived([game ? null : tags?.artist, game?.title ?? tags?.album].filter(Boolean).join(" · "));
 

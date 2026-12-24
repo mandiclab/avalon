@@ -30,6 +30,7 @@
   import { heard, media, tagsOf, type Tags } from "../media.svelte";
   import { duration } from "../motion";
   import { addTo, freeName, HOME, keyOf, lists, makePlaylist, readLists, removePlaylist, renamePlaylist, setList, songsOf, takeOff } from "./lists.svelte";
+  import { watchCliffs } from "./cliffs.svelte";
   import NameList from "./NameList.svelte";
   import SongRow from "./SongRow.svelte";
   import { albumGroup, arrangeGroups, arrangeSongs, byArtist, folderGroup, inFolder, PARTS, placeOf, within, type Group } from "./view";
@@ -73,6 +74,7 @@
 
   const albums = $derived(library.all?.albums ?? []);
   const everything = $derived(albums.flatMap(({ songs }) => songs));
+  watchCliffs(() => everything);
   const roots = $derived((library.all?.sources ?? []).filter(({ kind }) => kind === "music").map(({ path }) => path));
   const artists = $derived(byArtist(albums));
   const counts = $derived<Record<Part, number>>({

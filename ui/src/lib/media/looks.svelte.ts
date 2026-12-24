@@ -33,8 +33,8 @@ export interface StartRow {
 export type Place = "home" | "playlists" | "albums" | "artists" | "folders" | "songs" | "playlist" | "album" | "artist";
 /** "own": as they are in the list, or on the album. */
 export type SongSort = "own" | "title" | "artist" | "year" | "added" | "quality" | "length";
-/** By how good they sound: all, High and Studio, or Low. */
-export type SongShow = "all" | "high" | "low";
+/** By how good they sound: all, High and Studio, Low, or those that say they have no loss but were made from an MP3. */
+export type SongShow = "all" | "high" | "low" | "fake";
 
 export interface SongLook {
   sort: SongSort;
@@ -68,7 +68,7 @@ export const SONG_SORTS: Record<Place, SongSort[]> = {
   album: ["own", ...ANY],
   artist: ["own", ...ANY],
 };
-export const SONG_SHOWS: SongShow[] = ["all", "high", "low"];
+export const SONG_SHOWS: SongShow[] = ["all", "high", "low", "fake"];
 export const SIZES: Size[] = ["small", "medium", "large"];
 export const SHAPES: Shape[] = ["posters", "pictures"];
 

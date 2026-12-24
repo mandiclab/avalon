@@ -11,6 +11,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 avalon-addons = { workspace = true, optional = true }
+avalon-audio.workspace = true
 avalon-core.workspace = true
 avalon-media.workspace = true
 avalon-pads.workspace = true

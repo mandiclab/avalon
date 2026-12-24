@@ -522,7 +522,7 @@ export const en = {
     parts: { home: "Home list", playlists: "Playlists", albums: "Albums", artists: "Artists", folders: "Folders", songs: "Songs" },
     sorts: { own: "Its own order", title: "Name", artist: "Artist", year: "Year", added: "Newest", quality: "Quality", length: "Length" },
     turned: "Turned round",
-    shows: { all: "Everything", high: "High and better", low: "Low" },
+    shows: { all: "Everything", high: "High and better", low: "Low", fake: "Made from an MP3" },
     eachItsOwn: "Every part remembers its own",
     unknownArtist: "Unknown artist",
     saveAs: "Save as playlist",

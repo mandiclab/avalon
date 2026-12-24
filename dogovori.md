@@ -248,7 +248,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   i ponavljanje (lista, pa jedna pesma), i jačina. Soba oko njega svetli bojom omota. Kursor počne na dugmetu za puštanje; gore je linija (levo i desno po 5 s), pa
   lista, a iz liste levo ili desno vodi pravo na dugmad, koliko god da je duga. X pušta i pauzira, LB i RB menjaju pesmu, **desna palica gore i dole je
   jačina** (+ i - na tastaturi); isto u levom meniju za ceo računar i u filmu. Isti plejer ima i Game Music, sa pesmama te igre. Ko ga otvori iz Game Music, muzika te igre
-  ostaje i kad se sa nje ode. Kvalitet: MP3 do 160 kbps je Low, ostalo sa gubitkom Good, bez gubitka High, a preko 48 kHz Studio. Kod: `views/Music.svelte`, `player/`.
+  ostaje i kad se sa nje ode. Kvalitet: MP3 do 160 kbps je Low, ostalo sa gubitkom Good, bez gubitka High, a preko 48 kHz Studio.
+  **FLAC napravljen od MP3** se prepozna: zvuk mu naglo prestane tamo gde i kod MP3 (ispod 20,7 kHz), pa je Good, ili Low ako prestane do 17,5 kHz. Piše se
+  „probably made from an MP3”, nikad kao sigurno. avalon svaku pesmu bez gubitka pogleda jednom, dok je muzika na ekranu, jednu po jednu, i zapamti.
+  U Show postoji i „Made from an MP3”. Kod: `crates/avalon-audio`, `src-tauri/src/songs.rs`, `player/cliffs.svelte.ts`. Kod: `views/Music.svelte`, `player/`.
   **Jačina:** muzika iz igara počinje na 30%, da bude diskretna (Vuk, 2026-12-15), a svoja muzika na 100%; svaka pamti svoju, i u Settings > Audio stoji ona koja svira.
   **D-pad gore** sa igre na redu plejer ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Omot u uglu može da se sakrije (Corner player u Game Music); plejer u View meniju ostaje (Vuk, 2026-12-14).
 - **Levi meni** (dugme View, M; radi bilo gde; iz početka 2026-12-24, Vuk: "search kao pravi search bar u punoj veličini", Home, Library, Browser "da naslažeš
