@@ -28,10 +28,10 @@
   import PlaceIcon from "./PlaceIcon.svelte";
   import Speaker from "./Speaker.svelte";
 
-  // The View button's menu, from the left: how loud the computer is, chosen as
-  // the menu opens, so left and right are the volume at once, as on a remote; the
+  // The View button's menu, from the left: the search as the bar it opens; the
   // music that plays, what a page of the browser plays since it was left, with
-  // the way to close it, the search as the bar it opens, avalon's places as cubes,
+  // the way to close it; how loud the computer is, chosen as the menu opens, so
+  // left and right are the volume at once, as on a remote; avalon's places as cubes,
   // and apart from those the way out, in its own colours: the computer asleep or
   // restarted, avalon left, the computer off. A on the music opens it out into a whole player, where left
   // and right seek and up and down are its volume. X, the bumpers and Y work on
@@ -82,10 +82,10 @@
   /** The music opened out into a whole player. */
   const open = $derived(opened && now !== null);
 
-  const rows = $derived<Key[][]>([...(silent ? [] : [["volume" as const]]), ...(now ? [["player" as const]] : []), ...(web.now ? [["web" as const], ["close" as const]] : []), ["search"], ...PLACES, AWAY.map(({ next }) => next)]);
+  const rows = $derived<Key[][]>([["search"], ...(now ? [["player" as const]] : []), ...(web.now ? [["web" as const], ["close" as const]] : []), ...(silent ? [] : [["volume" as const]]), ...PLACES, AWAY.map(({ next }) => next)]);
   let chosen = $state<Key | null>(null);
-  /** What is chosen; what has gone meanwhile leaves the cursor on top. */
-  const focus = $derived(chosen !== null && rows.some((row) => row.includes(chosen!)) ? chosen : rows[0][0]);
+  /** What is chosen; at first, and when what was has gone meanwhile, the volume. */
+  const focus = $derived(chosen !== null && rows.some((row) => row.includes(chosen!)) ? chosen : silent ? "search" : "volume");
   /** The column the cursor keeps as it goes through the cubes. */
   let column = 0;
 
@@ -203,19 +203,15 @@
 <div class="veil" transition:fade={{ duration: duration.element, easing: cubicOut }}></div>
 <div class="panel" role="dialog" aria-label={say.common.view} transition:slide onintrostart={listen} onoutrostart={() => deaf()}>
   <div class="batteries"><Batteries batteries={batteries.all} /></div>
-  {#if !silent}
-    {@const level = sound.volume ?? 0}
-    <div class="volume" class:focused={focus === "volume"} aria-label={say.common.volumeAt(Math.round(level * 100))}>
-      <Speaker {level} />
-      <div class="level"><div style:transform="scaleX({level})"></div></div>
-      <span>{Math.round(level * 100)}%</span>
-    </div>
-  {/if}
+  <div class="search" class:focused={focus === "search"}>
+    <PlaceIcon place="search" />
+    <span>{say.search.hint}</span>
+  </div>
   {#if now}
     <MenuPlayer bind:this={player} {now} {game} {open} {settled} focused={focus === "player"} />
   {/if}
 
-  <!-- All of it makes way while the player is open. -->
+  <!-- What is under the player makes way while it is open. -->
   <div class="rest" class:away={open}>
     {#if web.now}
       {@const { url, page: title, icon, picture, site, artist, playing } = web.now}
@@ -239,10 +235,14 @@
         </div>
       </div>
     {/if}
-    <div class="search" class:focused={focus === "search"}>
-      <PlaceIcon place="search" />
-      <span>{say.search.hint}</span>
-    </div>
+    {#if !silent}
+      {@const level = sound.volume ?? 0}
+      <div class="volume" class:focused={focus === "volume"} aria-label={say.common.volumeAt(Math.round(level * 100))}>
+        <Speaker {level} />
+        <div class="level"><div style:transform="scaleX({level})"></div></div>
+        <span>{Math.round(level * 100)}%</span>
+      </div>
+    {/if}
 
     <ul>
       {#each PLACES.flat() as place (place)}

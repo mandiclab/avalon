@@ -259,13 +259,13 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   ne vide (Vuk, 2026-12-10). X, bumperi i Y rade bilo gde u meniju. Plejer se otvara
   samo iz View menija; **D-pad gore** sa igre na redu ga ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Mali gramofon u uglu može da se sakrije (Corner player u Game Music); plejer u View meniju ostaje (Vuk, 2026-12-14).
 - **Levi meni** (dugme View, M; radi bilo gde; iz početka 2026-12-24, Vuk: "search kao pravi search bar u punoj veličini", Home, Library, Browser "da naslažeš
-  kao kockice u jednoj kategoriji, a sleep restart exit u drugoj", "boje tipa shut down da bude crvena"). Odozgo nadole:
-  - **jačina** celog računara, u koracima od 5% (Vuk: "kao daljinski na televizoru, odmah smanjiš, pojačaš, bilo gde da si"). Na njoj je kursor kad se
-    meni otvori, pa su levo i desno odmah tiše i glasnije;
+  kao kockice u jednoj kategoriji, a sleep restart exit u drugoj", "boje tipa shut down da bude crvena"). Odozgo nadole (raspored: Vuk, 2026-12-24, "search na vrhu, pa ispod njega player, pa ispod playera volume"):
+  - **pretraga** kao prava traka, široka koliko i meni;
   - plejer, samo dok ima šta da svira;
   - **ono što svira u browseru u pozadini** (Vuk: "opcija close youtube"): slika, naslov i sajt, a A vraća na tu stranicu. Odmah ispod je
     **Close YouTube** (ime sajta). X ga pauzira i pušta, bumperi idu na sledeće i prethodno, ako sajt to ima. Ozbiljniji plejer tek dolazi;
-  - **pretraga** kao prava traka, široka koliko i meni;
+  - **jačina** celog računara, u koracima od 5% (Vuk: "kao daljinski na televizoru, odmah smanjiš, pojačaš, bilo gde da si"). Na njoj je kursor kad se
+    meni otvori, iako nije na vrhu, pa su levo i desno odmah tiše i glasnije;
   - **mesta kao kockice**, 4 u redu, ikonica i ime: Home, Library, Browser, Media, pa Wishlist, Trophies, Downloads, Settings. One su od tamnog
     stakla, ne u boji teme (Vuk: "ne moraju ti dugmići da budu u boji avalona");
   - u dnu, odvojeno, **izlaz**: Sleep (noćno plav), Restart (ćilibar), Exit avalon (staklo) i Shut down (crven). Rade isto što i u glavnom meniju.
