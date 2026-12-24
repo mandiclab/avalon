@@ -6,16 +6,15 @@
 mod protocol;
 
 use std::{
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::{Mutex, MutexGuard, PoisonError},
 };
 
-use avalon_addons::{Addon, Addons, BuiltIn};
+use avalon_addons::{Addon, Addons};
 use avalon_media::Tags;
-use include_dir::{Dir, DirEntry, include_dir};
 use tauri::{Manager, Runtime, State};
 
-use crate::{commands::CommandError, log};
+use crate::commands::CommandError;
 
 type CommandResult<T> = Result<T, CommandError>;
 
@@ -23,28 +22,6 @@ impl From<avalon_addons::Error> for CommandError {
     fn from(error: avalon_addons::Error) -> Self {
         Self::from(error.to_string())
     }
-}
-
-/// The addons that come with avalon, each a folder named by its id (`addons`
-/// in the repository, filled by `scripts/take-addon.mjs`).
-static BUILT_IN: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/../addons");
-
-fn built_in() -> Vec<BuiltIn> {
-    let addon = |dir: &'static Dir<'_>| BuiltIn {
-        id: dir.path().to_string_lossy().into_owned(),
-        files: files_in(dir)
-            .filter_map(|(path, bytes)| Some((path.strip_prefix(dir.path()).ok()?.into(), bytes)))
-            .collect(),
-    };
-    BUILT_IN.dirs().map(addon).collect()
-}
-
-/// Every file in `dir` and in the folders in it.
-fn files_in(dir: &'static Dir<'_>) -> Box<dyn Iterator<Item = (&'static Path, &'static [u8])>> {
-    Box::new(dir.entries().iter().flat_map(|entry| match entry {
-        DirEntry::Dir(dir) => files_in(dir),
-        DirEntry::File(file) => Box::new(std::iter::once((file.path(), file.contents()))),
-    }))
 }
 
 pub struct AddonState(Mutex<Addons>);
@@ -64,16 +41,9 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
     )
 }
 
-/// Loads the installed addons, and lays out those that come with avalon. Call once from the app's setup.
+/// Loads the installed addons. Call once from the app's setup.
 pub fn setup<R: Runtime>(app: &tauri::App<R>) -> Result<(), Box<dyn std::error::Error>> {
-    let mut addons = Addons::load(&app.path().app_data_dir()?)?;
-    if let Err(error) = addons.bring(built_in()) {
-        // The disk is full, or a file is held: avalon starts all the same.
-        log::note(
-            "addons",
-            format!("those that come with avalon could not be laid out: {error}"),
-        );
-    }
+    let addons = Addons::load(&app.path().app_data_dir()?)?;
     app.manage(AddonState(Mutex::new(addons)));
     Ok(())
 }

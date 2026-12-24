@@ -61,6 +61,7 @@
   import { gameLamp, ownLamp, themeLamp } from "./lib/padLight";
   import { watchIntros } from "./lib/media/intros";
   import { playSongs, watchSongs } from "./lib/media/songs.svelte";
+  import { watchGameMusic } from "./lib/gameMusic/index.svelte";
   import type { Thing } from "./lib/search";
   import type { Programme } from "./lib/film/film";
   import Settings, { openOnUpdate } from "./lib/views/Settings.svelte";
@@ -337,7 +338,7 @@
     stage.away = aside || hidden;
   });
   // The ambient plays wherever no other music does, among the games too. With
-  // another window in front it waits: coming back, an addon's music carries on
+  // another window in front it waits: coming back, a game's music carries on
   // at once, with no burst of the ambient before it.
   $effect(() =>
     setAmbient(
@@ -380,6 +381,7 @@
     const stopInput = startInput();
     const stopWeb = watchWeb();
     const stopSongs = watchSongs();
+    const stopGameMusic = watchGameMusic();
     const stopMenu = onMenu(() => {
       if (power !== "on" || optionsOpen || starting) return;
       searching = viewMenu = false;
@@ -469,6 +471,7 @@
       document.removeEventListener("visibilitychange", onVisible);
       stopInput();
       stopSongs();
+      stopGameMusic();
       stopWeb();
     };
   });

@@ -73,9 +73,7 @@
 
   const addonOptions = (addon: Addon): Option[] => [
     { label: say.addons.folder, icon: ICONS.folder, run: () => run(() => addons.openFolder(addon.id)) },
-    ...(addon.builtIn
-      ? []
-      : [{ label: confirming ? say.common.sure : say.game.uninstall, icon: ICONS.trash, danger: true, run: () => uninstall(addon) }]),
+    { label: confirming ? say.common.sure : say.game.uninstall, icon: ICONS.trash, danger: true, run: () => uninstall(addon) },
   ];
 
   const options = $derived(focused ? addonOptions(focused) : installOptions);

@@ -15,7 +15,6 @@ avalon-core.workspace = true
 avalon-media.workspace = true
 avalon-pads.workspace = true
 avalon-steam.workspace = true
-include_dir = { version = "0.7", optional = true }
 open = "5"
 percent-encoding = "2"
 rfd = "0.18.0"
@@ -69,7 +68,7 @@ webkit2gtk = { version = "3", features = ["v2_34"] }
 default = ["addons", "updates"]
 # Addons and the addon manager. The Steam edition is built without them
 # (scripts/build-steam.mjs), so not a trace of them is left in it.
-addons = ["dep:avalon-addons", "dep:include_dir"]
+addons = ["dep:avalon-addons"]
 # avalon finds and installs its own new versions (src/updates.rs). In the Steam
 # edition Steam does that.
 updates = ["dep:tauri-plugin-updater"]

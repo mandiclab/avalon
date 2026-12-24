@@ -769,6 +769,18 @@ export const sr: Texts = {
     invert: { name: "Obrnuto okretanje", about: "Pri razgledanju teme desna palica okreće i naginje na drugu stranu" },
   },
 
+  gameMusic: {
+    name: "Game Music",
+    about: "Muzika igre dok je izabrana. avalon ne donosi pesme: dodaješ svoje",
+    folder: { name: "Tvoje pesme", about: "Otvara folder na računaru. Svaka instalirana igra u njemu ima svoj" },
+    theme: "Tema igre",
+    themes: { name: "Teme igara", about: "Ono što je u folderu theme. Sviraju prve" },
+    soundtrack: { name: "Muzika iz igre", about: "Ostala njena muzika, iz foldera soundtrack" },
+    userTracks: { name: "Pesme po tvom izboru", about: "Tvoje pesme za igru, iz foldera user tracks" },
+    shuffle: { name: "Izmešaj", about: "Sve izmešane, svaki put drugim redom" },
+    corner: { name: "Plejer u uglu", about: "Mala ploča gore levo. Plejer u meniju View uvek ostaje" },
+  },
+
   addons: {
     internet: "Sa interneta",
     soon: "Uskoro",
@@ -809,6 +821,7 @@ export const sr: Texts = {
     "this game has no manual": "ova igra nema uputstvo",
     "could not copy the manual": "uputstvo nije moglo da se kopira",
     "could not remove the manual": "uputstvo nije moglo da se ukloni",
+    "could not make the folders for the songs": "folderi za pesme nisu mogli da se naprave",
     "could not save the folder": "folder nije mogao da se sačuva",
     "could not save the folders": "folderi nisu mogli da se sačuvaju",
     "could not save what is hidden": "nije moglo da se sačuva šta je sakriveno",

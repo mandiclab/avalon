@@ -220,8 +220,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     ključa i prijave, i čuvaju se na disku. Bez interneta se prikaže ono što postoji.
   - Dok je strana otvorena, njena igra je izabrana (svira njena muzika). Sat i profil su gore desno
     i na strani igre.
-- **Muzički plejer** (Vuk, 2026-12-10): avalon ima svoj plejer, a addon (Needle) samo
-  ubacuje muziku u njega (media API, ADDONS.md). Sve je ilustracija u stilu avalona (bele
+- **Muzički plejer** (Vuk, 2026-12-10): avalon ima svoj plejer, a muziku u njega ubacuju Game Music, svoja muzika iz
+  Medije ili neki addon (media API, ADDONS.md). Sve je ilustracija u stilu avalona (bele
   linije): levo kvadratni omot pesme (slika iz metapodataka pesme; bez nje, i za theme
   song, zamućena velika slika igre sa logom igre preko; logo je isečen do svog crteža, bez
   praznog ruba, pa je svaki što veći), a iz njega desno izlazi bela providna singl ploča
@@ -255,9 +255,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   ga uveća u pravi plejer: veća ploča, linija sa vremenima (levo/desno premotava po 10 s),
   prethodna / play-pauza / sledeća sa dugmetom ispod svake (LB, X, RB), sve tri na istoj
   srednjoj liniji; dugme se blago pritisne kad se upotrebi. Ispod njih je jačina plejera
-  (zvučnik i linija): gore/dole menja po 10%, čuva se, a addon svira tom jačinom (Vuk, 2026-12-10). Početno je 30%, da muzika iz igara bude diskretna; ista jačina stoji i u Settings > Audio, pod imenom addona koji pušta muziku (Vuk, 2026-12-15). U malom widgetu se dugmad ispod
+  (zvučnik i linija): gore/dole menja po 10%, čuva se, a muzika svira tom jačinom (Vuk, 2026-12-10). Početno je 30%, da muzika iz igara bude diskretna; ista jačina stoji i u Settings > Audio, pod imenom onoga što pušta muziku (Vuk, 2026-12-15). U malom widgetu se dugmad ispod
   ne vide (Vuk, 2026-12-10). X, bumperi i Y rade bilo gde u meniju. Plejer se otvara
-  samo iz View menija; **D-pad gore** sa igre na redu ga ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Addon koji pušta muziku može da sakrije mali gramofon u uglu (svoje podešavanje); plejer u View meniju ostaje (Vuk, 2026-12-14).
+  samo iz View menija; **D-pad gore** sa igre na redu ga ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Mali gramofon u uglu može da se sakrije (Corner player u Game Music); plejer u View meniju ostaje (Vuk, 2026-12-14).
 - **Levi meni** (dugme View, M; radi bilo gde; iz početka 2026-12-24, Vuk: "search kao pravi search bar u punoj veličini", Home, Library, Browser "da naslažeš
   kao kockice u jednoj kategoriji, a sleep restart exit u drugoj", "boje tipa shut down da bude crvena"). Odozgo nadole:
   - **jačina** celog računara, u koracima od 5% (Vuk: "kao daljinski na televizoru, odmah smanjiš, pojačaš, bilo gde da si"). Na njoj je kursor kad se
@@ -364,7 +364,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Nalazi po početku, po rečima, po početnim slovima ("gta v") i po izvođaču, bez obzira na kvačice i znakove.
   - Traži se samo u onome što avalon već zna: ništa se ne čita sa diska ni sa interneta dok se kuca.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
-  (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music i, dok neki addon pušta muziku, njegova jačina), **Display** (ekran: Theme, Language, 24-hour clock, Quiet screen, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
+  (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music i jačina plejera, dok ga nešto puni), **Game Music** (kutija sa notom; vidi **Game Music**), **Display** (ekran: Theme, Language, 24-hour clock, Quiet screen, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
   (D-pad: Pair a controller, Vibration, Controller light, Full PlayStation controller over Bluetooth, Invert rotation), **System** (čip: Hidden games, Back up avalon, Restore a backup, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz
@@ -778,12 +778,33 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
 - Posle epizode ide sledeća za 8 sekundi (može da se ugasi); A odmah, B izlazi.
 
 **Muzika**
-- Svira u istom plejeru sa pločom kao i muzika addona, i ide dalje svuda po avalonu. X je mešano.
-- Dok svira svoja muzika, addoni ćute. Plejer im se vraća kad se red završi, ili kad je pauzirana a izabere se druga igra.
+- Svira u istom plejeru sa pločom kao i Game Music, i ide dalje svuda po avalonu. X je mešano.
+- Dok svira svoja muzika, Game Music ćuti. Plejer mu se vraća kad se red završi, ili kad je pauzirana a izabere se druga igra.
 - Stane kad krene igra ili film, pa nastavi posle.
 
 - Slika filma ili serije iza Medije nema svoj izlazak kad se odlazi sa ekrana: ide zajedno sa njim, a tema je iza odmah tu
   (2026-12-23; inače ceo ekran stoji dok se slika ne izgubi, pa nestane odjednom).
+
+## Game Music
+
+Muzika igre dok je ta igra izabrana. Bio je addon (Needle), a od 2026-12-24 je deo avalona (Vuk: "ne želim da bude više
+addon, želim da bude ugrađeno u avalon pod nazivom game music").
+
+- **Pesme ne dolaze uz avalon, nikad.** Ovo je samo plejer koji pušta izabrane pesme dok je korisnik na nekoj igri; svako ubacuje
+  svoje. Zato je i u Steam verziji.
+- **Folderi:** avalon sam napravi folder za svaku instaliranu igru, sa njenim imenom, a u njemu `theme`, `soundtrack` i
+  `user tracks`. Igra koja već ima folder (bilo kako napisan) ga zadržava. Stoje u `game-music` u avalonovom folderu sa podacima.
+- **Settings > Game Music:** prekidač, a dok je upaljen i: Your songs (otvori folder), Theme songs, Soundtrack, User tracks, Shuffle
+  (ugašen na početku) i Corner player.
+- **Kako svira:** prvo theme pesme, pa soundtrack, pa user tracks (svako po imenu), pa ukrug; Shuffle meša sve, iznova svaki put.
+  Muzika se pojača za 1,5 s kad se igra izabere, a ode za 1 s; puna jačina je 40%, a jačina plejera je deo nje. Pesme idu jedna za
+  drugom bez pauze: tišina na početku i kraju fajla se preskače (fajlovi duži od 15 minuta sviraju kakvi jesu). Promena podešavanja
+  pusti pesmu koja svira da završi.
+- Ćuti dok igra radi, dok avalon nije napred i dok svira svoja muzika ili sajt, pa nastavi gde je stala. Pesme dodate u međuvremenu
+  se nađu kad se avalon vrati napred.
+- **Ko je imao Needle** zadržava sve: pesme iz avalonovog foldera se premeste na novo mesto, a ko je Needle pokretao iz svog foldera,
+  pesme mu ostaju tu gde jesu. Podešavanja se prenesu jednom. Nijedna pesma se ne briše.
+- Pesme nisu u backup-u (mogu da budu velike), podešavanja jesu.
 
 ## Addoni
 
@@ -795,7 +816,7 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   u dugim pravougaonicima: baner iza, ikonica, ime, autor i verzija, opis. Izabran
   pravougaonik se blago uveća na sve strane, kao izabrana igra. Desno je pill prekidač kao na
   telefonu (upaljen: beo, crna kuglica desno) i dugme sa tri crte za opcije: "Open folder"
-  (ikonica foldera) i, kod addona koji nije došao uz avalon, "Uninstall" (ikonica kante, crven bar sa
+  (ikonica foldera) i "Uninstall" (ikonica kante, crven bar sa
   belim slovima; A pita **"Are you sure?"**, drugo A briše, B samo odustane) (Vuk, 2026-12-10). Ugašen addon je
   zatamnjen. Prvi red je "Install addon": "From the internet" (za sada "Coming soon") i "From this computer".
   Gore/dole bira red, levo/desno prekidač ili opcije, **A** izvršava, **B** nazad. Na
@@ -825,12 +846,7 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
 - avalon ne zna ništa o pojedinačnim addonima: nijedan addon (ni njegovo ime, folderi ni
   pravila) se ne pominje u avalonovom kodu. Svaki addon je svoj projekat
   sa svojim dogovorima (Vuk, 2026-12-10).
-- **Needle dolazi uz avalon** (Vuk, 2026-12-21), autor je **mandiclab**. Nema šta da se instalira: upaljen je od prvog
-  paljenja i nema Uninstall, samo prekidač. Pesme ne dolaze uz avalon, nikad: Needle napravi foldere za igre, a svako ubaci svoje.
-  Nova verzija avalona donese novi Needle, a muzika i podešavanja ostaju. PS Collection ostaje poseban addon.
-- Addoni koji dolaze uz avalon stoje u `addons/`, i to samo ono što avalon pokreće i prikazuje. Prave se i dalje u svom projektu,
-  a ovde se prenesu sa `node scripts/take-addon.mjs <folder addona>`. Ko ima takav addon povezan sa njegovim folderom (dok se
-  razvija), njemu radi taj.
+- Nijedan addon ne dolazi uz avalon. Za sada postoji samo **PS Collection**, i on se ne objavljuje (Vuk, 2026-12-24).
 
 ## Zvuk
 
@@ -842,7 +858,7 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   dodavanje i uklanjanje igre, pokretanje igre, udarac u kraj reda, okretanje lista uputstva,
   paljenje i gašenje.
 - **Ambijent:** spora, tiha podloga napravljena kodom, deo avalon teme. Svira svuda, i dok se ide
-  kroz omote igara i na strani igre, kad god ne svira druga muzika. Kad addon pusti svoju, ambijent se
+  kroz omote igara i na strani igre, kad god ne svira druga muzika. Kad krene muzika igre, ambijent se
   nežno povuče, a vrati se kad ona stane (Vuk, 2026-12-15).
 - Sve se utiša dok igra radi ili kad avalon nije u prvom planu. Muzika (ambijent i plejer) se povuče već čim igra krene da
   se pali, a vrati se kad avalon opet dođe napred (Vuk, 2026-12-16). avalon to zna sam, ne oslanja se na to šta mu Windows
@@ -903,7 +919,7 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   - Imena igara, filmova i polica se ne menjaju po padežima: rečenica se pravi oko njih („u igri Hades”).
   - Tekstovi su u `ui/src/lib/lang`: po jedan fajl za svaki jezik. Nov tekst se nikad ne piše pravo u ekran, nego ovde, na oba
     jezika; ako u nekom jeziku fali, avalon ne može ni da se napravi. Nov jezik je nov fajl i jedan red u `index.ts`.
-  - Addon može u `addon.json` (`languages`) da kaže svoj opis i imena podešavanja na drugom jeziku; Needle to radi.
+  - Addon može u `addon.json` (`languages`) da kaže svoj opis i imena podešavanja na drugom jeziku.
 - Ime se svuda piše malim slovima: **avalon** (prozor, aplikacija, dokumenti).
 - **avalon tema** (opcija "Magla"): tamno teget-plava pozadina sa tri velika meka
   svetla (plavo, cijan, ljubičasto) koja veoma sporo plutaju. Stoji iza svih ekrana:

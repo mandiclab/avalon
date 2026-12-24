@@ -71,11 +71,15 @@ scrolls, B is Escape and Y brings a keyboard. Over a game it is turned on in the
 ## Addons
 
 Addons are made and installed as plain folders: see [ADDONS.md](ADDONS.md).
-Those in `addons` come with avalon. Each is a project of its own, taken in with
-`node scripts/take-addon.mjs <its folder>`; the Steam edition has none.
+None comes with avalon, and the Steam edition has no addons at all.
 
-One comes with it: Needle, which plays your games' own music. avalon brings no
-songs, only a folder for each game to put yours in.
+## Game Music
+
+While a game is chosen, its own music plays. avalon brings no songs, only a folder
+for each installed game to put yours in: **Settings** → **Game Music** → **Your songs**
+opens them. In each there are three: `theme` (plays first), `soundtrack` and
+`user tracks`. MP3, FLAC, OGG, OPUS, WAV, M4A and AAC all play, and what you add is
+there when you come back to avalon.
 
 ## Structure
 
@@ -85,7 +89,6 @@ crates/avalon-steam   Steam source: library folders, manifests, artwork, launchi
 crates/avalon-media   Films, series, music and clips: folders, tags, pictures, intros
 crates/avalon-addons  Installed addons and their files
 crates/avalon-pads    Controllers of every kind, read through SDL
-addons                The addons that come with avalon
 src-tauri             Desktop shell: window and the commands the UI calls
 ui                    Svelte interface: input, navigation, views
 ```

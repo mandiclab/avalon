@@ -2,8 +2,8 @@
 //! computer: the shelves and the home row, the art and manuals of their own,
 //! the play journal, the folders of Media and what was watched, and the
 //! settings. Not in it: anything that is only this computer's (the screen,
-//! what was downloaded), what was signed in to in the browser, and the addons,
-//! which are programs.
+//! what was downloaded), what was signed in to in the browser, the addons, which
+//! are programs, and the songs of Game Music, which are the user's own files.
 //!
 //! One that is put back is first laid out beside what there is (`staged`).
 //! Only once the whole of it is there and the user says so does avalon start

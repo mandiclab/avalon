@@ -13,6 +13,7 @@ mod feed;
 mod film;
 mod front;
 mod gallery;
+mod game_music;
 mod game_window;
 mod layers;
 mod log;
@@ -164,6 +165,11 @@ macro_rules! handler {
             media::media_intros,
             media::media_intros_rest,
             media::media_intro,
+            game_music::game_music_before,
+            game_music::game_music_songs,
+            game_music::game_music_song,
+            game_music::game_music_make_folders,
+            game_music::game_music_open_folder,
             film::film_open,
             film::film_asked,
             film::film_get_player,
@@ -283,6 +289,10 @@ fn main() {
             app.manage(film::Asked::default());
             app.manage(media::Media::new(app.handle())?);
             app.manage(feed::Feeds::open(&paths.app_data_dir()?));
+            app.manage(game_music::GameMusic::open(
+                &paths.app_data_dir()?,
+                &paths.app_cache_dir()?,
+            ));
 
             // Up to 4.0 avalon could keep a Steam Web API key here, for friends. Nothing uses it any more.
             let _ = std::fs::remove_file(paths.app_config_dir()?.join("steam-web-api-key"));

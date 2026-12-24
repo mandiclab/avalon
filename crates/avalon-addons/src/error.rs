@@ -16,9 +16,6 @@ pub enum Error {
     #[error("an addon with the id \"{0}\" is already installed")]
     AlreadyInstalled(String),
 
-    #[error("\"{0}\" comes with avalon: it can only be switched off")]
-    BuiltIn(String),
-
     #[error("no addon with the id \"{0}\"")]
     Unknown(String),
 

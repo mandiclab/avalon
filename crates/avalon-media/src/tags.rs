@@ -1,6 +1,6 @@
 //! What a song file says about itself: its title, artist, album, length and
 //! cover picture, read from its tags (ID3, Vorbis comments, MP4 atoms...).
-//! The user's own music is read by these, and the songs of addons.
+//! The user's own music is read by these, the songs of the games and those of addons.
 
 use std::path::Path;
 

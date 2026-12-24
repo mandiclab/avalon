@@ -778,6 +778,19 @@ export const en = {
     invert: { name: "Invert rotation", about: "Exploring the theme, the right stick turns and tilts the other way" },
   },
 
+  gameMusic: {
+    name: "Game Music",
+    about: "A game's own music while it is chosen. avalon brings no songs: you add yours",
+    folder: { name: "Your songs", about: "Opens the folder on the computer. Every installed game has its own in there" },
+    /** A theme song in the player, whatever its file is called. */
+    theme: "Theme song",
+    themes: { name: "Theme songs", about: "What is in a game's theme folder. They play first" },
+    soundtrack: { name: "Soundtrack", about: "The rest of its music, from its soundtrack folder" },
+    userTracks: { name: "User tracks", about: "Your own songs for a game, from its user tracks folder" },
+    shuffle: { name: "Shuffle", about: "All of them mixed, each time in another order" },
+    corner: { name: "Corner player", about: "The small record at the top left. The player in the View menu always stays" },
+  },
+
   addons: {
     internet: "From the internet",
     soon: "Coming soon",

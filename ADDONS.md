@@ -90,7 +90,8 @@ the user changes it, the addon starts anew.
 
 ### Music in avalon's player
 
-avalon has a music player of its own: what is playing, top left on Home and
+avalon has a music player of its own, filled by its Game Music and the user's
+own songs: what is playing, top left on Home and
 on a game's page (a record turning, the needle travelling in as the song
 plays), and a whole player in the View button's menu (M on a keyboard). An addon that plays music can fill it. The
 addon still plays the music; avalon shows it, reading each song's title,

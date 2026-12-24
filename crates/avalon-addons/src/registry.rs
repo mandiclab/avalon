@@ -24,15 +24,6 @@ pub struct Addon {
     pub path: PathBuf,
     /// Run from where it is being made, not from a copy (for addon makers).
     pub linked: bool,
-    /// Comes with avalon: it is switched off, not uninstalled.
-    pub built_in: bool,
-}
-
-/// An addon that comes with avalon.
-pub struct BuiltIn {
-    pub id: String,
-    /// Everything avalon brings of it, by its path inside the addon.
-    pub files: Vec<(PathBuf, &'static [u8])>,
 }
 
 /// The installed addons. Installed copies live in `<data>/addons/<id>`; the
@@ -41,7 +32,6 @@ pub struct Addons {
     dir: PathBuf,
     file: PathBuf,
     entries: Vec<Entry>,
-    built_in: Vec<BuiltIn>,
 }
 
 /// On-disk format. `version` leaves room for future migrations.
@@ -82,45 +72,9 @@ impl Addons {
             dir: data_dir.join("addons"),
             file,
             entries,
-            built_in: Vec::new(),
         };
         addons.follow_renamed()?;
         Ok(addons)
-    }
-
-    /// Lays out the addons that come with avalon, each like any installed copy:
-    /// in a folder of its own, where the user may put files too. A new one is
-    /// switched on, and one from an older avalon gets its new files; what else
-    /// is in its folder is never touched. One linked by its maker stays that.
-    pub fn bring(&mut self, built_in: Vec<BuiltIn>) -> Result<()> {
-        self.built_in = built_in;
-        let mut new = Vec::new();
-        for addon in &self.built_in {
-            let entry = self.entry(&addon.id);
-            if entry.is_some_and(|entry| entry.linked.is_some()) {
-                continue;
-            }
-            lay_out(addon, &self.dir.join(&addon.id))?;
-            if entry.is_none() {
-                new.push(Entry {
-                    id: addon.id.clone(),
-                    enabled: true,
-                    linked: None,
-                    settings: BTreeMap::new(),
-                });
-            }
-        }
-        if new.is_empty() {
-            return Ok(());
-        }
-        // Ahead of those the user installs.
-        self.entries.splice(0..0, new);
-        self.save()
-    }
-
-    /// Comes with avalon, and is not linked to where it is being made.
-    fn is_built_in(&self, entry: &Entry) -> bool {
-        entry.linked.is_none() && self.built_in.iter().any(|addon| addon.id == entry.id)
     }
 
     /// A linked addon whose maker changed its id since it was linked keeps its
@@ -173,7 +127,6 @@ impl Addons {
                     values,
                     path,
                     linked: entry.linked.is_some(),
-                    built_in: self.is_built_in(entry),
                 })
             })
             .collect()
@@ -252,16 +205,12 @@ impl Addons {
     }
 
     /// Removes the addon, and its copy with everything in it. A linked
-    /// addon's own folder is never touched. One that comes with avalon stays;
-    /// linked, it is again the one avalon brings.
+    /// addon's own folder is never touched.
     pub fn uninstall(&mut self, id: &str) -> Result<()> {
         let entry = self
             .entry(id)
             .cloned()
             .ok_or_else(|| Error::Unknown(id.to_owned()))?;
-        if self.is_built_in(&entry) {
-            return Err(Error::BuiltIn(id.to_owned()));
-        }
         if entry.linked.is_none() {
             let path = self.folder(&entry);
             if path.exists() {
@@ -269,9 +218,7 @@ impl Addons {
             }
         }
         self.entries.retain(|other| other.id != id);
-        self.save()?;
-        let built_in = std::mem::take(&mut self.built_in);
-        self.bring(built_in)
+        self.save()
     }
 
     /// The folder of an installed addon.
@@ -367,21 +314,6 @@ impl Addons {
         fs::write(&temp, text).map_err(|e| Error::io(&temp, e))?;
         fs::rename(&temp, &self.file).map_err(|e| Error::io(&self.file, e))
     }
-}
-
-/// Writes the files of `addon` that are not in `dir` yet, or are others there.
-fn lay_out(addon: &BuiltIn, dir: &Path) -> Result<()> {
-    for (file, bytes) in &addon.files {
-        let target = dir.join(file);
-        if fs::read(&target).is_ok_and(|there| there == *bytes) {
-            continue;
-        }
-        if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent).map_err(|e| Error::io(parent, e))?;
-        }
-        fs::write(&target, bytes).map_err(|e| Error::io(&target, e))?;
-    }
-    Ok(())
 }
 
 fn copy_dir(from: &Path, to: &Path) -> Result<()> {
@@ -510,52 +442,6 @@ mod tests {
 
         write(r#"{ "id": "Not valid", "name": "Box" }"#);
         assert!(addons.link(&source).is_err());
-
-        fs::remove_dir_all(root).unwrap();
-    }
-
-    fn built_in(manifest: &'static str) -> Vec<BuiltIn> {
-        let files = vec![(PathBuf::from("addon.json"), manifest.as_bytes()), (PathBuf::from("icons/one.svg"), b"<svg/>".as_slice())];
-        vec![BuiltIn { id: "own".to_owned(), files }]
-    }
-
-    #[test]
-    fn brings_its_own_and_keeps_what_the_user_put_there() {
-        const FIRST: &str = r#"{ "id": "own", "name": "Own", "version": "1.0.0", "author": "Us" }"#;
-        const SECOND: &str = r#"{ "id": "own", "name": "Own", "version": "1.1.0", "author": "Us" }"#;
-        let root = std::env::temp_dir().join(format!("avalon-addons-own-{}", std::process::id()));
-        let data = root.join("data");
-        let source = addon_folder(&root, "theirs");
-
-        let mut addons = Addons::load(&data).unwrap();
-        addons.install(&source).unwrap();
-        addons.bring(built_in(FIRST)).unwrap();
-        let own = &addons.list()[0];
-        assert!(own.enabled && own.built_in);
-        assert!(!addons.list()[1].built_in);
-        assert!(matches!(addons.uninstall("own"), Err(Error::BuiltIn(_))));
-        addons.make_folder("own", "music/Game").unwrap();
-        let song = data.join("addons/own/music/Game/song.mp3");
-        fs::write(&song, "la").unwrap();
-        addons.set_enabled("own", false).unwrap();
-
-        // A newer avalon: its new files, the user's songs and switch as they were.
-        let mut addons = Addons::load(&data).unwrap();
-        addons.bring(built_in(SECOND)).unwrap();
-        let list = addons.list();
-        assert_eq!(list.len(), 2);
-        assert_eq!(list[0].manifest.version, "1.1.0");
-        assert!(!list[0].enabled);
-        assert_eq!(fs::read_to_string(&song).unwrap(), "la");
-
-        // Linked by its maker it is theirs; unlinked, avalon's again.
-        let making = addon_folder(&root, "own");
-        addons.link(&making).unwrap();
-        addons.bring(built_in(SECOND)).unwrap();
-        assert!(addons.list().iter().any(|addon| addon.linked && !addon.built_in));
-        addons.uninstall("own").unwrap();
-        assert!(addons.list()[0].built_in);
-        assert!(making.exists() && song.exists());
 
         fs::remove_dir_all(root).unwrap();
     }

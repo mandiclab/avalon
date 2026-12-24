@@ -6,10 +6,13 @@
 //! known of a film or a series besides (its poster, what it is about) is asked
 //! of a public list, if the user lets avalon ask (`details.rs`).
 //!
+//! The songs of the games are apart from all that (`game_music.rs`).
+//!
 //! Knows nothing of Tauri. Playing is elsewhere: the songs in the interface, the
 //! films in `src-tauri/src/film`.
 
 mod details;
+pub mod game_music;
 mod intros;
 mod kept;
 mod library;

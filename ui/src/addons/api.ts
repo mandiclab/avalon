@@ -46,8 +46,6 @@ export interface Addon {
   path: string;
   /** Run from the folder it is made in (while developing). */
   linked: boolean;
-  /** Comes with avalon: it is switched off, not uninstalled. */
-  builtIn: boolean;
 }
 
 /** What an addon says about itself in another language, where it does. */

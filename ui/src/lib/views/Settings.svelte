@@ -3,7 +3,7 @@
 
   // Where Settings was left, so coming back to it (from Hidden games) lands on the same row.
   // Started anew for another language, it is back on the row that chose it: Display's second.
-  const remembered = spokeAnew ? { category: 1, row: 1, inRows: true } : { category: 0, row: 0, inRows: false };
+  const remembered = spokeAnew ? { category: 2, row: 1, inRows: true } : { category: 0, row: 0, inRows: false };
   let toUpdate = false;
 
   /** Settings opens on the new version the next time it comes. */
@@ -26,6 +26,7 @@
   import { saveBackup } from "../backup";
   import { saveReport } from "../failures";
   import { feed } from "../feed.svelte";
+  import { openSongsFolder } from "../gameMusic/index.svelte";
   import { gallery, giveKey, readGallery } from "../gallery.svelte";
   import { onAction, type Action } from "../input";
   import { language, LANGUAGES, say } from "../lang";
@@ -131,7 +132,7 @@
   $effect(() => {
     if (stage.front) readSound().catch(() => {});
   });
-  // What plays music now (an addon, or the user's own songs), under its own name.
+  // What plays music now (the games' music, or the user's own songs), under its own name.
   const playerRow: Row = {
     volume: "player",
     get name() {
@@ -270,6 +271,58 @@
     },
   ];
 
+  const gameMusicRow: Row = {
+    key: "gameMusic",
+    name: say.gameMusic.name,
+    description: say.gameMusic.about,
+    // A note.
+    icon: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+  };
+  const gameMusicRows: Row[] = [
+    {
+      act: () => run(openSongsFolder),
+      label: say.common.open,
+      name: say.gameMusic.folder.name,
+      description: say.gameMusic.folder.about,
+      icon: "M3 5.5h6.5l2 2.5H21v11H3z",
+    },
+    {
+      key: "gameMusicTheme",
+      name: say.gameMusic.themes.name,
+      description: say.gameMusic.themes.about,
+      // A note with a spark beside it.
+      icon: "M14.5 4v12M14.5 4c.4 2.6 4.5 3.2 4.5 6.5M11.8 13.8a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4M6 2l1.1 3.4L10.5 6.5 7.1 7.6 6 11 4.9 7.6 1.5 6.5l3.4-1.1z",
+    },
+    {
+      key: "gameMusicSoundtrack",
+      name: say.gameMusic.soundtrack.name,
+      description: say.gameMusic.soundtrack.about,
+      // A disc with its grooves.
+      icon: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 9.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4M12 6.5a5.5 5.5 0 0 1 5.5 5.5",
+    },
+    {
+      key: "gameMusicUserTracks",
+      name: say.gameMusic.userTracks.name,
+      description: say.gameMusic.userTracks.about,
+      // A person and their note.
+      icon: "M9 5.3a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM3 20c0-3.6 2.6-6 6-6s6 2.4 6 6M19.5 5v9M19.5 5l2 1.2M17.7 12.8a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z",
+    },
+    {
+      key: "gameMusicShuffle",
+      name: say.gameMusic.shuffle.name,
+      description: say.gameMusic.shuffle.about,
+      // Two ways crossing.
+      icon: "M3 7h4l10 10h3.5M3 17h4l3-3M14 10l3-3h3.5M18 4.5L20.5 7 18 9.5M18 14.5l2.5 2.5-2.5 2.5",
+    },
+    {
+      key: "gameMusicCorner",
+      name: say.gameMusic.corner.name,
+      description: say.gameMusic.corner.about,
+      // A screen with a small sleeve and its record top left.
+      icon: "M2.5 4.5h19v15h-19zM5.5 7.5h4v4h-4zM9.5 7.6a2 2 0 0 1 0 3.8",
+    },
+  ];
+
   const mediaRows: Row[] = [
     ...KINDS.map((kind) => ({
       open: () => onMediaFolders(kind),
@@ -403,6 +456,15 @@
           ...audioRows,
           ...(media.source ? [playerRow] : []),
         ];
+      },
+    },
+    {
+      name: say.gameMusic.name,
+      // A game's box with a note on it.
+      icon: "M5 3h14v18H5zM10.5 15.5V8.5l5-1.2v6.7M10.5 15.5a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM15.5 14a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0z",
+      // How it plays only while it does.
+      get rows() {
+        return settings.gameMusic ? [gameMusicRow, ...gameMusicRows] : [gameMusicRow];
       },
     },
     {
@@ -810,7 +872,8 @@
   .categories {
     display: flex;
     flex-direction: column;
-    gap: 1.2vh;
+    /* All ten fit on the screen. */
+    gap: 0.8vh;
     flex: none;
     width: 30vh;
   }
@@ -820,7 +883,7 @@
     display: flex;
     align-items: center;
     gap: 2vh;
-    height: 7.4vh;
+    height: 6.9vh;
     padding: 0 2.6vh;
     color: var(--text-dim);
     will-change: transform;

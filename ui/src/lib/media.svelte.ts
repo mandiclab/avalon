@@ -2,8 +2,8 @@ import { CHANGE } from "./changer";
 import { setSetting, settings } from "./settings.svelte";
 
 // avalon's music player. It only shows the music and passes on what is pressed;
-// the music comes from a source (an addon, or the user's own songs:
-// media/songs.svelte.ts), which plays it, says what it has for each game and
+// the music comes from a source (the games' music: gameMusic, the user's own
+// songs: media/songs.svelte.ts, or an addon), which plays it, says what it has for each game and
 // what is playing, and does what the player asks.
 
 /** What a song file says about itself (anything it does not say is left out). */
@@ -55,7 +55,7 @@ export type Command =
 /** Where the music comes from. */
 export interface Source {
   id: string;
-  /** Shown in the player ("from Needle"). */
+  /** Shown in the player ("from Game Music"). */
   name: string;
   send(command: Command): void;
   tags(file: string): Promise<Tags>;

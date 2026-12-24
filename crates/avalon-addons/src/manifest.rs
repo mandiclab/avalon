@@ -134,19 +134,3 @@ pub(crate) fn is_valid_id(id: &str) -> bool {
             .chars()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_addon_that_comes_with_avalon_speaks_its_languages() {
-        let needle = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../addons/needle");
-        let manifest = Manifest::read(&needle).unwrap();
-        let serbian = &manifest.languages["sr"];
-        assert!(serbian.description.is_some());
-        for setting in &manifest.settings {
-            assert!(serbian.settings.contains_key(&setting.id), "{}", setting.id);
-        }
-    }
-}
