@@ -116,22 +116,25 @@ export function readPads(pads: readonly Pad[], now: number, first: boolean): Pad
     due.delete(button);
     mine.release?.(button);
   }
+  const touched = [...(mine.touch && !first ? touches : [])].flatMap(([id, now]) => {
+    const was = before.get(id);
+    return was ? [{ now, was }] : [];
+  });
+  // Before what is pressed: pushing the pad down rolls the finger, and that is taken back.
+  for (const { now, was } of touched) {
+    const gone = (to: [number, number], from: [number, number]) => [to[0] - from[0], to[1] - from[1]] as const;
+    const slid = gone(now.slid, was.slid);
+    const scrolled = gone(now.scrolled, was.scrolled);
+    if (slid[0] || slid[1]) mine.touch?.slide(...slid);
+    if (scrolled[0] || scrolled[1]) mine.touch?.scroll(...scrolled);
+  }
   for (const button of held) {
     const at = due.get(button);
     if (at !== undefined && now < at) continue;
     due.set(button, now + (at === undefined ? REPEAT_DELAY_MS : REPEAT_INTERVAL_MS));
     mine.press(button, at !== undefined);
   }
-  for (const [id, now] of mine.touch && !first ? touches : []) {
-    const was = before.get(id);
-    if (!was || !mine.touch) continue;
-    const gone = (to: [number, number], from: [number, number]) => [to[0] - from[0], to[1] - from[1]] as const;
-    const slid = gone(now.slid, was.slid);
-    const scrolled = gone(now.scrolled, was.scrolled);
-    if (slid[0] || slid[1]) mine.touch.slide(...slid);
-    if (scrolled[0] || scrolled[1]) mine.touch.scroll(...scrolled);
-    if (now.taps !== was.taps) mine.touch.tap();
-  }
+  for (const { now, was } of touched) if (now.taps !== was.taps) mine.touch?.tap();
   mine.sticks(left, right, Math.min((now - last) / 1000, LONGEST_STEP_S));
   last = now;
   return used;

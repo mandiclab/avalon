@@ -25,9 +25,9 @@ const SETTLES: Duration = Duration::from_millis(80);
 /// Pushing the pad down rolls the finger on it. That is no movement: what it did
 /// this shortly before is taken back, if it was no more than this...
 const ROLLS: Duration = Duration::from_millis(70);
-const ROLLED: f32 = 0.05 * ACROSS;
+const ROLLED: f32 = 0.02 * ACROSS;
 /// ...and held down, it has to go this far before it drags.
-const DRAGS: f32 = 0.05 * ACROSS;
+const DRAGS: f32 = 0.03 * ACROSS;
 /// Two fingers have to go this far, about a millimetre and a half, before it is
 /// known where they are going.
 const HEADS: f32 = 0.03 * ACROSS;
@@ -382,16 +382,16 @@ mod tests {
         hand.goes([0.2, 0.2], [0.5, 0.5], false, 200);
         let there = hand.is([Some([0.5, 0.5]), None], false, 200);
         // The finger rolls a little as it pushes, and while it holds.
-        hand.goes([0.5, 0.5], [0.52, 0.52], false, 40);
-        hand.is([Some([0.53, 0.53]), None], true, 100);
+        hand.goes([0.5, 0.5], [0.51, 0.51], false, 40);
+        hand.is([Some([0.52, 0.52]), None], true, 100);
         assert_eq!(hand.2.slid, there.slid);
         // Going on, it drags.
         for step in 0..=25 {
-            let at = 0.53 + step as f32 * 0.01;
-            hand.is([Some([at, 0.53]), None], true, 4);
+            let at = 0.52 + step as f32 * 0.01;
+            hand.is([Some([at, 0.52]), None], true, 4);
         }
         let dragged = hand.2.slid[0] - there.slid[0];
-        assert!((900..=1050).contains(&dragged), "{dragged}");
+        assert!((1050..=1200).contains(&dragged), "{dragged}");
         assert_eq!(hand.2.slid[1], there.slid[1]);
     }
 

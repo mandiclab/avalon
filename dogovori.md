@@ -603,6 +603,12 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 
 **Na stranici**
 - LS pomera kursor, A je klik (drži se za prevlačenje), RS skroluje. Krstić su strelice, pa radi u plejerima.
+- **Pritisak na LS je klik kao i A** (Vuk, 2026-12-24); A ostaje.
+- **Klik uvek klikne** (Vuk, 2026-12-24: „kao da A ne reaguje uvek odmah"): kursor se posle 3,5 s skloni, a prvi pritisak ga je ranije samo
+  vraćao. Sad i taj klikne tu gde je stajao. Ruka pri pritisku nikad nije mirna: prvih 0,22 s i prvih 1,8vh se ne pomera ništa, pa tek
+  onda prevlači; pritisak na stik ili touchpad klikne tamo gde je kursor bio trenutak ranije.
+- **RS ide u jednom smeru** (Vuk, 2026-12-24): gore i dole je pravo gore i dole, pa ga polica koja ide ustranu ne uhvati ni kad je palac
+  kos. Ustranu ide tek kad se jasno povuče levo ili desno.
 - X pauza, LB i RB 10 sekundi nazad i napred, pritisak na RS ceo ekran, LT i RT manja i veća stranica.
 - Y pretraga ili adresa, Menu dugme meni. B izlazi iz celog ekrana, pa ide nazad, pa sa prve strane u browser avalona.
 - Stranica je široka kao na 1440 tačaka, da se čita sa kauča. Kursor se skloni kad miruje.

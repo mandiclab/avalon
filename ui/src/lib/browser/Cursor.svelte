@@ -27,6 +27,12 @@
   /** How long a tap is seen pressing. */
   const TAP_MS = 70;
   const TELL_MS = 15;
+  /** Pressing, a hand is never still: what it moves this soon is no drag, nor is less than this far (vh). */
+  const PRESSES_MS = 220;
+  const DRAGS_VH = 1.8;
+  /** Pushing the stick down leans it: the click is for where the cursor was this shortly before, if that is no further than this (vh). */
+  const LEANS_MS = 90;
+  const LEANS_VH = 1.8;
   /** Two presses this near each other, in time and place (vh), are a double click. */
   const DOUBLE_MS = 420;
   const DOUBLE_VH = 1.2;
@@ -43,7 +49,12 @@
   let moved = false;
   let told = 0;
   let sleeping = 0;
+  /** Held, and not yet dragging: since when, and how far the hand has gone. */
+  let pressing: { since: number; x: number; y: number } | null = null;
+  /** Where it was a moment ago, the oldest first. */
+  let trail: { at: number; x: number; y: number }[] = [];
 
+  const vh = (far: number) => (innerHeight * far) / 100;
   const send = (mouse: Omit<Mouse, "x" | "y">) => page.mouse({ ...mouse, x: x * devicePixelRatio, y: y * devicePixelRatio });
   const place = () => `translate(${x}px, ${y}px)`;
 
@@ -66,6 +77,8 @@
   }
 
   export function put(toX: number, toY: number) {
+    const now = performance.now();
+    trail = [...trail.filter(({ at }) => now - at < LEANS_MS), { at: now, x, y }];
     x = Math.min(Math.max(toX, 0), innerWidth - 1);
     y = Math.min(Math.max(toY, (innerHeight * top) / 100), innerHeight - 1);
     if (element) element.style.transform = place();
@@ -74,22 +87,48 @@
     tell();
   }
 
+  /** By a stick or a finger: it goes on from where it is. */
+  function go(byX: number, byY: number) {
+    if (pressing) {
+      pressing.x += byX;
+      pressing.y += byY;
+      if (performance.now() - pressing.since < PRESSES_MS || Math.hypot(pressing.x, pressing.y) < vh(DRAGS_VH)) return wake();
+      // From where it was pressed, with no jump.
+      pressing = null;
+    }
+    put(x + byX, y + byY);
+  }
+
   export function scroll(byX: number, byY: number) {
     scrolled = { x: scrolled.x + byX, y: scrolled.y + byY };
     tell();
   }
 
+  /**
+   * The right stick scrolls one way at a time: no thumb goes straight, and the
+   * least lean to a side would catch on every shelf that goes across. Across it
+   * has to be meant, and more so once it is going up or down.
+   */
+  const LEVEL = { up: 3, across: 0.9, none: 1.7 };
+  let going: keyof typeof LEVEL = "none";
+  function straight({ x, y }: Stick): Stick {
+    if (!x && !y) going = "none";
+    else going = Math.abs(x) > LEVEL[going] * Math.abs(y) ? "across" : "up";
+    return going === "across" ? { x, y: 0 } : { x: 0, y };
+  }
+
   /** From the sticks, at every reading: the left one moves it, the right one scrolls. */
   export function steer(left: Stick, right: Stick, seconds: number) {
     const reach = innerHeight * seconds;
-    if (left.x || left.y) put(x + left.x * reach * SPEED, y + left.y * reach * SPEED);
-    if (right.x || right.y) scroll(right.x * reach * SCROLL_SPEED, right.y * reach * SCROLL_SPEED);
+    if (left.x || left.y) go(left.x * reach * SPEED, left.y * reach * SPEED);
+    const scrolls = straight(right);
+    if (scrolls.x || scrolls.y) scroll(scrolls.x * reach * SCROLL_SPEED, scrolls.y * reach * SCROLL_SPEED);
     else tell();
   }
 
   /** From the touchpad: one finger moves it, two take the page with them, a tap is a click. */
   export const touch = {
-    slide: (byX: number, byY: number) => put(x + byX * innerHeight * SLIDE, y + byY * innerHeight * SLIDE),
+    slide: (byX: number, byY: number) => go(byX * innerHeight * SLIDE, byY * innerHeight * SLIDE),
     scroll: (byX: number, byY: number) => scroll(-byX * innerHeight * SLIDE_SCROLLS, -byY * innerHeight * SLIDE_SCROLLS),
     tap: () => {
       // The pad is being pressed already.
@@ -99,11 +138,15 @@
     },
   };
 
-  export function press() {
-    // Asleep it was not seen: the first press only shows where it is.
-    if (!awake) return wake();
+  /** By the stick itself, by a real mouse, or by a button. */
+  export function press(by: "stick" | "mouse" | "button" = "button") {
+    if (held) return;
     const now = performance.now();
-    const near = Math.hypot(x - last.x, y - last.y) < (innerHeight * DOUBLE_VH) / 100;
+    const before = trail.find(({ at }) => now - at < LEANS_MS);
+    if (by === "stick" && before && Math.hypot(x - before.x, y - before.y) < vh(LEANS_VH)) put(before.x, before.y);
+    // A mouse is held still by the table.
+    pressing = by === "mouse" ? null : { since: now, x: 0, y: 0 };
+    const near = Math.hypot(x - last.x, y - last.y) < vh(DOUBLE_VH);
     clicks = near && now - last.at < DOUBLE_MS ? clicks + 1 : 1;
     last = { at: now, x, y };
     held = true;
@@ -115,6 +158,7 @@
   export function release() {
     if (!held) return;
     held = false;
+    pressing = null;
     wake();
     send({ kind: "release", clicks });
   }

@@ -25,10 +25,10 @@
   // the cursor, the keyboard, the menu; everything between is seen through, down
   // to the page. It has the focus, and the page feels only what it is sent.
   //
-  // The left stick (or a finger on the touchpad) moves the cursor and A (or a
-  // tap) clicks (held, it drags); the right stick (or two fingers) scrolls; the D-pad is the arrow keys, which go through films and
+  // The left stick (or a finger on the touchpad) moves the cursor and A, that
+  // stick pressed or a tap clicks (held, it drags); the right stick (or two fingers) scrolls; the D-pad is the arrow keys, which go through films and
   // volumes by themselves. X pauses a film, the bumpers go ten seconds back and
-  // on, the triggers make the page smaller and larger. Y: where to go. B: back,
+  // on, the triggers make the page smaller and larger while Y is held. Y: where to go. B: back,
   // and from the first page out, to the browser's own. Pressing the right stick
   // gives a film the whole screen.
   //
@@ -209,6 +209,9 @@
     switch (button) {
       case "a":
         return cursor?.press();
+      // Under the thumb that steers it, a click is there too.
+      case "leftStick":
+        return cursor?.press("stick");
       case "b":
         return void back();
       case "x":
@@ -399,7 +402,7 @@
 
 <svelte:window
   onpointermove={move}
-  onpointerdown={(event) => !over && !tv && event.button === 0 && cursor?.press()}
+  onpointerdown={(event) => !over && !tv && event.button === 0 && cursor?.press("mouse")}
   onpointerup={(event) => event.button === 0 && cursor?.release()}
   onwheel={(event) => !over && !tv && cursor?.scroll(event.deltaX, event.deltaY)}
 />
