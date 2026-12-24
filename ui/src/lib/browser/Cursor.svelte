@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import type { Stick } from "../input";
@@ -7,16 +8,22 @@
 
   // avalon's cursor over a web page. It moves here at once, with every reading
   // of the stick; the page is told at most once for each picture it can draw.
+  // Over it is avalon's own bar, whose buttons it presses itself; on a screen
+  // that is all avalon's (the browser's own page) that is all there is.
   interface Props {
-    /** Where the page begins, in vh. */
-    top: number;
+    /** How far down avalon's own goes, in vh. */
+    bar: number;
+    /** What of avalon's it is on: a button, or what has `data-point`. */
+    pointed?: HTMLElement | null;
+    /** Scrolling over avalon's own. */
+    onScroll?: (byY: number) => void;
     /** Something of avalon's is open over the page. */
     hidden: boolean;
     /** Left alone this long (ms) it goes, so it is not over a film. */
     rest: number;
   }
 
-  let { top, hidden, rest }: Props = $props();
+  let { bar, pointed = $bindable(null), onScroll, hidden, rest }: Props = $props();
 
   /** Screen heights a second, the stick pushed all the way. */
   const SPEED = 1.15;
@@ -38,7 +45,11 @@
   const DOUBLE_VH = 1.2;
 
   let element = $state<HTMLElement>();
+  /** As the page would have it. */
   let shape = $state("arrow");
+  /** It is over avalon's own. */
+  let within = $state(false);
+  const drawn = $derived(!within ? shape : pointed ? "link" : "arrow");
   let awake = $state(false);
   let held = $state(false);
   let x = innerWidth / 2;
@@ -49,6 +60,8 @@
   let moved = false;
   let told = 0;
   let sleeping = 0;
+  /** Pressed over avalon's own: on this, if on anything. */
+  let own: { target: HTMLElement | null; click: boolean } | null = null;
   /** Held, and not yet dragging: since when, and how far the hand has gone. */
   let pressing: { since: number; x: number; y: number } | null = null;
   /** Where it was a moment ago, the oldest first. */
@@ -62,6 +75,16 @@
     awake = true;
     clearTimeout(sleeping);
     sleeping = window.setTimeout(() => (awake = held), rest);
+  }
+
+  /** Finds what of avalon's it is on. */
+  function point() {
+    within = y < vh(bar);
+    const next = within && awake && !hidden ? (document.elementFromPoint(x, y)?.closest<HTMLElement>("button, [data-point]") ?? null) : null;
+    if (next === pointed) return;
+    pointed?.removeAttribute("data-pointed");
+    next?.setAttribute("data-pointed", "");
+    pointed = next;
   }
 
   /** What has changed since the page was last told. */
@@ -80,10 +103,12 @@
     const now = performance.now();
     trail = [...trail.filter(({ at }) => now - at < LEANS_MS), { at: now, x, y }];
     x = Math.min(Math.max(toX, 0), innerWidth - 1);
-    y = Math.min(Math.max(toY, (innerHeight * top) / 100), innerHeight - 1);
+    // What is dragged in the page stays in it.
+    y = Math.min(Math.max(toY, held && !own ? vh(bar) : 0), innerHeight - 1);
     if (element) element.style.transform = place();
-    moved = true;
     wake();
+    point();
+    if (!within && !own) moved = true;
     tell();
   }
 
@@ -100,6 +125,7 @@
   }
 
   export function scroll(byX: number, byY: number) {
+    if (within) return onScroll?.(byY);
     scrolled = { x: scrolled.x + byX, y: scrolled.y + byY };
     tell();
   }
@@ -151,6 +177,12 @@
     last = { at: now, x, y };
     held = true;
     wake();
+    point();
+    if (within) {
+      // A real mouse clicks by itself.
+      own = { target: pointed, click: by !== "mouse" };
+      return;
+    }
     send({ kind: "move" });
     send({ kind: "press", held: true, clicks });
   }
@@ -160,6 +192,12 @@
     held = false;
     pressing = null;
     wake();
+    if (own) {
+      const { target, click } = own;
+      own = null;
+      if (click && target && target === pointed) target.click();
+      return;
+    }
     send({ kind: "release", clicks });
   }
 
@@ -170,10 +208,18 @@
 
   // Something opened over the page: what was held is let go.
   $effect(() => {
-    if (hidden) release();
+    if (hidden) untrack(release);
     else wake();
   });
-  $effect(() => () => clearTimeout(sleeping));
+  // Gone, or where the bar has gone: it is on nothing.
+  $effect(() => {
+    void [awake, hidden, bar];
+    untrack(point);
+  });
+  $effect(() => () => {
+    clearTimeout(sleeping);
+    pointed?.removeAttribute("data-pointed");
+  });
   $effect(() => {
     if (element) element.style.transform = place();
   });
@@ -182,8 +228,8 @@
 {#if awake && !hidden}
   <div class="cursor" bind:this={element} transition:fade={{ duration: duration.micro, easing: cubicOut }}>
     <div class="give" class:held>
-      <span class="pearl {shape}"></span>
-      <span class="bar {shape}"></span>
+      <span class="pearl {drawn}"></span>
+      <span class="bar {drawn}"></span>
     </div>
   </div>
 {/if}

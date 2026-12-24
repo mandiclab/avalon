@@ -735,20 +735,24 @@ fn tell_state() -> Com {
 fn state_of(page: &Page) -> Com<PageState> {
     let view = &page.view;
     let (mut url, mut title, mut icon) = (PWSTR::null(), PWSTR::null(), PWSTR::null());
-    let (mut forward, mut fullscreen) = (BOOL::default(), BOOL::default());
+    let (mut back, mut forward, mut fullscreen) =
+        (BOOL::default(), BOOL::default(), BOOL::default());
     unsafe {
         view.Source(&mut url)?;
         view.DocumentTitle(&mut title)?;
         view.cast::<ICoreWebView2_15>()?.FaviconUri(&mut icon)?;
+        view.CanGoBack(&mut back)?;
         view.CanGoForward(&mut forward)?;
         view.ContainsFullScreenElement(&mut fullscreen)?;
     }
+    let over_another = with(|browser| browser.pages.len() > 1).unwrap_or(false);
     Ok(PageState {
         url: take_pwstr(url),
         title: take_pwstr(title),
         icon: take_pwstr(icon),
         loading: page.loading,
         failed: page.failed,
+        can_go_back: back.as_bool() || over_another,
         can_go_forward: forward.as_bool(),
         fullscreen: fullscreen.as_bool(),
         tv: page.tv,

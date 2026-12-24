@@ -597,7 +597,7 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 
 **Početna strana**
 - Pretraga gore, pod njom osam aplikacija: YouTube, YouTube Music, TikTok, Twitch, Netflix, Spotify, Instagram, Reddit.
-- "My sites": šta god se doda iz menija dok je stranica otvorena. Skida se dugmetom opcija.
+- "My sites": šta god se doda iz menija ili zvezdom dok je stranica otvorena. Skida se dugmetom opcija ili zvezdom.
 - Opcije na aplikaciji imaju i **Pin to home**: njena kocka stoji pored Home.
 - Opcije > "Forget history and sign-ins" briše sve posećeno i sve prijave, posle "Are you sure?".
 
@@ -613,6 +613,10 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - **Veličina stranice** (Vuk, 2026-12-24: LT i RT se pritiskaju slučajno): **drži se Y**, pa LT i RT smanjuju i povećavaju. Dok se drži, dole
   piše kolika je. Sami LT i RT ne rade ništa. Y pušten odmah i dalje radi svoje.
 - Ono što se podešava klizačem (jačina na YouTube Music) RS ne dira, samo se prevlači kursorom (Vuk, 2026-12-24).
+- **Traka** (Vuk, 2026-12-24): sleva strelice nazad i napred (blede kad nema kuda), pa ime strane, a klik na njega otvara Search or address.
+  Desno su bookmarkovi: osam aplikacija kao male kocke u svojim bojama, pa do šest sajtova sa „My sites", i **zvezda** koja stranu na kojoj si
+  doda ili skine. Kursor ulazi u traku kao i u stranu; pod znakom na kom stoji piše kako se zove. Na drugi sajt se tako ide jednim klikom,
+  bez izlaska na početnu stranu. Na džojstiku B i dalje ide nazad. Kod: `Bar.svelte`.
 - **Y je pretraga sajta na kom si** (Vuk, 2026-12-24): na YouTube-u YouTube-ova, na Spotify Spotify-eva, u njihovom polju i sa njihovim
   predlozima. Ako sajt svoje polje krije iza dugmeta, avalon ga otvori; ako pretragu nema, avalonovo polje traži samo na tom sajtu (preko
   Google-a). Za drugi sajt se ide kroz meni, Search or address, ili kroz traku.

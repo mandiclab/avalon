@@ -100,6 +100,8 @@ struct PageState {
     loading: bool,
     /// It could not be reached.
     failed: bool,
+    /// To the page before, or to the one this was opened over.
+    can_go_back: bool,
     can_go_forward: bool,
     /// A film (or anything else) has the whole screen.
     fullscreen: bool,

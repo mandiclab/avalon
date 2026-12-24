@@ -7,19 +7,20 @@
   import { cue, setMasterVolume, setVolumes } from "../audio";
   import Hints from "../components/Hints.svelte";
   import Menu, { type MenuOption } from "../components/Menu.svelte";
-  import { clock as clockOf } from "../format";
+
   import { curve, input, onAction, onMenu, startInput, STICK_DEAD_ZONE, takePad, type PadButton, type Stick } from "../input";
   import { explain, say } from "../lang";
   import { duration } from "../motion";
   import { DESIGNED_VOLUME, settings } from "../settings.svelte";
   import Address from "./Address.svelte";
+  import Bar from "./Bar.svelte";
   import Choices from "./Choices.svelte";
   import Cursor from "./Cursor.svelte";
   import Keyboard, { KEYBOARD_VH } from "./Keyboard.svelte";
   import { page, type Choice, type NamedKey, type PageState, type Told } from "./page";
   import { remote } from "./remote";
   import { hostOf, isKept, kept, setZoom, toggleSite, visited } from "./sites.svelte";
-  import SiteIcon from "./SiteIcon.svelte";
+
 
   // avalon's window over the web pages (src-tauri/src/browser): the bar on top,
   // the cursor, the keyboard, the menu; everything between is seen through, down
@@ -144,6 +145,24 @@
     if (mine === opening) await page.hide();
   }
 
+  async function forward() {
+    cue((await page.go("forward")) ? "enter" : "bump");
+  }
+
+  /** From the bar: to another site, without going out for it. */
+  function goTo(url: string) {
+    cue("enter");
+    page.visit(url);
+  }
+
+  /** The page is put among the bookmarks, or taken off. */
+  function keep() {
+    if (!shown) return;
+    const url = shown.url;
+    cue(isKept(url) ? "toggleOff" : "toggleOn");
+    toggleSite({ url, title: shown.title || hostOf(url), icon: shown.icon });
+  }
+
   async function back() {
     if (inField) {
       // Out of the search, with what it suggests, and no further.
@@ -253,6 +272,8 @@
   }
 
   let cursor = $state<ReturnType<typeof Cursor>>();
+  /** What of the bar the cursor is on. */
+  let pointed = $state.raw<HTMLElement | null>(null);
 
   const ARROWS: Partial<Record<PadButton, NamedKey>> = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" };
 
@@ -386,15 +407,14 @@
   };
 
   const options = $derived.by((): MenuOption[] => {
-    const here = shown && { url: shown.url, title: shown.title || hostOf(shown.url), icon: shown.icon };
-    const mine = here !== null && isKept(here.url);
+    const mine = shown !== null && isKept(shown.url);
     return [
       { label: say.browser.address, icon: ICONS.search, run: then(() => (addressing = "anywhere")) },
       ...(tv ? [] : [{ label: full ? say.browser.leaveFull : say.browser.full, icon: ICONS.full, run: then(page.fill) }]),
       { label: say.keyboard.name, icon: ICONS.keyboard, run: then(() => (typing = { lines: false })) },
       { label: say.browser.reload, icon: ICONS.reload, run: then(() => page.go("reload")) },
-      ...(shown?.canGoForward ? [{ label: say.browser.forward, icon: ICONS.forward, run: then(() => page.go("forward")) }] : []),
-      ...(here && !tv ? [{ label: mine ? say.browser.removeSite : say.browser.addSite, icon: mine ? ICONS.drop : ICONS.keep, run: then(() => toggleSite(here)) }] : []),
+      ...(shown?.canGoForward ? [{ label: say.browser.forward, icon: ICONS.forward, run: then(forward) }] : []),
+      ...(shown && !tv ? [{ label: mine ? say.browser.removeSite : say.browser.addSite, icon: mine ? ICONS.drop : ICONS.keep, run: then(keep) }] : []),
       ...(kept.zoom !== 1 && !tv ? [{ label: say.browser.usualSize, icon: ICONS.size, run: then(() => setZoom(1)) }] : []),
       { label: say.browser.closePage, icon: ICONS.leave, run: then(leave) },
     ];
@@ -466,33 +486,19 @@
 />
 
 {#if shown && !whole}
-  <header style:height="{BAR_VH}vh" transition:fade={{ duration: duration.micro }}>
-    <span class="icon"><SiteIcon site={{ url: shown.url, title: shown.title, icon: shown.icon }} /></span>
-    <span class="title">{shown.title || hostOf(shown.url)}</span>
-    {#if shown.url.startsWith("http:")}
-      <span class="host unsafe">{say.browser.notSecure(hostOf(shown.url))}</span>
-    {:else}
-      <span class="host">{hostOf(shown.url)}</span>
-    {/if}
-    <div class="side">
-      {#if !typing}
-        <Hints
-          hints={[
-            { button: "continue", label: say.places.search },
-            { button: "options", label: say.common.menu },
-            { button: "back", label: say.common.back },
-          ]}
-        />
-      {/if}
-      <!-- uBlock Origin's shield: whole while it is in the pages, struck through if it could not be had. -->
-      <svg class="shield" class:off={!shield} viewBox="0 0 24 24" aria-label={shield ? say.browser.shieldOn : say.browser.shieldOff}>
-        <path d="M12 2.5c3 2 5.5 2.8 8.5 3v6c0 5-3.5 8.2-8.5 10-5-1.8-8.5-5-8.5-10v-6c3-.2 5.5-1 8.5-3z" />
-        {#if !shield}<path d="M3 21L21 3" />{/if}
-      </svg>
-      <span class="clock">{clockOf(new Date(now), settings.clock24)}</span>
-    </div>
-    <div class="loading" class:on={shown.loading}></div>
-  </header>
+  <Bar
+    page={shown}
+    height={BAR_VH}
+    {shield}
+    {now}
+    quiet={typing !== null}
+    {pointed}
+    onBack={() => (shown?.canGoBack ? back() : cue("bump"))}
+    onForward={() => forward()}
+    onAddress={write}
+    onKeep={keep}
+    onGo={goTo}
+  />
 {/if}
 
 {#if shown?.failed && !shown.loading}
@@ -502,7 +508,7 @@
   </div>
 {/if}
 
-<Cursor bind:this={cursor} top={whole ? 0 : BAR_VH} hidden={over || tv || typing !== null} rest={CURSOR_REST_MS} />
+<Cursor bind:this={cursor} bar={whole ? 0 : BAR_VH} bind:pointed hidden={over || tv || typing !== null} rest={CURSOR_REST_MS} />
 
 {#if typing}
   <Keyboard
@@ -595,114 +601,6 @@
 {/if}
 
 <style>
-  header {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    display: flex;
-    align-items: center;
-    gap: 1.6vh;
-    padding: 0 3vh;
-    background: #090c16;
-  }
-
-  .icon {
-    flex: none;
-    width: 2.8vh;
-    height: 2.8vh;
-    font-size: 2vh;
-  }
-
-  .title {
-    overflow: hidden;
-    font-size: 2vh;
-    font-weight: 700;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .host {
-    flex: none;
-    font-size: 1.7vh;
-    font-weight: 500;
-    color: var(--text-dim);
-  }
-
-  .unsafe {
-    color: #f0a35a;
-  }
-
-  .side {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 2.6vh;
-    margin-left: auto;
-    padding-left: 3vh;
-  }
-
-  .side :global(.hints) {
-    font-size: 1.7vh;
-  }
-
-  .shield {
-    width: 2.6vh;
-    height: 2.6vh;
-    fill: var(--text);
-  }
-
-  .shield.off {
-    fill: none;
-    stroke: var(--danger);
-    stroke-width: 1.8;
-  }
-
-  .clock {
-    font-size: 2vh;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* A light going along the bar's lower edge while a page comes. */
-  .loading {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 0.3vh;
-    overflow: hidden;
-    opacity: 0;
-    transition: opacity var(--motion-element) var(--ease-out);
-  }
-
-  .loading.on {
-    opacity: 1;
-  }
-
-  .loading::after,
-  .line::after {
-    content: "";
-    display: block;
-    width: 35%;
-    height: 100%;
-    background: linear-gradient(to right, transparent, var(--accent), transparent);
-  }
-
-  .loading.on::after,
-  .line::after {
-    animation: along 1.5s var(--ease-in-out) infinite;
-  }
-
-  @keyframes along {
-    from {
-      transform: translateX(-100%);
-    }
-    to {
-      transform: translateX(290%);
-    }
-  }
-
   .failed {
     position: fixed;
     right: 0;
@@ -766,5 +664,23 @@
     height: 0.2vh;
     overflow: hidden;
     background: rgb(255 255 255 / 0.12);
+  }
+
+  .line::after {
+    content: "";
+    display: block;
+    width: 35%;
+    height: 100%;
+    background: linear-gradient(to right, transparent, var(--accent), transparent);
+    animation: along 1.5s var(--ease-in-out) infinite;
+  }
+
+  @keyframes along {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(290%);
+    }
   }
 </style>

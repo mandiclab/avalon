@@ -10,6 +10,7 @@ export interface PageState {
   loading: boolean;
   /** It could not be reached. */
   failed: boolean;
+  canGoBack: boolean;
   canGoForward: boolean;
   /** A film has the whole screen. */
   fullscreen: boolean;
