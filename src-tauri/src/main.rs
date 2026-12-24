@@ -19,6 +19,7 @@ mod layers;
 mod log;
 mod manual;
 mod media;
+mod media_keys;
 mod mouse;
 mod overlay;
 mod pads;
@@ -165,6 +166,8 @@ macro_rules! handler {
             media::media_tickets,
             media::media_ticket_away,
             media::media_lists,
+            songs::song_order,
+            media_keys::song_shown,
             songs::song_sight,
             songs::song_cliffs,
             songs::song_cliffs_rest,
@@ -299,6 +302,7 @@ fn main() {
             app.manage(film::Asked::default());
             app.manage(media::Media::new(app.handle())?);
             app.manage(songs::Songs::new(app.handle())?);
+            app.manage(media_keys::Keys::default());
             app.manage(feed::Feeds::open(&paths.app_data_dir()?));
             app.manage(game_music::GameMusic::open(
                 &paths.app_data_dir()?,

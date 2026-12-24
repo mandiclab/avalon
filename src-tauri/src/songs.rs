@@ -1,20 +1,25 @@
-//! What a song looks like as sound: its picture, made once and kept, and where
-//! its sound stops, by which a FLAC made from an MP3 is known.
+//! The user's songs: played by avalon's own engine, and what each looks like as
+//! sound: its picture, made once and kept, and where its sound stops, by which a
+//! FLAC made from an MP3 is known.
 
 use std::{
     collections::HashMap,
     fs,
     path::{Path, PathBuf},
     sync::{
-        Mutex, MutexGuard, PoisonError,
+        Mutex, MutexGuard, OnceLock, PoisonError,
         atomic::{AtomicU32, Ordering},
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use avalon_audio::spectrum::{self, Picture};
+use avalon_audio::{
+    engine::{Engine, Order},
+    output,
+    spectrum::{self, Picture},
+};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager, State, ipc::Channel};
+use tauri::{AppHandle, Emitter, Manager, State, ipc::Channel};
 
 use crate::{
     commands::{CommandError, CommandResult},
@@ -35,6 +40,8 @@ struct Known {
 }
 
 pub struct Songs {
+    /// There from the first song on.
+    engine: OnceLock<Engine>,
     pictures: PathBuf,
     file: PathBuf,
     known: Mutex<Option<HashMap<PathBuf, Known>>>,
@@ -65,6 +72,7 @@ impl Songs {
     pub fn new(app: &AppHandle) -> tauri::Result<Self> {
         let cache = app.path().app_cache_dir()?.join("media");
         Ok(Self {
+            engine: OnceLock::new(),
             pictures: cache.join("sound"),
             file: cache.join("sound.json"),
             known: Mutex::default(),
@@ -177,6 +185,17 @@ fn modified(song: &Path) -> Option<u64> {
 
 fn lock<T>(one: &Mutex<T>) -> MutexGuard<'_, T> {
     one.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Tells the engine what to do; what becomes of it comes back as "song-told".
+#[tauri::command]
+pub fn song_order(app: AppHandle, songs: State<'_, Songs>, order: Order) {
+    let engine = songs.engine.get_or_init(|| {
+        Engine::new(output::of_this_computer(), move |told| {
+            let _ = app.emit_to("main", "song-told", told);
+        })
+    });
+    engine.order(order);
 }
 
 /// The picture of a song, made now if there is none yet.

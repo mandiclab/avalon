@@ -1,14 +1,15 @@
-// The user's own music, played by avalon itself: a source of the music player
-// like any other (media.svelte.ts). While it is on it has the player to itself;
+// The user's own music, played by avalon itself (deck.ts): a source of the music
+// player like any other (media.svelte.ts). While it is on it has the player to itself;
 // put aside for something else, it waits where it was left.
 
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { untrack } from "svelte";
 import { pauseWeb, web } from "../browser/playing.svelte";
 import { say } from "../lang";
-import { command, hold, media, OWN, release, report, type Command, type NowPlaying, type Source } from "../media.svelte";
+import { command, hold, media, OWN, positionNow, release, report, type Command, type NowPlaying, type Source } from "../media.svelte";
 import { stage } from "../stage.svelte";
+import { followOn, pauseDeck, playOn, resumeDeck, seekDeck, setDeckVolume, stopDeck, watchDeck, wentOn, type Going } from "./deck";
 import { coverUrl, smallPicture, type Song } from "./library.svelte";
 
 /** This far into a song, "previous" goes back to its beginning. */
@@ -29,7 +30,12 @@ let at = $state(0);
 let shuffled = $state(false);
 let repeat = $state<Repeat>("off");
 let now = $state.raw<NowPlaying | null>(null);
-let audio: HTMLAudioElement | null = null;
+/** Every playing of a song has a number of its own. */
+let keys = 0;
+/** The one on the deck; null: the song on now has to be put on it first. */
+let on: number | null = null;
+/** The one that is to come after it, and its place in the order. */
+let coming: { key: number; at: number } | null = null;
 /** It is to be heard: not paused by the user. */
 let wanted = false;
 /** Songs in a row that did not play. */
@@ -115,6 +121,7 @@ export function playNext(songs: Song[], called: string): void {
   list = [...list.slice(0, place), ...songs, ...list.slice(place)];
   const turns = order.map((i) => (i >= place ? i + songs.length : i));
   order = [...turns.slice(0, at + 1), ...songs.map((_, i) => place + i), ...turns.slice(at + 1)];
+  prepare();
 }
 
 /** The user's list that plays has other songs now, or another name (`called`): the one on now plays on. */
@@ -129,6 +136,7 @@ export function followList(of: string, songs: Song[], is = of, called = name): v
   const kept = order.flatMap((i) => places.get(list[i].path) ?? []);
   const turns = shuffled ? [...kept, ...inTurn(songs.length).filter((i) => !kept.includes(i))] : inTurn(songs.length);
   [list, order, at] = [songs, turns, turns.indexOf(place)];
+  prepare();
 }
 
 /** Plays the `i`th of the list there is. */
@@ -146,10 +154,12 @@ export function setShuffled(on: boolean): void {
   shuffled = on;
   const all = inTurn(list.length);
   [order, at] = on ? [[i, ...mixed(all.filter((other) => other !== i))], 0] : [all, i];
+  prepare();
 }
 
 export function setRepeat(to: Repeat): void {
   repeat = to;
+  prepare();
 }
 
 function mixed(turns: number[]): number[] {
@@ -175,48 +185,43 @@ export function resumeSongs(): void {
 export function parkSongs(): void {
   if (!media.own) return;
   wanted = false;
-  audio?.pause();
-  tell();
+  pauseDeck();
+  tell({ playing: false });
   release();
+  showSystem(null);
 }
 
 /** None of them can be played: they are forgotten. */
 function drop(): void {
   parkSongs();
-  if (audio) {
-    audio.removeAttribute("src");
-    audio.load();
-  }
+  stopDeck();
+  on = coming = null;
   [list, order, at] = [[], [], 0];
   now = null;
 }
 
 function send(order: Command): void {
-  if (!audio && order.action !== "volume") return;
+  if (order.action === "volume") return setDeckVolume(order.level);
+  if (!now) return;
   switch (order.action) {
-    case "volume":
-      player().volume = order.level;
-      return;
     case "pause":
       wanted = false;
-      audio!.pause();
-      return tell();
+      return pauseDeck();
     case "resume":
     case "continue":
       wanted = true;
       return play();
     case "seek":
-      audio!.currentTime = order.position;
-      return tell();
+      // Shown at once: the finger is on it.
+      tell({ position: order.position });
+      if (on !== null) seekDeck(order.position);
+      return;
     case "next":
       return go(at + 1);
     case "previous":
-      if (audio!.currentTime > RESTART_S) {
-        audio!.currentTime = 0;
-        wanted = true;
-        return play();
-      }
-      return go(at - 1);
+      if (positionNow(now) <= RESTART_S) return go(at - 1);
+      send({ action: "seek", position: 0 });
+      return send({ action: "resume" });
   }
 }
 
@@ -227,84 +232,117 @@ function go(to: number): void {
 
 /** The `at`th song, from its beginning. */
 function start(): void {
-  load();
+  on = null;
+  tell({ position: 0, duration: null, playing: false });
   wanted = true;
   play();
-  // The next one's cover is ready by then.
-  const next = list[order[(at + 1) % order.length]];
-  if (next.cover) void smallPicture(next.cover);
+  coverAfter();
 }
 
-function load(): void {
-  const audio = player();
-  audio.pause();
-  audio.src = convertFileSrc(list[order[at]].path);
-  tell();
+/** The next one's cover is ready by then. */
+function coverAfter(): void {
+  const next = list[order[(at + 1) % order.length]];
+  if (next.cover) void smallPicture(next.cover);
 }
 
 function play(): void {
   if (!wanted || stage.quiet) return;
   // The last to begin is heard, here or in the browser.
   if (web.now?.playing) pauseWeb();
-  // Not played because another was asked for meanwhile, or because it cannot be: then "error" says so.
-  player().play().catch(() => {});
+  if (on !== null) return resumeDeck();
+  on = ++keys;
+  playOn({ key: on, file: list[order[at]].path }, now?.position);
+  prepare();
 }
 
-function tell(): void {
+/** Tells the deck what comes after the song on now, so that it follows without a gap. */
+function prepare(): void {
+  if (on === null) return;
+  const last = at + 1 >= order.length;
+  const then = repeat === "one" ? at : !last ? at + 1 : repeat === "all" ? 0 : null;
+  coming = then === null ? null : { key: ++keys, at: then };
+  followOn(coming && { key: coming.key, file: list[order[coming.at]].path });
+}
+
+/** What is new about the song on now; the rest is as it was. */
+function tell(news: Partial<Omit<Going, "key">> = {}): void {
   const song = list[order[at]];
-  if (!song || !audio) return;
+  if (!song) return;
+  const same = now?.file === song.path ? now : null;
   const told = {
     file: song.path,
     title: null,
     game: null,
-    position: audio.currentTime,
-    duration: Number.isFinite(audio.duration) ? audio.duration : song.duration,
-    playing: !audio.paused && !audio.ended,
+    position: news.position ?? (same ? positionNow(same) : 0),
+    duration: news.duration ?? same?.duration ?? song.duration,
+    playing: news.playing ?? same?.playing ?? false,
     pinned: true,
   };
   now = { ...told, at: performance.now() };
-  if (media.own) report(songSource, told);
+  if (!media.own) return;
+  report(songSource, told);
+  const { title, artist, album, cover } = song;
+  const { position, playing, duration } = told;
+  showSystem({ song: { title, artist, album, cover, duration }, position, playing });
+}
+
+/** The system shows it where it shows what plays, and the keys of a keyboard or a headset reach it; null: they are others' again. */
+const showSystem = (going: object | null) => void invoke("song_shown", { going }).catch(() => {});
+
+function pressed(key: Command | { action: "toggle" }): void {
+  if (key.action !== "toggle") return send(key);
+  send({ action: now?.playing ? "pause" : "resume" });
+}
+
+/** The deck says how far it is. */
+function going({ key, ...news }: Going): void {
+  if (key === coming?.key) {
+    // It went on by itself.
+    [on, at] = [key, coming.at];
+    wentOn({ key, file: list[order[at]].path });
+    coverAfter();
+    prepare();
+  }
+  if (key !== on) return;
+  if (news.playing) broken = 0;
+  tell(news);
+}
+
+function ended(key: number): void {
+  if (key !== on) return;
+  if (repeat === "one") start();
+  else if (repeat === "all" || at + 1 < order.length) command({ action: "next" });
+  else over();
+}
+
+function failed(key: number): void {
+  if (key !== on || !media.own || !wanted) return;
+  if (++broken >= order.length) drop();
+  else command({ action: "next" });
 }
 
 /** All of them were heard: the first one waits. */
 function over(): void {
   at = 0;
-  load();
+  on = coming = null;
+  tell({ position: 0, duration: null, playing: false });
   parkSongs();
-}
-
-function player(): HTMLAudioElement {
-  if (audio) return audio;
-  audio = new Audio();
-  audio.addEventListener("playing", () => {
-    broken = 0;
-    tell();
-  });
-  audio.addEventListener("ended", () => {
-    if (repeat === "one") start();
-    else if (repeat === "all" || at + 1 < order.length) command({ action: "next" });
-    else over();
-  });
-  audio.addEventListener("error", () => {
-    if (!media.own || !wanted) return;
-    if (++broken >= order.length) drop();
-    else command({ action: "next" });
-  });
-  return audio;
 }
 
 /** Keeps it out of a game's way (and a film's), for as long as avalon runs; returns what ends that. */
 export function watchSongs(): () => void {
-  const pause = () => media.own && audio && send({ action: "pause" });
+  const pause = () => media.own && send({ action: "pause" });
   // A page in front of avalon began to play.
   const began = listen("browser-began", pause);
+  const keys = listen<Command | { action: "toggle" }>("media-key", ({ payload }) => media.own && pressed(payload));
+  const leave = watchDeck({ going, ended, failed, silent: () => (wanted = false) });
   const stop = $effect.root(() => {
+    const some = $derived(now !== null);
     $effect(() => {
-      if (!media.own || !audio) return;
-      if (stage.quiet) {
-        audio.pause();
-        tell();
-      } else untrack(() => !web.now?.playing && play());
+      if (!media.own || !some) return;
+      // The output is let go of too: it is the game's.
+      if (stage.quiet) pauseDeck();
+      else untrack(() => !web.now?.playing && !now?.playing && play());
     });
     // A site that plays out of sight pauses it, as if by hand.
     let plays = false;
@@ -325,6 +363,7 @@ export function watchSongs(): () => void {
   });
   return () => {
     stop();
-    void began.then((unlisten) => unlisten());
+    leave();
+    for (const one of [began, keys]) void one.then((unlisten) => unlisten());
   };
 }
