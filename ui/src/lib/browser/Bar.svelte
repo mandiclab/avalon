@@ -71,12 +71,12 @@
   <div class="marks">
     {#each apps() as app (app.id)}
       <button class="mark" tabindex="-1" data-name={app.name} aria-label={app.name} onclick={() => onGo(app.url)}>
-        <span class="tile" style:--light={app.light} style:--depth={app.depth}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={app.mark} /></svg></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={app.mark} /></svg>
       </button>
     {/each}
     {#each kept.sites.slice(0, MOST_OWN) as site (site.url)}
       <button class="mark" tabindex="-1" data-name={site.title || hostOf(site.url)} aria-label={site.title || hostOf(site.url)} onclick={() => onGo(site.url)}>
-        <span class="tile own"><SiteIcon {site} /></span>
+        <span class="own"><SiteIcon {site} plain /></span>
       </button>
     {/each}
   </div>
@@ -218,24 +218,19 @@
     width: 4.9vh;
   }
 
-  .tile {
-    display: grid;
-    place-items: center;
-    width: 3.5vh;
-    height: 3.5vh;
-    background: radial-gradient(130% 150% at 22% 0%, var(--light), var(--depth) 85%);
-    font-size: 2vh;
+  /* White signs alone, as the others in the bar. */
+  .mark svg,
+  .own {
+    width: 2.3vh;
+    height: 2.3vh;
   }
 
-  .tile svg {
-    width: 2vh;
-    height: 2vh;
-    fill: #fff;
+  .mark svg {
+    fill: currentColor;
   }
 
   .own {
-    padding: 0.5vh;
-    background: rgb(255 255 255 / 0.1);
+    font-size: 2vh;
   }
 
   .name {

@@ -238,7 +238,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   opet nastavlja. Zakačena muzika se pušta tek kad je pauzirana i izabere se druga igra.
   **View** (M) otvara levi meni, a u njemu je **jedna kartica plejera** za sve što je otvoreno (Vuk, 2026-12-24: "to treba da bude
   sve zajedno, možda na LB i RB da se šalta ako ima više stvari otvorenih", "da bude što univerzalniji"): svoja muzika, Game Music
-  (ili addon), sajt u pozadini, i ono što je ispred (film, epizoda, stranica). Gore su njihovi znaci, izabrani sa imenom, a
+  (ili addon), sajt u pozadini, i ono što je ispred (film, epizoda, stranica). Gore su njihovi znaci (sajt ima svoj, isti beli znak kao u kockicama; Vuk, 2026-12-24), izabrani sa imenom, a
   LB i RB ih menjaju; kad je otvoren samo jedan, LB i RB su prethodna i sledeća pesma. Ispod su slika, naslov, linija sa vremenima i
   dugmad (X zatvara sajt ili film, prethodna, pusti, sledeća). A na slici otvara to gde se vidi celo. **Svira samo jedan:** ko krene, ostale
   pauzira, i svako posle nastavi gde je stao; svoja muzika čuva i svoj red pesama. X pušta i pauzira onog koji je na kartici, bilo
@@ -260,7 +260,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **kockice su po izboru** (Vuk, 2026-12-24: "da može da se customizuje i mesto i aplikacije na njemu, a aplikacije mogu da budu i web stranice, da bude
     baš handy"): dugme opcija na kockici daje **Move**, **Add to the menu**, **Remove from the menu** i, kad je nešto menjano, **As it was at first**.
     Drži se RT (Shift) i kockica se nosi, kao igra na redu. Add pokaže na istom mestu sve čega nema u meniju: mesta (i Store), aplikacije iz browsera i
-    sajtove sa zvezdom; A je stavi odmah iza kockice sa koje se krenulo. Aplikacija i sajt imaju svoj znak, beo na staklu kao i ostali. Isto se
+    sajtove sa zvezdom; A je stavi odmah iza kockice sa koje se krenulo. Aplikacija i sajt imaju svoj znak, beo na staklu kao i ostali (i ikonica koju
+    sajt sam ima pretvori se u beo znak, `PlainIcon.svelte`). Isto se
     dodaje i sa početne strane browsera, u opcijama aplikacije ili sajta (**Add to the View menu**). Iz menija preko stranice drugi sajt se otvara na tom
     istom mestu, preko filma film se napusti. Koliko god da ih je: kad ne stanu, redovi klize za kursorom. Kod: `menuCubes.svelte.ts`, ide i u backup;
   - u dnu, odvojeno, **izlaz**: Sleep (noćno plav), Restart (ćilibar), Exit avalon (staklo) i Shut down (crven). Rade isto što i u glavnom meniju.
@@ -659,7 +660,7 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - Ono što se podešava klizačem (jačina na YouTube Music) RS ne dira, samo se prevlači kursorom (Vuk, 2026-12-24).
 - **Traka** (Vuk, 2026-12-24): sleva strelice nazad i napred (blede kad nema kuda), pa **kućica** (Vuk: „home dugme da se vratim u browser,
   kao kućicu malu"), koja odakle god vraća na početnu stranu browsera, a što svira, svira dalje; pa ime strane, a klik na njega otvara Search or address.
-  Desno su bookmarkovi: osam aplikacija kao male kocke u svojim bojama, pa do šest sajtova sa „My sites", i **zvezda** koja stranu na kojoj si
+  Desno su bookmarkovi: osam aplikacija kao **beli znaci, bez boja i kocki** (Vuk, 2026-12-24: „jednobojne jednostavne minimalisticke ikonice"), pa do šest sajtova sa „My sites", i **zvezda** koja stranu na kojoj si
   doda ili skine. Kursor ulazi u traku kao i u stranu; pod znakom na kom stoji piše kako se zove. Na drugi sajt se tako ide jednim klikom,
   bez izlaska na početnu stranu. Na džojstiku B i dalje ide nazad. Kod: `Bar.svelte`.
 - **Y je pretraga sajta na kom si** (Vuk, 2026-12-24): na YouTube-u YouTube-ova, na Spotify Spotify-eva, u njihovom polju i sa njihovim
