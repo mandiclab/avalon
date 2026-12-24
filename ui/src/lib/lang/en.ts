@@ -76,6 +76,7 @@ export const en = {
     place: "Place",
     zoom: "Zoom",
     add: "Add",
+    remove: "Remove",
     save: "Save",
     done: "Done",
     off: "Off",
@@ -137,7 +138,8 @@ export const en = {
     shutdown: "Shut down",
     /** Its cubes are the user's to choose and order. */
     edit: "Edit",
-    add: "Add to the menu",
+    /** Of the list of all that can be in it, each with a tick or without. */
+    add: "Add and remove",
     remove: "Remove from the menu",
     usual: "As it was at first",
     sites: "Sites with a star in the browser can be put here too.",

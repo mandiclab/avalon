@@ -48,21 +48,31 @@ export const menuCubes = () => all.filter(there);
 
 export const inMenu = (cube: MenuCube) => all.some((one) => same(one, cube));
 
-/** What could still be put in: places, apps, then the user's sites that are no app. */
-export const menuOffers = (): MenuCube[] =>
-  [
+/** All that can be in it: places, apps, then the user's sites that are no app, and those in it that are no longer among them. */
+export function menuOffers(): MenuCube[] {
+  const offered = [
     ...PLACES.map((id): MenuCube => ({ kind: "place", id })),
     ...apps().map(({ id }): MenuCube => ({ kind: "app", id })),
     ...kept.sites.filter(({ url }) => !APPS.some((app) => app.url === url)).map((site): MenuCube => ({ kind: "site", site: { ...site } })),
-  ].filter((cube) => !inMenu(cube));
+  ];
+  return [...offered, ...menuCubes().filter((cube) => !offered.some((one) => same(one, cube)))];
+}
 
 /** Puts one in, after `after` or at the end. */
 export function addCube(cube: MenuCube, after?: MenuCube): void {
   const at = after ? all.findIndex((one) => same(one, after)) + 1 : 0;
-  save(at > 0 ? all.toSpliced(at, 0, cube) : [...all, cube]);
+  putCube(cube, at > 0 ? at : all.length);
 }
 
-export const removeCube = (cube: MenuCube) => save(all.filter((one) => !same(one, cube)));
+/** Puts one in where one was. */
+export const putCube = (cube: MenuCube, at: number) => save(all.toSpliced(at, 0, cube));
+
+/** Takes one out; returns where it was. */
+export function removeCube(cube: MenuCube): number {
+  const at = all.findIndex((one) => same(one, cube));
+  save(all.toSpliced(at, 1));
+  return at;
+}
 
 /** Moves one by so many among those shown (down into a shorter row: to its end); false when there is no place there. */
 export function moveCube(cube: MenuCube, by: number): boolean {

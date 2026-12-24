@@ -19,7 +19,7 @@
   import SiteIcon from "../browser/SiteIcon.svelte";
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
-  import { addCube, cubeKey, isUsual, menuCubes, menuOffers, moveCube, removeCube, titleOf, urlOf, usualCubes, type MenuCube } from "../menuCubes.svelte";
+  import { addCube, cubeKey, inMenu, isUsual, menuCubes, menuOffers, moveCube, putCube, removeCube, titleOf, urlOf, usualCubes, type MenuCube } from "../menuCubes.svelte";
   import { duration, glide } from "../motion";
   import { openPlayers } from "../players.svelte";
   import { EXIT, POWER, RESTART, SLEEP } from "../shapes";
@@ -84,9 +84,10 @@
   const buttons = $derived<Part[]>([...(player?.close ? ["close" as const] : []), "previous", "play", "next"]);
 
   const cubes = $derived(menuCubes());
-  /** What can be put among them is shown in place of the menu; the chosen cube stays known, to put it after. */
-  let adding = $state.raw<{ after: MenuCube | undefined } | null>(null);
-  const offers = $derived(menuOffers());
+  /** All that can be among them is shown in place of the menu, those that are with a tick. What is put in goes after
+      `after`; what was taken out and is wanted again goes back where it was. */
+  let adding = $state.raw<{ after: MenuCube | undefined; taken: Map<string, number> } | null>(null);
+  let offers = $state.raw<MenuCube[]>([]);
   const inRows = (cubes: MenuCube[]) => Array.from({ length: Math.ceil(cubes.length / ACROSS) }, (_, row) => cubes.slice(row * ACROSS, (row + 1) * ACROSS).map((cube) => cubeKey(cube) as Key));
 
   const rows = $derived<Key[][]>(adding ? inRows(offers) : [["search"], ...(player ? [["open" as const], buttons] : []), ...(silent ? [] : [["volume" as const]]), ...inRows(cubes), AWAY.map(({ next }) => next)]);
@@ -181,29 +182,37 @@
     } else if (action === "drop" ? held : action === "confirm" || action === "back" || action === "options") putDown();
   }
 
-  /** Among what can be put in the menu: A puts it there, and it is chosen there after. */
+  /** Among what can be in the menu: A puts it there or takes it out, as many of them as the user wants, and B is back in the menu. */
   function choosing(action: Action) {
     if (action === "up" || action === "down") step(action === "up" ? -1 : 1);
     else if (action === "left" || action === "right") aside(action === "left" ? -1 : 1);
-    else if (action === "confirm" && cube) {
-      const added = cube;
-      cue("add");
-      addCube(added, adding?.after);
-      leaveOffers(added);
-    } else if (action === "back") {
+    else if (action === "confirm" && cube) tick(cube, adding!);
+    else if (action === "back") {
       cue("back");
-      leaveOffers(adding?.after);
+      const to = adding?.after;
+      adding = null;
+      pick(to && inMenu(to) ? to : cubes[0]);
     } else if (action !== "drop") cue("bump");
+  }
+
+  function tick(cube: MenuCube, { after, taken }: NonNullable<typeof adding>) {
+    const key = cubeKey(cube);
+    if (inMenu(cube)) {
+      cue("toggleOff");
+      taken.set(key, removeCube(cube));
+      return;
+    }
+    cue("toggleOn");
+    const was = taken.get(key);
+    if (was !== undefined) return putCube(cube, was);
+    addCube(cube, after);
+    // One after another, in the order they are chosen.
+    adding = { after: cube, taken };
   }
 
   function pick(cube: MenuCube | undefined) {
     chosen = cube ? (cubeKey(cube) as Key) : null;
     column = cube ? cubes.findIndex((one) => cubeKey(one) === chosen) % ACROSS : 0;
-  }
-
-  function leaveOffers(to: MenuCube | undefined) {
-    adding = null;
-    pick(to);
   }
 
   const then = (run: () => void) => () => {
@@ -212,14 +221,15 @@
   };
   const cubeOptions = $derived<MenuOption[]>([
     ...(cube && cubes.length > 1 ? [{ label: say.common.move, icon: "M8 4h8v16H8zM4.5 8.5L1 12l3.5 3.5M19.5 8.5L23 12l-3.5 3.5", run: then(() => carry(false)) }] : []),
-    ...(offers.length > 0 ? [{ label: say.viewMenu.add, icon: "M12 5v14M5 12h14", run: then(offer) }] : []),
+    { label: say.viewMenu.add, icon: "M12 5v14M5 12h14", run: then(offer) },
     ...(cube ? [{ label: say.viewMenu.remove, icon: "M5 12h14", run: then(remove) }] : []),
     ...(isUsual() ? [] : [{ label: say.viewMenu.usual, icon: RESTART, run: then(asAtFirst) }]),
   ]);
 
   function offer() {
     cue("enter");
-    adding = { after: cube };
+    adding = { after: cube, taken: new Map() };
+    offers = menuOffers();
     [chosen, column] = [null, 0];
   }
 
@@ -282,7 +292,7 @@
 
   const hints = $derived.by((): Hint[] => {
     if (carried) return [{ button: "move", label: say.common.move }, { button: "confirm", label: say.common.place }];
-    if (adding) return [{ button: "confirm", label: say.common.add }, { button: "back", label: say.common.back }];
+    if (adding) return [{ button: "confirm", label: cube && inMenu(cube) ? say.common.remove : say.common.add }, { button: "back", label: say.common.done }];
     const close: Hint = { button: "back", label: say.common.close };
     const edit: Hint = { button: "options", label: say.viewMenu.edit };
     if (cube) return [{ button: "confirm", label: cube.kind === "place" ? say.viewMenu.go : say.common.open }, edit, close];
@@ -362,7 +372,10 @@
       <div class="cubes" bind:clientHeight={offered}>
         <ul style:transform="translateY({-slid(offers, offered)}vh)">
           {#each offers as cube (cubeKey(cube))}
-            <li class:focused={focus === cubeKey(cube)}>{@render face(cube)}</li>
+            <li class:focused={focus === cubeKey(cube)} class:absent={!inMenu(cube)}>
+              {@render face(cube)}
+              <svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg>
+            </li>
           {/each}
         </ul>
       </div>
@@ -572,6 +585,37 @@
     gap: 1.1vh;
     height: var(--side);
     padding-top: 2.1vh;
+  }
+
+  /* What is not in the menu stands back; what is has a tick in its corner. */
+  .absent > :global(:not(.tick)) {
+    opacity: 0.5;
+  }
+
+  .tick {
+    position: absolute;
+    top: 0.7vh;
+    right: 0.7vh;
+    width: 1.9vh;
+    height: 1.9vh;
+    padding: 0.3vh;
+    box-sizing: border-box;
+    background: var(--text);
+    fill: none;
+    stroke: #0b0e18;
+    stroke-width: 4;
+    transition:
+      opacity var(--motion-micro) var(--ease-out),
+      transform var(--motion-micro) var(--ease-out);
+  }
+
+  .absent .tick {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  .offers li > :global(:not(.tick)) {
+    transition: opacity var(--motion-micro) var(--ease-out);
   }
 
   /* Lifted off its place. */
