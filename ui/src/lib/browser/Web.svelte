@@ -195,7 +195,28 @@
     if (zoom < SMALLEST || zoom > LARGEST) return cue("bump");
     cue("move");
     setZoom(zoom);
-    note = `${Math.round(zoom * 100)}%`;
+  }
+
+  // The triggers are pressed without meaning to, so alone they do nothing: Y held
+  // first has them make the page smaller and larger. Let go soon and with nothing
+  // done, it is a press of its own.
+  const HOLDS_MS = 300;
+  let holding: { since: number; used: boolean } | null = null;
+  let showing: number | undefined;
+  /** It says how large the page is. */
+  let sizing = $state(false);
+
+  function hold() {
+    holding = { since: performance.now(), used: false };
+    showing = window.setTimeout(() => (sizing = true), HOLDS_MS);
+  }
+
+  function letGo() {
+    const pressed = holding !== null && !holding.used && performance.now() - holding.since < HOLDS_MS;
+    clearTimeout(showing);
+    holding = null;
+    sizing = false;
+    if (pressed && !over) write();
   }
 
   let cursor = $state<ReturnType<typeof Cursor>>();
@@ -218,12 +239,15 @@
         cue("move");
         return void page.tell({ task: "toggle" });
       case "y":
-        return write();
+        return hold();
       case "lb":
       case "rb":
         return seek(button === "lb" ? -1 : 1);
       case "lt":
       case "rt":
+        if (!holding) return;
+        holding.used = true;
+        sizing = true;
         return resize(button === "lt" ? -ZOOM_STEP : ZOOM_STEP);
       case "rightStick":
         cue("move");
@@ -236,7 +260,8 @@
   function release(button: PadButton) {
     const arrow = ARROWS[button];
     if (arrow) page.key(arrow, false);
-    else if (button === "a") cursor?.release();
+    else if (button === "y") letGo();
+    else if (button === "a" || button === "leftStick") cursor?.release();
   }
 
   const seek = (way: 1 | -1) => {
@@ -517,7 +542,11 @@
   </div>
 {/if}
 
-{#if note}
+{#if sizing}
+  <div class="note" transition:fade={{ duration: duration.micro }}>
+    <Hints hints={[{ button: "zoom", label: `${Math.round(kept.zoom * 100)}%` }]} />
+  </div>
+{:else if note}
   <p class="note" transition:fade={{ duration: duration.micro }}>{note}</p>
 {/if}
 
