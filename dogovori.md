@@ -128,7 +128,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   (`steam://open/bigpicture`, pa `steam://store`). Prijava, kupovina, wishlist i instalacija su
   Steamovi. Kad se Big Picture pojavi, avalon se sakrije; kad se Big Picture zatvori, avalon se
   sam vrati napred. Ako se Big Picture ne pojavi za 25 s, avalon ostaje gde je (Vuk, 2026-12-14).
-  **X** (Space) na kocki Store otvara wishlist u avalonu, a odmah pored naslova piše "X Wishlist" dok je kocka izabrana.
+  **X** (Space) na kocki Store otvara wishlist u avalonu, a na kocki Library trofeje; dok je kocka izabrana, to piše
+  **ispod** njenog imena, ne pored njega („X Wishlist", „X Trophies") (Vuk, 2026-12-24).
 - Red na početnom ekranu: **kocke**, pločica Home (kućica), igre, **+**.
 - **Kocke** (Vuk, 2026-12-23: velika pločica sa malim simbolom je "glupo", neka se "redjaju kao kocke"): sve što je levo od Home su mali
   kvadrati u dva reda, zajedno visoki kao omot (kocka 14,2vh, razmak 1,6vh, ikonica 6,8vh). Sleva: Settings (dva klizača sa kvadratnim

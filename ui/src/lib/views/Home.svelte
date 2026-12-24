@@ -293,8 +293,11 @@
           ]
         : [],
   );
-  /** What X does on the chosen cube, said right beside its name. */
-  const second: Hint | null = $derived(slots[position] === STORE && hints.length === 0 ? { button: "pause", label: say.places.wishlist } : null);
+  /** What X does on the chosen cube, said under its name. */
+  const second: Hint | null = $derived.by(() => {
+    const label = { [STORE]: say.places.wishlist, [LIBRARY]: say.places.trophies }[slots[position]];
+    return label && hints.length === 0 ? { button: "pause", label } : null;
+  });
 
   // The background follows focus after a short pause, so scrolling fast
   // through the shelf does not load and animate every hero along the way.
@@ -577,8 +580,9 @@
         else onOptions(focusedGame);
         break;
       case "pause":
-        // X on the Store cube: what the player wishes for there.
+        // X on the Store cube: what the player wishes for there; on the Library: what was won in its games.
         if (slots[position] === STORE) onWishlist?.();
+        else if (slots[position] === LIBRARY) onTrophies();
         break;
       case "grab":
         if (!focusedGame) return cue("bump");
@@ -677,10 +681,10 @@
     <div class="heading">
       {#key slots[position]}
         <h1 class="title" in:textRise>{title}</h1>
+        {#if second}
+          <div class="second" in:textRise><Hints hints={[second]} /></div>
+        {/if}
       {/key}
-      {#if second}
-        <div class="second" in:textRise><Hints hints={[second]} /></div>
-      {/if}
       {#if hints.length > 0}
         <Hints {hints} />
       {:else if sceneTheme?.mark}
@@ -917,6 +921,7 @@
   }
 
   .heading {
+    position: relative;
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -937,9 +942,11 @@
     text-overflow: ellipsis;
   }
 
-  /* Beside the name, not across from it like the other hints. */
+  /* Under the name, in the room there is over the cubes: nothing moves for it. */
   .second {
-    margin-right: auto;
+    position: absolute;
+    top: 100%;
+    left: 0;
   }
 
   .shelf {
