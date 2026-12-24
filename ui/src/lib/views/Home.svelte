@@ -126,15 +126,13 @@
   }: Props = $props();
 
   // The pinned shelves: lanes of games right of the Home tile, one at a time.
-  // The row itself stays put (the cubes and Home never move up or down): from a game, down brings the next shelf's games up into the
-  // lane and the ones there go up and away; up brings back the one before.
-  // The cursor keeps its column, also past a shelf that is shorter. Left from any lane's first game is the Home
-  // tile; B on a pinned lane comes back to the row's own games. `level` 0 is
-  // the row's own games (and what is left when the shown shelf goes), 1 the
-  // first pinned shelf.
+  // The row itself stays put (the cubes and Home never move up or down): from a
+  // game, down brings the next shelf's games up into the lane and the ones there
+  // go up and away; up brings back the one before. The cursor keeps its column,
+  // also past a shelf that is shorter. Left from any lane's first game is the
+  // Home tile, and so is B from any of its games. `level` 0 is the row's own
+  // games (and what is left when the shown shelf goes), 1 the first pinned shelf.
   const level = $derived(pinned.findIndex((pin) => pin.id === shelfId) + 1);
-  /** Where the cursor was on the row's own games, for coming back with B. */
-  let rowFocus: string | null = null;
   const pinnedShelf = $derived(pinned[level - 1] ?? null);
   /** The column the cursor goes up and down in, for as long as it does nothing else (`focus`: where that left it). */
   let kept = $state.raw<{ focus: string | null; column: number } | null>(null);
@@ -502,7 +500,6 @@
   /** To the lane `to` (0 the row's own games), keeping the column. */
   function toLane(to: number) {
     const column = kept && kept.focus === focus ? kept.column : position - FIRST_GAME;
-    if (level === 0) rowFocus = focus;
     leaveLane();
     const next = pinned[to - 1];
     const there = next?.games ?? games;
@@ -566,11 +563,13 @@
         toLane(level + 1);
         break;
       case "back":
-        // On a pinned shelf: back to the row's own games, where the cursor was.
-        if (level === 0) return cue(null);
-        leaveLane();
-        shelfId = null;
-        focus = rowFocus ?? games[0]?.id ?? HOME;
+        // From a game, on whichever shelf and however far along it: to the Home tile.
+        if (position < FIRST_GAME) return cue(null);
+        if (level > 0) {
+          leaveLane();
+          shelfId = null;
+        }
+        focus = HOME;
         cue("move");
         break;
       case "options":

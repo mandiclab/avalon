@@ -413,8 +413,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   igru, a sa njega dalje opet u svoju kolonu, dok se ne ode levo ili desno; isto u Library, 2026-12-21). Kad se gore-dole drži,
   shelfovi prolaze u redu kao lista: svaki je ceo dok prolazi kroz red, kutije su okrenute hrptom, a izabrana se okrene tek na
   shelfu na kom se stane; tako prolaze i police u Library (Vuk, 2026-12-21: "kada se ide gore dole kroz kolekcije brzo baguje"). **Levo** sa prve igre bilo kog shelfa je odmah pločica Home, a desno sa nje opet taj shelf.
-  Imena shelfova (PlayStation 2...) se ne pišu: to je posao teme (vidi Shelf themes). **B** na pinovanom
-  shelfu vraća na igre glavnog reda, na igru sa koje se otišlo. **A** otvara stranu igre, opcije
+  Imena shelfova (PlayStation 2...) se ne pišu: to je posao teme (vidi Shelf themes). **B** sa bilo
+  koje igre, na redu ili na bilo kom shelfu i koliko god daleko se otišlo, vraća pravo na pločicu Home (Vuk, 2026-12-24; ranije je sa shelfa vraćao na
+  igre glavnog reda). **A** otvara stranu igre, opcije
   su kao u Library. Ide samo klizanje i providnost. Home pamti na kom je shelfu bio kad se ode u drugi ekran.
 - **Redosled igara na pinovanom shelfu** (Vuk, 2026-12-15) menja se odmah na Home, isto kao na glavnom redu:
   opcije igre > **Move** (prva opcija), Move na strani igre ili držanje RT. To je isti shelf kao u Library, pa
