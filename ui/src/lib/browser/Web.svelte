@@ -4,11 +4,13 @@
   import { onMount } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
+  import { api } from "../api";
   import { cue, setMasterVolume, setVolumes } from "../audio";
   import Hints from "../components/Hints.svelte";
   import Menu, { type MenuOption } from "../components/Menu.svelte";
-
-  import { curve, input, onAction, onMenu, startInput, STICK_DEAD_ZONE, takePad, type PadButton, type Stick } from "../input";
+  import ViewMenu from "../components/ViewMenu.svelte";
+  import { sendErrand, type Errand } from "../errand";
+  import { curve, input, onAction, onMedia, onMenu, startInput, STICK_DEAD_ZONE, takePad, type PadButton, type Stick } from "../input";
   import { explain, say } from "../lang";
   import { duration } from "../motion";
   import { DESIGNED_VOLUME, settings } from "../settings.svelte";
@@ -18,9 +20,9 @@
   import Cursor from "./Cursor.svelte";
   import Keyboard, { KEYBOARD_VH } from "./Keyboard.svelte";
   import { page, type Choice, type NamedKey, type PageState, type Told } from "./page";
+  import { watchWeb } from "./playing.svelte";
   import { remote } from "./remote";
   import { hostOf, isKept, kept, setZoom, toggleSite, visited } from "./sites.svelte";
-
 
   // avalon's window over the web pages (src-tauri/src/browser): the bar on top,
   // the cursor, the keyboard, the menu; everything between is seen through, down
@@ -66,6 +68,8 @@
   /** Something in the page is chosen to be written into, though the keyboard may be gone. */
   let inField = false;
   let menu = $state(false);
+  /** avalon's left menu, over whatever else is open. */
+  let left = $state(false);
   let list = $state.raw<{ options: Choice[]; chosen: number } | null>(null);
   let question = $state.raw<{ message: string; choice: boolean } | null>(null);
   let note = $state<string | null>(null);
@@ -76,7 +80,7 @@
   const tv = $derived(shown?.tv ?? false);
   /** The page has all of the screen. */
   const whole = $derived(full || tv);
-  const over = $derived(menu || addressing !== null || list !== null || question !== null || covered);
+  const over = $derived(menu || left || addressing !== null || list !== null || question !== null || covered);
 
   const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
   /** The page is given its place in the screen's own pixels. */
@@ -125,11 +129,12 @@
   }
 
   function close() {
-    menu = false;
+    menu = left = false;
     addressing = typing = list = question = null;
   }
 
-  async function leave() {
+  /** `errand`: what avalon does then, still unseen. */
+  async function leave(errand?: Errand) {
     if (leaving) return;
     leaving = true;
     const mine = ++opening;
@@ -138,6 +143,7 @@
     covered = true;
     await wait(duration.screen);
     await page.end();
+    if (errand) sendErrand(errand);
     shown = null;
     covered = false;
     await wait(duration.screen);
@@ -366,13 +372,13 @@
   // The page has the controller while nothing of avalon's is open over it.
   // While it is covered, B still leaves.
   $effect(() => {
-    if (menu || addressing || list || question || typing) return;
+    if (menu || left || addressing || list || question || typing) return;
     if (covered) return onAction((action) => (action === "back" ? void leave() : cue(null)));
     const stops = [
       onAction(() => {}),
       takePad(
         tv
-          ? { ...remote({ leave, menu: openMenu, search: write, seek }), key }
+          ? { ...remote({ leave: () => leave(), menu: openMenu, search: write, seek }), key }
           : {
               press,
               release,
@@ -392,6 +398,14 @@
       stops.reverse().forEach((stop) => stop());
     };
   });
+
+  /** From the left menu: the computer sleeps, and the page is not heard when it wakes. */
+  function sleep() {
+    cue("menuClose");
+    left = false;
+    page.tell({ task: "pause" });
+    setTimeout(() => api.sleep().catch((cause) => (note = explain(cause))), duration.scene);
+  }
 
   function openMenu() {
     cue("menuOpen");
@@ -433,7 +447,7 @@
       ...(shown?.canGoForward ? [{ label: say.browser.forward, icon: ICONS.forward, run: then(forward) }] : []),
       ...(shown && !tv ? [{ label: mine ? say.browser.removeSite : say.browser.addSite, icon: mine ? ICONS.drop : ICONS.keep, run: then(keep) }] : []),
       ...(kept.zoom !== 1 && !tv ? [{ label: say.browser.usualSize, icon: ICONS.size, run: then(() => setZoom(1)) }] : []),
-      { label: say.browser.leave, icon: ICONS.leave, run: then(leave) },
+      { label: say.browser.leave, icon: ICONS.leave, run: then(() => leave()) },
     ];
   });
 
@@ -470,7 +484,7 @@
         question = payload;
       }),
       listen("browser-no-download", () => (note = say.browser.noDownload)),
-      listen("browser-gone", leave),
+      listen("browser-gone", () => leave()),
     ];
     // A window just made was not there to hear it.
     Promise.all(heard).then(asked);
@@ -479,11 +493,19 @@
       leave();
     });
     const stops = [
+      watchWeb(),
       startInput(),
       onMenu(() => {
         if (covered || question || addressing || list) return;
+        left = false;
         cue(menu ? "menuClose" : "menuOpen");
         menu = !menu;
+      }),
+      onMedia(() => {
+        if (covered) return;
+        menu = false;
+        cue(left ? "menuClose" : "menuOpen");
+        left = !left;
       }),
     ];
     const ticking = setInterval(() => (now = Date.now()), 15_000);
@@ -586,6 +608,17 @@
       ...(question.choice ? [{ label: say.common.cancel, icon: ICONS.leave, run: () => answer(false) }] : []),
     ]}
     onClose={() => answer(!question?.choice)}
+  />
+{/if}
+
+{#if left}
+  <ViewMenu
+    games={new Map()}
+    onTravel={(to) => leave({ to })}
+    onPower={(next) => leave({ next })}
+    onSleep={sleep}
+    onPlay={(action) => (action === "pause" ? (cue("move"), page.tell({ task: "toggle" })) : seek(action === "next" ? 1 : -1))}
+    onClose={() => (left = false)}
   />
 {/if}
 

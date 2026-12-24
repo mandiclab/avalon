@@ -258,7 +258,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   (zvučnik i linija): gore/dole menja po 10%, čuva se, a addon svira tom jačinom (Vuk, 2026-12-10). Početno je 30%, da muzika iz igara bude diskretna; ista jačina stoji i u Settings > Audio, pod imenom addona koji pušta muziku (Vuk, 2026-12-15). U malom widgetu se dugmad ispod
   ne vide (Vuk, 2026-12-10). X, bumperi i Y rade bilo gde u meniju. Plejer se otvara
   samo iz View menija; **D-pad gore** sa igre na redu ga ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Addon koji pušta muziku može da sakrije mali gramofon u uglu (svoje podešavanje); plejer u View meniju ostaje (Vuk, 2026-12-14).
-- **Levi meni** (dugme View, M; iz početka 2026-12-24, Vuk: "search kao pravi search bar u punoj veličini", Home, Library, Browser "da naslažeš
+- **Levi meni** (dugme View, M; radi bilo gde; iz početka 2026-12-24, Vuk: "search kao pravi search bar u punoj veličini", Home, Library, Browser "da naslažeš
   kao kockice u jednoj kategoriji, a sleep restart exit u drugoj", "boje tipa shut down da bude crvena"). Odozgo nadole:
   - **jačina** celog računara, u koracima od 5% (Vuk: "kao daljinski na televizoru, odmah smanjiš, pojačaš, bilo gde da si"). Na njoj je kursor kad se
     meni otvori, pa su levo i desno odmah tiše i glasnije;
@@ -269,6 +269,11 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **mesta kao kockice**, 4 u redu, ikonica i ime: Home, Library, Browser, Media, pa Wishlist, Trophies, Downloads, Settings. One su od tamnog
     stakla, ne u boji teme (Vuk: "ne moraju ti dugmići da budu u boji avalona");
   - u dnu, odvojeno, **izlaz**: Sleep (noćno plav), Restart (ćilibar), Exit avalon (staklo) i Shut down (crven). Rade isto što i u glavnom meniju.
+
+  **Bilo gde** (Vuk: "napravi da levi meni radi bilo gde u avalonu"): preko svakog ekrana, preko pretrage sa tastaturom i preko otvorenih opcija
+  (ono ispod ostaje kakvo je i čeka), preko stranice u browseru, YouTube on TV i filma. Nad stranicom i filmom X pauzira njih, a bumperi premotavaju kao i
+  bez menija. Mesto izabrano odatle napusti stranicu ili film (što svira, svira dalje) i avalon se otvori pravo na njemu; isto i pretraga i izlazak.
+  Jedino dok avalon broji sekunde do vraćanja starog ekrana (Settings > Display) ne može. Kod: `ViewMenu.svelte`, `errand.ts`.
 
   Kursor ide kroz kockice u sve četiri strane i drži svoju kolonu. Meni ide ukrug: gore sa vrha je Exit avalon, pa je izlazak
   jednom gore i A (ranije dva puta gore, Vuk, 2026-12-21), a dole sa dna je opet vrh. Čim meni krene da odlazi, ono što se pritisne ide ekranu ispod.
@@ -655,7 +660,7 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
   predlozima. Ako sajt svoje polje krije iza dugmeta, avalon ga otvori; ako pretragu nema, avalonovo polje traži samo na tom sajtu (preko
   Google-a). Za drugi sajt se ide kroz meni, Search or address, ili kroz traku.
 - **B u pretrazi zatvara samo pretragu** (Vuk, 2026-12-24): i tastaturu i predloge sajta. Tek sledeći B ide nazad.
-- Menu dugme meni. B izlazi iz celog ekrana, pa ide nazad, pa sa prve strane u browser avalona. Držan izlazi odmah.
+- Menu dugme meni, View levi meni avalona. B izlazi iz celog ekrana, pa ide nazad, pa sa prve strane u browser avalona. Držan izlazi odmah.
 - Stranica je široka kao na 1440 tačaka, da se čita sa kauča. Kursor se skloni kad miruje.
 - Windows-ov kursor je sakriven dok je stranica otvorena (sama stranica ga je crtala preko avalona), a vrati se kad se izađe
   (Vuk, 2026-12-21). Pravi miš i dalje radi: pomera avalonov kursor.
@@ -673,7 +678,7 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
   televizorima, pa mu se avalon tu predstavlja kao PS4 (sa drugim predstavljanjima je najviše 720p, sa ovim do 4K). Važi samo za tu
   stranu i za prijavu sa nje; sve ostalo i dalje vidi običan browser.
 - Strana ima ceo ekran, bez trake i bez kursora, a džojstik je daljinski: krstić i LS idu, A bira (drži se za njihov meni),
-  X pauza, LB i RB 10 sekundi, Y avalonova pretraga, Menu dugme meni.
+  X pauza, LB i RB 10 sekundi, Y avalonova pretraga, Menu dugme meni, View levi meni avalona.
 - **B** ide nazad u njihovoj strani, a sa njenog prvog ekrana izlazi u browser avalona (Vuk, 2026-12-23): strana tada sama traži
   da se zatvori. Sa njihove početne B prvo otvori njihov meni sa strane, kao na televizoru. **Držanje B izlazi** odakle god. Prvih 7
   sekundi to piše dole desno.
@@ -749,7 +754,7 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
   VLC-a izađe pitanje koje vodi na videolan.org.
 - Kao browser: dole prozor sa slikom, preko njega providan prozor avalona. Dok film ide, avalon iza njega miruje.
 - A pauza, levo i desno 10 sekundi, LB i RB minut, gore i dole jačina (svoja, ne menja jačinu avalona), Y titlovi,
-  Menu dugme meni (titlovi, jezik, Picture and sound, sledeća epizoda, od početka), B izlazi.
+  Menu dugme meni (titlovi, jezik, Picture and sound, sledeća epizoda, od početka), View levi meni avalona, B izlazi.
 - **Touchpad u filmu** (Vuk, 2026-12-24): prst levo i desno vodi kroz film (ceo touchpad je dva minuta), gore i dole menja jačinu, pritisak
   je pauza. Ruke leže na touchpadu dok se gleda, pa prvi dodir samo pokaže vremensku liniju, a tek sledeći nešto menja. Dodir dok se
   linija vidi je pauza.

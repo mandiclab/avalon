@@ -4,9 +4,12 @@
   import { onMount } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
+  import { api } from "../api";
   import { cue, setMasterVolume, setVolumes } from "../audio";
   import Hints from "../components/Hints.svelte";
   import Menu, { type MenuOption } from "../components/Menu.svelte";
+  import ViewMenu from "../components/ViewMenu.svelte";
+  import { sendErrand, type Errand } from "../errand";
   import { clock as clockOf } from "../format";
   import { onAction, onContinue, onMedia, onMenu, startInput, takeTouch, type Action, type Pointing } from "../input";
   import { explain, say } from "../lang";
@@ -104,6 +107,8 @@
   let bar = $state(false);
   let loudness = $state(false);
   let menu = $state<"main" | "audio" | "subtitles" | null>(null);
+  /** avalon's left menu, over whatever else is open. */
+  let left = $state(false);
   /** The panel with how it looks and sounds. */
   let adjusting = $state(false);
   let speed = $state(1);
@@ -125,10 +130,10 @@
   const paused = $derived(told?.phase === "paused");
   const position = $derived(target ?? told?.position ?? 0);
   const length = $derived(told?.duration ?? 0);
-  const barShows = $derived((bar || paused) && !covered && coming === null && menu === null && !adjusting);
+  const barShows = $derived((bar || paused) && !covered && coming === null && menu === null && !left && !adjusting);
   const inTitles = $derived(titles !== null && position >= titles.from && position < titles.to - WORTH_S && titles.to < length / 2);
   const skips = $derived(
-    inTitles && !paused && !covered && !leaving && coming === null && menu === null && !adjusting && (bar || position < titles!.from + OFFERED_S),
+    inTitles && !paused && !covered && !leaving && coming === null && menu === null && !left && !adjusting && (bar || position < titles!.from + OFFERED_S),
   );
 
   const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -233,15 +238,18 @@
     leave();
   }
 
-  async function leave() {
+  /** `errand`: what avalon does then, still unseen. */
+  async function leave(errand?: Errand) {
     if (leaving) return;
     leaving = true;
     const mine = ++opening;
     cue("leave");
     menu = coming = null;
+    left = false;
     covered = true;
     await wait(duration.screen);
     await film.end();
+    if (errand) sendErrand(errand);
     told = null;
     covered = false;
     await wait(duration.screen);
@@ -366,7 +374,7 @@
 
   /** Y: each of them in turn, then none. */
   function turnSubtitles() {
-    if (menu || adjusting || covered || !told) return cue("bump");
+    if (menu || left || adjusting || covered || !told) return cue("bump");
     const { chosen, all } = told.subtitles;
     if (all.length === 0) {
       note = say.film.noSubtitles;
@@ -378,7 +386,7 @@
   }
 
   $effect(() => {
-    if (menu || adjusting) return;
+    if (menu || left || adjusting) return;
     const stops = [onAction(handle), takeTouch(fingers)];
     return () => stops.reverse().forEach((stop) => stop());
   });
@@ -453,6 +461,14 @@
       case "options":
         return openMenu();
     }
+  }
+
+  /** From the left menu: the computer sleeps, and the film waits for it to wake. */
+  function sleep() {
+    cue("menuClose");
+    left = false;
+    film.control({ kind: "pause", value: true });
+    setTimeout(() => api.sleep().catch((cause) => (note = explain(cause))), duration.scene);
   }
 
   function openMenu() {
@@ -567,7 +583,7 @@
         showBar();
       }),
     },
-    { label: say.film.leave, icon: ICONS.leave, run: then(leave) },
+    { label: say.film.leave, icon: ICONS.leave, run: then(() => leave()) },
   ]);
 
   const tracks = ({ chosen, all }: Tracks, choose: (id: number) => void): MenuOption[] =>
@@ -597,11 +613,17 @@
       leave();
     });
     const toggleMenu = () => {
+      left = false;
       if (menu) closeMenu();
       else if (adjusting) adjusting = false;
       else openMenu();
     };
-    const stops = [startInput(), onMenu(toggleMenu), onMedia(toggleMenu), onContinue(turnSubtitles)];
+    const toggleLeft = () => {
+      if (covered) return;
+      cue(left ? "menuClose" : "menuOpen");
+      left = !left;
+    };
+    const stops = [startInput(), onMenu(toggleMenu), onMedia(toggleLeft), onContinue(turnSubtitles)];
     return () => {
       stops.forEach((stop) => stop());
       for (const listening of [...heard, closing]) listening.then((stop) => stop());
@@ -680,6 +702,17 @@
     options={subtitleOptions(told.subtitles)}
     start={told.subtitles.all.findIndex(({ id }) => id === told?.subtitles.chosen) + 1}
     onClose={closeMenu}
+  />
+{/if}
+
+{#if left}
+  <ViewMenu
+    games={new Map()}
+    onTravel={(to) => leave({ to })}
+    onPower={(next) => leave({ next })}
+    onSleep={sleep}
+    onPlay={(action) => (action === "pause" ? toggle() : seek(action === "next" ? FAR_S : -FAR_S))}
+    onClose={() => (left = false)}
   />
 {/if}
 

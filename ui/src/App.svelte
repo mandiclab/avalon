@@ -7,6 +7,7 @@
   import { api } from "./lib/api";
   import { cue, powerUp, setAmbient, setAside, setMasterVolume, setVolumes } from "./lib/audio";
   import { watchDownloads } from "./lib/downloads.svelte";
+  import { onErrand } from "./lib/errand";
   import { feed, feedIsOld, feedItems, keepFeed, readFeed, readSeries } from "./lib/feed.svelte";
   import type { FeedLevel } from "./lib/components/Feed.svelte";
   import { hoursOf } from "./lib/format";
@@ -381,19 +382,22 @@
     const stopSongs = watchSongs();
     const stopMenu = onMenu(() => {
       if (power !== "on" || optionsOpen || starting) return;
-      searching = false;
+      searching = viewMenu = false;
       cue(menuOpen ? "menuClose" : "menuOpen");
       menuOpen = !menuOpen;
     });
-    // View opens its menu wherever you are, and closes it.
+    // View opens its menu wherever you are, over whatever is open, and closes it.
     const stopMedia = onMedia(() => {
-      if (power !== "on" || starting || menuOpen || optionsOpen || searching) return;
+      if (power !== "on" || starting || screenMenu === "keep") return;
+      menuOpen = false;
       cue(viewMenu ? "menuClose" : "menuOpen");
       viewMenu = !viewMenu;
     });
+    // The same menu over a page or a film leads here.
+    const stopErrands = onErrand((errand) => ("to" in errand ? travel(errand.to) : powerOff(errand.next)));
     // F on a keyboard; with a controller the search is in the View menu.
     const stopSearch = onSearch(() => {
-      if (power !== "on" || starting || menuOpen || optionsOpen || searching) return;
+      if (power !== "on" || starting || menuOpen || viewMenu || optionsOpen || searching) return;
       openSearch();
     });
     /** Y paused what plays in the browser: Y again is for that, unless a song of the user's was begun. */
@@ -457,6 +461,7 @@
       stopAddons();
       stopMenu();
       stopMedia();
+      stopErrands();
       stopContinue();
       stopSearch();
       window.removeEventListener("focus", onFocus);
@@ -1299,6 +1304,14 @@
     return `${hoursOf(minutes)} · ${achievements}`;
   }
 
+  /** Whatever is open over the screen itself. */
+  function closeMenus() {
+    menuOpen = viewMenu = searching = false;
+    gameMenu = pageMenu = shelfMenu = themeMenu = versionMenu = screenMenu = null;
+    outputMenu = languageMenu = backupMenu = givingKey = wishSortMenu = false;
+    picking = browserMenu = mediaMenu = null;
+  }
+
   /** The computer sleeps, avalon as it is: once the menu has gone, so waking is not into it. */
   function sleep() {
     cue("menuClose");
@@ -1313,19 +1326,7 @@
     if (goingAway) return;
     cue(null);
     pauseWeb();
-    menuOpen = false;
-    viewMenu = false;
-    gameMenu = null;
-    pageMenu = null;
-    versionMenu = null;
-    screenMenu = null;
-    outputMenu = false;
-    languageMenu = false;
-    backupMenu = false;
-    picking = null;
-    givingKey = false;
-    browserMenu = null;
-    mediaMenu = null;
+    closeMenus();
     power = next;
   }
 
@@ -1521,7 +1522,6 @@
 
   function openSearch() {
     cue("menuOpen");
-    viewMenu = false;
     searching = true;
   }
 
@@ -1555,8 +1555,8 @@
 
   /** From the View menu straight to one of the main places. */
   function travel(to: Destination) {
+    closeMenus();
     if (to === "search") return openSearch();
-    viewMenu = false;
     page = null;
     feedLevel = "closed";
     pageLevel = "page";

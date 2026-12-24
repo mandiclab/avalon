@@ -42,7 +42,7 @@ export interface Mouse {
   scrollY?: number;
 }
 
-type Task = { task: "pick"; index: number } | { task: "seek"; by: number } | { task: "search" | "unfocus" | "reveal" | "toggle" | "fill" | "shrink" };
+type Task = { task: "pick"; index: number } | { task: "seek"; by: number } | { task: "search" | "unfocus" | "reveal" | "toggle" | "pause" | "fill" | "shrink" };
 
 /** The keys that are pressed for what they do, with their codes. */
 const CODES = { Backspace: 8, Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, F24: 135, MediaPlayPause: 179 };

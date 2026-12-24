@@ -2,7 +2,7 @@
 // steps: a web page under a cursor, the on-screen keyboard. Whoever takes it
 // has it while the actions are theirs, like steering (steer.ts): a menu that
 // opens over it is gone through as ever, and it is theirs again after. Only the
-// main button (Xbox, PS) stays avalon's.
+// main button (Xbox, PS) and View stay avalon's: they open its menus.
 
 import { listener } from "./actions";
 import { BUTTON, holds, type Pad, type Touch } from "./pads";

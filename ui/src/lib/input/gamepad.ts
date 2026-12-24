@@ -79,7 +79,7 @@ export function startGamepad(): () => void {
     const stoppedSteering = wasSteering && !steering();
     wasSteering = steering();
 
-    // Someone has the whole controller: no button of it is an action but the main one.
+    // Someone has the whole controller: no button of it is an action but those of avalon's own menus.
     const owned = padOwner() !== null;
     const inHand = readPads(pads(), now, first);
     if (inHand) {
@@ -89,7 +89,7 @@ export function startGamepad(): () => void {
 
     for (const action of held) {
       const due = nextFire.get(action);
-      if (first || (owned && action !== "menu") || (stoppedSteering && due === undefined && isDirection(action))) {
+      if (first || (owned && action !== "menu" && action !== "media") || (stoppedSteering && due === undefined && isDirection(action))) {
         nextFire.set(action, Infinity);
       } else if (due === undefined) {
         if (action === "grab") grabbed = true;

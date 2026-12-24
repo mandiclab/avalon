@@ -62,6 +62,7 @@ export function remote(asks: Asks): Pick<Hands, "press" | "release" | "sticks"> 
       else if (button === "lb" || button === "rb") asks.seek(button === "lb" ? -1 : 1);
       else if (button === "y") asks.search();
       else if (button === "menu") asks.menu();
+      else if (button === "view") return;
       else cue("bump");
     },
 

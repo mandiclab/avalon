@@ -42,10 +42,12 @@
     /** Out of avalon, or the computer off: the same goodbye as the main menu's. */
     onPower: (next: GoingAway) => void;
     onSleep: () => void;
+    /** What X and the bumpers are for over something that plays in front: a page, a film. */
+    onPlay?: (action: "previous" | "next" | "pause") => void;
     onClose: () => void;
   }
 
-  let { games, onTravel, onPower, onSleep, onClose }: Props = $props();
+  let { games, onTravel, onPower, onSleep, onPlay, onClose }: Props = $props();
 
   /** One step of seeking (s), and of the player's volume. */
   const SEEK_S = 10;
@@ -148,7 +150,7 @@
       } else cue("bump");
       return;
     }
-    if (!now) return cue("bump");
+    if (!now) return onPlay ? onPlay(action) : cue("bump");
     player?.press(action);
     if (action !== "pause") {
       cue("move");
@@ -282,8 +284,10 @@
 </div>
 
 <style>
+  /* Over whatever is open: the search, the options of a game. */
   .veil {
     position: fixed;
+    z-index: 4;
     inset: 0;
     background: rgb(0 0 0 / 0.5);
   }
@@ -292,6 +296,7 @@
     --gap: 0.8vh;
     --side: 10.6vh;
     position: fixed;
+    z-index: 4;
     top: 0;
     bottom: 0;
     left: 0;
@@ -302,7 +307,7 @@
     width: calc(var(--edge) + 4 * var(--side) + 3 * var(--gap) + 4.5vh);
     padding: 6.6vh 4.5vh 4vh var(--edge);
     overflow: hidden;
-    background: linear-gradient(to right, rgb(5 7 14 / 0.97), rgb(5 7 14 / 0.9));
+    background: linear-gradient(to right, rgb(5 7 14 / 0.97), rgb(5 7 14 / 0.94));
     box-shadow: 1vh 0 6vh rgb(0 0 0 / 0.5);
     will-change: transform;
   }
