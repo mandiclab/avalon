@@ -4,11 +4,14 @@
 </script>
 
 <script lang="ts">
+  import { convertFileSrc } from "@tauri-apps/api/core";
   import { onDestroy, untrack } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { cue } from "../audio";
   import { batteryWatch } from "../batteries.svelte";
+  import { closeWeb, nextWeb, openWeb, previousWeb, toggleWeb, web } from "../browser/playing.svelte";
+  import SiteIcon from "../browser/SiteIcon.svelte";
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
   import { command, heard, media, positionNow, setVolume } from "../media.svelte";
@@ -19,6 +22,7 @@
   import type { GoingAway } from "../stage.svelte";
   import type { Game } from "../types";
   import Batteries from "./Batteries.svelte";
+  import FallbackImage from "./FallbackImage.svelte";
   import Hints from "./Hints.svelte";
   import MenuPlayer from "./MenuPlayer.svelte";
   import PlaceIcon from "./PlaceIcon.svelte";
@@ -26,11 +30,12 @@
 
   // The View button's menu, from the left: how loud the computer is, chosen as
   // the menu opens, so left and right are the volume at once, as on a remote; the
-  // music that plays, the search as the bar it opens, avalon's places as cubes,
+  // music that plays, what a page of the browser plays since it was left, with
+  // the way to close it, the search as the bar it opens, avalon's places as cubes,
   // and apart from those the way out, in its own colours: the computer asleep or
   // restarted, avalon left, the computer off. A on the music opens it out into a whole player, where left
   // and right seek and up and down are its volume. X, the bumpers and Y work on
-  // the music wherever the cursor is. In the corner is how full the controllers are.
+  // what is heard wherever the cursor is. In the corner is how full the controllers are.
   interface Props {
     games: Map<string, Game>;
     onTravel: (to: Destination) => void;
@@ -48,7 +53,7 @@
 
   type Place = Exclude<Destination, "search">;
   type Away = GoingAway | "sleep";
-  type Key = "volume" | "player" | Destination | Away;
+  type Key = "volume" | "player" | "web" | "close" | Destination | Away;
 
   const PLACES: Place[][] = [
     ["home", "library", "browser", "media"],
@@ -75,7 +80,7 @@
   /** The music opened out into a whole player. */
   const open = $derived(opened && now !== null);
 
-  const rows = $derived<Key[][]>([...(silent ? [] : [["volume" as const]]), ...(now ? [["player" as const]] : []), ["search"], ...PLACES, AWAY.map(({ next }) => next)]);
+  const rows = $derived<Key[][]>([...(silent ? [] : [["volume" as const]]), ...(now ? [["player" as const]] : []), ...(web.now ? [["web" as const], ["close" as const]] : []), ["search"], ...PLACES, AWAY.map(({ next }) => next)]);
   let chosen = $state<Key | null>(null);
   /** What is chosen; what has gone meanwhile leaves the cursor on top. */
   const focus = $derived(chosen !== null && rows.some((row) => row.includes(chosen!)) ? chosen : rows[0][0]);
@@ -116,13 +121,33 @@
     else if (focus === "player") {
       cue("enter");
       opened = true;
+    } else if (focus === "web") {
+      cue("enter");
+      onClose();
+      openWeb();
+    } else if (focus === "close") {
+      cue("remove");
+      closeWeb();
     } else if (focus === "sleep") onSleep();
     else if (focus === "exit" || focus === "restart" || focus === "shutdown") onPower(focus);
     else onTravel(focus);
   }
 
-  /** The music, from anywhere in the menu. */
+  /** X and the bumpers are for what the page plays: chosen, or heard, or all there is. */
+  const forWeb = $derived(web.now !== null && !open && (focus === "web" || focus === "close" || (focus !== "player" && (web.now.playing || !now))));
+
+  /** What plays, from anywhere in the menu. */
   function music(action: "previous" | "next" | "pause") {
+    if (forWeb && web.now) {
+      if (action === "pause") {
+        cue(web.now.playing ? "toggleOff" : "toggleOn");
+        toggleWeb();
+      } else if (action === "next" ? web.now.canNext : web.now.canPrevious) {
+        cue("move");
+        (action === "next" ? nextWeb : previousWeb)();
+      } else cue("bump");
+      return;
+    }
     if (!now) return cue("bump");
     player?.press(action);
     if (action !== "pause") {
@@ -190,6 +215,28 @@
 
   <!-- All of it makes way while the player is open. -->
   <div class="rest" class:away={open}>
+    {#if web.now}
+      {@const { url, page: title, icon, picture, site, artist, playing } = web.now}
+      <div class="web">
+        <div class="page" class:focused={focus === "web"}>
+          <span class="picture" class:wide={picture}>
+            {#key picture}
+              <FallbackImage sources={picture ? [convertFileSrc(picture, "remote")] : []} alt="">
+                {#snippet fallback()}<span class="mark"><SiteIcon site={{ url, title, icon }} /></span>{/snippet}
+              </FallbackImage>
+            {/key}
+          </span>
+          <span class="about">
+            <span class="title">{web.now.title || title}</span>
+            <span class="line">{artist ? `${artist} · ` : ""}{playing ? say.browser.playing(site) : say.browser.paused(site)}</span>
+          </span>
+        </div>
+        <div class="close" class:focused={focus === "close"}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+          {say.browser.close(site)}
+        </div>
+      </div>
+    {/if}
     <div class="search" class:focused={focus === "search"}>
       <PlaceIcon place="search" />
       <span>{say.search.hint}</span>
@@ -226,7 +273,8 @@
         : [
             focus === "volume"
               ? { button: "move", label: say.common.volume }
-              : { button: "confirm", label: focus === "player" || focus === "search" ? say.common.open : AWAY.some(({ next }) => next === focus) ? say.common.select : say.viewMenu.go },
+              : { button: "confirm", label: focus === "player" || focus === "web" || focus === "search" ? say.common.open : focus === "close" || AWAY.some(({ next }) => next === focus) ? say.common.select : say.viewMenu.go },
+            ...(focus === "web" ? [{ button: "pause" as const, label: web.now?.playing ? say.viewMenu.pause : say.viewMenu.play }] : []),
             { button: "back", label: say.common.close },
           ]}
     />
@@ -249,10 +297,10 @@
     left: 0;
     display: flex;
     flex-direction: column;
-    gap: 2.2vh;
+    gap: 1.8vh;
     /* Four cubes across. */
     width: calc(var(--edge) + 4 * var(--side) + 3 * var(--gap) + 4.5vh);
-    padding: 7vh 4.5vh 4vh var(--edge);
+    padding: 6.6vh 4.5vh 4vh var(--edge);
     overflow: hidden;
     background: linear-gradient(to right, rgb(5 7 14 / 0.97), rgb(5 7 14 / 0.9));
     box-shadow: 1vh 0 6vh rgb(0 0 0 / 0.5);
@@ -271,7 +319,7 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 2.2vh;
+    gap: 1.8vh;
     transition:
       opacity var(--motion-element) var(--ease-out),
       transform var(--motion-element) var(--ease-out);
@@ -283,6 +331,8 @@
   }
 
   .volume,
+  .page,
+  .close,
   .search,
   li {
     position: relative;
@@ -292,6 +342,8 @@
 
   /* The cursor, as on a tile: by its opacity. */
   .volume::after,
+  .page::after,
+  .close::after,
   .search::after,
   li::after {
     content: "";
@@ -350,6 +402,88 @@
     flex: none;
     width: 2.8vh;
     height: 2.8vh;
+  }
+
+  .web {
+    display: grid;
+    flex: none;
+    gap: 0.5vh;
+  }
+
+  .page {
+    display: flex;
+    align-items: center;
+    gap: 1.6vh;
+    height: 7.4vh;
+    padding: 0 2vh 0 0.7vh;
+  }
+
+  .picture {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 6vh;
+    height: 6vh;
+    overflow: hidden;
+  }
+
+  /* The picture of a film is a wide one. */
+  .picture.wide {
+    width: 10.6vh;
+  }
+
+  .picture :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .mark {
+    width: 3.6vh;
+    height: 3.6vh;
+    font-size: 2.4vh;
+  }
+
+  .about {
+    display: grid;
+    gap: 0.5vh;
+    min-width: 0;
+  }
+
+  .title,
+  .line {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .title {
+    font-size: 1.8vh;
+    font-weight: 700;
+  }
+
+  .line {
+    font-size: 1.5vh;
+    font-weight: 500;
+    opacity: 0.7;
+  }
+
+  .close {
+    display: flex;
+    align-items: center;
+    gap: 1.2vh;
+    height: 4.2vh;
+    padding: 0 1.8vh;
+    font-size: 1.7vh;
+    font-weight: 600;
+  }
+
+  .close svg {
+    width: 2vh;
+    height: 2vh;
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 1.8;
   }
 
   ul {

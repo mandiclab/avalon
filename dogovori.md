@@ -263,6 +263,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **jačina** celog računara, u koracima od 5% (Vuk: "kao daljinski na televizoru, odmah smanjiš, pojačaš, bilo gde da si"). Na njoj je kursor kad se
     meni otvori, pa su levo i desno odmah tiše i glasnije;
   - plejer, samo dok ima šta da svira;
+  - **ono što svira u browseru u pozadini** (Vuk: "opcija close youtube"): slika, naslov i sajt, a A vraća na tu stranicu. Odmah ispod je
+    **Close YouTube** (ime sajta). X ga pauzira i pušta, bumperi idu na sledeće i prethodno, ako sajt to ima. Ozbiljniji plejer tek dolazi;
   - **pretraga** kao prava traka, široka koliko i meni;
   - **mesta kao kockice**, 4 u redu, ikonica i ime: Home, Library, Browser, Media, pa Wishlist, Trophies, Downloads, Settings. One su od tamnog
     stakla, ne u boji teme (Vuk: "ne moraju ti dugmići da budu u boji avalona");
@@ -614,7 +616,7 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - **B držan pola sekunde izlazi iz browsera** odakle god, da se snimak ne izgubi idući nazad. Kratak B i dalje ide nazad. Isto je u
   meniju, „Leave the browser".
 - Na početnoj strani browsera, pod pretragom, je red sa onim što svira: A vraća na tu stranu kakva je ostavljena, a opcije imaju
-  **Close YouTube** (ili kako se već sajt zove). Isto to dobija i levi meni, kad se bude radio.
+  **Close YouTube** (ili kako se već sajt zove). Isto to ima i levi meni.
 - Pločica istog sajta vraća na ono što svira, ne otvara ga ispočetka. Drugi sajt dođe preko njega, a prvi svira dalje dok i taj nešto ne
   pusti: **čuje se samo ono što je poslednje krenulo**. Tako i iz trake: Spotify preko YouTube-a, i nazad.
 - **Y** bilo gde u avalonu pauzira sajt i pušta ga dalje. **Držan B na YouTube on TV** isto ostavlja snimak da svira. Sopstvena muzika i sajt pauziraju jedno drugo; ambijent i muzika addona ćute dok
