@@ -199,11 +199,9 @@ impl Follower {
             self.slid_lately.clear();
         }
         let going = self.going.get_or_insert_with(|| Going::new(now));
-        if self.fingers.iter().all(Option::is_some) {
-            if !going.two {
-                (going.two, going.still) = (true, false);
-                going.gone = [0.0; 2];
-            }
+        if !going.two && self.fingers.iter().all(Option::is_some) {
+            (going.two, going.still) = (true, false);
+            going.gone = [0.0; 2];
         }
         // One of two may only rest there: the one that goes further counts.
         let step = before
@@ -258,7 +256,11 @@ impl Follower {
         going.settling = None;
         add(&mut self.slid, moves);
         self.slid_lately.push_back((now, moves));
-        while self.slid_lately.front().is_some_and(|(at, _)| now - *at > ROLLS) {
+        while self
+            .slid_lately
+            .front()
+            .is_some_and(|(at, _)| now - *at > ROLLS)
+        {
             self.slid_lately.pop_front();
         }
     }
@@ -412,7 +414,10 @@ mod tests {
         // Halfway between: both.
         let mut hand = Hand::new();
         let touch = hand.goes([0.1, 0.1], [0.5, 0.65], true, 200);
-        assert!(touch.scrolled[0] > 1500 && touch.scrolled[1] > 900, "{touch:?}");
+        assert!(
+            touch.scrolled[0] > 1500 && touch.scrolled[1] > 900,
+            "{touch:?}"
+        );
         // A clear turn on the way is followed.
         let mut hand = Hand::new();
         hand.goes([0.3, 0.2], [0.3, 0.6], true, 160);
