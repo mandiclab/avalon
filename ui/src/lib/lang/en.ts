@@ -707,6 +707,11 @@ export const en = {
     strength: "Strength",
     brightness: "Brightness",
     mix: "Mix",
+    /** The small white ones under the touchpad. */
+    white: "White lights",
+    rows: { nothing: "Off", player: "Player", battery: "Battery", all: "All on" },
+    whiteStrength: "How bright",
+    strengths: { low: "Low", medium: "Medium", high: "High" },
     players: "While two or more controllers are being used, each player has a colour of their own.",
   },
 
@@ -792,7 +797,7 @@ export const en = {
     boxes: { name: "Themes in the Library", about: "Shelves with a theme stand in its boxes in the Library too" },
     pairing: { name: "Pair a controller", about: "Over Bluetooth, with nothing but its own buttons", pair: "Pair" },
     vibration: { name: "Vibration", about: "Light controller vibration as you move and choose" },
-    light: { name: "Controller light", about: "In the colour of the theme and the games, or in one of your own" },
+    light: { name: "Controller light", about: "Its colour, and the white lights under the touchpad" },
     fullPads: {
       name: "Full PlayStation controller over Bluetooth",
       about: "Light, battery, vibration and touchpad with no cable. If an older game then does not see it, turn it off and on",

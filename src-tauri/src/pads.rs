@@ -15,7 +15,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use avalon_pads::{Button, Family, Pad, Pads};
+use avalon_pads::{Battery, Button, Family, Pad, Pads, Row, Strength};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::{
@@ -90,6 +90,52 @@ pub struct Dress {
     light: Option<[u8; 3]>,
     /// A PlayStation one over Bluetooth may be had to speak in full (see avalon-pads).
     full: bool,
+    /// What the white row of a DualSense shows, and how bright.
+    row: Shows,
+    strength: Bright,
+}
+
+#[derive(Clone, Copy, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum Shows {
+    Nothing,
+    Player,
+    Battery,
+    All,
+}
+
+#[derive(Clone, Copy, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum Bright {
+    Low,
+    Medium,
+    High,
+}
+
+impl Dress {
+    fn colour(&self, player: Option<usize>) -> [u8; 3] {
+        match (self.light, player) {
+            (Some(_), Some(player)) => PLAYERS[player % PLAYERS.len()],
+            (Some(colour), None) => colour,
+            (None, _) => [0; 3],
+        }
+    }
+
+    fn row(&self, player: Option<usize>, battery: Option<Battery>) -> Row {
+        Row {
+            lights: match self.row {
+                Shows::Nothing => 0,
+                Shows::Player => Row::player(player.unwrap_or(0)),
+                Shows::Battery => battery.map_or(0, |battery| Row::battery(battery.percent)),
+                Shows::All => Row::ALL,
+            },
+            strength: match self.strength {
+                Bright::Low => Strength::Low,
+                Bright::Medium => Strength::Medium,
+                Bright::High => Strength::High,
+            },
+        }
+    }
 }
 
 /// How they are to look and feel from now on.
@@ -229,11 +275,7 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
                 full = allowed;
                 pads.set_full(full);
             }
-            pads.light(|player| match (dress.light, player) {
-                (Some(_), Some(player)) => PLAYERS[player % PLAYERS.len()],
-                (Some(colour), None) => colour,
-                (None, _) => [0; 3],
-            });
+            pads.light(|player, battery| (dress.colour(player), dress.row(player, battery)));
         }
 
         // A short sleep that is kept to, and then whatever was asked; with

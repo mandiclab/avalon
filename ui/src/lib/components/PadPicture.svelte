@@ -19,11 +19,13 @@
     light: "out" | "blinks" | "on";
     /** What it shines in (a CSS colour). */
     colour: string;
+    /** The white lights under the touchpad, from the left (0 to 1); none: not a word of them. */
+    row?: number[];
     /** The buttons it is paired with call for a finger. */
     asks?: boolean;
   }
 
-  let { kind, light, colour, asks = false }: Props = $props();
+  let { kind, light, colour, row = [], asks = false }: Props = $props();
 </script>
 
 <div class="pad {light}" style:--light={colour}>
@@ -45,6 +47,13 @@
   <svg class="light" viewBox="0 0 160 104" aria-hidden="true">
     <path d={kind === "playstation" ? "M51.5 11.5l3.200 26.5M108.5 11.5l-3.200 26.5" : "M77.500 16.500l5 5M82.500 16.500l-5 5"} />
   </svg>
+  {#if row.length}
+    <svg viewBox="0 0 160 104" aria-hidden="true">
+      {#each row as shines, i (i)}
+        <g class="white" style:opacity={0.14 + shines * 0.86}><path d="M{71.2 + i * 4.4} 43h.01" /></g>
+      {/each}
+    </svg>
+  {/if}
   <svg class="asks" class:asking={asks} viewBox="0 0 160 104" aria-hidden="true">
     <!-- Create and PS; the small one on the top edge, by the left bumper. -->
     {#if kind === "playstation"}
@@ -104,6 +113,12 @@
   .light {
     stroke: var(--light);
     stroke-width: 2.4;
+  }
+
+  .white {
+    stroke: #fff;
+    stroke-width: 2;
+    transition: opacity var(--motion-micro) var(--ease-out);
   }
 
   .on .light {

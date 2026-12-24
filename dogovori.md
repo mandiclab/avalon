@@ -901,7 +901,9 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
   pritisne otkad je poslednji džojstik stigao, i dok ga ne ostave na minut dok se drugi koristi. Ranije je uz novi DualSense bio
   upaljen i Xbox kojim je uparen, pa je svetlo ostajalo plavo ili crveno i nije pratilo ni igre ni svoju boju. Menja se tek kad se na igri stane. Settings > Controls > **Controller light** otvara ekran
   sa crtežom džojstika: Off, Theme and games, ili **My own** (Vuk, 2026-12-23), gde se svoja boja meša sa tri trake (nijansa,
-  jačina, osvetljenost), a džojstik u ruci odmah svetli njom. Svoja boja važi svuda, i na igrama; sa dva džojstika opet boje igrača. **Adaptivnih okidača
+  jačina, osvetljenost), a džojstik u ruci odmah svetli njom. Svoja boja važi svuda, i na igrama; sa dva džojstika opet boje igrača.
+  Na istom ekranu su i **bele lampice ispod touchpada** (Vuk, 2026-12-24): Off (kao do sada), Player (koji je igrač, kao na PlayStationu),
+  Battery (pet lampica, pune se sleva) ili All on, i jačina Low, Medium, High. Samo DualSense ih ima; preko Bluetootha rade kad i svetlo, u punom režimu. **Adaptivnih okidača
   u avalonu nema nigde**, ni na tastaturi (Vuk, 2026-12-24); okidače DualSense-a avalon nikad ne dira.
 - **Baterija džojstika** (Vuk, 2026-12-23): uvek piše u uglu View menija, kao i u overlayu, a na Home (gore desno, ispred sata) samo
   kad padne na 20% ili manje i ne puni se; tada je i ostatak u njoj crven. **Uz bateriju je nacrtan džojstik** (PlayStation ili Xbox oblik), da

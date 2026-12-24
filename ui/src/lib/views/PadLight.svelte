@@ -4,17 +4,20 @@
   import PadPicture from "../components/PadPicture.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import { onAction, type Action } from "../input";
+  import { PAD_ROWS, PAD_ROW_STRENGTHS } from "../input/pads";
   import { say } from "../lang";
   import { ownLamp, themeLamp, type Own } from "../padLight";
   import { setSetting, settings } from "../settings.svelte";
   import { themeById } from "../themes";
 
   // The light of a PlayStation controller: none, of the theme and the games, or
-  // a colour of the user's own, mixed here while the controller shines in it.
+  // a colour of the user's own, mixed here while the controller shines in it. And
+  // the white lights a DualSense has under its touchpad.
   let { onBack }: { onBack: () => void } = $props();
 
   const WAYS = ["off", "auto", "own"] as const;
   const way = $derived(!settings.padLight ? "off" : settings.padOwn ? "own" : "auto");
+  const BARS_AT = 1;
   const own = $derived(settings.padColour);
   const css = (colour: number[]) => `rgb(${colour.join(" ")})`;
   const shines = $derived(way === "off" ? null : css(way === "own" ? ownLamp(own) : themeLamp(themeById(settings.theme))));
@@ -26,6 +29,17 @@
     { name: say.padLight.brightness, step: 5, least: 10, most: 100, said: `${own[2]}%`, runs: [10, 100].map((bright) => css(ownLamp([own[0], own[1], bright]))) },
   ]);
 
+  /** The rows that are choices; between them the bars. */
+  const WHITE = BARS_AT + 3;
+  const STRENGTH = WHITE + 1;
+  /** Dim ones are passed by. */
+  const open = $derived([0, ...(way === "own" ? [1, 2, 3] : []), WHITE, ...(settings.padRow !== "nothing" ? [STRENGTH] : [])]);
+  /** What the picture shows: a full battery, and the first player. */
+  const white = $derived.by(() => {
+    const lit = { nothing: [0, 0, 0, 0, 0], player: [0, 0, 1, 0, 0], battery: [1, 1, 1, 1, 0], all: [1, 1, 1, 1, 1] }[settings.padRow];
+    return lit.map((on) => on * { low: 0.4, medium: 0.7, high: 1 }[settings.padRowStrength]);
+  });
+
   let at = $state(0);
   $effect(() => onAction(handle));
 
@@ -33,18 +47,18 @@
     switch (action) {
       case "up":
       case "down": {
-        const next = at + (action === "up" ? -1 : 1);
-        if (next < 0 || next > (way === "own" ? BARS.length : 0)) return cue("bump");
+        const next = open[open.indexOf(at) + (action === "up" ? -1 : 1)];
+        if (next === undefined) return cue("bump");
         at = next;
         return;
       }
       case "left":
       case "right": {
         const step = action === "left" ? -1 : 1;
-        return at === 0 ? choose(WAYS.indexOf(way) + step) : mix(at - 1, step);
+        return choices ? pick(chosen + step) : mix(at - BARS_AT, step);
       }
       case "confirm":
-        return at === 0 ? choose((WAYS.indexOf(way) + 1) % WAYS.length) : cue("bump");
+        return choices ? pick((chosen + 1) % choices.length) : cue("bump");
       case "back":
         return onBack();
       default:
@@ -52,11 +66,15 @@
     }
   }
 
-  function choose(index: number) {
-    const next = WAYS[index];
-    if (!next) return cue("bump");
-    setSetting("padLight", next !== "off");
-    setSetting("padOwn", next === "own");
+  const choices = $derived(at === 0 ? WAYS : at === WHITE ? PAD_ROWS : at === STRENGTH ? PAD_ROW_STRENGTHS : null);
+  const chosen = $derived(at === 0 ? WAYS.indexOf(way) : at === WHITE ? PAD_ROWS.indexOf(settings.padRow) : PAD_ROW_STRENGTHS.indexOf(settings.padRowStrength));
+
+  function pick(index: number) {
+    if (!choices?.[index]) return cue("bump");
+    if (at === WHITE) return setSetting("padRow", PAD_ROWS[index]);
+    if (at === STRENGTH) return setSetting("padRowStrength", PAD_ROW_STRENGTHS[index]);
+    setSetting("padLight", WAYS[index] !== "off");
+    setSetting("padOwn", WAYS[index] === "own");
   }
 
   function mix(which: number, by: number) {
@@ -73,7 +91,7 @@
   <ScreenTitle place="settings" name={say.settings.light.name} />
   <Hints
     hints={[
-      { button: "move", label: at === 0 ? say.common.choose : say.padLight.mix },
+      { button: "move", label: choices ? say.common.choose : say.padLight.mix },
       { button: "back", label: say.common.back },
     ]}
   />
@@ -81,20 +99,24 @@
 
 <main>
   <div class="pad">
-    <PadPicture kind="playstation" light={shines ? "on" : "out"} colour={shines ?? "transparent"} />
+    <PadPicture kind="playstation" light={shines ? "on" : "out"} colour={shines ?? "transparent"} row={white} />
   </div>
 
-  <ul>
-    <li class="ways" class:focused={at === 0}>
-      <span class="name">{say.padLight.colour}</span>
+  {#snippet choice(row: number, name: string, ways: readonly string[], chosen: number, dim = false)}
+    <li class:focused={at === row} class:dim>
+      <span class="name">{name}</span>
       <div class="choices">
-        {#each WAYS as one (one)}
-          <span class:chosen={one === way}>{say.padLight.ways[one]}</span>
+        {#each ways as one, i (one)}
+          <span class:chosen={i === chosen}>{one}</span>
         {/each}
       </div>
     </li>
+  {/snippet}
+
+  <ul>
+    {@render choice(0, say.padLight.colour, WAYS.map((one) => say.padLight.ways[one]), WAYS.indexOf(way))}
     {#each BARS as { name, said, runs, least, most }, i (i)}
-      <li class:focused={at === i + 1} class:dim={way !== "own"}>
+      <li class:focused={at === i + BARS_AT} class:dim={way !== "own"}>
         <span class="name">{name}</span>
         <div class="bar" style:background="linear-gradient(90deg, {runs.join(', ')})">
           <div class="ride" style:transform="translateX({((own[i] - least) / (most - least)) * 100}%)"><b></b></div>
@@ -102,6 +124,8 @@
         <span class="said">{said}</span>
       </li>
     {/each}
+    {@render choice(WHITE, say.padLight.white, PAD_ROWS.map((one) => say.padLight.rows[one]), PAD_ROWS.indexOf(settings.padRow))}
+    {@render choice(STRENGTH, say.padLight.whiteStrength, PAD_ROW_STRENGTHS.map((one) => say.padLight.strengths[one]), PAD_ROW_STRENGTHS.indexOf(settings.padRowStrength), settings.padRow === "nothing")}
   </ul>
   <p>{say.padLight.players}</p>
 </main>
@@ -127,8 +151,8 @@
   }
 
   .pad {
-    width: 50vh;
-    margin-bottom: 3.4vh;
+    width: 42vh;
+    margin-bottom: 2.6vh;
   }
 
   ul {
@@ -146,7 +170,7 @@
     display: flex;
     align-items: center;
     gap: 3vh;
-    height: 8vh;
+    height: 6.8vh;
     padding: 0 3vh;
     background: rgb(255 255 255 / 0.06);
     transition: opacity var(--motion-element) var(--ease-out);
@@ -221,7 +245,7 @@
   }
 
   p {
-    margin: 2.4vh 0 0;
+    margin: 2vh 0 0;
     font-size: 1.9vh;
     font-weight: 500;
     color: rgb(244 244 245 / 0.72);

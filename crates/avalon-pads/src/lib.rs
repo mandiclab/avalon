@@ -92,6 +92,42 @@ pub struct Battery {
     pub charging: bool,
 }
 
+/// The small white lights in a row under a DualSense's touchpad.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Row {
+    /// Which of the five are on: a bit for each, the first is the leftmost.
+    pub lights: u8,
+    pub strength: Strength,
+}
+
+/// How bright they are; it has no steps between.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Strength {
+    Low,
+    #[default]
+    Medium,
+    High,
+}
+
+impl Row {
+    /// How many there are.
+    pub const LIGHTS: usize = 5;
+
+    /// As a PlayStation shows whose it is, from 0: in the middle, and out from there.
+    pub fn player(number: usize) -> u8 {
+        const PLAYERS: [u8; 4] = [0b00100, 0b01010, 0b10101, 0b11011];
+        PLAYERS[number % PLAYERS.len()]
+    }
+
+    /// Lit from the left, as many as it is full; the last one stays on to the end.
+    pub fn battery(percent: u8) -> u8 {
+        let lit = (usize::from(percent) + 10) / 20;
+        (1 << lit.clamp(1, Self::LIGHTS)) - 1
+    }
+
+    pub const ALL: u8 = (1 << Self::LIGHTS) - 1;
+}
+
 pub struct Pad {
     /// The same one gets the same number again when it comes back.
     pub id: u32,
@@ -104,7 +140,7 @@ pub struct Pad {
     pub wireless: bool,
     sony: bool,
     /// What it was last given; none: nothing yet.
-    lit: Option<[u8; 3]>,
+    lit: Option<([u8; 3], Row)>,
     came: Instant,
     /// It has been given its light again after connecting.
     lit_again: bool,
@@ -257,10 +293,10 @@ impl Pads {
         players
     }
 
-    /// Gives each its light, where it has one that can be reached: `colour` is
-    /// asked with the player's number, from 0, when two or more play. Only what
-    /// is new is sent.
-    pub fn light(&mut self, colour: impl Fn(Option<usize>) -> [u8; 3]) {
+    /// Gives each its lights, where it has some that can be reached: the coloured
+    /// one and the white row. `look` is asked with the player's number, from 0,
+    /// when two or more play, and how full it is. Only what is new is sent.
+    pub fn light(&mut self, look: impl Fn(Option<usize>, Option<Battery>) -> ([u8; 3], Row)) {
         let players = self.players();
         for pad in &mut self.pads {
             if !pad.open_to_effects(self.full) {
@@ -271,11 +307,15 @@ impl Pads {
                 pad.lit_again = true;
                 pad.lit = None;
             }
-            let colour = colour(players.iter().position(|id| *id == pad.id));
-            if pad.lit != Some(colour) {
+            let player = players.iter().position(|id| *id == pad.id);
+            let (colour, row) = look(player, pad.battery);
+            if pad.lit.is_none_or(|(was, _)| was != colour) {
                 pad.handle.light(colour, pad.lit.is_none());
-                pad.lit = Some(colour);
             }
+            if pad.lit.is_none_or(|(_, was)| was != row) {
+                pad.handle.row(row);
+            }
+            pad.lit = Some((colour, row));
         }
     }
 
@@ -291,5 +331,20 @@ impl Drop for Pads {
     fn drop(&mut self) {
         self.pads.clear();
         sdl::stop();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Row;
+
+    #[test]
+    fn the_row_shows_how_full_it_is_from_the_left() {
+        let lit = |percent| Row::battery(percent).trailing_ones();
+        assert_eq!(
+            [0, 5, 29, 30, 50, 89, 90, 100].map(lit),
+            [1, 1, 1, 2, 3, 4, 5, 5]
+        );
+        assert_eq!(Row::battery(100), Row::ALL);
     }
 }

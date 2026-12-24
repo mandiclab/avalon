@@ -8,7 +8,7 @@ use std::{
 use sdl3_sys::everything::*;
 
 use crate::{
-    Battery, Button, Family, State,
+    Battery, Button, Family, Row, State, Strength,
     touch::{Fingers, Touch},
 };
 
@@ -50,7 +50,7 @@ pub fn start() -> Result<(), String> {
     hint(SDL_HINT_JOYSTICK_THREAD, c"1");
     // A PlayStation controller over Bluetooth is left as it is: see `Pad`.
     allow_full(false);
-    // Its small white lights are left alone: they would say "player 1" of the only one there is.
+    // Its small white lights are avalon's to light (`row`): SDL would have them say "player 1".
     hint(SDL_HINT_JOYSTICK_HIDAPI_PS5_PLAYER_LED, c"0");
     // A Mac's own way of reading them belongs to a program's main thread.
     hint(SDL_HINT_JOYSTICK_MFI, c"0");
@@ -248,6 +248,33 @@ impl Handle {
             SDL_SetGamepadLED(self.pad, red, green, blue);
         }
     }
+
+    /// The white lights of a DualSense. SDL has no word for them, so they are
+    /// told as the controller itself is, touching nothing else it does.
+    pub fn row(&self, row: Row) {
+        /// What it is told in one go (SDL's `DS5EffectsState_t`), and where in it these are.
+        const TOLD: usize = 47;
+        const HEEDS: usize = 1;
+        const HEEDS_TOO: usize = 38;
+        const STRENGTH: usize = 42;
+        const LIGHTS: usize = 43;
+        /// Lit at once, not faded in.
+        const AT_ONCE: u8 = 0x20;
+        if unsafe { SDL_GetRealGamepadType(self.pad) } != SDL_GAMEPAD_TYPE_PS5 {
+            return;
+        }
+        let mut told = [0u8; TOLD];
+        told[HEEDS] = 0x10;
+        told[HEEDS_TOO] = 0x01;
+        told[STRENGTH] = match row.strength {
+            Strength::High => 0,
+            Strength::Medium => 1,
+            Strength::Low => 2,
+        };
+        told[LIGHTS] = row.lights | AT_ONCE;
+        // SAFETY: as long as it says, and copied.
+        unsafe { SDL_SendGamepadEffect(self.pad, told.as_ptr().cast(), TOLD as c_int) };
+    }
 }
 
 impl Drop for Handle {
@@ -276,6 +303,22 @@ mod tests {
         true
     }
 
+    static ROWS: Mutex<Vec<[u8; 4]>> = Mutex::new(Vec::new());
+
+    unsafe extern "C" fn told(
+        _: *mut std::ffi::c_void,
+        told: *const std::ffi::c_void,
+        size: c_int,
+    ) -> bool {
+        assert_eq!(size, 47);
+        // SAFETY: as long as it says.
+        let told = unsafe { std::slice::from_raw_parts(told.cast::<u8>(), 47) };
+        ROWS.lock()
+            .unwrap()
+            .push([told[1], told[38], told[42], told[43]]);
+        true
+    }
+
     /// Through all of SDL, with a controller that is not there.
     #[test]
     fn a_controller_comes_is_held_and_goes() {
@@ -291,6 +334,7 @@ mod tests {
             desc.product_id = product;
             desc.name = c"made up".as_ptr();
             desc.SetLED = Some(lit);
+            desc.SendEffect = Some(told);
             let instance = SDL_AttachVirtualJoystick(&desc);
             assert_ne!(instance.0, 0);
             (instance, SDL_OpenJoystick(instance))
@@ -349,7 +393,10 @@ mod tests {
         let lights = |pads: &mut crate::Pads| {
             LIGHTS.lock().unwrap().clear();
             for _ in 0..3 {
-                pads.light(|player| player.map_or([7, 7, 7], |player| [player as u8, 9, 9]));
+                pads.light(|player, _| {
+                    let colour = player.map_or([7, 7, 7], |player| [player as u8, 9, 9]);
+                    (colour, Row::default())
+                });
                 pads.read();
             }
             let mut lit = std::mem::take(&mut *LIGHTS.lock().unwrap());
@@ -381,5 +428,17 @@ mod tests {
         }
         assert_eq!(lights(&mut pads).len(), 3);
         assert_eq!(lights(&mut pads).len(), 0);
+
+        // The white row, sent once to each of the two that have it.
+        ROWS.lock().unwrap().clear();
+        for _ in 0..3 {
+            let row = Row {
+                lights: Row::player(1),
+                strength: Strength::High,
+            };
+            pads.light(|_, _| ([7, 7, 7], row));
+            pads.read();
+        }
+        assert_eq!(*ROWS.lock().unwrap(), [[0x10, 0x01, 0, 0b10_1010]; 2]);
     }
 }

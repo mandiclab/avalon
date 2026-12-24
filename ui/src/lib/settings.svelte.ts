@@ -4,6 +4,7 @@
 import { isLanguage, language, savedLanguage, type Language } from "./lang";
 import { setPace, type Graphics } from "./pace";
 import { isThemeId, type ThemeId } from "./themes";
+import { PAD_ROWS, PAD_ROW_STRENGTHS, type Dress } from "./input/pads";
 import { isOwn, type Own } from "./padLight";
 import { isWishSort, type WishSort } from "./wishSort";
 
@@ -32,6 +33,9 @@ export interface Settings {
   /** ...in the user's own colour, not in that of the theme or the game. */
   padOwn: boolean;
   padColour: Own;
+  /** The small white lights under a DualSense's touchpad: what they show, and how bright. */
+  padRow: Dress["row"];
+  padRowStrength: Dress["strength"];
   /** A PlayStation controller over Bluetooth may be switched to its full way of speaking (crates/avalon-pads). */
   fullPads: boolean;
   /** The clock shows 24 hours (21:40); off: 12 hours with AM/PM (9:40 PM). */
@@ -77,7 +81,7 @@ export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
 const PLAYER_VOLUME = 0.3;
 
-const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, gameMusic: true, gameMusicTheme: true, gameMusicSoundtrack: true, gameMusicUserTracks: true, gameMusicShuffle: false, gameMusicCorner: true, vibration: true, padLight: true, padOwn: false, padColour: [265, 100, 100], fullPads: false, clock24: true, invertRotation: false, addCards: true, trophiesOnHome: false, youtubeTv: false, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, feedSeries: true, mediaDetails: true, wishlistSort: "discount", language: "en", theme: "avalon", quietAfter: 5, graphics: null };
+const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, gameMusic: true, gameMusicTheme: true, gameMusicSoundtrack: true, gameMusicUserTracks: true, gameMusicShuffle: false, gameMusicCorner: true, vibration: true, padLight: true, padOwn: false, padColour: [265, 100, 100], padRow: "nothing", padRowStrength: "medium", fullPads: false, clock24: true, invertRotation: false, addCards: true, trophiesOnHome: false, youtubeTv: false, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, feedSeries: true, mediaDetails: true, wishlistSort: "discount", language: "en", theme: "avalon", quietAfter: 5, graphics: null };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());
@@ -128,6 +132,8 @@ function load(): Settings {
     if (!isThemeId(loaded.theme)) loaded.theme = DEFAULTS.theme;
     if (!isWishSort(loaded.wishlistSort)) loaded.wishlistSort = DEFAULTS.wishlistSort;
     if (!isOwn(loaded.padColour)) loaded.padColour = DEFAULTS.padColour;
+    if (!PAD_ROWS.includes(loaded.padRow)) loaded.padRow = DEFAULTS.padRow;
+    if (!PAD_ROW_STRENGTHS.includes(loaded.padRowStrength)) loaded.padRowStrength = DEFAULTS.padRowStrength;
     if (!isLanguage(loaded.language)) loaded.language = DEFAULTS.language;
     if (typeof loaded.quietAfter !== "number") loaded.quietAfter = DEFAULTS.quietAfter;
     if (loaded.graphics !== "high" && loaded.graphics !== "low") loaded.graphics = null;

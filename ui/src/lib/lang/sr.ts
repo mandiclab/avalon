@@ -691,6 +691,10 @@ export const sr: Texts = {
     strength: "Jačina boje",
     brightness: "Osvetljenost",
     mix: "Podesi",
+    white: "Bele lampice",
+    rows: { nothing: "Isključeno", player: "Igrač", battery: "Baterija", all: "Sve" },
+    whiteStrength: "Jačina lampica",
+    strengths: { low: "Slabo", medium: "Srednje", high: "Jako" },
     players: "Dok se koriste dva ili više kontrolera, svaki igrač ima svoju boju.",
   },
 
@@ -776,7 +780,7 @@ export const sr: Texts = {
     boxes: { name: "Teme u Biblioteci", about: "Police sa temom i u Biblioteci stoje u svojim kutijama" },
     pairing: { name: "Upari kontroler", about: "Preko Bluetootha, samo njegovim dugmićima", pair: "Upari" },
     vibration: { name: "Vibracija", about: "Blaga vibracija kontrolera pri kretanju i biranju" },
-    light: { name: "Svetlo kontrolera", about: "U boji teme i igara, ili u tvojoj" },
+    light: { name: "Svetlo kontrolera", about: "Njegova boja, i bele lampice ispod touchpada" },
     fullPads: {
       name: "Pun PlayStation kontroler preko Bluetootha",
       about: "Svetlo, baterija, vibracija i touchpad bez kabla. Ako ga posle neka starija igra ne vidi, isključi ga i uključi",

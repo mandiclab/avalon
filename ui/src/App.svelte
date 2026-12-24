@@ -314,13 +314,13 @@
   const lampGame = $derived(starting ?? stage.game ?? (stage.page ? (gamesById.get(stage.page) ?? null) : null));
   $effect(() => {
     if (aside) return;
-    const { padLight, fullPads } = settings;
+    const { padLight, fullPads: full, padRow: row, padRowStrength: strength } = settings;
     const own = padLight && settings.padOwn ? ownLamp(settings.padColour) : null;
     const [game, theme] = [lampGame, themeById(settings.theme)];
     let old = false;
     const settle = setTimeout(async () => {
       const lamp = !padLight ? null : own ? own : game ? await gameLamp(game) : themeLamp(theme);
-      if (!old) dressPads(lamp, fullPads);
+      if (!old) dressPads({ light: lamp, full, row, strength });
     }, own ? LAMP_MIX_MS : LAMP_SETTLE_MS);
     return () => {
       old = true;

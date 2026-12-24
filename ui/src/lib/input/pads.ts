@@ -111,9 +111,21 @@ export function follow(on: boolean, anew = false): void {
   invoke("pads_follow", { on }).catch(() => {});
 }
 
-/** Their light when only one is there (null: none), and whether a PlayStation one over Bluetooth may speak in full. */
-export function dressPads(light: [number, number, number] | null, full: boolean): void {
-  invoke("pads_dress", { dress: { light, full } }).catch(() => {});
+/** What the small white lights under a DualSense's touchpad show, and how bright they are. */
+export const PAD_ROWS = ["nothing", "player", "battery", "all"] as const;
+export const PAD_ROW_STRENGTHS = ["low", "medium", "high"] as const;
+
+export interface Dress {
+  /** Their light when only one is there; null: none. */
+  light: [number, number, number] | null;
+  /** A PlayStation one over Bluetooth may speak in full. */
+  full: boolean;
+  row: (typeof PAD_ROWS)[number];
+  strength: (typeof PAD_ROW_STRENGTHS)[number];
+}
+
+export function dressPads(dress: Dress): void {
+  invoke("pads_dress", { dress }).catch(() => {});
 }
 
 export interface Charge {
