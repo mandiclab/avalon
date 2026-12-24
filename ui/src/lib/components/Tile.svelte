@@ -14,6 +14,8 @@
     /** Picked up to be moved: lifted above the row. */
     held?: boolean;
     pulsing?: boolean;
+    /** It leads somewhere, instead of being a game: filled with the theme's colour. */
+    place?: boolean;
     label?: string;
     /** The game it shows, if it shows one: its page finds it by this. */
     gameId?: string;
@@ -29,6 +31,7 @@
     dimmed = false,
     held = false,
     pulsing = false,
+    place = false,
     label,
     gameId,
     away = false,
@@ -59,6 +62,7 @@
   class:dimmed
   class:held
   class:pulsing
+  class:place
   class:away
   aria-label={label}
   data-game={gameId}
@@ -82,6 +86,10 @@
        hold 60 fps without repainting the art. */
     will-change: transform;
     transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  .place {
+    background: var(--tile);
   }
 
   /* The cursor: a white line right along the edge. It comes by its opacity: a

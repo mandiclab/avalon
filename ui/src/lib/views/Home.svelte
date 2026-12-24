@@ -4,7 +4,6 @@
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { cue } from "../audio";
-  import AddCard from "../components/AddCard.svelte";
   import Backdrop from "../components/Backdrop.svelte";
   import Cover from "../components/Cover.svelte";
   import BoxTile from "../components/BoxTile.svelte";
@@ -700,7 +699,7 @@
               <Cube {cube} focused={slots[position] === cube.id} dimmed={editing} active={showing(cube.id)} aside={position >= HOME_AT} />
             {/each}
           </div>
-          <Tile focused={slots[position] === HOME} dimmed={editing} label={say.places.home}>
+          <Tile place focused={slots[position] === HOME} dimmed={editing} label={say.places.home}>
             <span class="icon"><PlaceIcon place="home" active={showing(HOME)} /></span>
           </Tile>
         </div>
@@ -722,8 +721,8 @@
                 />
               </div>
             {/each}
-            <Tile focused={level === 0 && slots[position] === ADD} dimmed={editing} label={say.places.addGames}>
-              <AddCard active={showing(ADD)} />
+            <Tile place focused={level === 0 && slots[position] === ADD} dimmed={editing} label={say.places.addGames}>
+              <span class="icon"><PlaceIcon place="add" active={showing(ADD)} /></span>
             </Tile>
           </div>
           {#each pinned as pin, k (pin.id)}
@@ -757,8 +756,8 @@
               {#if settings.addCards}
                 {@const focused = level === k + 1 && slots[position] === ADD}
                 {#if !box}
-                  <Tile {focused} dimmed={editing} label={say.shelves.addTo(pin.name)}>
-                    <AddCard active={focused} />
+                  <Tile place {focused} dimmed={editing} label={say.shelves.addTo(pin.name)}>
+                    <span class="icon"><PlaceIcon place="add" active={focused} /></span>
                   </Tile>
                 {:else}
                   <div class="slot boxed" style:--box-width={compact ? caseDepth(box) : caseWidth(box)}>

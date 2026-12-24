@@ -3,7 +3,7 @@
   import FallbackImage from "./FallbackImage.svelte";
   import PlaceIcon from "./PlaceIcon.svelte";
 
-  // One of the cubes left of the Home tile (lib/cubes.ts): glass with the line
+  // One of the cubes left of the Home tile (lib/cubes.ts): the theme's colour with the line
   // icon of its place, in the same cursor's frame as a tile. A pinned app has
   // its mark on its colours; a series the picture of the episode it goes on
   // with, and how much of it was seen.
@@ -31,7 +31,7 @@
   style:top="{cube.row * (SIDE + GAP)}vh"
   style:width="{cubeWidth(cube)}vh"
   style:height="{SIDE}vh"
-  style:background={cube.app && `radial-gradient(120% 120% at 30% 0%, ${cube.app.light}, ${cube.app.depth})`}
+  style:background={cube.app ? `radial-gradient(120% 120% at 30% 0%, ${cube.app.light}, ${cube.app.depth})` : cube.place && "var(--tile)"}
 >
   {#if cube.place}
     <span class="sign"><PlaceIcon place={cube.place} {active} /></span>

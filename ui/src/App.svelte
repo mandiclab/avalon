@@ -67,7 +67,7 @@
   import { DESIGNED_VOLUME, setSetting, settings, speak, spokeAnew } from "./lib/settings.svelte";
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { SHADE } from "./lib/sheet";
-  import { themeById } from "./lib/themes";
+  import { themeById, tileFill } from "./lib/themes";
   import { chooseOutput, readSound, sound } from "./lib/sound.svelte";
   import { stage, type GoingAway, type Power } from "./lib/stage.svelte";
   import { suited } from "./lib/strength";
@@ -300,6 +300,7 @@
   $effect(() => setAside(aside));
   // What plays in the browser out of sight is silent for a game from its start.
   $effect(() => void hushWeb(starting !== null));
+  $effect(() => document.documentElement.style.setProperty("--tile", tileFill(themeById(settings.theme))));
   // The controllers' light: the user's own, or of the game that is chosen, open
   // or starting, or else the theme's. Going by many games it waits for one to be stayed on. In
   // a game it stays as it was, unless the game has one of its own.

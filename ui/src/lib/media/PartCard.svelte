@@ -20,7 +20,7 @@
     justify-content: flex-end;
     height: 100%;
     padding: 2.6vh 3vh;
-    background: rgb(255 255 255 / 0.06);
+    background: var(--tile);
     transition: transform var(--motion-element) var(--ease-out);
   }
 

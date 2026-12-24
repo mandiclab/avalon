@@ -11,6 +11,8 @@
   --glass: rgb(20 23 31 / 0.88);
   --glass-line: rgb(255 255 255 / 0.3);
   --glass-chosen: rgb(255 255 255 / 0.14);
+  /* A tile that leads somewhere: the theme's colour, strong as the scene behind it (themes.ts). */
+  --tile: rgb(255 255 255 / 0.06);
   --edge: 5vw;
   --gap: 1.6vh;
   font-family: "Montserrat Variable", sans-serif;

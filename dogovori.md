@@ -139,8 +139,12 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Home je ostao iste veličine i na istom mestu. Dok je kursor među kockama, red se ne pomera.
   Kursor: gore i dole menja red, desno iz poslednje kolone je Home, a levo sa Home vraća u onaj red kocki iz kog se izašlo. Levo iz gornjeg
   reda na prazno mesto ide na Settings. **Gore** iz gornjeg reda (i sa Settings) vodi u svemir, kao sa Home.
-  Izabrana kocka malo poraste (1,08) i dobije beli okvir. Dok je kursor na Home ili igrama, sa leve strane viri samo ivica stakla, bez ikonica,
+  Izabrana kocka malo poraste (1,08) i dobije beli okvir. Dok je kursor na Home ili igrama, sa leve strane viri samo ivica kocke, bez ikonica,
   da nijedna ne bude presečena.
+- **Boja kartica** (Vuk, 2026-12-24: sivo zatamnjeno staklo mu je "nedorečeno", hoće "da su kartice tako jako plave poput pozadine"): sve što
+  nekuda vodi (Home, +, kocke, i početna strana Media) obojeno je jakom bojom teme koja je tada izabrana: gore levo svetlija, dole dublja.
+  Svaka tema ima svoje dve boje (`tile` u `themes.ts`), a Noir je siva jer je i pozadina siva. Zakačene aplikacije ostaju u svojim bojama,
+  a prazna kutija na polici sa svojom temom ostaje kakva je.
 - **Zakačeno na Home** (Vuk, 2026-12-23: da se "pinuje onda na home tipa youtube youtube music ili tako nesto, kao mozda i continue za gledanje
   serije, ali sve opcionalno naravno"): u početku nema ničega. U Browseru (opcije na aplikaciji) i u Media (opcije na seriji) stoji
   **Pin to home**, odnosno Unpin from home. Zakačeno stoji odmah levo od Home, između njega i kocki avalona: aplikacija je kocka u svojim bojama
@@ -260,8 +264,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   čemu služi, i vrati se kad kursor ode.
   Settings: kvadratići na klizačima odu na nova mesta. Library: gornja dva
   kvadrata zamene mesta (levi podignut preko desnog), pa donja dva. Home: kućica se iscrta
-  jednom linijom. + (iz početka, Vuk, 2026-12-21: okvir sa plusom u sredini je ličio na kineski znak): cela pločica je prazan
-  omot od providnog stakla, sa tankom ivicom i malo svetla odozgo, a na njoj samo plus. Kad se izabere, krakovi plusa se
+  jednom linijom. + (iz početka, Vuk, 2026-12-21: okvir sa plusom u sredini je ličio na kineski znak): na pločici
+  u boji teme je samo plus. Kad se izabere, krakovi plusa se
   pruže i on se okrene četvrt kruga.
   Store (iz početka, Vuk, 2026-12-17: kesa mu se ne sviđa): radnja sa tendom i spuštenom roletnom. Roletna se
   namota pod tendu i radnja je otvorena, a u njoj stoji igra (2:3, kao omot); kad kursor ode, roletna se spusti.
