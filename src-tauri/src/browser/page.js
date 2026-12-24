@@ -70,6 +70,10 @@
     { capture: true, passive: true },
   );
 
+  // What is set by sliding is dragged: scrolling past it, or the thumb on its stick, is not to turn it (YouTube Music's volume).
+  const SLIDERS = "input[type=range], [role=slider], tp-yt-paper-slider, .volume, [class*='volume-slider'], [class*='volume-bar']";
+  addEventListener("wheel", (event) => event.composedPath().some((node) => node.matches?.(SLIDERS)) && event.stopImmediatePropagation(), { capture: true, passive: true });
+
   /** The film or the song that matters: one playing before one that is not, then the biggest. */
   const media = () => {
     const size = (element) => element.clientWidth * element.clientHeight;
