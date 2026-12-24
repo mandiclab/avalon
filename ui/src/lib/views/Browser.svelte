@@ -7,11 +7,12 @@
   import { cue } from "../audio";
   import Address from "../browser/Address.svelte";
   import { apps, type WebApp } from "../browser/apps";
+  import Cursor from "../browser/Cursor.svelte";
   import SiteIcon from "../browser/SiteIcon.svelte";
   import { hostOf, kept, type Site } from "../browser/sites.svelte";
   import Hints from "../components/Hints.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
-  import { onAction, type Action, type Direction } from "../input";
+  import { onAction, takeTouch, type Action, type Direction } from "../input";
   import { say } from "../lang";
   import { nextInDirection, placeIn } from "../navigation";
 
@@ -41,12 +42,51 @@
     remembered.key = focus;
   });
 
+  // On the touchpad there is a cursor, the same as over the pages: what it is on
+  // is chosen, a press or a tap opens it, two fingers slide the page. The D-pad
+  // puts it away.
+  const CURSOR_REST_MS = 3500;
+  let cursor = $state<ReturnType<typeof Cursor>>();
+  let pointing = $state(false);
+  let pointed = $state.raw<HTMLElement | null>(null);
   $effect(() => {
-    // The keyboard answers while an address is written.
-    if (!writing) return onAction(handle);
+    const key = pointed?.dataset.key;
+    if (key) chosen = key;
   });
 
+  function point(task: (cursor: ReturnType<typeof Cursor>) => void) {
+    if (!pointing) {
+      down = lowered * ROW_VH;
+      pointing = true;
+    }
+    if (cursor) task(cursor);
+  }
+
+  $effect(() => {
+    // The keyboard answers while an address is written.
+    if (writing) return;
+    const stops = [
+      onAction(handle),
+      takeTouch({
+        slide: (x, y) => point((cursor) => cursor.touch.slide(x, y)),
+        scroll: (x, y) => point((cursor) => cursor.touch.scroll(x, y)),
+        tap: () => pointing && cursor?.touch.tap(),
+        press: () => pointing && cursor?.press(),
+        release: () => cursor?.release(),
+      }),
+    ];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
+
+  /** Pressed with the cursor. */
+  function press(key: string) {
+    chosen = key;
+    if (key === "search") write();
+    else open(shown.find((app) => app.id === key)?.url ?? key);
+  }
+
   function handle(action: Action) {
+    pointing = false;
     switch (action) {
       case "up":
       case "down":
@@ -100,6 +140,12 @@
   const ROW_VH = 13;
   const SITES_PER_ROW = 4;
   const lowered = $derived(own ? 1 + Math.floor(kept.sites.indexOf(own) / SITES_PER_ROW) : 0);
+  /** With the cursor it goes as two fingers take it, in vh. */
+  let down = $state(0);
+  function scroll(by: number) {
+    const furthest = Math.ceil(kept.sites.length / SITES_PER_ROW) * ROW_VH;
+    down = Math.min(Math.max(down + (by / innerHeight) * 100, 0), furthest);
+  }
 </script>
 
 <header>
@@ -114,18 +160,18 @@
 </header>
 
 <main>
-  <div class="slide" bind:this={root} style:transform="translateY({-lowered * ROW_VH}vh)">
-    <div class="search" class:focused={focus === "search"} data-key="search">
+  <div class="slide" class:led={pointing} bind:this={root} style:transform="translateY({-(pointing ? down : lowered * ROW_VH)}vh)">
+    <button class="search" class:focused={focus === "search"} tabindex="-1" data-key="search" onclick={() => press("search")}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L21 21" /></svg>
       {say.browser.hint}
-    </div>
+    </button>
 
     <div class="apps" class:nine={shown.length > 8}>
       {#each shown as app (app.id)}
-        <div class="app" class:focused={focus === app.id} data-key={app.id} style:--light={app.light} style:--depth={app.depth}>
+        <button class="app" class:focused={focus === app.id} tabindex="-1" data-key={app.id} style:--light={app.light} style:--depth={app.depth} onclick={() => press(app.id)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={app.mark} /></svg>
           <span>{app.name}</span>
-        </div>
+        </button>
       {/each}
     </div>
 
@@ -133,18 +179,20 @@
       <h2>{say.browser.mySites}</h2>
       <div class="sites">
         {#each kept.sites as site (site.url)}
-          <div class="site" class:focused={focus === site.url} data-key={site.url}>
+          <button class="site" class:focused={focus === site.url} tabindex="-1" data-key={site.url} onclick={() => press(site.url)}>
             <span class="icon"><SiteIcon {site} /></span>
             <span class="text">
               <span class="name">{site.title}</span>
               <span class="host">{hostOf(site.url)}</span>
             </span>
-          </div>
+          </button>
         {/each}
       </div>
     {/if}
   </div>
 </main>
+
+<Cursor bind:this={cursor} bar={100} bind:pointed onScroll={scroll} hidden={!pointing || writing} rest={CURSOR_REST_MS} />
 
 {#if writing}
   <Address onGo={open} onClose={() => (writing = false)} />
@@ -180,6 +228,18 @@
     margin: 0 auto;
     will-change: transform;
     transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  /* It goes with the fingers. */
+  .led {
+    transition: none;
+  }
+
+  button {
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
   }
 
   /* What can be chosen grows a little, like a game in its row, and its white

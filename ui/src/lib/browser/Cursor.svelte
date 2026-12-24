@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import type { Stick } from "../input";
@@ -125,7 +125,11 @@
   }
 
   export function scroll(byX: number, byY: number) {
-    if (within) return onScroll?.(byY);
+    if (within) {
+      onScroll?.(byY);
+      // What is under it is now something else.
+      return void tick().then(point);
+    }
     scrolled = { x: scrolled.x + byX, y: scrolled.y + byY };
     tell();
   }

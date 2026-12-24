@@ -599,6 +599,8 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - Pretraga gore, pod njom osam aplikacija: YouTube, YouTube Music, TikTok, Twitch, Netflix, Spotify, Instagram, Reddit.
 - "My sites": šta god se doda iz menija ili zvezdom dok je stranica otvorena. Skida se dugmetom opcija ili zvezdom.
 - Opcije na aplikaciji imaju i **Pin to home**: njena kocka stoji pored Home.
+- **Touchpad** (Vuk, 2026-12-24): prst na njemu donese isti kursor kao na stranicama. Na čemu je, to je izabrano; dodir ili pritisak
+  otvara, dva prsta pomeraju stranu. Krstić ga skloni i ide se kao i ranije.
 - Opcije > "Forget history and sign-ins" briše sve posećeno i sve prijave, posle "Are you sure?".
 
 **Na stranici**

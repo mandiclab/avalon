@@ -7,7 +7,7 @@ export type { Action, Direction } from "./actions";
 export { isDirection, onAction, onContinue, onMedia, onMenu, onSearch, watchActions } from "./actions";
 export { input, type Device } from "./device.svelte";
 export { idleFor, sleepUntilTouched, touch } from "./idle";
-export { takePad, type Hands, type PadButton, type Stick } from "./pad";
+export { takePad, takeTouch, type Hands, type PadButton, type Pointing, type Stick } from "./pad";
 export { clickingTriggers, dressPads, padBatteries, type Charge } from "./pads";
 export { curve, holdPage, markSteered, pulled, steer, STICK_DEAD_ZONE, takeSteering, type Steer } from "./steer";
 
