@@ -8,7 +8,7 @@
   import Hints from "../components/Hints.svelte";
   import Menu, { type MenuOption } from "../components/Menu.svelte";
   import { clock as clockOf } from "../format";
-  import { onAction, onContinue, onMedia, onMenu, startInput, type Action } from "../input";
+  import { onAction, onContinue, onMedia, onMenu, startInput, takeTouch, type Action, type Pointing } from "../input";
   import { explain, say } from "../lang";
   import { clock } from "../media.svelte";
   import ViewPanel, { type Choice } from "../media/ViewPanel.svelte";
@@ -22,7 +22,8 @@
   //
   // A or X pauses, left and right go ten seconds back and on, the bumpers a
   // minute, up and down are the volume, Y goes through the subtitles, the menu
-  // button has the rest. While the titles of a series go, A skips them. B leaves; the film goes on from there the next time.
+  // button has the rest. On the touchpad a finger goes along the film, or up and
+  // down for the volume, and pressing it pauses. While the titles of a series go, A skips them. B leaves; the film goes on from there the next time.
 
   const SEEK_S = 10;
   const FAR_S = 60;
@@ -326,10 +327,18 @@
   let hideLoudness = 0;
   function louder(by: number) {
     const level = Math.round((volume + by) * 100) / 100;
+    showLoudness();
+    if (level < 0 || level > 1) return cue("bump");
+    setLoudness(level);
+  }
+
+  function showLoudness() {
     loudness = true;
     clearTimeout(hideLoudness);
     hideLoudness = window.setTimeout(() => (loudness = false), BAR_MS);
-    if (level < 0 || level > 1) return cue("bump");
+  }
+
+  function setLoudness(level: number) {
     volume = level;
     localStorage.setItem(VOLUME_KEY, String(level));
   }
@@ -369,8 +378,52 @@
   }
 
   $effect(() => {
-    if (!menu && !adjusting) return onAction(handle);
+    if (menu || adjusting) return;
+    const stops = [onAction(handle), takeTouch(fingers)];
+    return () => stops.reverse().forEach((stop) => stop());
   });
+
+  // The hands rest on the pad while a film is watched, so a finger that finds
+  // only the film first brings the timeline; what it does counts from the next.
+  /** Across the whole touchpad the film goes this far, and the volume from nothing to all of it in this part of it. */
+  const SLIDE_S = 120;
+  const SLIDE_VOLUME = 0.45;
+  /** A finger has to go this far before it is known which way. */
+  const HEADS = 0.05;
+  let finger: { way: "none" | "along" | "volume" | "nothing"; x: number; y: number; level: number } | null = null;
+
+  const fingers: Pointing = {
+    slide(x, y) {
+      if (covered || leaving || coming !== null) return;
+      finger ??= { way: barShows ? "none" : "nothing", x: 0, y: 0, level: volume };
+      if (finger.way === "nothing") return showBar();
+      finger.x += x;
+      finger.y += y;
+      if (finger.way === "none") {
+        if (Math.hypot(finger.x, finger.y) < HEADS) return;
+        finger.way = Math.abs(finger.x) > Math.abs(finger.y) ? "along" : "volume";
+        return showBar();
+      }
+      if (finger.way === "along") return seek(x * SLIDE_S);
+      showLoudness();
+      finger.level = Math.min(Math.max(finger.level - y / SLIDE_VOLUME, 0), 1);
+      setLoudness(Math.round(finger.level * 100) / 100);
+    },
+    scroll() {},
+    tap() {
+      if (barShows) fingers.press();
+      else if (!covered && !leaving) showBar();
+    },
+    press() {
+      if (covered || leaving) return;
+      if (coming !== null) return void goTo(at + 1);
+      if (skips) skip();
+      else toggle();
+    },
+    lift() {
+      finger = null;
+    },
+  };
 
   function handle(action: Action) {
     if (action === "back") {

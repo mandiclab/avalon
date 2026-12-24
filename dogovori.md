@@ -715,6 +715,9 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
 - Kao browser: dole prozor sa slikom, preko njega providan prozor avalona. Dok film ide, avalon iza njega miruje.
 - A pauza, levo i desno 10 sekundi, LB i RB minut, gore i dole jačina (svoja, ne menja jačinu avalona), Y titlovi,
   Menu dugme meni (titlovi, jezik, Picture and sound, sledeća epizoda, od početka), B izlazi.
+- **Touchpad u filmu** (Vuk, 2026-12-24): prst levo i desno vodi kroz film (ceo touchpad je dva minuta), gore i dole menja jačinu, pritisak
+  je pauza. Ruke leže na touchpadu dok se gleda, pa prvi dodir samo pokaže vremensku liniju, a tek sledeći nešto menja. Dodir dok se
+  linija vidi je pauza.
 - **Picture and sound** je isti panel kao View, a promene se odmah vide na filmu: brzina (0,5 do 2, glas ostaje iste visine),
   slika (cela, preko celog ekrana, razvučena), veličina titlova, titlovi na tamnoj podlozi, titlovi i zvuk ranije ili kasnije,
   i da li sledeća epizoda ide sama. Slika i izgled titlova se pamte za sve filmove; brzina i kašnjenja važe samo dok se gleda.
