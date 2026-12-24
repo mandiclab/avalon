@@ -12,6 +12,7 @@
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
   import { duration } from "../motion";
+  import { listed, padSupport, reachOf } from "../padSupport";
   import type { Achievement, Game, GameDetails, Manual, PatchNotes, Screenshot, StorePage } from "../types";
   import type { PageLevel } from "../views/GamePage.svelte";
   import AchievementMenu from "./AchievementMenu.svelte";
@@ -146,12 +147,14 @@
   const badgeText = $derived(chosenBadge ? described(chosenBadge) : null);
 
   const description = $derived(details?.description ?? store?.description ?? null);
-  const CONTROLLER = { full: say.game.fullSupport, partial: say.game.partialSupport };
+  const pads = $derived(listed(store) ? store : null);
   const facts = $derived(
     [
       { name: say.game.developer, value: (details?.developers.length ? details.developers : (store?.developers ?? [])).join(", ") },
       { name: say.game.released, value: store?.released && dayWritten(store.released) },
-      { name: say.game.controller, value: store?.controller ? CONTROLLER[store.controller] : null },
+      { name: say.game.xbox, value: pads && padSupport(pads).xbox },
+      { name: "DualSense", value: pads && reachOf(pads.dualsense) },
+      { name: "DualShock 4", value: pads && reachOf(pads.dualshock) },
       { name: say.game.onDisk, value: details?.size ? size(details.size) : null },
       { name: say.game.updated, value: details?.updated ? day(details.updated) : null },
     ].filter((fact) => fact.value),

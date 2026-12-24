@@ -5,7 +5,7 @@
 
 use std::{collections::HashMap, time::Duration};
 
-use avalon_core::{Controller, PatchNotes, StorePage};
+use avalon_core::{Controller, PatchNotes, Reach, StorePage};
 use serde::Deserialize;
 
 use crate::{
@@ -23,9 +23,12 @@ const NEWS_FRESH: Duration = Duration::from_secs(6 * 60 * 60);
 /// Categories of a game that can be played with a controller in part or in full.
 const PARTIAL_CONTROLLER: u32 = 18;
 const FULL_CONTROLLER: u32 = 28;
+/// And with those of the PS4 and the PS5, by cable and over Bluetooth.
+const DUALSHOCK: [u32; 2] = [55, 56];
+const DUALSENSE: [u32; 2] = [57, 58];
 
 pub fn page(cache: &Cache, app_id: u32) -> Option<StorePage> {
-    cache.get(&format!("page-{app_id}"), PAGE_FRESH, || {
+    cache.get(&format!("store-{app_id}"), PAGE_FRESH, || {
         parse_page(&cache::fetch(&format!("{PAGE}?appids={app_id}&l=english"))?)
     })
 }
@@ -87,6 +90,14 @@ fn parse_page(text: &str) -> Option<StorePage> {
     } else {
         category(PARTIAL_CONTROLLER).then_some(Controller::Partial)
     };
+    let reach = |[cable, bluetooth]: [u32; 2]| {
+        if category(bluetooth) {
+            Some(Reach::Bluetooth)
+        } else {
+            category(cable).then_some(Reach::Cable)
+        }
+    };
+    let (dualshock, dualsense) = (reach(DUALSHOCK), reach(DUALSENSE));
     Some(StorePage {
         description: Some(text::from_html(&data.short_description)).filter(|text| !text.is_empty()),
         developers: data.developers,
@@ -99,6 +110,8 @@ fn parse_page(text: &str) -> Option<StorePage> {
             .map(|genre| genre.description)
             .collect(),
         controller,
+        dualshock,
+        dualsense,
     })
 }
 
@@ -147,7 +160,8 @@ mod tests {
             "short_description":"Niko &amp; friends.","developers":["Rockstar North"],
             "release_date":{"coming_soon":false,"date":"24 Mar, 2020"},
             "genres":[{"id":"1","description":"Action"}],
-            "categories":[{"id":2,"description":"Single-player"},{"id":18,"description":"Partial"}]}}}"#;
+            "categories":[{"id":2,"description":"Single-player"},{"id":18,"description":"Partial"},
+                {"id":55,"description":"DS4"},{"id":57,"description":"DS5"},{"id":58,"description":"DS5"}]}}}"#;
         assert_eq!(
             parse_page(text),
             Some(StorePage {
@@ -156,6 +170,8 @@ mod tests {
                 released: Some("24 Mar, 2020".into()),
                 genres: vec!["Action".into()],
                 controller: Some(Controller::Partial),
+                dualshock: Some(Reach::Cable),
+                dualsense: Some(Reach::Bluetooth),
             })
         );
     }

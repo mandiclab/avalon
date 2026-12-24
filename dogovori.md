@@ -164,7 +164,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **Prvi nivo** je samo ono što treba da bi se igralo: pozadina igre preko celog ekrana, dole levo
     omot (36vh, malo veći od pločice na redu), desno od njega logo igre (bez logoa ime), studio,
     godina i žanr, veliko belo **Play** i pored njega kvadratno dugme sa tri crte (opcije), a ispod
-    "Last played 2 days ago · Saved to Steam Cloud". Dole desno tri velike tanke brojke: sati ukupno,
+    "Last played 2 days ago · Saved to Steam Cloud", pa red sa **dva nacrtana džojstika** (Vuk, 2026-12-24: "kada se uđe u karticu igrice stavi koliko je
+    podržano na kom kontroleru"): Xbox (Full support, Partial support) i PlayStation (DualSense supported, ili DualShock 4, sa "by cable only" kad ne može
+    Bluetooth-om). Kad Steamova strana nešto ne navodi, tako i piše (Not listed on Steam), jer ume da radi i bez toga. Dole desno tri velike tanke brojke: sati ukupno,
     sati u poslednje dve nedelje i achievementi u prstenu koji se puni (sa svima je u njemu pehar).
     Skoro crn logo (Counter-Strike 2, Forza) dobije tanku svetlu ivicu, da se vidi na tamnom.
   - **Stanja**, raspored je uvek isti: neinstalirana ima **Install** i "Not installed · Opens Steam to
@@ -181,7 +183,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     meni ostaje dok se ne zatvori sa B; izbor važi i na drugim igrama dok je avalon upaljen, a pored
     broja piše šta se gleda (Vuk, 2026-12-15)), **Screenshots** (tvoje Steam slike; A otvara
     sliku preko celog ekrana, levo/desno dalje), **Manual** (uputstvo igre, opisano niže), **About** (kratak opis, Developer, Released,
-    Controller, On disk, Updated, Patch notes; A otvara tekst poslednjeg patcha). Prazan red se ne prikazuje.
+    Xbox controller, DualSense, DualShock 4, On disk, Updated, Patch notes; A otvara tekst poslednjeg patcha). Prazan red se ne prikazuje.
     Gore/dole menja red, levo/desno ide kroz njega, gore sa prvog ili **B** vraća na prvi nivo.
   - **Opcije na strani:** Quit game (samo dok igra radi, pita "Are you sure?", pa zatvori igru kao X na
     prozoru), Change artwork, Manual (ili "Add a manual" ako ga igra nema), Move (na redu i na shelfu u Library), Hide game, Properties in Steam,

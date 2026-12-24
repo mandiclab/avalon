@@ -182,7 +182,12 @@ pub struct StorePage {
     /// The day it came out, as the store writes it in English (`24 Mar, 2020`).
     pub released: Option<String>,
     pub genres: Vec<String>,
+    /// With an Xbox one, or any that passes for it.
     pub controller: Option<Controller>,
+    /// With a PlayStation one as it is, its own buttons on the screen: that of the PS4...
+    pub dualshock: Option<Reach>,
+    /// ...and that of the PS5.
+    pub dualsense: Option<Reach>,
 }
 
 /// How far a game can be played with a controller.
@@ -191,6 +196,15 @@ pub struct StorePage {
 pub enum Controller {
     Full,
     Partial,
+}
+
+/// How a controller a game knows can be connected.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Reach {
+    Cable,
+    /// By cable too.
+    Bluetooth,
 }
 
 /// What changed in a game's latest update, as its makers wrote it.

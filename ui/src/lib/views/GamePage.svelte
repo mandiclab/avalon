@@ -32,6 +32,7 @@
   import GameStats from "../components/GameStats.svelte";
   import Hints from "../components/Hints.svelte";
   import ManualReader from "../components/ManualReader.svelte";
+  import PadSign from "../components/PadSign.svelte";
   import TrimmedImage from "../components/TrimmedImage.svelte";
   import { downloads } from "../downloads.svelte";
   import { ago, lasting } from "../format";
@@ -39,6 +40,7 @@
   import GameCase from "../components/GameCase.svelte";
   import { say } from "../lang";
   import { duration, easing } from "../motion";
+  import { listed, padSupport } from "../padSupport";
   import { caseWidth, type Case } from "../shelfThemes.svelte";
   import { stage } from "../stage.svelte";
   import type { Achievement, Game, GameDetails, Manual, PatchNotes, StorePage } from "../types";
@@ -381,6 +383,14 @@
           </div>
         </div>
         <p class="status rise" style:--order={2}>{status.join(" · ")}</p>
+        <!-- With which controllers it can be played, as its store page has it. -->
+        <div class="pads">
+          {#if known.ready && listed(known.store)}
+            {@const pads = padSupport(known.store)}
+            <span in:fade={soft}><PadSign kind="xbox" />{pads.xbox}</span>
+            <span in:fade={soft}><PadSign kind="playstation" />{pads.playstation}</span>
+          {/if}
+        </div>
       </section>
       {#if everPlayed}
         <div class="stats rise" style:--order={3} out:fade={{ duration: duration.micro }}>
@@ -652,6 +662,23 @@
     font-size: 1.9vh;
     font-variant-numeric: tabular-nums;
     color: rgb(244 244 245 / 0.75);
+  }
+
+  .pads {
+    display: flex;
+    gap: 3vh;
+    height: 2.6vh;
+    margin-top: 1.6vh;
+    font-size: 1.9vh;
+    font-weight: 500;
+    white-space: nowrap;
+    color: rgb(244 244 245 / 0.75);
+  }
+
+  .pads span {
+    display: flex;
+    align-items: center;
+    gap: 1.1vh;
   }
 
   .actions {

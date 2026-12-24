@@ -118,8 +118,11 @@ export interface StorePage {
   /** The day it came out, as the store writes it ("24 Mar, 2020"). */
   released: string | null;
   genres: string[];
-  /** How far it can be played with a controller. */
+  /** How far it can be played with a controller: an Xbox one, or any that passes for it. */
   controller: "full" | "partial" | null;
+  /** Whether it knows a PlayStation one as it is, by cable or over Bluetooth too: of the PS4, of the PS5. */
+  dualshock: "cable" | "bluetooth" | null;
+  dualsense: "cable" | "bluetooth" | null;
 }
 
 /** What changed in a game's latest update. */
