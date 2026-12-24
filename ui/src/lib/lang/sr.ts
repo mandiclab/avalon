@@ -464,6 +464,7 @@ export const sr: Texts = {
     addSite: "Dodaj u moje sajtove",
     forget: "Zaboravi istoriju i prijave",
     address: "Pretraga ili adresa",
+    searchOn: (host) => `Traži na ${host}`,
     leaveFull: "Izađi iz celog ekrana",
     full: "Ceo ekran",
     reload: "Učitaj ponovo",

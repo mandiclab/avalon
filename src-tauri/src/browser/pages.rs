@@ -114,6 +114,8 @@ enum Told {
         lines: bool,
     },
     NoField,
+    /// It has no search of its own to go to.
+    NoSearch,
     List {
         options: Vec<Choice>,
         chosen: i32,

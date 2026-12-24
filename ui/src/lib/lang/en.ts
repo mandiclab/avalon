@@ -466,6 +466,7 @@ export const en = {
     addSite: "Add to my sites",
     forget: "Forget history and sign-ins",
     address: "Search or address",
+    searchOn: (host: string) => `Search ${host}`,
     leaveFull: "Leave full screen",
     full: "Full screen",
     reload: "Reload",

@@ -26,6 +26,7 @@ export interface Choice {
 export type Told =
   | { kind: "field"; lines: boolean }
   | { kind: "noField" }
+  | { kind: "noSearch" }
   | { kind: "list"; options: Choice[]; chosen: number }
   | { kind: "cursor"; shape: string }
   | { kind: "close" };
@@ -40,7 +41,7 @@ export interface Mouse {
   scrollY?: number;
 }
 
-type Task = { task: "pick"; index: number } | { task: "seek"; by: number } | { task: "reveal" | "toggle" | "fill" | "shrink" };
+type Task = { task: "pick"; index: number } | { task: "seek"; by: number } | { task: "search" | "unfocus" | "reveal" | "toggle" | "fill" | "shrink" };
 
 /** The keys that are pressed for what they do, with their codes. */
 const CODES = { Backspace: 8, Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, F24: 135, MediaPlayPause: 179 };

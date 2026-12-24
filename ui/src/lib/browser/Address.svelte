@@ -8,24 +8,27 @@
   import Keyboard from "./Keyboard.svelte";
   import { erased, line, moved, typed } from "./line";
   import SiteIcon from "./SiteIcon.svelte";
-  import { addressOf, hostOf, suggestions } from "./sites.svelte";
+  import { addressOf, hostOf, searchOn, suggestions } from "./sites.svelte";
 
   // Where to go: what is written is searched for, or opened if it is an
   // address. Under it what the browser already knows like it; the D-pad goes
-  // through those. The same on the browser's own page and over a web page.
+  // through those. The same on the browser's own page and over a web page. With
+  // `within` it searches that site alone, for one that has no search of its own.
   interface Props {
+    /** An address of the site to search. */
+    within?: string;
     /** Where the browser is now, shown until something is written. */
     current?: string;
     onGo: (url: string) => void;
     onClose: () => void;
   }
 
-  let { current, onGo, onClose }: Props = $props();
+  let { within, current, onGo, onClose }: Props = $props();
 
   let written = $state(line());
   /** Which suggestion is chosen; -1: what is written. */
   let index = $state(-1);
-  const known = $derived(suggestions(written.text));
+  const known = $derived(within ? [] : suggestions(written.text));
 
   function write(next: typeof written) {
     written = next;
@@ -42,13 +45,13 @@
   function go() {
     if (index >= 0) return onGo(known[index].url);
     if (!written.text.trim()) return cue("bump");
-    onGo(addressOf(written.text));
+    onGo(within ? searchOn(within, written.text) : addressOf(written.text));
   }
 </script>
 
 <div class="veil" transition:fade={{ duration: duration.element, easing: cubicOut }}></div>
 <div class="address" transition:fade={{ duration: duration.micro, easing: cubicOut }}>
-  <Field {written} chosen={index === -1} hint={current ? hostOf(current) : say.browser.hint} />
+  <Field {written} chosen={index === -1} hint={within ? say.browser.searchOn(hostOf(within)) : current ? hostOf(current) : say.browser.hint} />
   <ul>
     {#each known as site, i (site.url)}
       <li class:focused={i === index} in:textRise>
@@ -61,7 +64,8 @@
 </div>
 
 <Keyboard
-  enter={say.browser.go}
+  enter={within ? say.places.search : say.browser.go}
+  suggests={!within}
   typist={{
     type: (text) => write(typed(written, text)),
     erase: () => write(erased(written)),

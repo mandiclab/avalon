@@ -28,7 +28,7 @@
   // The left stick (or a finger on the touchpad) moves the cursor and A, that
   // stick pressed or a tap clicks (held, it drags); the right stick (or two fingers) scrolls; the D-pad is the arrow keys, which go through films and
   // volumes by themselves. X pauses a film, the bumpers go ten seconds back and
-  // on, the triggers make the page smaller and larger while Y is held. Y: where to go. B: back,
+  // on, the triggers make the page smaller and larger while Y is held. Y: the search of the site itself. B: back,
   // and from the first page out, to the browser's own. Pressing the right stick
   // gives a film the whole screen.
   //
@@ -58,9 +58,12 @@
   let site = $state("");
   let shown = $state.raw<PageState | null>(null);
   let shield = $state(true);
-  let addressing = $state(false);
+  /** Where to go is being written; "here": what to search this site for. */
+  let addressing = $state<"anywhere" | "here" | null>(null);
   /** The keyboard writes into the page. */
   let typing = $state<{ lines: boolean } | null>(null);
+  /** Something in the page is chosen to be written into, though the keyboard may be gone. */
+  let inField = false;
   let menu = $state(false);
   let list = $state.raw<{ options: Choice[]; chosen: number } | null>(null);
   let question = $state.raw<{ message: string; choice: boolean } | null>(null);
@@ -72,7 +75,7 @@
   const tv = $derived(shown?.tv ?? false);
   /** The page has all of the screen. */
   const whole = $derived(full || tv);
-  const over = $derived(menu || addressing || list !== null || question !== null || covered);
+  const over = $derived(menu || addressing !== null || list !== null || question !== null || covered);
 
   const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
   /** The page is given its place in the screen's own pixels. */
@@ -121,8 +124,8 @@
   }
 
   function close() {
-    addressing = menu = false;
-    typing = list = question = null;
+    menu = false;
+    addressing = typing = list = question = null;
   }
 
   async function leave() {
@@ -142,7 +145,11 @@
   }
 
   async function back() {
-    if (full) {
+    if (inField) {
+      // Out of the search, with what it suggests, and no further.
+      cue("back");
+      unfocus();
+    } else if (full) {
       cue("back");
       page.tell({ task: "shrink" });
     } else if (await page.go("back")) cue("back");
@@ -170,7 +177,10 @@
     if (leaving || !/^https?:/.test(state.url)) return;
     const mine = opening;
     // Another page: what was being written was for the one before.
-    if (shown && shown.url !== state.url && state.loading) typing = list = null;
+    if (shown && shown.url !== state.url) {
+      inField = false;
+      if (state.loading) typing = list = null;
+    }
     shown = state;
     if (covered && (state.failed || state.title)) {
       setTimeout(() => mine === opening && (covered = false), state.loading ? SHOW_AFTER_MS : 0);
@@ -181,9 +191,12 @@
   function hear(told: Told) {
     if (told.kind === "cursor") return cursor?.look(told.shape);
     if (told.kind === "close") return void (tv && leave());
+    if (told.kind === "field" || told.kind === "noField") inField = told.kind === "field";
+    if (told.kind === "field" || told.kind === "noSearch") clearTimeout(searching);
     if (over) return;
     if (told.kind === "field") typing = { lines: told.lines };
     else if (told.kind === "noField") typing = null;
+    else if (told.kind === "noSearch") addressing = "here";
     else {
       cue("menuOpen");
       list = { options: told.options, chosen: told.chosen };
@@ -216,7 +229,27 @@
     clearTimeout(showing);
     holding = null;
     sizing = false;
-    if (pressed && !over) write();
+    if (pressed && !over) search();
+  }
+
+  /** A page that says nothing (a picture, one that never came) has no search either. */
+  const SEARCH_MS = 1800;
+  let searching: number | undefined;
+
+  /** The search of the site itself, and its own suggestions; without one, avalon's for that site. */
+  function search() {
+    cue("menuOpen");
+    if (shown?.failed) return void (addressing = "anywhere");
+    clearTimeout(searching);
+    searching = window.setTimeout(() => over || typing || (addressing = "here"), SEARCH_MS);
+    page.tell({ task: "search" });
+  }
+
+  function unfocus() {
+    typing = null;
+    inField = false;
+    // What is written into on a television's page is a part of its own keyboard.
+    if (!tv) page.tell({ task: "unfocus" });
   }
 
   let cursor = $state<ReturnType<typeof Cursor>>();
@@ -329,7 +362,7 @@
 
   function write() {
     cue("menuOpen");
-    addressing = true;
+    addressing = "anywhere";
   }
 
   const ICONS = {
@@ -356,7 +389,7 @@
     const here = shown && { url: shown.url, title: shown.title || hostOf(shown.url), icon: shown.icon };
     const mine = here !== null && isKept(here.url);
     return [
-      { label: say.browser.address, icon: ICONS.search, run: then(() => (addressing = true)) },
+      { label: say.browser.address, icon: ICONS.search, run: then(() => (addressing = "anywhere")) },
       ...(tv ? [] : [{ label: full ? say.browser.leaveFull : say.browser.full, icon: ICONS.full, run: then(page.fill) }]),
       { label: say.keyboard.name, icon: ICONS.keyboard, run: then(() => (typing = { lines: false })) },
       { label: say.browser.reload, icon: ICONS.reload, run: then(() => page.go("reload")) },
@@ -474,6 +507,7 @@
 {#if typing}
   <Keyboard
     enter={typing.lines ? say.keyboard.newLine : say.keyboard.enter}
+    suggests={!typing.lines && !tv}
     typist={{
       type: page.type,
       erase: () => page.tap("Backspace"),
@@ -482,22 +516,23 @@
       move: (by) => page.tap(by < 0 ? "ArrowLeft" : "ArrowRight"),
       step: (by) => {
         page.tap(by < 0 ? "ArrowUp" : "ArrowDown");
-        return "text";
+        return typing?.lines || tv ? "text" : "suggestion";
       },
-      close: () => (typing = null),
+      close: unfocus,
     }}
   />
 {/if}
 
 {#if addressing}
   <Address
+    within={addressing === "here" ? shown?.url : undefined}
     current={shown?.url}
     onGo={(url) => {
       cue("enter");
-      addressing = false;
+      addressing = null;
       page.visit(url);
     }}
-    onClose={() => (addressing = false)}
+    onClose={() => (addressing = null)}
   />
 {/if}
 

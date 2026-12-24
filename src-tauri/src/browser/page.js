@@ -70,6 +70,30 @@
     { capture: true, passive: true },
   );
 
+  /** Everything on the page, inside web components too. */
+  function* everything(root) {
+    for (const element of root.querySelectorAll("*")) {
+      yield element;
+      if (element.shadowRoot) yield* everything(element.shadowRoot);
+    }
+  }
+  // The page's own search: its field, or what opens it. Pages say it in their own language.
+  const SEARCHES = /search|pretra|traži|suche|buscar|cerca|recherch/i;
+  const NAMES = ["type", "name", "id", "role", "aria-label", "placeholder", "data-uia", "data-e2e", "href", "title"];
+  const isSearch = (element) =>
+    NAMES.some((name) => SEARCHES.test(element.getAttribute(name) ?? "")) || element.getAttribute("name") === "q" || !!element.closest("[role=search]");
+  const isSeen = (element) => {
+    const { width, height, top, bottom } = element.getBoundingClientRect();
+    return width > 12 && height > 8 && bottom > 0 && top < innerHeight && element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  };
+  /** The one highest on the page: a page's search is on its top. */
+  const topmost = (fits) => {
+    const found = [...everything(document)].filter((element) => fits(element) && isSearch(element) && isSeen(element));
+    return found.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+  };
+  const searchField = () => topmost(isField);
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
   // What is set by sliding is dragged: scrolling past it, or the thumb on its stick, is not to turn it (YouTube Music's volume).
   const SLIDERS = "input[type=range], [role=slider], tp-yt-paper-slider, .volume, [class*='volume-slider'], [class*='volume-bar']";
   addEventListener("wheel", (event) => event.composedPath().some((node) => node.matches?.(SLIDERS)) && event.stopImmediatePropagation(), { capture: true, passive: true });
@@ -101,6 +125,25 @@
       list.dispatchEvent(new Event("input", { bubbles: true }));
       list.dispatchEvent(new Event("change", { bubbles: true }));
       list = null;
+    },
+    /** Into the page's own search, wherever it keeps it. */
+    async search() {
+      if (window !== top) return;
+      if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+      let field = searchField();
+      if (!field) topmost((element) => element.matches("button, a, [role=button], [role=link]"))?.click();
+      // It may slide in, or be on a page of its own.
+      for (let tries = 0; !field && tries < 12; tries++) {
+        await wait(100);
+        field = searchField();
+      }
+      if (!field) return say({ kind: "noSearch" });
+      field.focus();
+      field.select?.();
+      say({ kind: "field", lines: false });
+    },
+    unfocus() {
+      focused()?.blur?.();
     },
     reveal() {
       const field = focused();

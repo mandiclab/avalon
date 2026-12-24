@@ -81,6 +81,26 @@ export function addressOf(text: string): string {
   return directly(text) ?? `https://www.google.com/search?q=${encodeURIComponent(text.trim())}`;
 }
 
+/** Where sites have what is searched for on them; a site that is not here is searched from outside. */
+const SEARCHES: Record<string, string> = {
+  "youtube.com": "https://www.youtube.com/results?search_query=",
+  "music.youtube.com": "https://music.youtube.com/search?q=",
+  "tiktok.com": "https://www.tiktok.com/search?q=",
+  "twitch.tv": "https://www.twitch.tv/search?term=",
+  "netflix.com": "https://www.netflix.com/search?q=",
+  "open.spotify.com": "https://open.spotify.com/search/",
+  "instagram.com": "https://www.instagram.com/explore/search/keyword/?q=",
+  "reddit.com": "https://www.reddit.com/search/?q=",
+  "google.com": "https://www.google.com/search?q=",
+};
+
+/** Where `text` is searched for on the site of `url`. */
+export function searchOn(url: string, text: string): string {
+  const host = hostOf(url);
+  const written = text.trim();
+  return host in SEARCHES ? SEARCHES[host] + encodeURIComponent(written) : addressOf(`site:${host} ${written}`);
+}
+
 /** The address that was written; null if it is none. */
 export function directly(text: string): string | null {
   const written = text.trim();

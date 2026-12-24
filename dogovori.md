@@ -613,7 +613,11 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - **Veličina stranice** (Vuk, 2026-12-24: LT i RT se pritiskaju slučajno): **drži se Y**, pa LT i RT smanjuju i povećavaju. Dok se drži, dole
   piše kolika je. Sami LT i RT ne rade ništa. Y pušten odmah i dalje radi svoje.
 - Ono što se podešava klizačem (jačina na YouTube Music) RS ne dira, samo se prevlači kursorom (Vuk, 2026-12-24).
-- Y pretraga ili adresa, Menu dugme meni. B izlazi iz celog ekrana, pa ide nazad, pa sa prve strane u browser avalona.
+- **Y je pretraga sajta na kom si** (Vuk, 2026-12-24): na YouTube-u YouTube-ova, na Spotify Spotify-eva, u njihovom polju i sa njihovim
+  predlozima. Ako sajt svoje polje krije iza dugmeta, avalon ga otvori; ako pretragu nema, avalonovo polje traži samo na tom sajtu (preko
+  Google-a). Za drugi sajt se ide kroz meni, Search or address, ili kroz traku.
+- **B u pretrazi zatvara samo pretragu** (Vuk, 2026-12-24): i tastaturu i predloge sajta. Tek sledeći B ide nazad.
+- Menu dugme meni. B izlazi iz celog ekrana, pa ide nazad, pa sa prve strane u browser avalona.
 - Stranica je široka kao na 1440 tačaka, da se čita sa kauča. Kursor se skloni kad miruje.
 - Windows-ov kursor je sakriven dok je stranica otvorena (sama stranica ga je crtala preko avalona), a vrati se kad se izađe
   (Vuk, 2026-12-21). Pravi miš i dalje radi: pomera avalonov kursor.
