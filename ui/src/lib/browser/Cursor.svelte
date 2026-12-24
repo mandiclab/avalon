@@ -23,7 +23,7 @@
   const SCROLL_SPEED = 2.4;
   /** A finger across the whole touchpad, in screen heights; and two of them, scrolling. */
   const SLIDE = 1.5;
-  const SLIDE_SCROLLS = 3.6;
+  const SLIDE_SCROLLS = 1.7;
   /** How long a tap is seen pressing. */
   const TAP_MS = 70;
   const TELL_MS = 15;

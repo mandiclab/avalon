@@ -120,6 +120,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Touchpad kao na laptopu** (Vuk, 2026-12-23), u browseru i svuda gde je džojstik miš: kratak dodir je klik, a dva prsta
   skroluju (ono što je pod prstima ide sa njima, i nastavi malo kad se puste; prst ga zaustavi). Prst koji se samo spusti ne
   pomera kursor dok ne krene, da klik ne sklizne sa onog na čemu je. Pritisnut touchpad i dalje je klik i prevlačenje.
+- **Dva prsta prepoznaju kuda se hoće** (Vuk, 2026-12-24: bilo je „previse agresivno", a prsti idu dijagonalno zbog načina držanja):
+  posle milimetar i po puta avalon odluči da li se ide gore i dole (sve do 46° od uspravnog), levo i desno (od 64°) ili na obe strane
+  (između), i drži se toga dok ruka jasno ne skrene. Skroluje više nego dvaput sporije, a pušteno klizi kraće i ima gornju granicu brzine.
+  Kad se touchpad pritisne, prst se zakotrlja: to pomeranje se poništi, a prevlači se tek kad prst zaista krene.
 - **Store:** kocka Store (ispod Library) otvara Steamov **Big Picture** pa u njemu store
   (`steam://open/bigpicture`, pa `steam://store`). Prijava, kupovina, wishlist i instalacija su
   Steamovi. Kad se Big Picture pojavi, avalon se sakrije; kad se Big Picture zatvori, avalon se

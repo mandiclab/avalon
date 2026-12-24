@@ -37,7 +37,7 @@ const SCROLL_SPEED: f32 = 22.0;
 /// Across the whole touchpad the mouse goes this many screen heights.
 const SLIDE: f32 = 1.5;
 /// And two fingers going as far turn the wheel this many notches.
-const SLIDE_SCROLLS: f32 = 40.0;
+const SLIDE_SCROLLS: f32 = 18.0;
 /// How long the button is down for a tap: a program that only looks now and then sees it too.
 const TAPPED: Duration = Duration::from_millis(40);
 /// As in ui/src/lib/input/steer.ts.
