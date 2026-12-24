@@ -790,7 +790,7 @@ export const en = {
     soundtrack: { name: "Soundtrack", about: "The rest of its music, from its soundtrack folder" },
     userTracks: { name: "User tracks", about: "Your own songs for a game, from its user tracks folder" },
     shuffle: { name: "Shuffle", about: "All of them mixed, each time in another order" },
-    corner: { name: "Corner player", about: "The small record at the top left. The player in the View menu always stays" },
+    corner: { name: "Corner player", about: "The song's cover at the top left. The player in the View menu always stays" },
   },
 
   addons: {

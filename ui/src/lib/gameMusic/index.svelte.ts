@@ -28,7 +28,7 @@ const FADE_IN_MS = 1500;
 const FADE_OUT_MS = 1000;
 /** A pause, or carrying on: quick, it answers a press. */
 const PRESS_MS = 300;
-/** A skip: the song playing fades away as the player's arm lifts, and the next one comes in as the needle lands on it. */
+/** A skip: the song playing fades away as the next one comes in. */
 const CHANGE_OUT_MS = 450;
 const CHANGE_IN_MS = 500;
 /** Back within this far into a song goes to the one before; further, the song starts again. */
@@ -254,9 +254,9 @@ function send(order: Command): void {
     case "seek":
       return s.voice.seek(order.position);
     case "next":
-      return skip(s, s.voice, 1, order.lands ?? 0);
+      return skip(s, s.voice, 1);
     case "previous":
-      return skip(s, s.voice, -1, order.lands ?? 0);
+      return skip(s, s.voice, -1);
   }
 }
 
@@ -273,8 +273,8 @@ function setLevel(value: number): void {
   if (voice && !session!.held && active && !voice.audio.paused) voice.setVolume(loud());
 }
 
-/** On to the song after (`step` 1) or back to the one before (-1), which starts `lands` ms after it is told. */
-function skip(s: Session, voice: Voice, step: number, lands: number): void {
+/** On to the song after (`step` 1) or back to the one before (-1). */
+function skip(s: Session, voice: Voice, step: number): void {
   s.held = false;
   if (step < 0 && (voice.position > RESTART_S || s.at === 0)) {
     voice.seek(0);
@@ -285,7 +285,7 @@ function skip(s: Session, voice: Voice, step: number, lands: number): void {
   s.voice = null;
   voice.fade(0, CHANGE_OUT_MS, true);
   s.at += step;
-  void play(s, CHANGE_IN_MS, lands);
+  void play(s, CHANGE_IN_MS);
 }
 
 // ---------------------------------------------------------------- playing
@@ -312,7 +312,7 @@ function end(s: Session): void {
 }
 
 /** Plays the song at `s.at`, coming in over `fadeIn` ms (0: straight on), `startIn` ms after the player is told it is next. */
-async function play(s: Session, fadeIn: number, startIn = 0): Promise<void> {
+async function play(s: Session, fadeIn: number): Promise<void> {
   const file = s.queue[s.at];
   const previous = s.voice;
   const voice = [previous, s.next].find((one) => one?.file === file) ?? voiceOf(file);
@@ -326,16 +326,8 @@ async function play(s: Session, fadeIn: number, startIn = 0): Promise<void> {
   voice.seek(0);
   voice.audio.addEventListener("playing", () => (s.failures = 0), { once: true });
   voice.ended = () => advance(s);
-  const start = () => {
-    if (passed()) return;
-    if (active && !s.held && (startIn === 0 || voice.audio.paused)) voice.play(loud(), fadeIn);
-    tell();
-  };
-  if (startIn > 0) {
-    // Meanwhile the player already shows it as the next song.
-    tell();
-    setTimeout(start, startIn);
-  } else start();
+  if (active && !s.held) voice.play(loud(), fadeIn);
+  tell();
   // The next round is lined up before this one ends, so its first song can load.
   const songs = library.get(s.game);
   if (s.at === s.queue.length - 1 && songs) {

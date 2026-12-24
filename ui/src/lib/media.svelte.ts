@@ -1,4 +1,3 @@
-import { CHANGE } from "./changer";
 import { setSetting, settings } from "./settings.svelte";
 
 // avalon's music player. It only shows the music and passes on what is pressed;
@@ -48,8 +47,8 @@ export type Command =
   | { action: "continue" }
   | { action: "seek"; position: number }
   | { action: "resume" }
-  | { action: "next"; lands?: number }
-  | { action: "previous"; lands?: number }
+  | { action: "next" }
+  | { action: "previous" }
   | { action: "volume"; level: number };
 
 /** Where the music comes from. */
@@ -73,7 +72,7 @@ interface Desk {
 }
 
 interface Media extends Desk {
-  /** A skip was asked: the next song is on its way and starts as the needle lands. */
+  /** A skip was asked: the next song is on its way. */
   cued: boolean;
   /** The user's own songs have the player. The other sources are silent meanwhile. */
   own: boolean;
@@ -120,7 +119,7 @@ function show(desk: Desk): void {
 export const OWN = "own";
 const deskOf = (source: { id: string }): Desk => (aside && source.id !== OWN ? aside : media);
 
-/** Playing, or about to: a skip's next song waiting for the needle counts as playing. */
+/** Playing, or about to: a skip's next song on its way counts as playing. */
 export function heard(now: NowPlaying | null): boolean {
   return !!now && (now.playing || media.cued);
 }
@@ -166,19 +165,16 @@ function take(source: Source): Desk {
 
 let cueing = 0;
 
-/**
- * Asks the source to do something. A skip tells it when the player's needle
- * will land on the next song (ms after the source tells it), so the song can
- * start right then; until it does, the player shows it as playing.
- */
+/** Should a skip's next song never start, the player stops waiting for it. */
+const CUED_MS = 3000;
+
+/** Asks the source to do something. After a skip the player shows the next song as playing before it is heard. */
 export function command(command: Command): void {
   if (!media.source) return;
   if (command.action === "next" || command.action === "previous") {
-    command = { ...command, lands: CHANGE.lands };
     media.cued = true;
     const mine = ++cueing;
-    // Should the song never start, the player stops waiting for it.
-    setTimeout(() => mine === cueing && (media.cued = false), CHANGE.lands + 2000);
+    setTimeout(() => mine === cueing && (media.cued = false), CUED_MS);
   } else if (command.action !== "volume" && command.action !== "seek") media.cued = false;
   media.source.send(command);
 }

@@ -318,8 +318,8 @@
       key: "gameMusicCorner",
       name: say.gameMusic.corner.name,
       description: say.gameMusic.corner.about,
-      // A screen with a small sleeve and its record top left.
-      icon: "M2.5 4.5h19v15h-19zM5.5 7.5h4v4h-4zM9.5 7.6a2 2 0 0 1 0 3.8",
+      // A screen with a small cover top left, its lines beside it.
+      icon: "M2.5 4.5h19v15h-19zM5.5 7.5h4v4h-4zM12 8.5h4.5M12 10.5h3",
     },
   ];
 

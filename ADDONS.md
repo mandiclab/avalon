@@ -92,8 +92,7 @@ the user changes it, the addon starts anew.
 
 avalon has a music player of its own, filled by its Game Music and the user's
 own songs: what is playing, top left on Home and
-on a game's page (a record turning, the needle travelling in as the song
-plays), and a whole player in the View button's menu (M on a keyboard). An addon that plays music can fill it. The
+on a game's page (the song's cover), and a whole player in the View button's menu (M on a keyboard). An addon that plays music can fill it. The
 addon still plays the music; avalon shows it, reading each song's title,
 artist, album, length and cover picture from its tags (a song without a title
 is shown by its file name), and passes on what the user asks.
@@ -111,11 +110,8 @@ await avalon.media.playing({ file, title, game, position, duration, playing: tru
 // What the user asks: "continue" (Y: keep it playing wherever they go),
 // "pause", "resume", "next", "previous", { action: "seek", position } (seconds
 // into the song) or { action: "play", game, file }. Only when it happens.
-// "next" and "previous" come as { action, lands }: the player changes records
-// for the new song, and its needle sets down `lands` ms after you tell it the
-// new song. Start the new song then (and let the old one fade out meanwhile),
-// so what is heard follows what is seen; until it starts the player shows it
-// as playing.
+// After "next" and "previous" the player shows the new song as playing until it
+// starts: tell it which one at once, and let the old one fade out meanwhile.
 // { action: "volume", level } (0 to 1) is the player's volume, avalon's total
 // volume counted in: sent when the addon starts filling the player and each
 // time it changes; play at it.

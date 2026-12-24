@@ -6,12 +6,10 @@
   import { duration } from "../motion";
   import type { Game } from "../types";
   import ButtonGlyph from "./ButtonGlyph.svelte";
-  import Record from "./Record.svelte";
+  import SongCover from "./SongCover.svelte";
 
-  // Top left, while music plays: the song's sleeve and a turntable, the
-  // record turning and the needle travelling in as the song plays. A new song
-  // opens it out for a few seconds with its title and artist; then it is just
-  // the record again. Left of the sleeve, Y tells for a moment what it does
+  // Top left, while music plays: the song's cover. A new song opens it out for a
+  // few seconds with its title and artist; then it is just the cover again. Left of it, Y tells for a moment what it does
   // (Continue, then Pause / Play) when a song starts and when it is pressed.
   interface Props {
     games: Map<string, Game>;
@@ -77,7 +75,7 @@
         {#key yDoes}<span class="does">{yDoes}</span>{/key}
       </div>
       <div class="cover">
-        <Record {now} {game} {tags} />
+        <SongCover {now} {game} {tags} />
       </div>
       <div class="about">
         <span class="title">{now.title ?? songName(now.file, tags)}</span>
@@ -112,7 +110,7 @@
     transform: none;
   }
 
-  /* In the middle of the room left of the sleeve, level with its middle. */
+  /* In the middle of the room left of the cover, level with its middle. */
   .hint {
     position: absolute;
     top: 50%;

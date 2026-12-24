@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { untrack } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { say } from "../lang";
@@ -9,25 +8,21 @@
   import type { Game } from "../types";
   import ButtonGlyph from "./ButtonGlyph.svelte";
   import Progress from "./Progress.svelte";
-  import Record from "./Record.svelte";
+  import SongCover from "./SongCover.svelte";
   import Speaker from "./Speaker.svelte";
 
-  // The music in the View menu: a small widget (the sleeve and the record, the
-  // song, its line, its buttons) that opens out into a whole player: the record
-  // bigger, the time line, and previous, play / pause and next with the buttons
-  // that do them, the player's volume under those.
+  // The music in the View menu: a small widget (the song's cover, its name, its
+  // line, its buttons) that opens out into a whole player: the cover bigger, the
+  // time line, and previous, play / pause and next with the buttons that do
+  // them, the player's volume under those.
   interface Props {
     now: NowPlaying;
     game: Game | undefined;
     open: boolean;
     focused: boolean;
-    /** The music was on before the menu was: its gramophone is there as it is, the
-        record turning and the needle on its groove. Music that starts later comes in. */
-    settled: boolean;
   }
 
-  let { now, game, open, focused, settled }: Props = $props();
-  const asItIs = untrack(() => settled);
+  let { now, game, open, focused }: Props = $props();
 
   let tags = $state<Tags | undefined>();
   const file = $derived(now.file);
@@ -69,7 +64,7 @@
 </script>
 
 <section class="player" class:open class:focused={focused && !open}>
-  <div class="deck"><Record {now} {game} {tags} settled={asItIs} /></div>
+  <div class="cover"><SongCover {now} {game} {tags} /></div>
   <!-- The volume, under the buttons in the whole player: a line filled as loud as it is. -->
   <div class="volume" aria-label={say.common.volumeAt(Math.round(settings.player * 100))}>
     <span class="speaker"><Speaker level={settings.player} /></span>
@@ -122,7 +117,7 @@
 
 <style>
   /* The player: a widget that opens out in place. Everything in it is laid
-     out for both sizes; the record moves and scales between them. */
+     out for both sizes; the cover moves and scales between them. */
   .player {
     position: relative;
     flex: none;
@@ -143,18 +138,18 @@
     outline-color: var(--accent);
   }
 
-  .deck {
-    --size: 16vh;
+  .cover {
+    --size: 17vh;
     position: absolute;
     top: 0;
     left: 0;
     transform-origin: 0 0;
-    transform: translate(2vh, 2vh) scale(0.44);
+    transform: translate(2vh, 2vh) scale(0.41);
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  .open .deck {
-    transform: translate(calc(50cqw - 16vh), 2.5vh) scale(1);
+  .open .cover {
+    transform: translate(calc(50cqw - 8.5vh), 2.5vh) scale(1);
   }
 
   /* Only in the whole player, under its buttons. */
@@ -203,7 +198,7 @@
   .song {
     position: absolute;
     top: 2.4vh;
-    left: 18vh;
+    left: 10.8vh;
     right: 2vh;
     display: flex;
     flex-direction: column;

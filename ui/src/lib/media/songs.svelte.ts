@@ -17,8 +17,6 @@ let at = 0;
 let audio: HTMLAudioElement | null = null;
 /** It is to be heard: not paused by the user. */
 let wanted = false;
-/** A song waits for the player's needle. */
-let landing = 0;
 /** Songs in a row that did not play. */
 let broken = 0;
 
@@ -51,7 +49,7 @@ export function playSongs(songs: Song[], first = 0): void {
   at = first;
   broken = 0;
   if (!media.own) hold();
-  start(0);
+  start();
 }
 
 /** In no order, and all of them before any again. */
@@ -68,7 +66,6 @@ export function shuffle(songs: Song[]): void {
 export function stopSongs(): void {
   if (!media.own) return;
   wanted = false;
-  clearTimeout(landing);
   if (audio) {
     audio.pause();
     audio.removeAttribute("src");
@@ -86,7 +83,6 @@ function send(order: Command): void {
       return;
     case "pause":
       wanted = false;
-      clearTimeout(landing);
       audio!.pause();
       return tell();
     case "resume":
@@ -97,33 +93,32 @@ function send(order: Command): void {
       audio!.currentTime = order.position;
       return tell();
     case "next":
-      return go(at + 1, order.lands ?? 0);
+      return go(at + 1);
     case "previous":
       if (audio!.currentTime > RESTART_S) {
         audio!.currentTime = 0;
         wanted = true;
         return play();
       }
-      return go(at - 1, order.lands ?? 0);
+      return go(at - 1);
   }
 }
 
-function go(to: number, lands: number): void {
+function go(to: number): void {
   at = (to + queue.length) % queue.length;
-  start(lands);
+  start();
 }
 
-/** The `at`th song: told at once, heard `lands` ms later. */
-function start(lands: number): void {
+/** The `at`th song, from its beginning. */
+function start(): void {
   const song = queue[at];
   wanted = true;
-  clearTimeout(landing);
   const audio = player();
   audio.pause();
   audio.src = convertFileSrc(song.path);
   tell();
-  landing = window.setTimeout(play, lands);
-  // The next one's sleeve is ready by then.
+  play();
+  // The next one's cover is ready by then.
   const next = queue[(at + 1) % queue.length];
   if (next.cover) void smallPicture(next.cover);
 }

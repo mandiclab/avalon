@@ -779,7 +779,7 @@ export const sr: Texts = {
     soundtrack: { name: "Muzika iz igre", about: "Ostala njena muzika, iz foldera soundtrack" },
     userTracks: { name: "Pesme po tvom izboru", about: "Tvoje pesme za igru, iz foldera user tracks" },
     shuffle: { name: "Izmešaj", about: "Sve izmešane, svaki put drugim redom" },
-    corner: { name: "Plejer u uglu", about: "Mala ploča gore levo. Plejer u meniju View uvek ostaje" },
+    corner: { name: "Plejer u uglu", about: "Omot pesme gore levo. Plejer u meniju View uvek ostaje" },
   },
 
   addons: {

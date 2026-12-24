@@ -221,43 +221,26 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Dok je strana otvorena, njena igra je izabrana (svira njena muzika). Sat i profil su gore desno
     i na strani igre.
 - **Muzički plejer** (Vuk, 2026-12-10): avalon ima svoj plejer, a muziku u njega ubacuju Game Music, svoja muzika iz
-  Medije ili neki addon (media API, ADDONS.md). Sve je ilustracija u stilu avalona (bele
-  linije): levo kvadratni omot pesme (slika iz metapodataka pesme; bez nje, i za theme
-  song, zamućena velika slika igre sa logom igre preko; logo je isečen do svog crteža, bez
-  praznog ruba, pa je svaki što veći), a iz njega desno izlazi bela providna singl ploča
-  cela u finim žlebovima kao prava, sa mirnim odsjajem; na etiketi je slika pesme (bez nje
-  omot igre) oko male rupe. Dok pesma svira ploča se vrti, a krene i stane polako kao pravi
-  gramofon (samo za oko: igla i muzika idu tačno po pesmi). Ručica je bela linija sa
-  kontrategom i glavom, bez ičeg crnog (sve je belo ili providno) (Vuk, 2026-12-10); igla ide od prvog do
-  poslednjeg žleba kako pesma prolazi. Nova pesma kao na automatskom gramofonu, jedno
-  posle drugog: ručica se skloni, ploča ode nazad u omot, nova izađe iz novog omota, pa
-  ručica sama sedne na početak. Žustro i stopljeno, oko 1 s ukupno: ploča kreće nazad čim je igla
-  slobodna, a ručica kreće dole dok nova ploča još izlazi i sretnu se tačno kad ploča stane
-  (Vuk, 2026-12-10). Ručica se kreće expo (brzo krene, dugo i meko se smiri), ne linearno; nova
-  ploča izlazi iz omota već se vrteći dok muzika svira; linije ručice se kod ose samo dodiruju
-  sa prstenom, ništa se ne preklapa (Vuk, 2026-12-10). Na umetnosti igre gornji deo ekrana je blago zatamnjen, da se gramofon
-  gore levo i profil gore desno vide i na svetlim slikama (Vuk, 2026-12-10). To ima svoje vreme, ne zavisi od muzike. Novi
-  omot se pretopi preko starog, bez crnog između (Vuk, 2026-12-10). Kod preskoka
-  (LB/RB) i muzika prati gramofon: stara pesma se stiša dok se ručica diže, a nova krene
-  i blago se pojača tačno kad igla sedne; do tada plejer pokazuje da svira, ploča se već
-  vrti (Vuk, 2026-12-10). Kad se levi meni otvori dok muzika već svira, gramofon je
-  odmah tu kakav jeste, kao da svira: ploča se vrti, igla stoji na svom žlebu; ne izlazi ploča ponovo i
-  ručica ne ide ponovo na nju (Vuk, 2026-12-10). Gore levo (Home, strana
-  igre) stoji gramofon (omot 12vh), bez pina: kad muzika krene, nežno se pojavi (izbledi
-  i spusti se), ploča izađe iz omota i ručica sedne; kad prestane, nestane isto tako.
+  Medije ili neki addon (media API, ADDONS.md). Pokazuje kvadratni omot pesme: slika iz metapodataka pesme; bez nje, i za theme
+  song, zamućena velika slika igre sa logom igre preko (logo je isečen do svog crteža, bez praznog ruba, pa je svaki što veći); bez
+  ičega, nota. **Gramofona nema nigde** (Vuk, 2026-12-24: "koliko puta sam rekao da želim da ga nema, a ni traga o njemu"): ni ploče, ni ručice, ni
+  njihovih animacija. Novi omot se pretopi preko starog, bez crnog između (Vuk, 2026-12-10). Kod preskoka (LB/RB) se stara pesma stiša
+  dok se nova pojačava; do tada plejer pokazuje da svira. Na umetnosti igre gornji deo ekrana je blago zatamnjen, da se
+  omot gore levo i profil gore desno vide i na svetlim slikama (Vuk, 2026-12-10). To ima svoje vreme, ne zavisi od muzike. Gore levo (Home, strana
+  igre) stoji omot (12vh), bez pina: kad muzika krene, nežno se pojavi (izbledi i spusti se); kad prestane, nestane isto tako.
   Nova pesma ga na 4 s otvori sa naslovom; theme pesma piše samo "Theme song" i ime igre.
   Levo od omota se na 4 s pojavi **Y** sa natpisom šta radi (Continue, pa Pause / Play),
   kad krene pesma i kad se pritisne Y, pa se skloni; samo izbledi i nestane na svom mestu.
   **Y** (C na tastaturi) bilo gde: muzika nastavlja gde god da odeš; Y opet pauzira, pa
   opet nastavlja. Zakačena muzika se pušta tek kad je pauzirana i izabere se druga igra.
-  **View** (M) otvara levi meni (vidi **Levi meni**), a u njemu je plejer kao widget (omot i ploča, pesma, linija,
+  **View** (M) otvara levi meni (vidi **Levi meni**), a u njemu je plejer kao widget (omot, pesma, linija,
   mala dugmad) dok nešto svira. A na plejeru
-  ga uveća u pravi plejer: veća ploča, linija sa vremenima (levo/desno premotava po 10 s),
+  ga uveća u pravi plejer: veći omot, linija sa vremenima (levo/desno premotava po 10 s),
   prethodna / play-pauza / sledeća sa dugmetom ispod svake (LB, X, RB), sve tri na istoj
   srednjoj liniji; dugme se blago pritisne kad se upotrebi. Ispod njih je jačina plejera
   (zvučnik i linija): gore/dole menja po 10%, čuva se, a muzika svira tom jačinom (Vuk, 2026-12-10). Početno je 30%, da muzika iz igara bude diskretna; ista jačina stoji i u Settings > Audio, pod imenom onoga što pušta muziku (Vuk, 2026-12-15). U malom widgetu se dugmad ispod
   ne vide (Vuk, 2026-12-10). X, bumperi i Y rade bilo gde u meniju. Plejer se otvara
-  samo iz View menija; **D-pad gore** sa igre na redu ga ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Mali gramofon u uglu može da se sakrije (Corner player u Game Music); plejer u View meniju ostaje (Vuk, 2026-12-14).
+  samo iz View menija; **D-pad gore** sa igre na redu ga ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Omot u uglu može da se sakrije (Corner player u Game Music); plejer u View meniju ostaje (Vuk, 2026-12-14).
 - **Levi meni** (dugme View, M; radi bilo gde; iz početka 2026-12-24, Vuk: "search kao pravi search bar u punoj veličini", Home, Library, Browser "da naslažeš
   kao kockice u jednoj kategoriji, a sleep restart exit u drugoj", "boje tipa shut down da bude crvena"). Odozgo nadole (raspored: Vuk, 2026-12-24, "search na vrhu, pa ispod njega player, pa ispod playera volume"):
   - **pretraga** kao prava traka, široka koliko i meni;
@@ -785,7 +768,7 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
 - Posle epizode ide sledeća za 8 sekundi (može da se ugasi); A odmah, B izlazi.
 
 **Muzika**
-- Svira u istom plejeru sa pločom kao i Game Music, i ide dalje svuda po avalonu. X je mešano.
+- Svira u istom plejeru kao i Game Music, i ide dalje svuda po avalonu. X je mešano.
 - Dok svira svoja muzika, Game Music ćuti. Plejer mu se vraća kad se red završi, ili kad je pauzirana a izabere se druga igra.
 - Stane kad krene igra ili film, pa nastavi posle.
 

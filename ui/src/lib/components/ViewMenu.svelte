@@ -5,7 +5,7 @@
 
 <script lang="ts">
   import { convertFileSrc } from "@tauri-apps/api/core";
-  import { onDestroy, untrack } from "svelte";
+  import { onDestroy } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { cue } from "../audio";
@@ -75,7 +75,6 @@
   let silent = $state(false);
   readSound().then(() => (silent = sound.volume === null), () => (silent = true));
   const now = $derived(media.now);
-  const settled = untrack(() => media.now !== null);
   const game = $derived(now?.game ? games.get(now.game) : undefined);
   let player = $state<ReturnType<typeof MenuPlayer>>();
   let opened = $state(false);
@@ -208,7 +207,7 @@
     <span>{say.search.hint}</span>
   </div>
   {#if now}
-    <MenuPlayer bind:this={player} {now} {game} {open} {settled} focused={focus === "player"} />
+    <MenuPlayer bind:this={player} {now} {game} {open} focused={focus === "player"} />
   {/if}
 
   <!-- What is under the player makes way while it is open. -->
