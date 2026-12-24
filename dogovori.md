@@ -243,6 +243,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   pauzira, i svako posle nastavi gde je stao; svoja muzika čuva i svoj red pesama. X pušta i pauzira onog koji je na kartici, bilo
   gde u meniju; Y ostaje Continue. Meni se otvara na onome što se čuje. Jačina plejera je u Settings > Audio (početno 30%, da muzika iz igara bude
   diskretna; Vuk, 2026-12-15). Kod: `players.svelte.ts`, `PlayerCard.svelte`.
+  **Nov plejer** (Vuk, 2026-12-24: "bataljuj player", dizajnira ga sam): prvi izgled (ceo ekran, muzička biblioteka) je sklonjen, a sa njim i motor koji ga
+  pušta (equalizer, direktan izlaz, slike pesama). Sve je na grani `player`; na `main` se vraća tek uz izgled koji Vuk odobri.
   **D-pad gore** sa igre na redu plejer ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Omot u uglu može da se sakrije (Corner player u Game Music); plejer u View meniju ostaje (Vuk, 2026-12-14).
 - **Levi meni** (dugme View, M; radi bilo gde; iz početka 2026-12-24, Vuk: "search kao pravi search bar u punoj veličini", Home, Library, Browser "da naslažeš
   kao kockice u jednoj kategoriji, a sleep restart exit u drugoj", "boje tipa shut down da bude crvena"). Odozgo nadole (raspored: Vuk, 2026-12-24, "search na vrhu, pa ispod njega player, pa ispod playera volume"):
