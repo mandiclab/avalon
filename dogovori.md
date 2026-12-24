@@ -694,7 +694,7 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - LT i RT (ili pritisak na stik) kucaju slovo pod svojim krugom: krug se utisne i od njega ode prsten. A kuca onim koji se zadnji pomerio.
 - **Krstić ne ide po tasterima** (Vuk, 2026-12-24): gore i dole ide samo kroz ono što se predlaže (tada se krugovi sklone, a A bira predlog),
   a levo i desno kroz tekst. Čim se palac pomeri, A opet kuca. Važi svuda gde je ova tastatura, i u pretrazi celog avalona.
-- X briše, Y razmak, LB velika slova (dvaput: stalno), RB znakovi, Menu dugme Enter, B zatvara. Kroz tekst se ide
+- **RB (R1) briše** (Vuk, 2026-12-24: intuitivnije od X, odnosno kvadrata), Y razmak, LB velika slova (dvaput: stalno), X znakovi, Menu dugme Enter, B zatvara. Kroz tekst se ide
   tasterima < i > pored razmaka.
 - **Dolazi lagano** (Vuk, 2026-12-24: otvaranje mu je bilo previše naglo, i sa strane i iz browsera; hoće "lepo prefinjeno lagano kao i
   ostatak avalona"): tastatura, polje za pretragu i zatamnjenje iza njih izrone zajedno, malo odozdo, za 650 ms (šablon Površina u motion.ts),

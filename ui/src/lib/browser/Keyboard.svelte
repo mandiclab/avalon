@@ -32,8 +32,8 @@
   // back when the stick is let go. The trigger on its side (or pressing the
   // stick) types the key under it, and A the one of the thumb moved last.
   // The D-pad never goes over the keys: up and down it goes through what is
-  // suggested, which A then takes, and to the sides through the text. X erases,
-  // Y is the space, LB the capitals, RB the symbols, the menu button is Enter
+  // suggested, which A then takes, and to the sides through the text. RB erases,
+  // Y is the space, LB the capitals, X the symbols, the menu button is Enter
   // and B closes.
   // On a real keyboard there is nothing to draw: it types by itself.
   /** `suggests`: there is something to go through. */
@@ -168,7 +168,7 @@
 
   function press(button: PadButton, again: boolean) {
     // Held, only what one does many times over goes on.
-    if (again && !["x", "y", "up", "down", "left", "right"].includes(button)) return;
+    if (again && !["rb", "y", "up", "down", "left", "right"].includes(button)) return;
     switch (button) {
       case "leftStick":
       case "lt":
@@ -179,13 +179,13 @@
       case "a":
         return confirm();
       case "x":
-        return perform("erase");
+        return perform("symbols");
       case "y":
         return perform("space");
       case "lb":
         return perform("shift");
       case "rb":
-        return perform("symbols");
+        return perform("erase");
       case "menu":
         return perform("enter");
       case "up":
@@ -292,10 +292,10 @@
         { button: "sticks", label: say.common.move },
         { button: "zoom", label: say.keyboard.type },
         ...(suggests ? [{ button: "volume", label: say.keyboard.suggestions } as const] : []),
-        { button: "pause", label: say.keyboard.erase },
+        { button: "next", label: say.keyboard.erase },
         { button: "continue", label: say.keyboard.space },
         { button: "previous", label: say.keyboard.shift },
-        { button: "next", label: say.keyboard.symbols },
+        { button: "pause", label: say.keyboard.symbols },
         { button: "options", label: enter },
         { button: "back", label: say.common.close },
       ]}
