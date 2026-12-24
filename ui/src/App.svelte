@@ -1560,6 +1560,9 @@
   function travel(to: Destination) {
     closeMenus();
     if (to === "search") return openSearch();
+    // Home was left some time ago, perhaps by the very cube of where this leads: the
+    // way back is to its beginning, not to that.
+    if (view !== "home" && view !== to) homeFocus = homeShelf = null;
     page = null;
     feedLevel = "closed";
     pageLevel = "page";

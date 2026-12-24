@@ -493,7 +493,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Kružić je najveći od četiri znaka na DualSense-u, kao na samom džojstiku, da se ne zameni sa tačkom; kvadrat i
   trougao su malo porasli uz njega, a krstić je isti (Vuk, 2026-12-23).
   Slova A i B su iz Montserrata, krupna u krugu. Dok se ništa ne pritisne, prikazuje se Xbox.
-- Povratak iz drugog ekrana vraća izbor na kocku ili pločicu sa koje se otišlo.
+- Povratak iz drugog ekrana vraća izbor na kocku ili pločicu sa koje se otišlo. Ko sa jednog ekrana levim menijem ode na drugi, vraća se
+  na pločicu Home (Vuk, 2026-12-24: iz Settings ga je „teleportovalo" na kocku Settings, na kojoj je kursor stajao od nekog ranijeg ulaska).
 - **Sistemski meni:** glavno dugme kontrolera (Xbox, PS...) ili Home na tastaturi otvara
   i zatvara meni preko svega: "Sleep", "Restart computer", "Exit avalon" i "Shut down computer"; kursor je kad se otvori na
   Exit avalon. Gore/dole bira,
