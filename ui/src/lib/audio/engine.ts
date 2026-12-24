@@ -18,6 +18,8 @@ const AWAY_FADE = 0.15;
 const BACK_FADE = 0.45;
 /** Away for this long (ms), the fade is over and the sound itself rests: silence takes the processor's time too. */
 const REST_MS = 2000;
+/** Stopped by a program that took the output for itself (avalon's own direct output too), it is asked for again this often (ms). */
+const AGAIN_MS = 1500;
 /** How fast it follows the user's volume. */
 const STEP_FADE = 0.03;
 
@@ -66,6 +68,7 @@ export function audioEngine(): Engine {
   engine.sfx.gain.value = volumes.sfx;
   engine.ambient.gain.value = volumes.ambient;
   watchPresence();
+  ctx.addEventListener("statechange", comeBack);
   applyMaster(BACK_FADE);
   return engine;
 }
@@ -117,6 +120,17 @@ let aside = false;
 export function setAside(value: boolean): void {
   aside = value;
   updatePresence();
+}
+
+let again = 0;
+/** The web view leaves its sound off for good once the output was taken from it. */
+function comeBack(): void {
+  clearTimeout(again);
+  if (!engine || !present || engine.ctx.state === "running") return;
+  again = window.setTimeout(() => {
+    void engine?.ctx.resume().catch(() => {});
+    comeBack();
+  }, AGAIN_MS);
 }
 
 let updatePresence = () => {};

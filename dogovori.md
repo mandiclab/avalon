@@ -258,7 +258,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   kriva (v²), pa pola zvuči kao pola. U njemu su i **equalizer** (10 opsega, ±12 dB; Flat, Bass, Warm, Vocal, Bright, Night; svaka promena se sama
   sačuva kao Mine N; koliko se podigne, toliko se sve prvo utiša, da ništa ne pukne), **ista glasnoća za svaku pesmu** (−14 LUFS; tiha pesma se diže samo dokle
   staje), kazaljke i analyzer (31 opseg, brojevi iz Rusta samo dok su na ekranu, 30 u sekundi na Low). Ravan equalizer i puna jačina ne diraju nijedan uzorak. Ekran za ovo čeka novi izgled
-  (`player/sound.ts`, `player/sound.svelte.ts`). Game Music i dalje svira web prikaz, zbog pojačavanja i stišavanja između igara.
+  (`player/sound.ts`, `player/sound.svelte.ts`).
+  **Direktan izlaz** (za sada samo Windows, WASAPI exclusive; podešavanje `songsDirect`, isključeno dok ne dobije ekran): pesma ide na izlaz pored miksera, u svojoj frekvenciji i do
+  24 bita, a sve drugo za to vreme ćuti. Kad izlaz to odbije (zauzet, ne ume tu frekvenciju, zabranjeno), svira se obično i zna se zašto (`About.refused`). Pauza, igra, sajt i film ga
+  puste. Zvuci avalona se posle sami vrate (`audio/engine.ts`). Game Music i dalje svira web prikaz, zbog pojačavanja i stišavanja između igara.
   **Jačina:** muzika iz igara počinje na 30%, da bude diskretna (Vuk, 2026-12-15), a svoja muzika na 100%; svaka pamti svoju, i u Settings > Audio stoji ona koja svira.
   **D-pad gore** sa igre na redu plejer ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Omot u uglu može da se sakrije (Corner player u Game Music); plejer u View meniju ostaje (Vuk, 2026-12-14).
 - **Levi meni** (dugme View, M; radi bilo gde; iz početka 2026-12-24, Vuk: "search kao pravi search bar u punoj veličini", Home, Library, Browser "da naslažeš

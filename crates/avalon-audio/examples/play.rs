@@ -1,5 +1,5 @@
 //! Plays songs one after another, for some seconds, on this computer's output:
-//! `cargo run --example play -- <seconds> <volume> <song>...`
+//! `cargo run --example play -- <seconds> <volume> <song>...`, with `DIRECT=1` past the mixer.
 
 use std::{thread, time::Duration};
 
@@ -15,6 +15,11 @@ fn main() {
         return eprintln!("play <seconds> <volume> <song>...");
     };
     let engine = Engine::new(output::of_this_computer(), |told| println!("{told:?}"));
+    let want = output::Want {
+        direct: std::env::var_os("DIRECT").is_some(),
+        level: false,
+    };
+    engine.order(Order::Want { want });
     engine.order(Order::Volume {
         level: volume as f32,
     });

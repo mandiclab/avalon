@@ -2,9 +2,12 @@
 //! samples, and what is to be done with them on their way out. The output's
 //! side never waits for anything, so nothing the rest of avalon does is heard.
 
-use std::sync::{
-    Arc,
-    atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
+    },
+    time::Duration,
 };
 
 use rtrb::{Consumer, Producer, RingBuffer};
@@ -125,6 +128,10 @@ impl Link {
         u64::from(self.delay.load(Ordering::Relaxed)) * u64::from(self.rate) / 1_000_000
     }
 
+    pub fn delay_time(&self) -> Duration {
+        Duration::from_micros(self.delay.load(Ordering::Relaxed).into())
+    }
+
     pub fn skip_to(&self, frame: u64, soft: bool) {
         self.soft.store(soft, Ordering::Relaxed);
         self.skip_to.store(frame, Ordering::Release);
@@ -159,12 +166,12 @@ impl Link {
 
 impl Feeder {
     /// For the output to say that it is gone.
-    pub fn loss(&self) -> impl Fn() + Send + 'static {
+    pub fn loss(&self) -> impl Fn() + Send + Sync + 'static {
         let link = self.link.clone();
         move || link.lost.store(true, Ordering::Relaxed)
     }
 
-    pub fn set_delay(&self, delay: std::time::Duration) {
+    pub fn set_delay(&self, delay: Duration) {
         let micros = delay.as_micros().min(1_000_000) as u32;
         self.link.delay.store(micros, Ordering::Relaxed);
     }

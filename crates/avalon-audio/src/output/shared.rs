@@ -1,11 +1,28 @@
 //! As every other program: the system mixes them all, at its own rate.
 
 use cpal::{
-    FromSample, OutputCallbackInfo, SampleFormat, SizedSample, Stream, StreamConfig,
+    FromSample, InterfaceType, OutputCallbackInfo, SampleFormat, SizedSample, Stream, StreamConfig,
     traits::{DeviceTrait, HostTrait, StreamTrait},
 };
 
 use super::{About, Feeder, Output, SIDES};
+
+/// The output that all sound comes out of.
+pub fn about() -> About {
+    let device = cpal::default_host().default_output_device();
+    device.as_ref().map(described).unwrap_or_default()
+}
+
+fn described(device: &cpal::Device) -> About {
+    let Ok(about) = device.description() else {
+        return About::default();
+    };
+    About {
+        name: about.name().to_owned(),
+        bluetooth: about.interface_type() == InterfaceType::Bluetooth,
+        ..About::default()
+    }
+}
 
 pub fn open(feeder: &mut dyn FnMut(u32) -> Feeder) -> Result<Output, String> {
     let words = |cause: cpal::Error| cause.to_string();
@@ -24,13 +41,8 @@ pub fn open(feeder: &mut dyn FnMut(u32) -> Feeder) -> Result<Output, String> {
     }
     .map_err(words)?;
     let about = About {
-        name: device
-            .description()
-            .map(|it| it.name().to_owned())
-            .unwrap_or_default(),
-        direct: false,
         rate: config.sample_rate,
-        bits: None,
+        ..described(&device)
     };
     Ok(Output::new(about, stream))
 }

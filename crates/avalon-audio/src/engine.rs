@@ -28,6 +28,8 @@ use crate::{
 const LOOK: Duration = Duration::from_millis(40);
 /// After the last sample has gone out, until it has surely been heard.
 const LAST_OF_IT: Duration = Duration::from_millis(120);
+/// Longer than it takes to fade out.
+const FADES: Duration = Duration::from_millis(80);
 /// So far from where it was said to be, in seconds, it is said again.
 const OFF: f64 = 0.15;
 /// An output that is gone is asked for again this often, and so many times.
@@ -218,6 +220,10 @@ struct Mark {
 
 struct Playing {
     output: Output,
+    /// The song it was opened for.
+    kind: Kind,
+    /// It was to be direct.
+    direct: bool,
     link: Arc<Link>,
     feed: Feed,
     /// The first one is heard now.
@@ -341,7 +347,7 @@ impl Player {
                 }
             }
             Order::Stop => {
-                self.playing = None;
+                self.put_down();
                 self.on = None;
                 self.next = None;
             }
@@ -480,7 +486,7 @@ impl Player {
         let fits = |playing: &Playing| playing.fits(&song) && !playing.link.is_lost();
         if !self.playing.as_ref().is_some_and(fits) {
             // The old one is let go of first: a direct one is nobody else's until then.
-            self.playing = None;
+            self.put_down();
             match self.begin(&song) {
                 Ok(playing) => self.playing = Some(playing),
                 Err(cause) => {
@@ -516,6 +522,8 @@ impl Player {
         let (link, feed) = made.ok_or("the output asked for nothing")?;
         Ok(Playing {
             output,
+            kind: song.kind,
+            direct: self.want.direct,
             link,
             feed,
             marks: VecDeque::new(),
@@ -529,8 +537,22 @@ impl Player {
     fn reopen(&mut self) {
         self.at = self.position();
         self.keep_next();
-        self.playing = None;
+        self.put_down();
         self.play_here();
+    }
+
+    /// Lets go of the output, but not in the middle of a sound.
+    fn put_down(&mut self) {
+        let Some(Playing { link, .. }) = &self.playing else {
+            return;
+        };
+        link.set_open(false);
+        let start = Instant::now();
+        while !link.is_silent() && !link.is_lost() && start.elapsed() < FADES {
+            thread::sleep(Duration::from_millis(4));
+        }
+        thread::sleep(link.delay_time());
+        self.playing = None;
     }
 
     fn go_on(&mut self) {
@@ -543,7 +565,7 @@ impl Player {
         if playing.pausing {
             if playing.link.is_silent() {
                 self.keep_next();
-                self.playing = None;
+                self.put_down();
             }
             return;
         }
@@ -667,8 +689,8 @@ impl Playing {
 
     /// The output can play this one too, as it is.
     fn fits(&self, song: &Song) -> bool {
-        let about = &self.output.about;
-        !about.direct || about.rate == song.kind.rate
+        // One that would not be direct at that rate may be at this one.
+        !self.direct || self.kind.rate == song.kind.rate
     }
 }
 
