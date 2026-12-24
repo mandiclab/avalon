@@ -15,7 +15,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use avalon_pads::{Button, Family, Pad, Pads, Triggers};
+use avalon_pads::{Button, Family, Pad, Pads};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::{
@@ -78,7 +78,6 @@ enum Task {
         milliseconds: u32,
     },
     Dress(Dress),
-    Click(bool),
     /// Into whatever has the front, from the keyboard over it.
     Write(String),
     Strike(mouse::Key),
@@ -97,12 +96,6 @@ pub struct Dress {
 #[tauri::command]
 pub fn pads_dress(dress: Dress) {
     ask(Task::Dress(dress));
-}
-
-/// Whether the triggers click, as keys do: something is being typed with them.
-#[tauri::command]
-pub fn pads_click(on: bool) {
-    ask(Task::Click(on));
 }
 
 /// Writes into whatever has the front.
@@ -172,7 +165,6 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
     let mut main_held = false;
     let mut dress: Option<Dress> = None;
     let mut full = false;
-    let mut click = false;
     let mut charged_at: Option<Instant> = None;
     let mut mouse = Mouse::new();
     loop {
@@ -243,12 +235,6 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
                 (None, _) => [0; 3],
             });
         }
-        // Never left clicking in a game.
-        pads.triggers(if click && !pages.is_empty() {
-            Triggers::Click
-        } else {
-            Triggers::Free
-        });
 
         // A short sleep that is kept to, and then whatever was asked; with
         // nothing to read, it waits to be asked.
@@ -282,7 +268,6 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
                     milliseconds,
                 } => pads.rumble(id, strong, weak, milliseconds),
                 Task::Dress(wanted) => dress = Some(wanted),
-                Task::Click(on) => click = on,
                 Task::Write(text) => mouse.write(&text),
                 Task::Strike(key) => mouse.strike(key),
             }

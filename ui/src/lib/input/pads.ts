@@ -116,11 +116,6 @@ export function dressPads(light: [number, number, number] | null, full: boolean)
   invoke("pads_dress", { dress: { light, full } }).catch(() => {});
 }
 
-/** Whether the triggers click under the finger, as keys do. */
-export function clickingTriggers(on: boolean): void {
-  invoke("pads_click", { on }).catch(() => {});
-}
-
 export interface Charge {
   id: number;
   name: string;

@@ -8,7 +8,7 @@ use std::{
 use sdl3_sys::everything::*;
 
 use crate::{
-    Battery, Button, Family, State, Triggers,
+    Battery, Button, Family, State,
     touch::{Fingers, Touch},
 };
 
@@ -248,45 +248,6 @@ impl Handle {
             SDL_SetGamepadLED(self.pad, red, green, blue);
         }
     }
-
-    pub fn triggers(&self, feel: Triggers) {
-        if unsafe { SDL_GetRealGamepadType(self.pad) } != SDL_GAMEPAD_TYPE_PS5 {
-            return;
-        }
-        let effect = dualsense_triggers(feel);
-        unsafe {
-            SDL_SendGamepadEffect(self.pad, effect.as_ptr().cast(), effect.len() as c_int);
-        }
-    }
-}
-
-/// What a DualSense is sent for its triggers: only they are named in it, the
-/// rest stays as it was.
-fn dualsense_triggers(feel: Triggers) -> [u8; 47] {
-    const BOTH: u8 = 0x04 | 0x08;
-    const RIGHT: usize = 10;
-    const LEFT: usize = 21;
-    const OFF: u8 = 0x05;
-    /// Gives way at once past a point, as a gun's trigger does.
-    const SNAP: u8 = 0x25;
-    /// Of ten parts of the way: where it stiffens and where it gives.
-    const FROM: u32 = 2;
-    const TO: u32 = 4;
-    /// 0 to 7.
-    const STIFF: u8 = 3;
-
-    let mut effect = [0; 47];
-    effect[0] = BOTH;
-    for at in [RIGHT, LEFT] {
-        match feel {
-            Triggers::Free => effect[at] = OFF,
-            Triggers::Click => {
-                let zones = (1u16 << FROM | 1 << TO).to_le_bytes();
-                effect[at..at + 4].copy_from_slice(&[SNAP, zones[0], zones[1], STIFF]);
-            }
-        }
-    }
-    effect
 }
 
 impl Drop for Handle {
@@ -306,16 +267,6 @@ mod tests {
     fn every_button_has_its_own_bit() {
         let bits: u32 = BUTTONS.iter().map(|(_, ours)| 1 << *ours as u32).sum();
         assert_eq!(bits.count_ones() as usize, BUTTONS.len());
-    }
-
-    #[test]
-    fn only_the_triggers_are_named() {
-        let click = dualsense_triggers(Triggers::Click);
-        assert_eq!(click[0], 0x0c);
-        assert_eq!(click[1], 0);
-        assert_eq!(&click[10..14], &[0x25, 0x14, 0, 3]);
-        assert_eq!(&click[21..25], &click[10..14]);
-        assert_eq!(dualsense_triggers(Triggers::Free)[10], 0x05);
     }
 
     static LIGHTS: Mutex<Vec<[u8; 3]>> = Mutex::new(Vec::new());

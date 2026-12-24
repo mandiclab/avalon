@@ -114,7 +114,6 @@ macro_rules! handler {
             pads::mouse_strike,
             pads::mouse_write,
             pads::pads_batteries,
-            pads::pads_click,
             pads::pads_dress,
             pads::pads_follow,
             pads::pads_rumble,

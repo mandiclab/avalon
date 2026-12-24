@@ -92,14 +92,6 @@ pub struct Battery {
     pub charging: bool,
 }
 
-/// How the triggers of a DualSense feel under the finger.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Triggers {
-    Free,
-    /// A short way in there is a point to press past, as of a key.
-    Click,
-}
-
 pub struct Pad {
     /// The same one gets the same number again when it comes back.
     pub id: u32,
@@ -118,7 +110,6 @@ pub struct Pad {
     lit_again: bool,
     /// When it was last in someone's hands, since a controller last came.
     used: Option<Instant>,
-    feels: Triggers,
     fingers: touch::Follower,
     handle: sdl::Handle,
 }
@@ -187,7 +178,6 @@ impl Pads {
                     came: now,
                     lit_again: false,
                     used: None,
-                    feels: Triggers::Free,
                     fingers: touch::Follower::default(),
                     handle,
                 });
@@ -293,16 +283,6 @@ impl Pads {
     pub fn forget_lights(&mut self) {
         for pad in &mut self.pads {
             pad.lit = None;
-        }
-    }
-
-    /// How the triggers feel, on those that can do that. Only what is new is sent.
-    pub fn triggers(&mut self, feel: Triggers) {
-        for pad in &mut self.pads {
-            if pad.feels != feel && pad.open_to_effects(self.full) {
-                pad.handle.triggers(feel);
-                pad.feels = feel;
-            }
         }
     }
 }
