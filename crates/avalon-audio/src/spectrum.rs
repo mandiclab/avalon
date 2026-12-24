@@ -12,8 +12,8 @@ use realfft::RealFftPlanner;
 
 use crate::reader::Reader;
 
-pub const COLUMNS: usize = 1400;
-pub const ROWS: usize = 192;
+pub const COLUMNS: usize = 1600;
+pub const ROWS: usize = 384;
 
 /// Looks for each column.
 const LOOKS: usize = 2;
@@ -31,6 +31,8 @@ const REACH_HZ: f32 = 700.0;
 const SILENCE: i32 = 60;
 /// A row is as loud as this share of it is at most: a click over all the pitches does not hide a cliff.
 const SHARE: f32 = 0.95;
+/// Music may end by itself this low.
+const LOWEST_ROW: usize = ROWS / 9;
 /// It is said to the nearest of these.
 const STEP_HZ: f32 = 500.0;
 
@@ -144,7 +146,7 @@ impl Picture {
             .collect();
         let step = self.top as f32 / ROWS as f32;
         let reach = ((REACH_HZ / step).round() as usize).max(2);
-        (21..ROWS - reach)
+        (LOWEST_ROW..ROWS - reach)
             .rev()
             .filter(|&row| row as f32 * step <= HIGHEST_CLIFF_HZ)
             .find(|&row| {

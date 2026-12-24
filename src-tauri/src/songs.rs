@@ -26,6 +26,8 @@ use crate::{
     remote_images::cache_file_name,
 };
 
+/// Pictures kept, of some 350 KB each; one of a song not heard for long is made again.
+const MOST_PICTURES: usize = 300;
 /// Found while looking through all of them, kept this many at a time.
 const TOGETHER: usize = 20;
 /// Between one song and the next, so the computer has room for everything else.
@@ -115,6 +117,7 @@ impl Songs {
                 fs::create_dir_all(&self.pictures)
                     .and_then(|()| picture.save(&file))
                     .map_err(|cause| cause.to_string())?;
+                self.let_go_of_the_oldest();
                 Ok::<_, String>(picture)
             },
             Ok,
@@ -130,6 +133,20 @@ impl Songs {
             top: picture.top,
             cliff,
         })
+    }
+
+    fn let_go_of_the_oldest(&self) {
+        let Ok(all) = fs::read_dir(&self.pictures) else {
+            return;
+        };
+        let mut all: Vec<_> = all
+            .flatten()
+            .filter_map(|one| Some((one.metadata().ok()?.modified().ok()?, one.path())))
+            .collect();
+        all.sort_unstable_by(|one, other| other.cmp(one));
+        for (_, picture) in all.iter().skip(MOST_PICTURES) {
+            let _ = fs::remove_file(picture);
+        }
     }
 
     /// Looks at those it does not know, one after another, for as long as it is its turn.
