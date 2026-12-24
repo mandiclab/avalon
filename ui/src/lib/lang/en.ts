@@ -454,6 +454,7 @@ export const en = {
     newLine: "New line",
     type: "Type",
     symbols: "Symbols",
+    suggestions: "Suggestions",
   },
 
   browser: {

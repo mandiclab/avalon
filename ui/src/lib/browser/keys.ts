@@ -1,5 +1,4 @@
-// The on-screen keyboard: what is on it, which key a thumb is over, and how
-// the D-pad goes from key to key.
+// The on-screen keyboard: what is on it, and which key a thumb is over.
 
 /** A key writes its letter, or does something. */
 export type KeyCap = { text: string } | { does: "shift" | "symbols" | "left" | "space" | "right" | "erase" | "enter" };
@@ -42,7 +41,7 @@ export const LAYOUTS = { letters: place(LETTERS), symbols: place(SYMBOLS) };
 export type Layout = keyof typeof LAYOUTS;
 export const ROWS = LETTERS.length + 1;
 
-/** A place on the keyboard. `x` is the middle of its key, but going up and down it is kept: through the space bar and out again it is on the same column. */
+/** A place on the keyboard, in keys. */
 export interface Spot {
   row: number;
   x: number;
@@ -53,13 +52,6 @@ export function keyAt(layout: Layout, { row, x }: Spot): PlacedKey {
   return keys.find((key) => x >= key.x && x < key.x + key.width) ?? keys[keys.length - 1];
 }
 
-/** One key to a side, and round from one end of the row to the other. */
-export function beside(layout: Layout, spot: Spot, by: 1 | -1): Spot {
-  const key = keyAt(layout, spot);
-  const x = (by < 0 ? key.x - 0.5 : key.x + key.width + 0.5) + COLUMNS;
-  const next = keyAt(layout, { row: spot.row, x: x % COLUMNS });
-  return { row: spot.row, x: next.x + next.width / 2 };
-}
 
 // Each thumb has a half of the keyboard: five keys by five, and rests on the
 // middle one. A stick leaned all the way is over the outermost key.

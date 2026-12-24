@@ -645,8 +645,8 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
   Koliko se stik nagne, toliko krug ode na tu stranu (do kraja je krajnji taster), a kad se pusti, meko se vrati u sredinu.
 - Krug u mirovanju je tamno staklo sa belom ivicom, a kad se stik nagne postane beo. Na njemu piše slovo koje pokriva.
 - LT i RT (ili pritisak na stik) kucaju slovo pod svojim krugom: krug se utisne i od njega ode prsten. A kuca onim koji se zadnji pomerio.
-- **Krstić** ide klasično, od tastera do tastera, a A kuca; tada se krugovi sklone, a taster je beo. Preko ivice ide ukrug, a preko
-  gornjeg i donjeg reda u ono što se predlaže.
+- **Krstić ne ide po tasterima** (Vuk, 2026-12-24): gore i dole ide samo kroz ono što se predlaže (tada se krugovi sklone, a A bira predlog),
+  a levo i desno kroz tekst. Čim se palac pomeri, A opet kuca. Važi svuda gde je ova tastatura, i u pretrazi celog avalona.
 - X briše, Y razmak, LB velika slova (dvaput: stalno), RB znakovi, Menu dugme Enter, B zatvara. Kroz tekst se ide
   tasterima < i > pored razmaka.
 - Dolazi sama kad se klikne u polje; stranica se skupi iznad nje. Sa pravom tastaturom se ne crta, samo se kuca.

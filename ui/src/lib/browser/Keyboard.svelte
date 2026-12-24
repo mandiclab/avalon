@@ -7,9 +7,9 @@
     /** The text's own cursor, a letter to a side. */
     move: (by: 1 | -1) => void;
     /**
-     * Up and down past the keys: through what is suggested, or the lines of a
-     * text. Says where that led: to a suggestion, somewhere in the text (the
-     * D-pad stays on its key), or to nothing (it goes round to the keys again).
+     * The D-pad up and down: through what is suggested, or the lines of a text.
+     * Says where that led: to a suggestion (A then takes it), somewhere in the
+     * text, or to nothing.
      */
     step: (by: 1 | -1) => "suggestion" | "text" | "nothing";
     close: () => void;
@@ -26,17 +26,19 @@
   import { clickingTriggers, input, onAction, STICK_DEAD_ZONE, takePad, type PadButton, type Stick } from "../input";
   import { say } from "../lang";
   import { duration, easing } from "../motion";
-  import { beside, HALF, keyAt, leaned, LAYOUTS, REST, ROWS, settle, type KeyCap, type Layout, type PlacedKey, type Side, type Spot } from "./keys";
+  import { HALF, keyAt, leaned, LAYOUTS, REST, ROWS, settle, type KeyCap, type Layout, type PlacedKey, type Side, type Spot } from "./keys";
 
   // The on-screen keyboard, for both thumbs. Each has its half and rests on the
   // middle of it: a circle that goes as far as its stick is leaned and comes
   // back when the stick is let go. The trigger on its side (or pressing the
   // stick) types the key under it, and A the one of the thumb moved last.
-  // The D-pad goes from key to key instead, A typing there too, and past the
-  // top and the bottom row to what is suggested. X erases, Y is the space, LB
-  // the capitals, RB the symbols, the menu button is Enter and B closes.
+  // The D-pad never goes over the keys: up and down it goes through what is
+  // suggested, which A then takes, and to the sides through the text. X erases,
+  // Y is the space, LB the capitals, RB the symbols, the menu button is Enter
+  // and B closes.
   // On a real keyboard there is nothing to draw: it types by itself.
-  let { typist, enter }: { typist: Typist; enter: string } = $props();
+  /** `suggests`: there is something to go through. */
+  let { typist, enter, suggests = true }: { typist: Typist; enter: string; suggests?: boolean } = $props();
 
   const SIDES: Side[] = ["left", "right"];
 
@@ -44,10 +46,7 @@
   /** For the next letter only, or until it is pressed again. */
   let shift = $state<"off" | "once" | "on">("off");
 
-  /** What A types with: the thumbs, or the D-pad's own key. */
-  let by = $state<"thumbs" | "cross">("thumbs");
-  let picked = $state<Spot>({ row: 1, x: 4.5 });
-  /** The D-pad is among the suggestions, off the keys. */
+  /** The D-pad is on a suggestion: A takes it. */
   let away = $state(false);
 
   /** The place each thumb is over, and whether its stick is leaned. */
@@ -55,7 +54,6 @@
   const active = $state<Record<Side, boolean>>({ left: false, right: false });
   let lastSide: Side = "left";
   const under = $derived({ left: keyAt(layout, spots.left), right: keyAt(layout, spots.right) });
-  const pickedKey = $derived(by === "cross" && !away ? keyAt(layout, picked) : null);
 
   // The keys, in vh. Between the two halves is a little more room.
   const KEY = 9.4;
@@ -93,7 +91,6 @@
     const before = spots[side];
     const key = leans ? { x: settle(to.x, before.x - rest.x), y: settle(to.y, before.row - rest.row) } : { x: 0, y: 0 };
     if (leans) {
-      by = "thumbs";
       away = false;
       lastSide = side;
     }
@@ -115,27 +112,10 @@
     put(side);
   }
 
-  /** The D-pad: from key to key, round every edge, over the suggestions on the way. */
   function go(button: "up" | "down" | "left" | "right") {
     cue("move");
-    if (by === "thumbs") {
-      // The first press only shows where it is.
-      by = "cross";
-      return;
-    }
-    if (button === "left" || button === "right") {
-      if (!away) picked = beside(layout, picked, button === "left" ? -1 : 1);
-      return;
-    }
-    const down = button === "down" ? 1 : -1;
-    const row = picked.row + down;
-    if (!away && row >= 0 && row < ROWS) {
-      picked = { ...picked, row };
-      return;
-    }
-    const led = typist.step(down);
-    away = led === "suggestion";
-    if (led === "nothing") picked = { ...picked, row: down > 0 ? 0 : ROWS - 1 };
+    if (button === "left" || button === "right") typist.move(button === "left" ? -1 : 1);
+    else away = typist.step(button === "down" ? 1 : -1) === "suggestion";
   }
 
   const written = (key: PlacedKey) => ("text" in key.cap ? (shift === "off" ? key.cap.text : key.cap.text.toUpperCase()) : "");
@@ -150,7 +130,6 @@
 
   /** A thumb goes down on its key, and a ring goes out from it. */
   function tap(side: Side) {
-    by = "thumbs";
     away = false;
     lastSide = side;
     tips[side]?.animate([{ transform: "scale(1)" }, { transform: "scale(0.84)", offset: 0.3 }, { transform: "scale(1)" }], { duration: 220, easing: easing.out });
@@ -159,9 +138,8 @@
   }
 
   function confirm() {
-    if (by === "thumbs") tap(lastSide);
-    else if (away) typist.enter();
-    else type(keyAt(layout, picked));
+    if (away) typist.enter();
+    else tap(lastSide);
   }
 
   function perform(does: (KeyCap & { does: string })["does"]) {
@@ -242,11 +220,11 @@
 
   // Where a trigger types it gives way under the finger, as a key does (a
   // DualSense can). Its motors are heard as they get ready for that, so only
-  // once a thumb goes over the keys: with the D-pad and A they stay silent.
+  // once a thumb goes over the keys: among the suggestions they stay silent.
   let thumbing = $state(false);
   $effect(() => {
     if (active.left || active.right) thumbing = true;
-    else if (by === "cross") thumbing = false;
+    else if (away) thumbing = false;
   });
   $effect(() => {
     if (!thumbing) return;
@@ -311,8 +289,7 @@
           class="key"
           class:quiet={!("text" in key.cap)}
           class:lit={("does" in key.cap && key.cap.does === "shift" && shift !== "off") || ("does" in key.cap && key.cap.does === "symbols" && layout === "symbols")}
-          class:under={by === "thumbs" && SIDES.some((side) => active[side] && under[side] === key)}
-          class:picked={key === pickedKey}
+          class:under={SIDES.some((side) => active[side] && under[side] === key)}
           style:top="{key.row * (TALL + SPACE)}vh"
           style:left="{left(key.x)}vh"
           style:width="{left(key.x + key.width - 1) - left(key.x) + KEY}vh"
@@ -322,7 +299,7 @@
       {/each}
       <!-- The thumbs. At rest dark glass with a white rim; leaned, all white. Each says what it is over, which it covers. -->
       {#each SIDES as side (side)}
-        <div class="thumb" class:active={active[side]} class:aside={by === "cross"} bind:this={thumbs[side]}>
+        <div class="thumb" class:active={active[side]} class:aside={away} bind:this={thumbs[side]}>
           <div class="wave" bind:this={waves[side]}></div>
           <div class="tip" bind:this={tips[side]}>
             <span class="glass">{@render cap(under[side], true)}</span>
@@ -335,6 +312,7 @@
       hints={[
         { button: "sticks", label: say.common.move },
         { button: "zoom", label: say.keyboard.type },
+        ...(suggests ? [{ button: "volume", label: say.keyboard.suggestions } as const] : []),
         { button: "pause", label: say.keyboard.erase },
         { button: "continue", label: say.keyboard.space },
         { button: "previous", label: say.keyboard.shift },
@@ -389,10 +367,6 @@
     background: rgb(255 255 255 / 0.2);
   }
 
-  .picked {
-    background: #fff;
-    color: #000;
-  }
 
   .word {
     font-size: 1.9vh;
@@ -425,7 +399,7 @@
     transition: opacity var(--motion-micro) var(--ease-out);
   }
 
-  /* The D-pad is in use: they make way for its key. */
+  /* The D-pad is on a suggestion: A is for that. */
   .aside .tip {
     opacity: 0;
   }

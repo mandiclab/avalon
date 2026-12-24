@@ -213,7 +213,7 @@
 
 <div class="overlay">
   {#if typing}
-    <Keyboard {typist} enter={say.keyboard.enter} />
+    <Keyboard {typist} enter={say.keyboard.enter} suggests={false} />
   {:else}
   {#key shown}
     <div class="scrim"></div>

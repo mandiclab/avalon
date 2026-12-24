@@ -452,6 +452,7 @@ export const sr: Texts = {
     newLine: "Novi red",
     type: "Kucaj",
     symbols: "Znakovi",
+    suggestions: "Predlozi",
   },
 
   browser: {
