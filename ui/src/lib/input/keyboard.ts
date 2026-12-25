@@ -1,6 +1,7 @@
 import type { Input } from "./actions";
 import { emit, isDirection } from "./actions";
 import { usedDevice } from "./device.svelte";
+import { flick } from "./flick";
 import { padOwner } from "./pad";
 import { holdingPage, keySteer, releaseKeys, steering } from "./steer";
 
@@ -52,6 +53,7 @@ export function startKeyboard(): () => void {
       emit("grab");
       return;
     }
+    if (event.key.toLowerCase() === "r" && !event.ctrlKey && !event.repeat && flick(1)) return usedDevice("keyboard");
     const action = KEY_ACTIONS[event.key];
     if (!action) return;
     event.preventDefault();

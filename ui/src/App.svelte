@@ -1672,6 +1672,7 @@
         {launchingId}
         bind:focus={homeFocus}
         bind:shelfId={homeShelf}
+        onPlay={launch}
         onLaunch={(game, row, shelf) => openPage(game, row, null, true, shelf?.theme?.case ?? null)}
         paged={page !== null && !page.closing}
         returning={page?.closing}

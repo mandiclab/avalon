@@ -1,8 +1,8 @@
 <script lang="ts" module>
   /** What a hint asks for: the confirm button, the back button, left/right, the
       options button, the left stick (moving freely), the right stick (turning),
-      both sticks, or the triggers (zooming). */
-  export type Button = "confirm" | "back" | "move" | "options" | "stick" | "turn" | "zoom" | "pause" | "bumpers" | "media" | "previous" | "next" | "continue" | "volume" | "sticks";
+      both sticks, the right one flicked (spinning), or the triggers (zooming). */
+  export type Button = "confirm" | "back" | "move" | "options" | "stick" | "turn" | "zoom" | "pause" | "bumpers" | "media" | "previous" | "next" | "continue" | "volume" | "sticks" | "spin";
 
   // Each glyph's cut-out needs its own mask id on the page.
   let glyphs = 0;
@@ -45,6 +45,7 @@
     options: [draw("tab")],
     move: [draw("left"), draw("right")],
     stick: [draw("left"), draw("up"), draw("down"), draw("right")],
+    spin: [write("R")],
     turn: ["Q", "E", "R", "F"].map(write),
     zoom: [draw("plus"), draw("minus")],
     pause: [draw("space")],
@@ -168,7 +169,7 @@
       {:else if button === "options"}
         <!-- The menu / options button: three lines, on Xbox and PlayStation alike. -->
         <path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h9" stroke="#000" stroke-width="1.8" />
-      {:else if button === "stick" || button === "turn"}
+      {:else if button === "stick" || button === "turn" || button === "spin"}
         <!-- A stick seen from above: its cap's rim, and L or R. -->
         <circle cx="12" cy="12" r="7" fill="none" stroke="#000" stroke-width="1.5" />
         <text class="letter small" x="12" y="15.1">{button === "stick" ? "L" : "R"}</text>

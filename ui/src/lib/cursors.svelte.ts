@@ -300,10 +300,17 @@ export function act(id: number, action: Input): void {
       return;
     }
   }
+  comesFirst(id);
+  emit(action);
+}
+
+/** One of the others becomes the lead, where it stands; the one that was stays where it was. */
+export function comesFirst(id: number): void {
+  const floor = floorNow();
+  if (!floor || !guests.includes(id)) return;
   const [before, was] = [lead, floor.here()];
   comeForward(floor, id);
   lead = shown = id;
   guests = [...guests.filter((other) => other !== id), ...(before === null ? [] : [before])];
   if (before !== null) put(floor, before, was);
-  emit(action);
 }

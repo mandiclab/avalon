@@ -162,6 +162,7 @@ export const en = {
   },
 
   home: {
+    spinAgain: "Spin again",
     rotate: "Rotate",
     hours: (hours: number) => `${number(hours)} hours played`,
     perfect: (n: number) => `${n} perfect games`,

@@ -372,6 +372,12 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   kolone nazad na Home. Podešavanja nove kategorije se blago podignu na mesto. **Theme**: sedam
   kvadratića u boji teme, levo/desno bira i odmah menja temu. Settings pamti gde je ostao
   (povratak iz Hidden games je na istom redu).
+- **Izvuci jednu** (Vuk, 2026-12-25): trzaj desne palice na Home (na pločici Home ili na igrama) zavrti prikazanu policu kao točak.
+  Igre projure razmazane u stranu, uspore uz kuckanje (i vibraciju za svaku koja prođe), a ona na kojoj stane izađe dopola iz police u
+  sredini ekrana. Smer je smer trzaja. **A** je odmah pokreće (bez njene strane), novi trzaj vrti opet, a bilo šta drugo vrati red sa
+  kursorom na njoj; B usred vrtenja ga prekida. Bira samo među instaliranim igrama te police (ako ih ima), nikad dvaput istu zaredom. Nema
+  dugmeta ni menija; dok stoji izvučena piše „Spin again" i „Play", a ispod imena koliko je igrana i kad je poslednji put. Na tastaturi R.
+  Palica nagnuta polako ne vrti ništa. Kartica u feedu za ovo se ne pravi.
 - Red je uvek iste veličine, gde god da je kursor, i stoji nisko: oko trećine ekrana (Vuk, 2026-12-17). Na pločici
   Home stoji tek malo više, koliko treba da ispod njega vire vrhovi kartica feeda. Gore sa Home red se spusti duboko
   i samo viri.
@@ -1094,6 +1100,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | Površina  | 650 ms   | brz početak, nežan kraj | Tastatura i pretraga dolaze preko ekrana, malo odozdo; odu za 320 ms, lagan početak i kraj |
 | Element   | 280 ms   | brz početak, nežan kraj | Izbor igre, skrol reda, naslov            |
 | Klizanje  | 450 ms   | odlučan početak, mekano sletanje (quart) | Pomeranje igre u redu i susedi koji se sklanjaju |
+| Točak     | 3600 ms  | odmah brzo, dugo usporava | Polica zavrtena desnom palicom, dok ne stane |
 | Pritisak  | 380 ms   | odlučan početak, mekano vraćanje | Dodavanje i uklanjanje igre |
 | Svetlucanje | 4 s    | blag početak i kraj   | Svetlucanje tačaka igara (svaka 0,7x do 1,6x) |
 | Ikonica   | 1000 ms  | lagan početak, lagan kraj | Ikonica izabrane kocke ili pločice pokaže čemu služi; kad kursor ode, vrati se za 900 ms, odmah i meko |
