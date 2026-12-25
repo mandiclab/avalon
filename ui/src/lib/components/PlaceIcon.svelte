@@ -16,12 +16,12 @@
   //             moved on a shelf; then the two below
   //   home:     the house is drawn in one line
   //   browser:  the globe turns half a turn and comes to rest
-  //   media:    the circle around the play sign is drawn anew, once round
+  //   media:    the clapper on the two notes is lifted, comes down, and opens again
   //   store:    the shop's shutter rolls up, and there stands a game
   //   trophies: a glint at the cup's edge
   //   add:      the plus reaches out and turns a quarter, to a plus again
+  import ClapNote from "./ClapNote.svelte";
   import Globe from "./Globe.svelte";
-  import PlaySign from "./PlaySign.svelte";
   import Shelves from "./Shelves.svelte";
   import ShopFront from "./ShopFront.svelte";
 
@@ -57,7 +57,7 @@
   {:else if place === "browser"}
     <Globe {active} />
   {:else if place === "media"}
-    <PlaySign {active} />
+    <ClapNote {active} />
   {:else if place === "settings"}
     <!-- Two sliders, their square knobs set at different places. Each track
          is two lines meeting the knob, so it can glide along. -->

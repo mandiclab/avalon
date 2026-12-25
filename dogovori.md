@@ -145,7 +145,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Red na početnom ekranu: **kocke**, pločica Home (kućica), igre, **+**.
 - **Kocke** (Vuk, 2026-12-23: velika pločica sa malim simbolom je "glupo", neka se "redjaju kao kocke"): sve što je levo od Home su mali
   kvadrati u dva reda, zajedno visoki kao omot (kocka 14,2vh, razmak 1,6vh, ikonica 6,8vh). Sleva: Settings (dva klizača sa kvadratnim
-  dugmićima) dole, pa **Media** (krug sa znakom play) iznad **Browser** (globus), pa **Library** (4 kvadrata) iznad **Store** (radnja
+  dugmićima) dole, pa **Media** (dve note kojima je greda filmska klapa) iznad **Browser** (globus), pa **Library** (4 kvadrata) iznad **Store** (radnja
   sa tendom i roletnom), pa Home. Uz Home stoji ono što je za igre, a Settings je skroz na kraju. Mesto iznad Settings je prazno;
   ko hoće, u Settings > Shelves > **Trophies on Home** (isključen, Vuk 2026-12-23: "nek bude toggle ali default na off") tu dobije kocku
   **Trophies** (pehar sa dve drške, kome blesne ivica), a ništa drugo se ne pomera.
@@ -300,9 +300,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   pruže i on se okrene četvrt kruga.
   Store (iz početka, Vuk, 2026-12-17: kesa mu se ne sviđa): radnja sa tendom i spuštenom roletnom. Roletna se
   namota pod tendu i radnja je otvorena, a u njoj stoji igra (2:3, kao omot); kad kursor ode, roletna se spusti.
-  Browser: globus se okrene pola kruga, kao gurnut rukom, i polako stane izgledajući isto kao pre (1,9 s). Media (Vuk, 2026-12-24: klapa je samo za
-  filmove, a tu je i muzika; stara se vraća jednim revertom): krug sa znakom play. Kad se izabere, linija kruga jednom otekne u smeru
-  kazaljke i iscrta se ponovo, kao linija koja pokazuje dokle se stiglo.
+  Browser: globus se okrene pola kruga, kao gurnut rukom, i polako stane izgledajući isto kao pre (1,9 s). Media (Vuk, 2026-12-25:
+  „hocu redesign ikonice za media karticu"; pre nje su bili klapa, koja je samo za filmove, pa krug sa znakom play): dve spojene note, a greda koja
+  ih spaja je malo otvorena filmska klapa, pa jedan znak kaže i muziku i film. Kad se izabere, klapa se podigne i spusti: zatvorena
+  je baš greda tih nota; onda se opet otvori kao pre (1,7 s). `ClapNote.svelte`.
   Pomeraju se samo linije same ikonice, uvek iste debljine, ništa ne ulazi u nju i ništa ne poskakuje.
   Naslovi ekrana se ne animiraju. Library kasnije može da zavisi od broja igara i sati.
 - **Settings:** podešavanja jedno ispod drugog u dugim pravougaonicima kao addoni (ime, opis,
