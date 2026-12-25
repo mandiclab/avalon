@@ -15,7 +15,8 @@
   // One card of the feed: its game's art behind, what kind of news it is in
   // the upper left corner and the game's logo in the other (the two that show
   // while the feed only peeks out), and the news itself along the foot, its
-  // one number or word large. The larger the card, the larger all of it.
+  // one number or word large. The larger the card, the larger all of it, but
+  // never so large that the art, which is what the card is known by, is covered.
   // Until the feed is open only its art looks in from under the row.
   let { item, size, open, focused }: { item: FeedItem; size: "large" | "wide" | "small"; open: boolean; focused: boolean } = $props();
 
@@ -91,20 +92,14 @@
       {:else if card.kind === "memory" || card.kind === "pictures"}
         {@const shots = card.screenshots.length}
         {@const { before, n, after } = say.time.ago(card.kind === "pictures" ? card.months : card.years * 12)}
-        {#if shots > 0}
-          <!-- The picture as a print, its day written under it. -->
-          <div class="print">
-            <FallbackImage sources={imageSources([card.screenshots[0].thumbnail, card.screenshots[0].image])} />
-            <span>{dayOf(new Date(`${card.date}T12:00`))}</span>
-          </div>
-        {:else if card.kind === "memory"}
+        {#if card.kind === "memory" && shots === 0}
           <div class="icon"><FallbackImage sources={imageSources(card.achievements[0]?.icon ? [card.achievements[0].icon] : [])} /></div>
         {/if}
         <div>
           <b>{#if before}<em class="before">{before}</em>{/if}{n}<em>{after}</em></b>
           <p>
             {#if shots > 0}
-              {say.counted.screenshots(shots)}
+              {say.counted.screenshots(shots)} · {dayOf(new Date(`${card.date}T12:00`))}
             {:else if card.kind === "memory"}
               {say.feed.andMore(card.achievements[0]?.name ?? "", card.achievements.length - 1)} · {dayOf(new Date(`${card.date}T12:00`))}
             {/if}
@@ -213,10 +208,17 @@
     overflow: hidden;
   }
 
+  /* Only behind what is written, as high as that is: between them the art is as it is. */
   .shade {
     background:
-      linear-gradient(to bottom, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.3) 30%, transparent 50%),
-      linear-gradient(to top, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.5) 40%, transparent 75%);
+      linear-gradient(to bottom, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.25) calc(5 * var(--u)), transparent calc(10 * var(--u))),
+      linear-gradient(to top, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.55) calc(8 * var(--u)), transparent calc(18 * var(--u)));
+  }
+
+  /* On bright art too. */
+  header,
+  .news {
+    text-shadow: 0 0.1vh 0.7vh rgb(0 0 0 / 0.75);
   }
 
   .shade,
@@ -356,14 +358,15 @@
     font-size: calc(3 * var(--u));
     font-weight: 700;
     color: #08090b;
+    text-shadow: none;
     background: var(--accent);
   }
 
   .ball {
     flex: none;
-    width: calc(13 * var(--u));
-    height: calc(13 * var(--u));
-    margin: calc(-2 * var(--u)) calc(-1 * var(--u)) calc(-1.6 * var(--u)) calc(-1.6 * var(--u));
+    width: calc(9 * var(--u));
+    height: calc(9 * var(--u));
+    margin: 0 calc(-0.7 * var(--u)) calc(-0.9 * var(--u)) calc(-1.1 * var(--u));
   }
 
   .with-icon {
@@ -376,29 +379,6 @@
     width: calc(3.4 * var(--u));
     height: calc(3.4 * var(--u));
     fill: var(--text);
-  }
-
-  .print {
-    flex: none;
-    width: calc(17 * var(--u));
-    padding: calc(0.7 * var(--u)) calc(0.7 * var(--u)) 0;
-    color: #1a1c20;
-    background: #f1efea;
-    box-shadow: 0 calc(0.8 * var(--u)) calc(2.4 * var(--u)) rgb(0 0 0 / 0.5);
-    transform: rotate(-2.5deg);
-  }
-
-  .print :global(img) {
-    aspect-ratio: 16 / 10;
-    height: auto;
-  }
-
-  .print span {
-    display: block;
-    padding: calc(0.6 * var(--u)) 0 calc(0.7 * var(--u));
-    font-size: calc(1.3 * var(--u));
-    font-weight: 600;
-    text-align: center;
   }
 
   .icon {

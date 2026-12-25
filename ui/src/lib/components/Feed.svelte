@@ -13,7 +13,7 @@
   import type { SeriesCard } from "../media/feedCard";
   import { duration, textRise } from "../motion";
   import type { Game, GameId } from "../types";
-  import { cardAt, layOut } from "../feedLayout";
+  import { cardAt, COLUMNS, layOut } from "../feedLayout";
   import { finds } from "../../scenes";
   import FeedCard from "./FeedCard.svelte";
   import FrostedArt from "./FrostedArt.svelte";
@@ -204,11 +204,11 @@
     {/if}
   </div>
   <div class="window" class:slid={slid > 0} class:sliding>
-    <div class="cards" style:transform="translateY(calc({-slid} * (var(--row) + var(--gap))))">
+    <div class="cards" style:--columns={COLUMNS} style:transform="translateY(calc({-slid} * (var(--row) + var(--gap))))">
       {#each items as each, i (each.card.key)}
         {@const { column, row, columns, rows } = spots[i]}
         <div class="spot" class:chosen={open && i === at} class:cut={!sliding && row < slid && row + rows > slid} style:--gone={slid - row} style:grid-area="{row + 1} / {column + 1} / span {rows} / span {columns}">
-          <FeedCard item={each} size={rows > 1 ? "large" : columns > 1 ? "wide" : "small"} {open} focused={open && i === at} />
+          <FeedCard item={each} size={rows > 1 ? "large" : columns > 2 ? "wide" : "small"} {open} focused={open && i === at} />
         </div>
       {/each}
     </div>
@@ -232,7 +232,7 @@
   .feed {
     /* One row of the grid, and where its first stands while the feed is open:
        two rows and the top of a third fit under it, the art has the rest. */
-    --row: 21vh;
+    --row: 28.4vh;
     --top: 36vh;
     /* How much of the cards looks in from under the row: their art alone, what they say comes as they open. */
     --peek: 2.8vh;
@@ -337,7 +337,7 @@
 
   .cards {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
     grid-auto-rows: var(--row);
     gap: var(--gap);
     will-change: transform;

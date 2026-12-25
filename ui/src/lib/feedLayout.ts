@@ -1,6 +1,6 @@
-// How the feed's cards lie: a grid of four columns with no holes in it, the
-// first card large, some of the rest as wide as two. Which are, only depends
-// on how many there are.
+// How the feed's cards lie: a grid with no holes in it, a large card first and
+// two beside it, then rows of three, or of two with one twice as wide. Which,
+// only depends on how many there are.
 
 export interface Spot {
   column: number;
@@ -9,37 +9,34 @@ export interface Spot {
   rows: number;
 }
 
-export const COLUMNS = 4;
+/** Each card is at least two of these wide, so a row can be halved too. */
+export const COLUMNS = 6;
+const [SMALL, HALF, WIDE] = [2, 3, 4];
 
-const spot = (column: number, row: number, columns = 1, rows = 1): Spot => ({ column, row, columns, rows });
-
-/** The first two rows: the large card, and beside it two, three or four others. */
-const TOPS: Record<number, Spot[]> = {
-  1: [spot(0, 0, 2, 2)],
-  2: [spot(0, 0, 2, 2), spot(2, 0, 2, 2)],
-  3: [spot(0, 0, 2, 2), spot(2, 0, 2), spot(2, 1, 2)],
-  4: [spot(0, 0, 2, 2), spot(2, 0, 2), spot(2, 1), spot(3, 1)],
-  5: [spot(0, 0, 2, 2), spot(2, 0), spot(3, 0), spot(2, 1), spot(3, 1)],
-};
+const spot = (column: number, row: number, columns = SMALL, rows = 1): Spot => ({ column, row, columns, rows });
 
 /** Where each of `count` cards lies. */
 export function layOut(count: number): Spot[] {
   if (count === 0) return [];
-  // Every row under the top is of three or four cards: as many are left for them as can be made up of those.
-  const top = count <= 5 ? count : [5, 4, 3].find((top) => ![1, 2, 5].includes(count - top))!;
-  const spots = [...TOPS[top]];
-  let fours = (count - top) % 3;
-  for (let row = 2, left = count - top; left > 0; row++) {
-    const four = fours > 0 && (row % 2 === 1 || left === fours * 4);
-    if (four) {
-      spots.push(spot(0, row), spot(1, row), spot(2, row), spot(3, row));
-      fours--;
-    } else if (row % 4 < 2) spots.push(spot(0, row, 2), spot(2, row), spot(3, row));
-    else spots.push(spot(0, row), spot(1, row), spot(2, row, 2));
-    left -= four ? 4 : 3;
-  }
+  if (count === 1) return [spot(0, 0, WIDE, 2)];
+  if (count === 2) return [spot(0, 0, HALF, 2), spot(HALF, 0, HALF, 2)];
+  // One under a large card and its two would be alone in its row.
+  if (count === 4) return [...pair(0, "left"), ...pair(1, "right")];
+  const spots = [spot(0, 0, WIDE, 2), spot(WIDE, 0), spot(WIDE, 1)];
+  const left = count - spots.length;
+  const pairs = (3 - (left % 3)) % 3;
+  const threes = (left - 2 * pairs) / 3;
+  let row = 2;
+  // Across from the large card first, and a second one as the last row.
+  if (pairs > 0) spots.push(...pair(row++, "right"));
+  for (let i = 0; i < threes; i++, row++) spots.push(spot(0, row), spot(SMALL, row), spot(2 * SMALL, row));
+  if (pairs > 1) spots.push(...pair(row, "left"));
   return spots;
 }
+
+/** A row of two, the wide one on this side. */
+const pair = (row: number, side: "left" | "right"): Spot[] =>
+  side === "left" ? [spot(0, row, WIDE), spot(WIDE, row)] : [spot(0, row), spot(SMALL, row, WIDE)];
 
 /** Which card covers a place of the grid; -1 for none. */
 export function cardAt(spots: Spot[], column: number, row: number): number {

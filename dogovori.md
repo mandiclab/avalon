@@ -564,8 +564,11 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 
 - Dok je kursor na pločici Home ili na kockama (Vuk, 2026-12-25), ispod reda vire vrhovi kartica. Na igrama feeda nema. Dole sa Home (i iz donjeg reda kocki)
   otvara feed, gore iz prvog reda ili B vraća na Home, A otvara karticu.
-- Feed je grid sa četiri kolone, bez rupa: prva kartica je velika, neke su široke, ostale obične. Skroluje se redovima
+- Feed je grid bez rupa: prva kartica je velika, pored nje dve obične, a ispod redovi po tri, ili široka i obična. Skroluje se redovima
   (Vuk, 2026-12-17).
+- **Slika se vidi** (Vuk, 2026-12-25: „male kartice su premale, a preko njih šta god da je, veliko je i prekriva ih"): obična kartica je za
+  trećinu šira i viša nego ranije (tri u redu umesto četiri). Preko nje su samo mali natpisi gore i dole, zatamnjeno je samo iza njih, a
+  planeta je manja. Umanjena slika sa belim okvirom preko iste te slike je izbačena; datum stoji u redu ispod broja.
 - Pozadina prati izabranu karticu, kao što prati igru u redu. Naslov iznad kartica je cela vest u jednoj rečenici.
 - Najviše jedanaest kartica, i samo kad ima šta da se kaže. Ništa se ne izmišlja da bi feed bio pun: kad nema vesti, nema
   feeda, i red stoji kao i pre. Bez reklama i bez tuđih vesti. Preporučuje se samo ono što već imaš: serija iz tvojih
