@@ -635,6 +635,9 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
   **muzički sajtovi** (YouTube Music, Spotify, pa Apple Music, SoundCloud, Deezer, Tidal, Bandcamp...; spisak `MUSIC_HOSTS` u `apps.ts`) sviraju dalje
   kako god da se izađe. **Svi ostali** (YouTube, TikTok, Twitch, Netflix...) se ugase, osim ako se izađe **držanjem B** pola sekunde; to radi odakle
   god, a u meniju na stranici je isto što i „Leave it playing". Pauzirano ili bez zvuka se gasi uvek.
+- **Ko ode negde drugde u avalonu, nije ugasio** (Vuk, 2026-12-25: „kada se ide na home avalona nemoj da prestane sa reprodukcijom"): kućica i
+  globus u traci, bilo koje mesto iz levog menija i Home sa telefona ostavljaju da svira sve, i YouTube. Gasi se iz levog menija. Kratak B sa prve
+  strane i „Leave the browser" i dalje važe po pravilu iznad.
 - Kratak B i dalje ide nazad.
 - Na početnoj strani browsera, pod pretragom, je red sa onim što svira: A vraća na tu stranu kakva je ostavljena, a opcije imaju
   **Close YouTube** (ili kako se već sajt zove). Isto to ima i levi meni.
@@ -674,8 +677,8 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - **Veličina stranice** (Vuk, 2026-12-24: LT i RT se pritiskaju slučajno): **drži se Y**, pa LT i RT smanjuju i povećavaju. Dok se drži, dole
   piše kolika je. Sami LT i RT ne rade ništa. Y pušten odmah i dalje radi svoje.
 - Ono što se podešava klizačem (jačina na YouTube Music) RS ne dira, samo se prevlači kursorom (Vuk, 2026-12-24).
-- **Traka** (Vuk, 2026-12-24): sleva strelice nazad i napred (blede kad nema kuda), pa **kućica** (Vuk: „home dugme da se vratim u browser,
-  kao kućicu malu"), koja odakle god vraća na početnu stranu browsera (muzika svira dalje); pa ime strane, a klik na njega otvara Search or address.
+- **Traka** (Vuk, 2026-12-24): sleva strelice nazad i napred (blede kad nema kuda), pa **kućica**, koja vraća na Home avalona,
+  i **globus**, koji vraća na početnu stranu browsera (Vuk, 2026-12-25; ranije je kućica bila za početnu browsera); pa ime strane, a klik na njega otvara Search or address.
   Desno su bookmarkovi: osam aplikacija kao **beli znaci, bez boja i kocki** (Vuk, 2026-12-24: „jednobojne jednostavne minimalisticke ikonice"), pa do šest sajtova sa „My sites", i **zvezda** koja stranu na kojoj si
   doda ili skine. Kursor ulazi u traku kao i u stranu; pod znakom na kom stoji piše kako se zove. Na drugi sajt se tako ide jednim klikom,
   bez izlaska na početnu stranu. Na džojstiku B i dalje ide nazad. Kod: `Bar.svelte`.

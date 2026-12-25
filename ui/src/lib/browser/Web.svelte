@@ -8,7 +8,7 @@
   import { cue, setMasterVolume, setVolumes } from "../audio";
   import Hints from "../components/Hints.svelte";
   import Menu, { type MenuOption } from "../components/Menu.svelte";
-  import ViewMenu from "../components/ViewMenu.svelte";
+  import ViewMenu, { type Destination } from "../components/ViewMenu.svelte";
   import { sendErrand, type Errand } from "../errand";
   import { curve, input, onAction, onMedia, onMenu, startInput, STICK_DEAD_ZONE, takePad, type PadButton, type Stick } from "../input";
   import { explain, say } from "../lang";
@@ -158,6 +158,9 @@
     // Asked to open another meanwhile: it stays.
     if (mine === opening) await page.hide();
   }
+
+  /** To another place in avalon, while whatever plays here plays on: it is gone away from, not closed. */
+  const goAway = (to: Destination) => leave({ errand: { to }, playsOn: true });
 
   async function forward() {
     cue((await page.go("forward")) ? "enter" : "bump");
@@ -473,7 +476,7 @@
     if (askPlayer(front, asks)) return;
     switch (asks.ask) {
       case "home":
-        return void leave({ errand: { to: "home" } });
+        return void goAway("home");
       case "back":
         return void back();
       case "forward":
@@ -607,7 +610,8 @@
     {pointed}
     onBack={() => (shown?.canGoBack ? back() : cue("bump"))}
     onForward={() => forward()}
-    onHome={() => leave({ errand: { to: "browser" } })}
+    onHome={() => goAway("home")}
+    onBrowser={() => goAway("browser")}
     onAddress={write}
     onKeep={keep}
     onGo={goTo}
@@ -689,7 +693,7 @@
 {#if left}
   <ViewMenu
     games={new Map()}
-    onTravel={(to) => leave({ errand: { to } })}
+    onTravel={goAway}
     onVisit={(url) => {
       left = false;
       goTo(url);
