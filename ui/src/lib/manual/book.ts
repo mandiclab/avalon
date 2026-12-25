@@ -320,6 +320,15 @@ export class Book {
     this.wake();
   }
 
+  /** A finger takes the page along, by a part of the view's height. */
+  drag(x: number, y: number) {
+    if (!this.close) return;
+    const by = this.view.height / this.zoom.to;
+    this.place = { x: this.lookX.to - x * by, y: this.lookY.to - y * by };
+    this.look();
+    this.wake();
+  }
+
   /** Zooms for as long as `pull` (-1 to 1) is not 0, from the whole booklet on and back to it. */
   zoomBy(pull: number) {
     if (pull === this.pull) return;

@@ -22,8 +22,9 @@
   import { addCube, cubeKey, inMenu, isUsual, menuCubes, menuOffers, moveCube, putCube, removeCube, titleOf, urlOf, usualCubes, type MenuCube } from "../menuCubes.svelte";
   import { duration, glide } from "../motion";
   import { openPlayers } from "../players.svelte";
+  import { Led, takeSpots } from "../pointer.svelte";
   import { EXIT, POWER, RESTART, SLEEP } from "../shapes";
-  import { readSound, sound, stepVolume } from "../sound.svelte";
+  import { readSound, setComputerVolume, sound, stepVolume } from "../sound.svelte";
   import type { GoingAway } from "../stage.svelte";
   import type { Game } from "../types";
   import Batteries from "./Batteries.svelte";
@@ -103,11 +104,16 @@
   let offered = $state(0);
   const SIDE_VH = 10.6;
   const GAP_VH = 0.8;
+  const fits = (room: number) => Math.max(Math.floor(((room / innerHeight) * 100 + GAP_VH) / (SIDE_VH + GAP_VH) + 0.01), 1);
   const slid = (cubes: MenuCube[], room: number) => {
     const row = Math.floor(cubes.findIndex((one) => cubeKey(one) === focus) / ACROSS);
-    const fit = Math.max(Math.floor(((room / innerHeight) * 100 + GAP_VH) / (SIDE_VH + GAP_VH) + 0.01), 1);
-    return room ? Math.max(row + 1 - fit, 0) * (SIDE_VH + GAP_VH) : 0;
+    return room ? Math.max(row + 1 - fits(room), 0) * (SIDE_VH + GAP_VH) : 0;
   };
+  /** Or by two fingers: the one of the two that is seen. */
+  const led = new Led(
+    () => (adding ? slid(offers, offered) : slid(cubes, room)),
+    () => (Math.ceil((adding ? offers : cubes).length / ACROSS) - fits(adding ? offered : room)) * (SIDE_VH + GAP_VH),
+  );
 
   /** The chosen cube is carried to another place; `held`: by the trigger, for as long as it is pulled. */
   let carried = $state(false);
@@ -125,8 +131,33 @@
     // On what is heard, else where it was left.
     which = players.find(({ playing }) => playing)?.id ?? last;
     [adding, carried, asked] = [null, false, false];
-    deaf = onAction(handle);
+    led.free();
+    const stops = [
+      onAction(handle),
+      takeSpots({
+        root: () => panel,
+        here: () => focus,
+        carries: () => carried,
+        choose: (spot) => {
+          const at = (adding ? offers : cubes).findIndex((one) => cubeKey(one) === spot);
+          // One that is carried goes there.
+          if (carried && at !== -1) moveCube(cube!, at - cubes.findIndex((one) => cubeKey(one) === focus));
+          else if (!carried) chosen = spot as Key;
+          if (at !== -1) column = at % ACROSS;
+        },
+        slide: (spot, part) => {
+          const level = Math.round(part * LOUD_STEPS) / LOUD_STEPS;
+          if (spot === "loud") player?.volume.set(level);
+          else if (level !== sound.volume) setComputerVolume(level).catch(() => {});
+        },
+        scroll: (_, y) => led.by((y / innerHeight) * 100),
+        led,
+        outside: true,
+      }),
+    ];
+    deaf = () => stops.reverse().forEach((stop) => stop());
   }
+  let panel = $state<HTMLElement>();
   onDestroy(() => deaf());
 
   function step(by: 1 | -1) {
@@ -177,6 +208,7 @@
 
   function carry(byTrigger: boolean) {
     if (!cube) return cue("bump");
+    led.free();
     cue("pickup");
     [carried, held] = [true, byTrigger];
   }
@@ -240,6 +272,7 @@
 
   function offer() {
     cue("enter");
+    led.free();
     adding = { after: cube, taken: new Map() };
     offers = menuOffers();
     [chosen, column] = [null, 0];
@@ -338,9 +371,9 @@
 {/snippet}
 
 <div class="veil" transition:fade={{ duration: duration.element, easing: cubicOut }}></div>
-<div class="panel" role="dialog" aria-label={say.common.view} transition:slide onintrostart={listen} onoutrostart={() => deaf()}>
+<div class="panel" role="dialog" aria-label={say.common.view} data-inside bind:this={panel} transition:slide onintrostart={listen} onoutrostart={() => deaf()}>
   <div class="batteries"><Batteries batteries={batteries.all} /></div>
-  <div class="search" class:away={adding} class:focused={focus === "search"}>
+  <div class="search" class:away={adding} class:focused={focus === "search"} data-spot={adding ? undefined : "search"}>
     <PlaceIcon place="search" />
     <span>{say.places.search}</span>
   </div>
@@ -350,19 +383,19 @@
     {/if}
     {#if !silent}
       {@const level = sound.volume ?? 0}
-      <div class="volume" class:focused={focus === "volume"} aria-label={say.common.volumeAt(Math.round(level * 100))}>
+      <div class="volume" class:focused={focus === "volume"} data-spot="volume" aria-label={say.common.volumeAt(Math.round(level * 100))}>
         <Speaker {level} />
-        <div class="level"><div style:transform="scaleX({level})"></div></div>
+        <div class="level" data-slide><div style:transform="scaleX({level})"></div></div>
         <span>{Math.round(level * 100)}%</span>
       </div>
     {/if}
 
     {#if cubes.length > 0}
       <div class="cubes" bind:clientHeight={room}>
-        <ul style:transform="translateY({-slid(cubes, room)}vh)">
+        <ul style:transform="translateY({-(adding ? slid(cubes, room) : led.now)}vh)">
           {#each cubes as cube (cubeKey(cube))}
             {@const key = cubeKey(cube)}
-            <li class:focused={!adding && focus === key} class:carried={carried && focus === key} animate:flip={glide}>{@render face(cube)}</li>
+            <li class:focused={!adding && focus === key} class:carried={carried && focus === key} data-spot={key} animate:flip={glide}>{@render face(cube)}</li>
           {/each}
         </ul>
       </div>
@@ -370,7 +403,7 @@
 
     <ul class="out">
       {#each AWAY as { next, icon, name } (next)}
-        <li class:focused={focus === next}>
+        <li class:focused={focus === next} data-spot={next}>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
           <span class="name">{name}</span>
         </li>
@@ -382,9 +415,9 @@
     <section class="offers" transition:fade={{ duration: duration.element, easing: cubicOut }}>
       <h2>{say.viewMenu.add}</h2>
       <div class="cubes" bind:clientHeight={offered}>
-        <ul style:transform="translateY({-slid(offers, offered)}vh)">
+        <ul style:transform="translateY({-(adding ? led.now : 0)}vh)">
           {#each offers as cube (cubeKey(cube))}
-            <li class:focused={focus === cubeKey(cube)} class:absent={!inMenu(cube)}>
+            <li class:focused={focus === cubeKey(cube)} data-spot={cubeKey(cube)} class:absent={!inMenu(cube)}>
               {@render face(cube)}
               <svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg>
             </li>

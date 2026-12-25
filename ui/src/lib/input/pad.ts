@@ -48,6 +48,17 @@ export interface Pointing extends Fingers {
   lift?: () => void;
 }
 
+/** The touchpads wherever nobody has taken them: each tells whose it is, by its controller's number. */
+export interface Everywhere {
+  slide: (id: number, x: number, y: number) => void;
+  scroll: (id: number, x: number, y: number) => void;
+  tap: (id: number) => void;
+  press: (id: number) => void;
+  release: (id: number) => void;
+  /** Someone else has them now. */
+  leave: () => void;
+}
+
 export interface Hands {
   /** A button went down; `again`: it is held, and fires over and over. */
   press: (button: PadButton, again: boolean) => void;
@@ -81,6 +92,21 @@ let pointer: Pointing | null = null;
 let pushed = false;
 let fingered = false;
 
+let everywhere: Everywhere | null = null;
+/** Who had the actions when the touchpads were last read for `everywhere`; null: they were not. */
+let under: { by: ReturnType<typeof listener> } | null = null;
+/** The pads held down; false: pressed for someone else. */
+const pressed = new Map<number, boolean>();
+
+/** Sets who answers the touchpads nobody takes; returns the function that ends it. */
+export function answerTouch(hands: Everywhere): () => void {
+  everywhere = hands;
+  under = null;
+  return () => {
+    if (everywhere === hands) everywhere = null;
+  };
+}
+
 function put<T>(list: T[], entry: T): () => void {
   list.push(entry);
   return () => {
@@ -101,14 +127,20 @@ export function padOwner(): Hands | null {
   return taken.findLast((entry) => entry.by === by)?.hands ?? null;
 }
 
-/** What was done on the touchpads since the reading before. */
-function readTouches(pads: readonly Pad[], first: boolean): { now: Touch; was: Touch }[] {
-  const before = touches;
-  touches = new Map(pads.map((pad) => [pad.id, pad.touch]));
-  return first ? [] : pads.flatMap(({ id, touch: now }) => ((was) => (was ? [{ now, was }] : []))(before.get(id)));
+interface Done {
+  id: number;
+  now: Touch;
+  was: Touch;
 }
 
-function move(fingers: Fingers, done: { now: Touch; was: Touch }[]): void {
+/** What was done on the touchpads since the reading before. */
+function readTouches(pads: readonly Pad[], first: boolean): Done[] {
+  const before = touches;
+  touches = new Map(pads.map((pad) => [pad.id, pad.touch]));
+  return first ? [] : pads.flatMap(({ id, touch: now }) => ((was) => (was ? [{ id, now, was }] : []))(before.get(id)));
+}
+
+function move(fingers: Fingers, done: Done[]): void {
   for (const { now, was } of done) {
     const slid = [now.slid[0] - was.slid[0], now.slid[1] - was.slid[1]] as const;
     const scrolled = [now.scrolled[0] - was.scrolled[0], now.scrolled[1] - was.scrolled[1]] as const;
@@ -117,12 +149,12 @@ function move(fingers: Fingers, done: { now: Touch; was: Touch }[]): void {
   }
 }
 
-function tap(fingers: Fingers, done: { now: Touch; was: Touch }[]): void {
+function tap(fingers: Fingers, done: Done[]): void {
   for (const { now, was } of done) if (now.taps !== was.taps) fingers.tap();
 }
 
 /** For who has the touchpad alone. Returns the pad whose it is, if it is in use. */
-function readPointing(pads: readonly Pad[], done: { now: Touch; was: Touch }[], first: boolean): Pad | null {
+function readPointing(pads: readonly Pad[], done: Done[], first: boolean): Pad | null {
   const by = listener();
   const next = pointing.findLast((entry) => entry.by === by)?.hands ?? null;
   const down = pads.some((pad) => holds(pad, BUTTON.touchpad));
@@ -149,6 +181,42 @@ function readPointing(pads: readonly Pad[], done: { now: Touch; was: Touch }[], 
   return pads.find((pad) => pad.touch.on || holds(pad, BUTTON.touchpad)) ?? null;
 }
 
+/** For whoever answers them where nobody has taken them, each on its own. Returns the pad in use. */
+function readEverywhere(pads: readonly Pad[], done: Done[], first: boolean): Pad | null {
+  const hands = everywhere;
+  if (!hands) return null;
+  const by = listener();
+  if (pointing.some((entry) => entry.by === by) || padOwner()?.touch) {
+    if (under) hands.leave();
+    under = null;
+    return null;
+  }
+  const anew = first || under?.by !== by;
+  under = { by };
+  for (const [id, mine] of pressed) {
+    if (!anew && pads.some((pad) => pad.id === id && holds(pad, BUTTON.touchpad))) continue;
+    if (mine) hands.release(id);
+    pressed.delete(id);
+  }
+  if (first) {
+    for (const pad of pads) if (holds(pad, BUTTON.touchpad)) pressed.set(pad.id, false);
+    return null;
+  }
+  // Something opened: what is held was pressed for what is under it.
+  if (anew) for (const pad of pads) if (holds(pad, BUTTON.touchpad) && done.length > 0) pressed.set(pad.id, false);
+  for (const one of done) {
+    const { id } = one;
+    move({ slide: (x, y) => hands.slide(id, x, y), scroll: (x, y) => hands.scroll(id, x, y), tap: () => {} }, [one]);
+    const pad = pads.find((pad) => pad.id === id)!;
+    if (holds(pad, BUTTON.touchpad) && !pressed.has(id)) {
+      pressed.set(id, true);
+      hands.press(id);
+    }
+    if (one.now.taps !== one.was.taps) hands.tap(id);
+  }
+  return pads.find((pad) => pad.touch.on || holds(pad, BUTTON.touchpad)) ?? null;
+}
+
 /** From the gamepad poll, at every reading: `pads` are the ones that count (none while avalon is not in front); `first`: what is held was pressed for someone else. Returns the pad in use. */
 export function readPads(pads: readonly Pad[], now: number, first: boolean): Pad | null {
   const next = padOwner();
@@ -157,7 +225,7 @@ export function readPads(pads: readonly Pad[], now: number, first: boolean): Pad
   const left = { x: 0, y: 0 };
   const right = { x: 0, y: 0 };
   const done = readTouches(pads, first);
-  const pointed = readPointing(pads, done, first);
+  const pointed = readPointing(pads, done, first) ?? readEverywhere(pads, done, first);
   for (const pad of next ? pads : []) {
     const already = held.size;
     for (const button of BUTTONS) {

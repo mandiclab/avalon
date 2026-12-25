@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick, untrack } from "svelte";
+  import { untrack } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import type { Stick } from "../input";
@@ -8,22 +8,20 @@
 
   // avalon's cursor over a web page. It moves here at once, with every reading
   // of the stick; the page is told at most once for each picture it can draw.
-  // Over it is avalon's own bar, whose buttons it presses itself; on a screen
-  // that is all avalon's (the browser's own page) that is all there is.
+  // Over it is avalon's own bar, whose buttons it presses itself. (On avalon's
+  // own screens it is components/Pointer.svelte.)
   interface Props {
     /** How far down avalon's own goes, in vh. */
     bar: number;
     /** What of avalon's it is on: a button, or what has `data-point`. */
     pointed?: HTMLElement | null;
-    /** Scrolling over avalon's own. */
-    onScroll?: (byY: number) => void;
     /** Something of avalon's is open over the page. */
     hidden: boolean;
     /** Left alone this long (ms) it goes, so it is not over a film. */
     rest: number;
   }
 
-  let { bar, pointed = $bindable(null), onScroll, hidden, rest }: Props = $props();
+  let { bar, pointed = $bindable(null), hidden, rest }: Props = $props();
 
   /** Screen heights a second, the stick pushed all the way. */
   const SPEED = 1.15;
@@ -125,11 +123,7 @@
   }
 
   export function scroll(byX: number, byY: number) {
-    if (within) {
-      onScroll?.(byY);
-      // What is under it is now something else.
-      return void tick().then(point);
-    }
+    if (within) return;
     scrolled = { x: scrolled.x + byX, y: scrolled.y + byY };
     tell();
   }

@@ -4,6 +4,7 @@
   import Hints from "../components/Hints.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import { onAction, type Action } from "../input";
+  import { listSpots, takeSpots } from "../pointer.svelte";
   import { say } from "../lang";
   import { KIND } from "../media/kinds";
   import { library, readLibrary, unhide } from "../media/library.svelte";
@@ -20,7 +21,11 @@
     if (at >= hidden.length) at = Math.max(hidden.length - 1, 0);
   });
 
-  $effect(() => onAction(handle));
+  let list = $state<Rows>();
+  $effect(() => {
+    const stops = [onAction(handle), takeSpots(listSpots(() => list, (row) => (at = row)))];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
 
   function handle(action: Action) {
     switch (action) {
@@ -55,7 +60,7 @@
   {#if hidden.length === 0}
     <p>{say.media.nothingHidden}</p>
   {:else}
-    <Rows count={hidden.length} {at} rowVh={10.8} seen={7}>
+    <Rows bind:this={list} count={hidden.length} {at} rowVh={10.8} seen={7}>
       {#snippet row(i)}
         {@const one = hidden[i]}
         {#if one}<ListRow icon={KIND[one.kind].icon} name={one.name} line={KIND[one.kind].name} focused={i === at} />{/if}

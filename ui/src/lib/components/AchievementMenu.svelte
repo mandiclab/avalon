@@ -6,6 +6,7 @@
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
   import { duration } from "../motion";
+  import { takeSpots } from "../pointer.svelte";
 
   // The small menu under a game's achievements: which of them to show and in
   // what order, side by side. Up and down go through a column, left and right
@@ -32,7 +33,22 @@
   const canSort = (each: Sort) => sortsFor(show).includes(each);
 
   // Subscribed last, so the page underneath gets nothing while it is open.
-  $effect(() => onAction(handle));
+  let root: HTMLElement;
+  $effect(() => {
+    const stops = [
+      onAction(handle),
+      takeSpots({
+        root: () => root,
+        here: () => `${column} ${at[column]}`,
+        choose: (spot) => {
+          const [to, index] = spot.split(" ") as ["show" | "sort", string];
+          column = to;
+          at[to] = Number(index);
+        },
+      }),
+    ];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
 
   function handle(action: Action) {
     switch (action) {
@@ -75,25 +91,25 @@
   }
 </script>
 
-{#snippet choice(name: string, count: number | null, picked: boolean, focused: boolean, possible: boolean)}
-  <div class="choice" role="menuitemradio" aria-checked={picked} aria-disabled={!possible} tabindex="-1" class:picked class:focused class:none={!possible}>
+{#snippet choice(spot: string, name: string, count: number | null, picked: boolean, focused: boolean, possible: boolean)}
+  <div class="choice" data-spot={spot} role="menuitemradio" aria-checked={picked} aria-disabled={!possible} tabindex="-1" class:picked class:focused class:none={!possible}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
     {name}
     {#if count !== null}<span>{count}</span>{/if}
   </div>
 {/snippet}
 
-<div class="menu" role="menu" aria-label={say.common.achievements} transition:fade={{ duration: duration.element, easing: cubicOut }}>
+<div class="menu" bind:this={root} role="menu" aria-label={say.common.achievements} transition:fade={{ duration: duration.element, easing: cubicOut }}>
   <section>
     <h3>{say.common.show}</h3>
     {#each SHOWS as each, i (each)}
-      {@render choice(SHOW_NAMES[each], counts[each], each === show, column === "show" && i === at.show, canShow(each))}
+      {@render choice(`show ${i}`, SHOW_NAMES[each], counts[each], each === show, column === "show" && i === at.show, canShow(each))}
     {/each}
   </section>
   <section>
     <h3>{say.common.sortBy}</h3>
     {#each SORTS as each, i (each)}
-      {@render choice(SORT_NAMES[each], null, each === sort, column === "sort" && i === at.sort, canSort(each))}
+      {@render choice(`sort ${i}`, SORT_NAMES[each], null, each === sort, column === "sort" && i === at.sort, canSort(each))}
     {/each}
   </section>
 </div>

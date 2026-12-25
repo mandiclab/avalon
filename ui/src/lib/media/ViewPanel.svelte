@@ -15,6 +15,7 @@
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
   import { duration } from "../motion";
+  import { takeSpots, tappable } from "../pointer.svelte";
 
   // How a part of Media looks, or the film that is on, on a panel at the right
   // edge. What is under it follows at once, so it is seen while it is chosen. B,
@@ -28,7 +29,27 @@
   const choice = $derived(choices[Math.min(at, choices.length - 1)]);
 
   // Subscribed last, so what is under it gets nothing while it is open.
-  $effect(() => onAction(handle));
+  let root: HTMLElement;
+  $effect(() => {
+    const stops = [onAction(handle), takeSpots({ root: () => root, here: () => `${at}`, choose: (spot) => pointTo(Number(spot)), carries: () => carried, outside: true })];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
+
+  /** One that is carried goes there, past those between. */
+  function pointTo(to: number) {
+    if (!carried) at = to;
+    while (carried && at !== to) {
+      const by = to > at ? 1 : -1;
+      if (!("carry" in choice) || !choice.carry?.(by)) return;
+      at += by;
+    }
+  }
+
+  const turnTo = (i: number, by: 1 | -1) => () => {
+    at = i;
+    const one = choices[i];
+    cue("turn" in one && one.turn(by) ? "move" : "bump");
+  };
 
   function pickUp(byTrigger: boolean) {
     if (!("carry" in choice) || !choice.carry) return cue("bump");
@@ -95,17 +116,17 @@
   });
 </script>
 
-<div class="panel" role="dialog" aria-label={title} transition:fly={{ x: "100%", opacity: 1, duration: duration.screen, easing: cubicOut }}>
+<div class="panel" data-inside bind:this={root} role="dialog" aria-label={title} transition:fly={{ x: "100%", opacity: 1, duration: duration.screen, easing: cubicOut }}>
   <h2>{title}</h2>
   <ul>
     {#each choices as one, i (one.name)}
-      <li class:focused={i === at} class:carried={carried && i === at}>
+      <li data-spot={i} class:focused={i === at} class:carried={carried && i === at}>
         <span class="name">{one.name}</span>
         {#if "turn" in one}
           <span class="value">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true" {@attach tappable(turnTo(i, -1))}><path d="M15 5l-7 7 7 7" /></svg>
             {one.value}
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true" {@attach tappable(turnTo(i, 1))}><path d="M9 5l7 7-7 7" /></svg>
           </span>
         {:else}
           <Switch on={one.on} label={one.name} />

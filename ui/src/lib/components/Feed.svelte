@@ -12,6 +12,7 @@
   import { say } from "../lang";
   import type { SeriesCard } from "../media/feedCard";
   import { duration, textRise } from "../motion";
+  import { go, Led, Steps, takeSpots } from "../pointer.svelte";
   import type { Game, GameId } from "../types";
   import { cardAt, COLUMNS, layOut } from "../feedLayout";
   import { finds } from "../../scenes";
@@ -79,11 +80,12 @@
   /** The place of the grid the cursor came to: from a card two rows high it goes on in the row it was in. */
   let place = $state({ column: 0, row: 0 });
   const here = $derived(spot && cardAt(spots, place.column, place.row) === at ? place : { column: spot?.column ?? 0, row: spot?.row ?? 0 });
-  /** Rows slid up out of the way: the row before the chosen card's stays in sight. */
-  const slid = $derived.by(() => {
-    if (!open || !spot) return 0;
-    const rows = Math.max(...spots.map(({ row, rows }) => row + rows));
-    return Math.max(0, Math.min(spot.row + spot.rows - 2, rows - 2));
+  /** Rows slid up out of the way: the row before the chosen card's stays in sight. Two fingers take them as far as they like. */
+  const mostSlid = $derived(Math.max(...spots.map(({ row, rows }) => row + rows), 2) - 2);
+  const led = new Led(() => (spot ? Math.max(0, Math.min(spot.row + spot.rows - 2, mostSlid)) : 0), () => mostSlid);
+  const slid = $derived(open ? led.now : 0);
+  $effect(() => {
+    if (!open) led.free();
   });
 
   // Rows fade out under the heading. A mask over the whole grid is a good part of
@@ -109,8 +111,32 @@
 
   // Only while it is open: then it, not the row, has the buttons.
   $effect(() => {
-    if (open) return untrack(() => onAction(handle));
+    if (!open) return;
+    return untrack(() => {
+      const stops = [
+        onAction(handle),
+        takeSpots({
+          root: () => feed,
+          here: () => `feed ${at}`,
+          choose: (spot) => {
+            at = Number(spot.slice(5));
+            place = { column: spots[at].column, row: spots[at].row };
+          },
+          scroll: (_, y) => {
+            out.by(y, led.now < 0.02);
+            led.by(y / ((innerHeight * ROW_VH) / 100));
+          },
+          led,
+        }),
+      ];
+      return () => stops.reverse().forEach((stop) => stop());
+    });
   });
+  let feed: HTMLElement;
+  /** A row and the gap after it. */
+  const ROW_VH = 30;
+  /** Up from the top, it closes. */
+  const out = new Steps((by) => by < 0 && go("back"), true);
 
   function handle(action: Action) {
     switch (action) {
@@ -188,7 +214,7 @@
   <FrostedArt game={item.game} shown={level === "glass"} />
 {/if}
 
-<section class="feed" class:open class:peeking class:paged class:behind={level === "glass"} aria-hidden={!open}>
+<section class="feed" bind:this={feed} class:open class:peeking class:paged class:behind={level === "glass"} aria-hidden={!open}>
   <div class="shade"></div>
   <div class="heading">
     {#key card?.key}
@@ -204,10 +230,10 @@
     {/if}
   </div>
   <div class="window" class:slid={slid > 0} class:sliding>
-    <div class="cards" style:--columns={COLUMNS} style:transform="translateY(calc({-slid} * (var(--row) + var(--gap))))">
+    <div class="cards" class:led={led.at !== null} style:--columns={COLUMNS} style:transform="translateY(calc({-slid} * (var(--row) + var(--gap))))">
       {#each items as each, i (each.card.key)}
         {@const { column, row, columns, rows } = spots[i]}
-        <div class="spot" class:chosen={open && i === at} class:cut={!sliding && row < slid && row + rows > slid} style:--gone={slid - row} style:grid-area="{row + 1} / {column + 1} / span {rows} / span {columns}">
+        <div class="spot" data-spot="feed {i}" class:chosen={open && i === at} class:cut={!sliding && row < slid && row + rows > slid} style:--gone={slid - row} style:grid-area="{row + 1} / {column + 1} / span {rows} / span {columns}">
           <FeedCard item={each} size={rows > 1 ? "large" : columns > 2 ? "wide" : "small"} {open} focused={open && i === at} />
         </div>
       {/each}
@@ -342,6 +368,15 @@
     gap: var(--gap);
     will-change: transform;
     transition: transform var(--motion-scene) var(--ease-scene);
+  }
+
+  .cards.led {
+    transition-duration: var(--motion-micro);
+    transition-timing-function: var(--ease-out);
+  }
+
+  .spot {
+    pointer-events: auto;
   }
 
   /* Its rows that have slid up, faded out as by the grid's own mask. */

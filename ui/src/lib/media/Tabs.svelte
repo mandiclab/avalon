@@ -1,5 +1,6 @@
 <script lang="ts">
   import ButtonGlyph from "../components/ButtonGlyph.svelte";
+  import { tappable } from "../pointer.svelte";
 
   // The names of Media's parts, on one line between the bumpers that go through
   // them. The one that is open is written large and white, the others wait
@@ -8,9 +9,11 @@
   interface Props {
     tabs: { id: string; name: string }[];
     chosen: string;
+    /** One was tapped. */
+    onChoose: (id: string) => void;
   }
 
-  let { tabs, chosen }: Props = $props();
+  let { tabs, chosen, onChoose }: Props = $props();
 
   /** How large a name is while it waits. */
   const WAITING = 0.66;
@@ -59,6 +62,7 @@
         class="name"
         class:chosen={id === chosen}
         bind:this={names[i]}
+        {@attach tappable(() => onChoose(id))}
         aria-current={id === chosen ? "page" : undefined}
         style:transform="translateX({at.starts[i]}px) scale({id === chosen ? 1 : WAITING})">{name}</span
       >

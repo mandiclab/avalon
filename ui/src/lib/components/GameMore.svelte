@@ -13,6 +13,7 @@
   import { say } from "../lang";
   import { duration } from "../motion";
   import { listed, padSupport, reachOf } from "../padSupport";
+  import { go, Led, Steps, takeSpots } from "../pointer.svelte";
   import type { Achievement, Game, GameDetails, Manual, PatchNotes, Screenshot, StorePage } from "../types";
   import type { PageLevel } from "../views/GamePage.svelte";
   import AchievementMenu from "./AchievementMenu.svelte";
@@ -80,8 +81,32 @@
 
   // Only while it is shown: then it, not the page, has the buttons.
   $effect(() => {
-    if (shown) return onAction(handle);
+    if (!shown) return;
+    const stops = [
+      onAction(handle),
+      takeSpots({
+        root: () => column,
+        here: () => (active === "achievements" || active === "screenshots" ? `${active} ${at[active]}` : active),
+        choose: (spot) => {
+          const [name, i] = spot.split(" ") as [Row, string | undefined];
+          row = name;
+          if (name === "achievements" || name === "screenshots") at[name] = Number(i);
+        },
+        scroll: (x, y) => {
+          strips[active]?.led.by(x);
+          out.by(y, led.now < 1);
+          led.by(y);
+        },
+        get led() {
+          return [led, ...Object.values(strips).flatMap((strip) => strip?.led ?? [])];
+        },
+      }),
+    ];
+    return () => stops.reverse().forEach((stop) => stop());
   });
+  const strips = $state<Partial<Record<Row, { led: Led }>>>({});
+  /** Down from the top leads back to the page. */
+  const out = new Steps((by) => by < 0 && go("back"), true);
 
   function handle(action: Action) {
     switch (action) {
@@ -128,6 +153,7 @@
   function leave() {
     level = "page";
     row = null;
+    led.free();
   }
 
   // The rows stand from the top; one that would end under the screen's foot
@@ -136,6 +162,8 @@
   let room = $state(0);
   let height = $state(0);
   let shift = $state(0);
+  /** Two fingers take them anywhere. */
+  const led = new Led(() => shift, () => height - room);
   $effect(() => {
     void height;
     const chosen = column.children[index] as HTMLElement | undefined;
@@ -177,6 +205,7 @@
 {#snippet badge(a: Achievement, i: number)}
   <div
     class="badge"
+    data-spot="achievements {i}"
     class:locked={a.unlockedAt === null}
     class:rare={isRare(a)}
     class:focused={shown && active === "achievements" && i === at.achievements}
@@ -189,6 +218,7 @@
   <!-- The small copy at once, the picture itself over it once read. -->
   <div
     class="shot"
+    data-spot="screenshots {i}"
     class:focused={shown && active === "screenshots" && i === at.screenshots}
     style:background-image="url({JSON.stringify(imageSources([s.thumbnail])[0])})"
   >
@@ -201,7 +231,7 @@
 
   <div class="window">
     <div class="room" bind:clientHeight={room}>
-      <div class="rows" bind:this={column} bind:clientHeight={height} style:transform="translateY({-shift}px)">
+      <div class="rows" class:led={led.at !== null} bind:this={column} bind:clientHeight={height} style:transform="translateY({-led.now}px)">
         {#each rows as name, i (name)}
           <section class:resting={name !== active} style:--order={i}>
             {#if name === "achievements"}
@@ -210,7 +240,7 @@
               <div class="badges">
                 {#key `${show} ${sort}`}
                   <div in:fade={{ duration: duration.element }} out:fade={{ duration: duration.micro }}>
-                    <Strip items={badges} key={(a) => a.id} at={at.achievements} item={badge} />
+                    <Strip bind:this={strips.achievements} items={badges} key={(a) => a.id} at={at.achievements} item={badge} />
                   </div>
                 {/key}
               </div>
@@ -231,17 +261,17 @@
               {/if}
             {:else if name === "screenshots"}
               <h2>{say.common.screenshots}<em>{shots.length}</em></h2>
-              <Strip items={shots} key={(s) => s.image.value} at={at.screenshots} item={shot} />
+              <Strip bind:this={strips.screenshots} items={shots} key={(s) => s.image.value} at={at.screenshots} item={shot} />
             {:else if name === "manual"}
               <h2>{say.common.manual}<em>{manual?.own ? say.game.manualOwn : say.game.manualSteam}</em></h2>
               <!-- The booklet, closed, in the game's cover: it lifts its cover when chosen. -->
-              <div class="booklet" class:focused={shown && active === "manual"}>
+              <div class="booklet" data-spot="manual" class:focused={shown && active === "manual"}>
                 <div class="sheets"></div>
                 <div class="front"><FallbackImage sources={imageSources(game.artwork.cover)} alt="" /></div>
               </div>
             {:else}
               <h2>{say.game.about}</h2>
-              <div class="about" class:focused={shown && active === "about"}>
+              <div class="about" data-spot="about" class:focused={shown && active === "about"}>
                 {#if description}<p class="description">{description}</p>{/if}
                 <dl>
                   {#each facts as fact (fact.name)}
@@ -342,6 +372,11 @@
     flex-direction: column;
     gap: 4.2vh;
     transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  /* Two fingers take it along: close behind them, and softly to its end. */
+  .rows.led {
+    transition-duration: var(--motion-micro);
   }
 
   /* The rows come up one after another, and go back down together. */

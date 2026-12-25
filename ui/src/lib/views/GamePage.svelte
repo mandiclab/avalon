@@ -41,6 +41,7 @@
   import { say } from "../lang";
   import { duration, easing } from "../motion";
   import { listed, padSupport } from "../padSupport";
+  import { go, Steps, takeSpots } from "../pointer.svelte";
   import { caseWidth, type Case } from "../shelfThemes.svelte";
   import { stage } from "../stage.svelte";
   import type { Achievement, Game, GameDetails, Manual, PatchNotes, StorePage } from "../types";
@@ -276,7 +277,27 @@
   /** The cursor is on the options button, not on Play. */
   let onMenu = $state(false);
 
-  $effect(() => onAction(handle));
+  let page: HTMLElement;
+  /** Two fingers up bring what is under it. */
+  const further = new Steps((by) => by > 0 && rows.length > 0 && settled && go("down"), true);
+  $effect(() => {
+    const stops = [
+      onAction(handle),
+      takeSpots({
+        root: () => page,
+        here: () => (onMenu ? "options" : "play"),
+        choose: (spot) => {
+          if (spot !== "below") onMenu = spot === "options";
+        },
+        press: (spot) => {
+          if (spot === "below") go("down");
+          return spot === "below";
+        },
+        scroll: (_, y) => further.by(y),
+      }),
+    ];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
 
   function handle(action: Action) {
     if (closing) return cue(null);
@@ -318,6 +339,7 @@
 
 <div
   class="page"
+  bind:this={page}
   class:closing
   class:deep
   class:manual={level === "manual"}
@@ -368,7 +390,7 @@
         </p>
         <div class="actions rise" style:--order={1}>
           <!-- Play: white, a solid triangle beside the word. Not installed: Install. -->
-          <div class="play" class:chosen={!onMenu && !deep} role="button" aria-label={play}>
+          <div class="play" class:chosen={!onMenu && !deep} data-spot="play" role="button" aria-label={play}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               {#if version.installed}
                 <path class="solid" d="M8 5l11 7-11 7z" />
@@ -378,7 +400,7 @@
             </svg>
             <span>{play}</span>
           </div>
-          <div class="more" class:chosen={onMenu && !deep} role="button" aria-label={say.common.options}>
+          <div class="more" class:chosen={onMenu && !deep} data-spot="options" role="button" aria-label={say.common.options}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h14M5 12h14M5 16.5h14" /></svg>
           </div>
         </div>
@@ -398,7 +420,7 @@
         </div>
       {/if}
       {#if known.ready && rows.length > 0}
-        <div class="below" in:fade={soft} out:fade={{ duration: duration.micro }}>
+        <div class="below" data-spot="below" in:fade={soft} out:fade={{ duration: duration.micro }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
           {rows.map((row) => ROW_NAMES[row]).join(" · ")}
         </div>

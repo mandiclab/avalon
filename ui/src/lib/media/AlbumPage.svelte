@@ -1,6 +1,7 @@
 <script lang="ts">
   import { cue } from "../audio";
   import { onAction, type Action } from "../input";
+  import { listSpots, takeSpots } from "../pointer.svelte";
   import { say } from "../lang";
   import { clock, heard, media } from "../media.svelte";
   import { lasting } from "../format";
@@ -28,8 +29,11 @@
   const mixed = $derived(new Set(album.songs.map((song) => song.artist)).size > 1);
 
   $effect(() => {
-    if (!covered) return onAction(handle);
+    if (covered) return;
+    const stops = [onAction(handle), takeSpots(listSpots(() => list, (row) => (at = row)))];
+    return () => stops.reverse().forEach((stop) => stop());
   });
+  let list = $state<Rows>();
 
   function handle(action: Action) {
     switch (action) {
@@ -64,7 +68,7 @@
     <p class="dim">{[album.year, say.counted.music(album.songs.length), lasting(total)].filter(Boolean).join(" · ")}</p>
   </aside>
   <div class="songs">
-    <Rows count={album.songs.length} {at} rowVh={6.8} seen={11}>
+    <Rows bind:this={list} count={album.songs.length} {at} rowVh={6.8} seen={11}>
       {#snippet row(i)}
         {@const song = album.songs[i]}
         <div class="song" class:focused={i === at}>

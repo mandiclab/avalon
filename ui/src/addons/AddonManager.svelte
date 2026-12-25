@@ -6,6 +6,7 @@
   import type { Action } from "../lib/input";
   import { say } from "../lib/lang";
   import { duration } from "../lib/motion";
+  import { Led, type Spots } from "../lib/pointer.svelte";
   import { addonUrl, addons, type Addon, type AddonSetting } from "./api";
   import { refreshAddons } from "./host.svelte";
 
@@ -226,7 +227,34 @@
 
   // The list glides so the focused row stays in view.
   const VISIBLE_ABOVE = 3;
-  const offset = $derived(Math.max(0, index - VISIBLE_ABOVE));
+  /** Rows gone up; two fingers take them anywhere. */
+  const led = new Led(() => Math.max(0, index - VISIBLE_ABOVE), () => list.length + 1 - ROWS_SEEN);
+  const ROWS_SEEN = 5;
+  /** A row and the gap after it. */
+  const ROW_VH = 14.2;
+
+  /** For a touchpad: a row, or in it its switch or its options; in an open menu what that has. */
+  export const spots: Spots = {
+    here: () =>
+      menu !== null ? (onSquares ? `square ${column}` : `option ${menu - squaresLine}`) : focused ? `${part} ${index}` : `toggle ${index}`,
+    choose: (spot) => {
+      const [what, at] = [spot.split(" ")[0], Number(spot.split(" ")[1])];
+      if (what === "square" || what === "option") {
+        const line = what === "square" ? 0 : at + squaresLine;
+        if (line !== menu) [confirming, notice] = [false, null];
+        menu = line;
+        if (what === "square") column = at;
+        return;
+      }
+      // An open menu is left with B, or by going to another row.
+      if (menu !== null && at === index) return;
+      closeMenu();
+      index = at;
+      part = what as "toggle" | "options";
+    },
+    scroll: (_, y) => led.by((y / innerHeight) * (100 / ROW_VH)),
+    led,
+  };
 </script>
 
 {#snippet optionsMenu()}
@@ -238,6 +266,7 @@
           {#each toggles as toggle, t (toggle.setting.id)}
             <li
               class="square"
+              data-spot="square {t}"
               class:on={toggle.on}
               class:chosen={onSquares && column === t}
               aria-label="{toggle.setting.name}: {toggle.on ? say.common.on : say.common.off}"
@@ -252,7 +281,7 @@
     {/if}
     <ul class="bars">
       {#each options as option, o (option.label)}
-        <li class:chosen={menu === o + squaresLine} class:danger={option.danger}>
+        <li data-spot="option {o}" class:chosen={menu === o + squaresLine} class:danger={option.danger}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={option.icon} /></svg>
           {menu === o + squaresLine && notice ? notice : option.label}
         </li>
@@ -262,8 +291,8 @@
 {/snippet}
 
 <div class="manager">
-  <ul class="rows" style:--offset={offset}>
-    <li class="row" class:focused={active && index === 0}>
+  <ul class="rows" class:led={led.at !== null} style:--offset={led.now}>
+    <li class="row" data-spot="toggle 0" class:focused={active && index === 0}>
       <div class="plate"></div>
       <div class="icon plus">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" /></svg>
@@ -281,7 +310,7 @@
 
     {#each list as addon, i (addon.id)}
       {@const rowFocused = active && index === i + 1}
-      <li class="row" class:focused={rowFocused} class:off={!addon.enabled}>
+      <li class="row" data-spot="toggle {i + 1}" class:focused={rowFocused} class:off={!addon.enabled}>
         <div class="plate">
           {#if addon.banner}
             <div class="banner" style:background-image="url('{addonUrl(addon.id, addon.banner)}')"></div>
@@ -302,7 +331,7 @@
 
         <div class="controls">
           <Switch on={addon.enabled} chosen={rowFocused && part === "toggle" && menu === null} />
-          <div class="options" class:chosen={rowFocused && part === "options"} aria-label={say.common.options}>
+          <div class="options" data-spot="options {i + 1}" class:chosen={rowFocused && part === "options"} aria-label={say.common.options}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </div>
           {#if rowFocused && menu !== null}
@@ -331,6 +360,11 @@
     list-style: none;
     transform: translateY(calc(var(--offset) * -1 * (var(--row) + var(--row-gap))));
     transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  /* Two fingers take it along: close behind them, and softly to its end. */
+  .rows.led {
+    transition-duration: var(--motion-micro);
   }
 
   /* A focused row grows a little on every side, like a focused game. */

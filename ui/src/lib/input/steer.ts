@@ -57,6 +57,8 @@ let taken: { what: Steered; by: ReturnType<typeof listener> } | null = null;
 // The stick that asked for steering (up, to explore) is still tilted: it only
 // steers once it has been let go.
 let armed = false;
+/** How far fingers on a touchpad have taken it since that was last asked for. */
+const drawn = { x: 0, y: 0, turn: 0, tilt: 0 };
 /** Something has been steered since steering was taken. */
 let moved = false;
 let onMoved: (() => void) | undefined;
@@ -74,6 +76,7 @@ export function takeSteering(what: Steered, whenMoved?: () => void): () => void 
   armed = false;
   moved = false;
   onMoved = whenMoved;
+  dragged();
   letGo();
   Object.assign(pad, { x: 0, y: 0, zoom: 0, turn: 0, tilt: 0 });
   padCross(0, 0);
@@ -179,6 +182,20 @@ export function steer(): Steer {
     turn: clamp(pad.turn + count(TURN_RIGHT) - count(TURN_LEFT)),
     tilt: clamp(pad.tilt + count(TILT_UP) - count(TILT_DOWN)),
   };
+}
+
+/** From a touchpad: one finger takes what is steered along (`x`, `y`), two turn and tilt it; in screen heights. */
+export function touchSteer(by: Partial<typeof drawn>): void {
+  if (!steering()) return;
+  for (const way of Object.keys(by) as (keyof typeof drawn)[]) drawn[way] += by[way]!;
+  markSteered();
+}
+
+/** How far fingers have taken it since this was last asked. */
+export function dragged(): typeof drawn {
+  const by = { ...drawn };
+  Object.assign(drawn, { x: 0, y: 0, turn: 0, tilt: 0 });
+  return by;
 }
 
 /** From the gamepad poll: the raw sticks and triggers. Returns whether they are in use. */

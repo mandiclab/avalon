@@ -5,6 +5,7 @@
   import { onAction, type Action } from "../input";
   import { duration } from "../motion";
   import { nextInDirection, placeIn, type Place } from "../navigation";
+  import { Led, takeSpots } from "../pointer.svelte";
   import { glide, type Glider } from "../scroll";
   import { stage } from "../stage.svelte";
   import Art from "./Art.svelte";
@@ -76,18 +77,25 @@
   });
 
   const spot = $derived(spots[index]);
-  const top = $derived(spot ? Math.max(Math.min(spot.y - screenHeight * 0.58, sheetHeight - screenHeight), 0) : 0);
+  // Two fingers take the sheet anywhere.
+  const led = new Led(
+    () => (spot ? Math.max(Math.min(spot.y - screenHeight * 0.58, sheetHeight - screenHeight), 0) : 0),
+    () => sheetHeight - screenHeight,
+  );
+  const top = $derived(led.now);
   let glider: Glider | undefined;
   $effect(() => {
     if (!spot) return;
     glider ??= glide(sheet);
-    glider.to(top);
+    glider.to(top, led.at !== null);
   });
   $effect(() => () => glider?.stop());
 
-  const NEAR_SCREENS = 1.1;
+  const NEAR_SCREENS = 1.2;
+  /** Where the sheet is to a quarter of a screen: not every little move of it is a reason to look which. */
+  const about = $derived((Math.round((top / screenHeight) * 4) / 4) * screenHeight);
   const drawn = $derived(
-    new Set(spots.filter(({ y }) => Math.abs(y - top - screenHeight / 2) < screenHeight * NEAR_SCREENS).map(({ key }) => key)),
+    new Set(spots.filter(({ y }) => Math.abs(y - about - screenHeight / 2) < screenHeight * NEAR_SCREENS).map(({ key }) => key)),
   );
 
   /** Cards scrolling up fade out before they reach the words, between these (vh from the top). */
@@ -101,7 +109,15 @@
   const veiled = $derived(here && art !== undefined && stage.sheet !== null);
 
   $effect(() => {
-    if (!covered) return onAction(handle);
+    if (covered) return;
+    const stops = [onAction(handle), takeSpots({
+        root: () => sheet,
+        here: () => entry?.key,
+        choose: (key) => (focusKey = key),
+        scroll: (_, y) => led.by(y),
+        led,
+      })];
+    return () => stops.reverse().forEach((stop) => stop());
   });
 
   function handle(action: Action) {
@@ -144,7 +160,7 @@
         <div class="grid" style={cardStyle(section)} style:gap="{GAP_VH + 0.4}vh {GAP_VH}vh">
           {#each section.items as item (item.key)}
             {@const key = `${section.key}/${item.key}`}
-            <div class="slot" data-key={key}>
+            <div class="slot" data-key={key} data-spot={key}>
               {#if drawn.has(key)}
                 <Card {item} named={CARD[section.shape].named} focused={entry?.key === key} />
               {/if}

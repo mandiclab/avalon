@@ -10,7 +10,7 @@
 // stronger until it comes up.
 
 import { cubicInOut, cubicOut } from "svelte/easing";
-import { steer } from "../../lib/input";
+import { dragged, steer } from "../../lib/input";
 import { BEAT_MS, EARLY_MS } from "../../lib/drift";
 import { duration } from "../../lib/motion";
 import { pace } from "../../lib/pace";
@@ -64,6 +64,9 @@ const ZOOM_SPEED = 2.2;
 /** A full tilt of the right stick turns the scene this fast across, and tilts it this fast up and down (radians a second). */
 const TURN_SPEED = 0.7;
 const TILT_SPEED = 0.5;
+/** Two fingers on a touchpad: how far round (radians) for a screen's height of their way. */
+const FINGER_TURN = 1.4;
+const FINGER_TILT = 0.8;
 /** The camera follows with this time constant (s): it eases in and never overshoots. */
 const FOLLOW_S = 0.16;
 
@@ -774,6 +777,8 @@ export class Space {
       const input = steer();
       steered = input.x !== 0 || input.y !== 0 || input.zoom !== 0;
       steered = steered || input.turn !== 0 || input.tilt !== 0;
+      const finger = dragged();
+      steered = steered || Object.values(finger).some((by) => by !== 0);
       if (steered) this.found = null;
       const found = this.found && this.lives.find((live) => live.body.game.id === this.found);
       if (found) {
@@ -790,12 +795,13 @@ export class Space {
       // As a camera going round: right takes it round to the right, the near side sliding left.
       // Settings can turn the right stick the other way round.
       const way = settings.invertRotation ? -1 : 1;
-      aim.turn -= way * input.turn * TURN_SPEED * dt;
-      aim.tilt = Math.min(Math.max(aim.tilt + way * input.tilt * TILT_SPEED * dt, TILT_LOW), TILT_HIGH);
+      aim.turn -= way * input.turn * TURN_SPEED * dt + finger.turn * FINGER_TURN;
+      aim.tilt = Math.min(Math.max(aim.tilt + way * input.tilt * TILT_SPEED * dt + finger.tilt * FINGER_TILT, TILT_LOW), TILT_HIGH);
       // The stick moves across and into the screen as it is turned now.
       const k = Math.exp(aim.zoom);
-      const across = (input.x * PAN_SPEED * this.height * dt) / k;
-      const deep = -(input.y * PAN_SPEED * this.height * dt) / (k * Math.sin(aim.tilt));
+      // A finger on a touchpad holds what is under it, so that goes with it.
+      const across = ((input.x * PAN_SPEED * dt - finger.x) * this.height) / k;
+      const deep = -((input.y * PAN_SPEED * dt - finger.y) * this.height) / (k * Math.sin(aim.tilt));
       const [ct, st] = [Math.cos(aim.turn), Math.sin(aim.turn)];
       // No further out than the system, or than a wanderer gone to out there.
       aim.cx = clamp(aim.cx + across * ct + deep * st, Math.max(this.halfWidth, Math.abs(aim.cx)));

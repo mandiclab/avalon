@@ -25,6 +25,8 @@
     gameId?: string;
     /** On screen elsewhere (on its game's page): not drawn here. */
     away?: boolean;
+    /** Its name for a touchpad's pearl (lib/pointer.svelte.ts). */
+    spot?: string;
     children: Snippet;
   }
 
@@ -40,6 +42,7 @@
     label,
     gameId,
     away = false,
+    spot,
     children,
   }: Props = $props();
 
@@ -71,6 +74,7 @@
   class:place
   class:away
   aria-label={label}
+  data-spot={spot}
   data-game={gameId}
   data-nav
 >

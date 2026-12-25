@@ -7,6 +7,7 @@
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
   import { duration, textRise } from "../motion";
+  import { takeSpots } from "../pointer.svelte";
   import { letPhonesGo, letPhonesIn, phones, phoneState, renewCode, type PhoneState } from "../phone.svelte";
 
   // A phone as the remote: the code its camera reads, how to, and the phones
@@ -75,7 +76,11 @@
   let cursor = $state(0);
   const at = $derived(Math.min(cursor, options.length - 1));
 
-  $effect(() => onAction(handle));
+  let list = $state<HTMLElement>();
+  $effect(() => {
+    const stops = [onAction(handle), takeSpots({ root: () => list, here: () => `${at}`, choose: (spot) => (cursor = Number(spot)) })];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
 
   function handle(action: Action) {
     switch (action) {
@@ -135,9 +140,9 @@
         <p class="quiet">{navigator.userAgent.includes("Windows") ? say.phone.asksOnce : say.phone.sameWifi}</p>
       {/if}
 
-      <ul class="options">
+      <ul class="options" bind:this={list}>
         {#each options as { label }, i (label)}
-          <li class:focused={i === at} in:textRise>{label}</li>
+          <li data-spot={i} class:focused={i === at} in:textRise>{label}</li>
         {/each}
       </ul>
 

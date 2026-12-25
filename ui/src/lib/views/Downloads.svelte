@@ -8,6 +8,7 @@
   import { transfers, type Transfer } from "../downloads.svelte";
   import { lasting, size } from "../format";
   import { onAction, type Action } from "../input";
+  import { listSpots, takeSpots } from "../pointer.svelte";
   import { say } from "../lang";
   import Rows from "../media/Rows.svelte";
   import type { Game, GameId, Room } from "../types";
@@ -89,7 +90,11 @@
   });
   const chosen = $derived(rows[at]?.heading === null ? rows[at] : null);
 
-  $effect(() => onAction(handle));
+  let list = $state<Rows>();
+  $effect(() => {
+    const stops = [onAction(handle), takeSpots(listSpots(() => list, (row) => (focus = rows[row].key)))];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
 
   function handle(action: Action) {
     switch (action) {
@@ -144,7 +149,7 @@
 
   <section class="list">
     {#if room}
-      <Rows count={rows.length} {at} rowVh={10.4} seen={7.8}>
+      <Rows bind:this={list} count={rows.length} {at} rowVh={10.4} seen={7.8} still={(i) => !rows[i] || rows[i].heading !== null}>
         {#snippet row(i)}
           {@const one = rows[i]}
           {#if one?.heading}

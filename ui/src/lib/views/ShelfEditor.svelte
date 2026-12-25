@@ -7,6 +7,7 @@
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
   import { glide } from "../motion";
+  import { Led, takeSpots } from "../pointer.svelte";
   import type { Shelf } from "../types";
 
   // The Library's shelves (Steam collections), one row each like Settings: its
@@ -39,7 +40,31 @@
     cue("pickup");
   }
 
-  $effect(() => onAction(handle));
+  /** Rows gone up; two fingers take them anywhere. */
+  const led = new Led(() => Math.max(index - 4, 0), () => rows.length - 7.5);
+  let list: HTMLElement;
+  $effect(() => {
+    const stops = [
+      onAction(handle),
+      takeSpots({
+        root: () => list,
+        here: () => rows[index]?.id,
+        carries: () => draft !== null,
+        choose: (id) => {
+          const to = rows.findIndex((shelf) => shelf.id === id);
+          if (!draft) focusId = id;
+          else if (to !== -1) {
+            const next = [...draft];
+            next.splice(to, 0, ...next.splice(index, 1));
+            draft = next;
+          }
+        },
+        scroll: (_, y) => led.by((y / innerHeight) * (100 / 10.2)),
+        led,
+      }),
+    ];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
 
   function handle(action: Action) {
     if (draft) return carry(action, draft);
@@ -135,9 +160,9 @@
   {#if rows.length === 0}
     <p class="empty">{say.shelves.none}</p>
   {/if}
-  <ul class="rows" style:--index={index}>
+  <ul class="rows" class:led={led.at !== null} style:--first={led.now} bind:this={list}>
     {#each rows as shelf, i (shelf.id)}
-      <li class="row" class:focused={index === i} class:carried={draft !== null && index === i} animate:flip={glide}>
+      <li class="row" data-spot={shelf.id} class:focused={index === i} class:carried={draft !== null && index === i} animate:flip={glide}>
         <div class="plate"></div>
         <div class="text">
           <span class="name">{shelf.name}</span>
@@ -184,8 +209,13 @@
     margin: 0;
     padding: 1vh 0;
     list-style: none;
-    transform: translateY(calc(max(var(--index) - 4, 0) * -10.2vh));
+    transform: translateY(calc(var(--first) * -10.2vh));
     transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  /* Two fingers take it along: close behind them, and softly to its end. */
+  .rows.led {
+    transition-duration: var(--motion-micro);
   }
 
   .row {

@@ -14,6 +14,7 @@
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
   import { surface } from "../motion";
+  import { takeSpots, tappable } from "../pointer.svelte";
   import { settings } from "../settings.svelte";
 
   // What each controller has of its own: the name, the colour and the look of
@@ -52,8 +53,17 @@
   /** The name while it is being written. */
   let written = $state<Line | null>(null);
   $effect(() => {
-    if (!written) return onAction(handle);
+    if (written) return;
+    const stops = [onAction(handle), takeSpots({ root: () => list, here: () => `${ROWS.indexOf(row)}`, choose: (spot) => (at = Number(spot)) })];
+    return () => stops.reverse().forEach((stop) => stop());
   });
+  let list = $state<HTMLElement>();
+  /** What a finger does on one of a row's own. */
+  const does = (what: () => void) =>
+    tappable(() => {
+      cue("move");
+      what();
+    });
 
   function handle(action: Action) {
     switch (action) {
@@ -137,7 +147,7 @@
     <ul class="pads">
       {#each pads as one (one.id)}
         {@const { name, colour } = cursorOf(one.id)}
-        <li class:chosen={one === pad} style:--own={colour}>
+        <li class:chosen={one === pad} {@attach does(() => (picked = one.id))} style:--own={colour}>
           <span class="sign"><PadSign kind={one.family} /></span>
           <div>
             <b>{name}</b>
@@ -147,9 +157,9 @@
       {/each}
     </ul>
 
-    <ul class="rows">
-      {#each ROWS as { key, name, about } (key)}
-        <li class:focused={row.key === key} class:dim={key === "light" && !settings.padLight}>
+    <ul class="rows" bind:this={list}>
+      {#each ROWS as { key, name, about }, i (key)}
+        <li data-spot={i} class:focused={row.key === key} class:dim={key === "light" && !settings.padLight}>
           <div class="what">
             <b>{name}</b>
             <small>{about}</small>
@@ -159,13 +169,13 @@
           {:else if key === "colour"}
             <div class="swatches">
               {#each COLOUR_NAMES as one (one)}
-                <i class:chosen={one === colour} class:taken={!free.includes(one)} style:background={COLOURS[one].screen}></i>
+                <i {@attach does(() => free.includes(one) && choose(pad.key, "colour", one))} class:chosen={one === colour} class:taken={!free.includes(one)} style:background={COLOURS[one].screen}></i>
               {/each}
             </div>
           {:else if key === "frame"}
             <div class="frames">
               {#each FRAMES as one (one)}
-                <span class:chosen={one === cursor.frame}>{say.controllers.frames[one]}</span>
+                <span {@attach does(() => choose(pad.key, "frame", one))} class:chosen={one === cursor.frame}>{say.controllers.frames[one]}</span>
               {/each}
             </div>
           {:else}

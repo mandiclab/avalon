@@ -3,6 +3,7 @@
   import Hints, { type Hint } from "../components/Hints.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import { onAction, type Action } from "../input";
+  import { listSpots, takeSpots } from "../pointer.svelte";
   import { FOLDER, KIND } from "./kinds";
   import { places, type Kind, type Place } from "./library.svelte";
   import ListRow from "./ListRow.svelte";
@@ -50,7 +51,11 @@
   }
   read(null, 0);
 
-  $effect(() => onAction(handle));
+  let shown = $state<Rows>();
+  $effect(() => {
+    const stops = [onAction(handle), takeSpots(listSpots(() => shown, (row) => (at = row)))];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
 
   function handle(action: Action) {
     switch (action) {
@@ -137,7 +142,7 @@
   <p>{inside ? inside.path : KIND[kind].where}</p>
   {#if list}
     {#key inside}
-      <Rows {count} {at} rowVh={10.8} seen={7}>
+      <Rows bind:this={shown} {count} {at} rowVh={10.8} seen={7}>
         {#snippet row(i)}
           {@const own = i < before}
           {@const one = own ? inside : list?.[i - before]}

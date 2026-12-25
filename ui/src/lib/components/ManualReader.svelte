@@ -9,6 +9,7 @@
   import { say } from "../lang";
   import type { Book } from "../manual/book";
   import { duration } from "../motion";
+  import { go, Steps, takeSpots } from "../pointer.svelte";
   import type { Game } from "../types";
   import Hints from "./Hints.svelte";
 
@@ -75,7 +76,16 @@
   });
 
   // Subscribed last, so the page underneath gets nothing while this is open.
-  $effect(() => onAction(handle));
+  $effect(() => {
+    // Fingers leaf through it; looked at closely, they move the page. A tap looks closely.
+    const take = (x: number, y: number) => {
+      if (close) book?.drag(x / innerHeight, y / innerHeight);
+      else leaf.by(-x);
+    };
+    const stops = [onAction(handle), takeSpots({ drag: take, scroll: (x, y) => take(-x, -y), taps: true })];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
+  const leaf = new Steps((by) => go(by > 0 ? "right" : "left"), true);
   $effect(() => holdPage());
 
   /** How often the stick and the triggers are asked (ms): as often as they are read. */

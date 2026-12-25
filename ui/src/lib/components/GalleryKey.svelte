@@ -66,7 +66,7 @@
   <p>{say.artwork.keyAbout}</p>
   <Field {written} chosen={way === -1} hint={say.artwork.keyHint} />
   {#each WAYS as { label, icon }, i (label)}
-    <div class="way" class:focused={way === i}>
+    <div class="way" data-spot="suggestion {i}" class:focused={way === i}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
       {label}
     </div>
@@ -88,6 +88,7 @@
       way = ((way + 1 + by + WAYS.length + 1) % (WAYS.length + 1)) - 1;
       return way >= 0 ? "suggestion" : "nothing";
     },
+    point: (at) => (way = at),
     close: onClose,
   }}
 />

@@ -10,6 +10,7 @@
   import { FOLDER, KIND } from "../media/kinds";
   import { addFolders, library, readLibrary, removeFolder, type Kind, type Source } from "../media/library.svelte";
   import ListRow from "../media/ListRow.svelte";
+  import { listSpots, takeSpots } from "../pointer.svelte";
   import Rows from "../media/Rows.svelte";
 
   // The folders of one part of Media: only those the user added to it. The last
@@ -35,8 +36,11 @@
   untrack(() => library.all ?? run(readLibrary));
 
   $effect(() => {
-    if (!covered && !picking) return onAction(handle);
+    if (covered || picking) return;
+    const stops = [onAction(handle), takeSpots(listSpots(() => list, (row) => (at = row)))];
+    return () => stops.reverse().forEach((stop) => stop());
   });
+  let list = $state<Rows>();
 
   function handle(action: Action) {
     switch (action) {
@@ -106,7 +110,7 @@
     <Hints {hints} />
   </header>
   <main>
-    <Rows count={sources.length + 1} {at} rowVh={10.8} seen={7}>
+    <Rows bind:this={list} count={sources.length + 1} {at} rowVh={10.8} seen={7}>
       {#snippet row(i)}
         {@const source = sources[i]}
         {#if source}

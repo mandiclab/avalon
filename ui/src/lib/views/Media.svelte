@@ -373,6 +373,14 @@
     picked = next.id as Tab;
   }
 
+  function toTab(to: Tab) {
+    if (to === tab) return;
+    const at = (id: Tab) => tabs.findIndex((one) => one.id === id);
+    cue("move");
+    way = at(to) > at(tab) ? 1 : -1;
+    picked = to;
+  }
+
   function enter(kind: Kind) {
     cue("enter");
     way = 1;
@@ -664,7 +672,7 @@
 <header>
   <ScreenTitle place="media" name={tickets ? say.tickets.title : say.places.media} />
   {#if !page && !tickets && all}
-    <div class="tabs" transition:fade={{ duration: duration.micro }}><Tabs {tabs} chosen={tab} /></div>
+    <div class="tabs" transition:fade={{ duration: duration.micro }}><Tabs {tabs} chosen={tab} onChoose={(id) => !resting && toTab(id as Tab)} /></div>
   {/if}
   <div class="hints"><Hints {hints} /></div>
 </header>

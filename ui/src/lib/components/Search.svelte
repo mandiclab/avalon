@@ -118,7 +118,7 @@
   <Field {written} chosen={index === -1} hint={say.places.search} />
   <ul>
     {#each rows as row, i (row.key)}
-      <li class:focused={i === index} class:next={i === 0 && index === -1} in:textRise>
+      <li data-spot="suggestion {i}" class:focused={i === index} class:next={i === 0 && index === -1} in:textRise>
         <span class="art" class:sign={!row.thing}>
           {#if row.thing}
             <Picture images={row.images} file={row.file} whole={row.thing.kind !== "video"} title={row.thing.kind === "game" ? "" : row.title} icon={row.icon} />
@@ -145,6 +145,7 @@
     enter: go,
     move: (by) => (written = moved(written, by)),
     step,
+    point: (at) => (index = at),
     close: onClose,
   }}
 />

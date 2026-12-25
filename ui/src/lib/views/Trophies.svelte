@@ -8,6 +8,7 @@
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
   import { textRise } from "../motion";
+  import { Led, takeSpots } from "../pointer.svelte";
   import { glide, type Glider } from "../scroll";
   import { HIDE } from "../shapes";
   import { stage } from "../stage.svelte";
@@ -99,14 +100,27 @@
   let sheet: HTMLElement;
   let glider: Glider | undefined;
   let screenHeight = $state(window.innerHeight);
+  let sheetHeight = $state(0);
+  /** Two fingers take the cabinet anywhere. */
+  const led = new Led(
+    () => (Math.max(row - 1, 0) * SHELF_VH * screenHeight) / 100,
+    () => sheetHeight - screenHeight,
+  );
+  /** The shelf in the middle of the screen, or the one with the cursor. */
+  const middle = $derived(led.at === null ? row : Math.round((led.now / screenHeight) * (100 / SHELF_VH)) + 1);
   $effect(() => {
     glider ??= glide(sheet);
-    glider.to((Math.max(row - 1, 0) * SHELF_VH * screenHeight) / 100);
+    glider.to(led.now, led.at !== null);
   });
   $effect(() => () => glider?.stop());
 
   $effect(() => {
-    if (!inHand) return onAction(handle);
+    if (inHand) return;
+    const stops = [
+      onAction(handle),
+      takeSpots({ root: () => sheet, here: () => `${at}`, choose: (spot) => to(Number(spot)), scroll: (_, y) => led.by(y), led }),
+    ];
+    return () => stops.reverse().forEach((stop) => stop());
   });
 
   function handle(action: Action) {
@@ -122,6 +136,7 @@
       case "confirm":
         if (onCard) {
           cue("enter");
+          led.free();
           [away, last, focus] = [true, 0, null];
         } else if (chosen && studio) {
           cue("enter");
@@ -146,6 +161,7 @@
   }
 
   function leaveAway() {
+    led.free();
     [away, focus] = [false, putAway.length > 0 ? CARD : null];
     last = Math.max(count - 1, 0);
   }
@@ -194,14 +210,14 @@
 <svelte:window bind:innerHeight={screenHeight} />
 
 <main class:masked={!stage.sheet} class:held style:--from="{FADE.from}vh" style:--gone="{FADE.gone}vh">
-  <div class="sheet" bind:this={sheet} style:padding-top="{TOP_VH}vh" style:--shelf="{SHELF_VH}vh" style:--columns={COLUMNS}>
+  <div class="sheet" bind:this={sheet} bind:offsetHeight={sheetHeight} style:padding-top="{TOP_VH}vh" style:--shelf="{SHELF_VH}vh" style:--columns={COLUMNS}>
     {#each { length: rows }, i}
       <!-- Only the shelves on the screen, and one more each way, are filled. -->
       <section>
-        {#if Math.abs(i - row) <= 2}
+        {#if Math.abs(i - middle) <= 2}
           {#each shown.slice(i * COLUMNS, (i + 1) * COLUMNS) as { id, game, story, metal }, k (id)}
             {@const focused = i * COLUMNS + k === at}
-            <div class="place" class:focused>
+            <div class="place" class:focused data-spot={i * COLUMNS + k}>
               <span class="pool"></span>
               <div class="stands">
                 {#if studio}
@@ -213,7 +229,7 @@
             </div>
           {/each}
           {#if card && i === rows - 1}
-            <div class="place" class:focused={onCard}>
+            <div class="place" class:focused={onCard} data-spot={shown.length}>
               <span class="pool"></span>
               <div class="card">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d={HIDE} /></svg>

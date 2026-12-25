@@ -7,6 +7,7 @@
   import { api } from "../api";
   import { cue, setMasterVolume, setVolumes } from "../audio";
   import Hints from "../components/Hints.svelte";
+  import Pointer from "../components/Pointer.svelte";
   import Menu, { type MenuOption } from "../components/Menu.svelte";
   import ViewMenu from "../components/ViewMenu.svelte";
   import { sendErrand, type Errand } from "../errand";
@@ -778,6 +779,8 @@
     />
   </div>
 {/if}
+
+<Pointer />
 
 {#if covered}
   <div class="cover" transition:fade={{ duration: duration.screen, easing: cubicOut }}>

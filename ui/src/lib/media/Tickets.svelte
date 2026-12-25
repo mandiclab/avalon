@@ -7,6 +7,7 @@
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
   import { duration } from "../motion";
+  import { go, Steps, takeSpots } from "../pointer.svelte";
   import { readTickets, throwTicketAway, type Ticket as OneTicket } from "./library.svelte";
   import Ticket from "./Ticket.svelte";
 
@@ -46,8 +47,12 @@
   });
 
   $effect(() => {
-    if (!covered) return onAction(handle);
+    if (covered) return;
+    const stops = [onAction(handle), takeSpots({ drag: (x) => through.by(-x), scroll: (x) => through.by(x) })];
+    return () => stops.reverse().forEach((stop) => stop());
   });
+  /** The fingers leaf through them. */
+  const through = new Steps((by) => (by > 0 ? at + 1 < count : at > 0) && go(by > 0 ? "right" : "left"));
 
   function handle(action: Action) {
     switch (action) {

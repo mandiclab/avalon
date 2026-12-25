@@ -35,6 +35,7 @@
   import { say } from "../lang";
   import { glide } from "../motion";
   import { nextInDirection, placeIn, type Place } from "../navigation";
+  import { Led, takeSpots } from "../pointer.svelte";
   import { glide as glideSheet, type Glider } from "../scroll";
   import { settings } from "../settings.svelte";
   import { caseDepth, caseWidth } from "../shelfThemes.svelte";
@@ -145,12 +146,17 @@
 
   // The focused cover stands in the middle of the screen, but for the first and last ones.
   const spot = $derived(spots[index]);
-  const top = $derived(spot ? Math.max(Math.min(spot.y - screenHeight / 2, sheetHeight - screenHeight), 0) : 0);
+  // Two fingers take the sheet anywhere.
+  const led = new Led(
+    () => (spot ? Math.max(Math.min(spot.y - screenHeight / 2, sheetHeight - screenHeight), 0) : 0),
+    () => sheetHeight - screenHeight,
+  );
+  const top = $derived(led.now);
   let glider: Glider | undefined;
   $effect(() => {
     if (!spot) return;
     glider ??= glideSheet(sheet);
-    glider.to(top);
+    glider.to(top, led.at !== null);
   });
   $effect(() => () => glider?.stop());
 
@@ -163,9 +169,11 @@
   // Only the games on the screen, and the rows just above and below it, are
   // drawn; the rest are empty places. So the Library opens as quickly with a
   // thousand games as with fifty.
-  const NEAR_SCREENS = 1.1;
+  const NEAR_SCREENS = 1.2;
+  /** Where the sheet is to a quarter of a screen: not every little move of it is a reason to look which. */
+  const about = $derived((Math.round((top / screenHeight) * 4) / 4) * screenHeight);
   const drawn = $derived(
-    new Set(spots.filter(({ y }) => Math.abs(y - top - screenHeight / 2) < screenHeight * NEAR_SCREENS).map(({ key }) => key)),
+    new Set(spots.filter(({ y }) => Math.abs(y - about - screenHeight / 2) < screenHeight * NEAR_SCREENS).map(({ key }) => key)),
   );
 
   // Compact (a setting): boxes stand spines out, as on Home. The chosen one turns
@@ -222,9 +230,35 @@
   const FADE = { from: 21, gone: 14 };
 
   $effect(() => {
-    const stops = [onAction(handle), takeFloor(floor)];
-    return () => stops.forEach((stop) => stop());
+    const stops = [
+      onAction(handle),
+      takeFloor(floor),
+      takeSpots({
+        root: () => sheet,
+        here: () => entry?.key,
+        choose,
+        carries: () => carrying !== null,
+        scroll: (_, y) => led.by(y),
+        led,
+      }),
+    ];
+    return () => stops.reverse().forEach((stop) => stop());
   });
+
+  /** A finger came onto it; one that is carried goes there, within its section. */
+  function choose(key: string) {
+    if (!carrying) {
+      focusKey = key;
+      kept = null;
+      return;
+    }
+    const from = carrying.games.findIndex((game) => game === entry?.game);
+    const to = carrying.games.findIndex((game) => `${carrying!.key}/${game.id}` === key);
+    if (from === -1 || to === -1) return;
+    const next = [...carrying.games];
+    next.splice(to, 0, ...next.splice(from, 1));
+    carrying = { key: carrying.key, games: next };
+  }
 
   /** Options > Move on the focused game: picks it up within its section. */
   export function move() {
@@ -356,6 +390,7 @@
               class:boxed={section.box}
               class:carried={held}
               data-key={key}
+              data-spot={key}
               animate:flip={glide}
             >
               {#if drawn.has(key)}

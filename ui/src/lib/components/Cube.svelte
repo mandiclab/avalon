@@ -20,9 +20,11 @@
     active: boolean;
     /** Only the edge of it looks in: its icon is tucked away, never cut in half. */
     aside: boolean;
+    /** Its name for a touchpad's pearl (lib/pointer.svelte.ts). */
+    spot?: string;
   }
 
-  let { cube, focused, guests, dimmed, active, aside }: Props = $props();
+  let { cube, focused, guests, dimmed, active, aside, spot }: Props = $props();
 </script>
 
 <div
@@ -31,6 +33,7 @@
   class:grown={focused || guests?.length}
   class:dimmed
   class:aside
+  data-spot={spot}
   aria-label={cube.name}
   style:left="{cube.col * (SIDE + GAP)}vh"
   style:top="{cube.row * (SIDE + GAP)}vh"

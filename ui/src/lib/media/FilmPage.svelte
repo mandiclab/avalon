@@ -3,6 +3,7 @@
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
   import { clock } from "../media.svelte";
+  import { takeSpots } from "../pointer.svelte";
   import Backdrop from "./Backdrop.svelte";
   import { begun, filmLine, nameOf, type Film } from "./library.svelte";
   import Name from "./Name.svelte";
@@ -28,8 +29,11 @@
   });
 
   $effect(() => {
-    if (!covered) return onAction(handle);
+    if (covered) return;
+    const stops = [onAction(handle), takeSpots({ root: () => row, here: () => `${at}`, choose: (spot) => (at = Number(spot)) })];
+    return () => stops.reverse().forEach((stop) => stop());
   });
+  let row: HTMLElement;
 
   function handle(action: Action) {
     switch (action) {
@@ -64,9 +68,9 @@
     </p>
     {#if film.about?.description}<p class="description">{film.about.description}</p>{/if}
     {#if film.about?.cast.length}<p class="cast">{say.media.with(film.about.cast.slice(0, 4).join(", "))}</p>{/if}
-    <div class="buttons">
+    <div class="buttons" bind:this={row}>
       {#each buttons as label, i (i)}
-        <span class="button" class:focused={i === at}>{label}</span>
+        <span class="button" data-spot={i} class:focused={i === at}>{label}</span>
       {/each}
     </div>
   </div>

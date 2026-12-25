@@ -12,6 +12,8 @@
      * text, or to nothing.
      */
     step: (by: 1 | -1) => "suggestion" | "text" | "nothing";
+    /** A finger came onto that suggestion (`data-spot="suggestion …"`, counted from 0). */
+    point?: (suggestion: number) => void;
     close: () => void;
   }
 
@@ -27,6 +29,7 @@
   import { say } from "../lang";
   import { duration, easing, surface } from "../motion";
   import { takeWriting } from "../phone.svelte";
+  import { takeSpots } from "../pointer.svelte";
   import { HALF, keyAt, leaned, LAYOUTS, REST, ROWS, settle, type KeyCap, type Layout, type PlacedKey, type Side, type Spot } from "./keys";
 
   // The on-screen keyboard, for both thumbs. Each has its half and rests on the
@@ -105,6 +108,7 @@
     const key = leans ? { x: settle(to.x, before.x - rest.x), y: settle(to.y, before.row - rest.row) } : { x: 0, y: 0 };
     if (leans) {
       away = false;
+      pointed = null;
       lastSide = side;
     }
     if (active[side] !== leans) active[side] = leans;
@@ -130,6 +134,11 @@
     if (button === "left" || button === "right") typist.move(button === "left" ? -1 : 1);
     else away = typist.step(button === "down" ? 1 : -1) === "suggestion";
   }
+
+  // A finger on the touchpad writes too: it goes to a key, or to what is suggested, and a tap types it.
+  let pointed = $state<string | null>(null);
+  const keyName = (key: PlacedKey) => `key ${key.row} ${key.x}`;
+  const suggested = (spot: string) => (spot.startsWith("suggestion ") ? Number(spot.slice(11)) : null);
 
   const written = (key: PlacedKey) => ("text" in key.cap ? (shift === "off" ? key.cap.text : key.cap.text.toUpperCase()) : "");
 
@@ -235,6 +244,25 @@
     const stops = [
       // Every action is this keyboard's while it is open, and the controller with them.
       onAction(() => {}),
+      takeSpots({
+        root: () => document.body,
+        choose: (spot) => {
+          const suggestion = suggested(spot);
+          pointed = suggestion === null ? spot : null;
+          if (suggestion === null) return;
+          typist.point?.(suggestion);
+          away = true;
+        },
+        press: (spot) => {
+          const key = LAYOUTS[layout].find((key) => keyName(key) === spot);
+          if (key) type(key);
+          else if (suggested(spot) !== null) {
+            cue("confirm");
+            typist.enter();
+          }
+          return true;
+        },
+      }),
       takePad({
         press,
         sticks: (left, right, seconds) => {
@@ -280,9 +308,10 @@
       {#each LAYOUTS[layout] as key (`${key.row} ${key.x}`)}
         <span
           class="key"
+          data-spot={keyName(key)}
           class:quiet={!("text" in key.cap)}
           class:lit={("does" in key.cap && key.cap.does === "shift" && shift !== "off") || ("does" in key.cap && key.cap.does === "symbols" && layout === "symbols")}
-          class:under={SIDES.some((side) => active[side] && under[side] === key)}
+          class:under={pointed === keyName(key) || SIDES.some((side) => active[side] && under[side] === key)}
           style:top="{key.row * (TALL + SPACE)}vh"
           style:left="{left(key.x)}vh"
           style:width="{left(key.x + key.width - 1) - left(key.x) + KEY}vh"

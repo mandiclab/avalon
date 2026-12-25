@@ -5,6 +5,7 @@
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
   import { duration } from "../motion";
+  import { go, Led, Steps, takeSpots } from "../pointer.svelte";
   import type { PatchNotes } from "../types";
   import Hints from "./Hints.svelte";
 
@@ -36,7 +37,18 @@
   const STEP = 0.4;
 
   // Subscribed last, so the page underneath gets nothing while this is open.
-  $effect(() => onAction(handle));
+  // There is nothing to point at here: one finger takes the text along as two do.
+  const led = new Led(() => shift, () => end);
+  const swipe = new Steps((by) => onStep && go(by > 0 ? "next" : "previous"), true);
+  $effect(() => {
+    const read = (x: number, y: number) => {
+      led.by(y);
+      swipe.by(x);
+      shift = led.now;
+    };
+    const stops = [onAction(handle), takeSpots({ drag: (x, y) => read(-x, -y), scroll: read, led })];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
 
   function handle(action: Action) {
     switch (action) {
@@ -76,7 +88,7 @@
     <p>{day(notes.date)}</p>
   </header>
   <div class="window" bind:clientHeight={room}>
-    <div class="text" bind:clientHeight={height} style:transform="translateY({-shift}px)">
+    <div class="text" bind:clientHeight={height} class:led={led.at !== null} style:transform="translateY({-led.now}px)">
       {#each lines as line, i (i)}
         <p class:item={line.item}>{line.text}</p>
       {/each}
@@ -158,5 +170,10 @@
     position: absolute;
     right: var(--edge);
     bottom: 5vh;
+  }
+
+  /* Two fingers take it along: close behind them, and softly to its end. */
+  .text.led {
+    transition-duration: var(--motion-micro);
   }
 </style>

@@ -16,7 +16,7 @@
   import { blockWidth, cubeWidth, GAP, homeCubes, SIDE, step, type CubeStep } from "../cubes";
   import { standing, takeFloor, type Floor } from "../cursors.svelte";
   import { pinnedCubes, type Pin } from "../pins.svelte";
-  import { isDirection, markSteered, onAction, takeFlick, takeSteering, type Action, type Way } from "../input";
+  import { isDirection, markSteered, onAction, takeFlick, takeSteering, touchSteer, type Action, type Way } from "../input";
   import type { SeriesCard } from "../media/feedCard";
   import type { FeedItem } from "../feed.svelte";
   import { ago, hoursOf } from "../format";
@@ -25,6 +25,7 @@
   import { LANE_VH, slideLanes, type Lanes } from "../lanes";
   import { say } from "../lang";
   import { duration, glide, textRise } from "../motion";
+  import { Led, Steps, takeSpots } from "../pointer.svelte";
   import { settings } from "../settings.svelte";
   import { caseDepth, caseWidth, type Case, type ShelfTheme } from "../shelfThemes.svelte";
   import { stage } from "../stage.svelte";
@@ -374,22 +375,37 @@
   // the width of what the shown shelf's games stand in, plus the gap. Written as a transform,
   // not as variables the CSS adds up: a variable changing here would have every
   // game in the row worked out again on every step.
-  const placeAcross = (box: Case | null | undefined, count: number, at: number, shown: number) => `translateX(${-slidAcross(box, count, at, shown)}vh)`;
+  const placeAcross = (by: number) => `translateX(${-by.toFixed(3)}vh)`;
   /** How far to the left the row has slid (vh). */
-  function slidAcross(box: Case | null | undefined, count: number, at: number, shown: number): number {
+  function chosenAcross(box: Case | null | undefined, count: number, at: number, shown: number): number {
     if (at >= FIRST_GAME && shelved(box)) return lead(FIRST_GAME) + shelfView(box, count, at).first * spineStep(box);
     return anchor(shown) + Math.max(shown - FIRST_GAME, 0) * wideStep(box);
   }
   /** From one game to the next, where they show their fronts. */
   const wideStep = (box: Case | null | undefined) => (box ? caseWidth(box) : 2 / 3) * COVER_VH + GAP;
+  /** How far two fingers take the row: until its last one is at the right edge. */
+  const mostAcross = (box: Case | null | undefined, count: number, opened: number) =>
+    lead(FIRST_GAME) + (shelved(box) ? count * spineStep(box) + opened * opening(box) : count * wideStep(box) - GAP) - roomAcross;
+  /** The row while fingers lead it (vh). */
+  const led = new Led(
+    () => chosenAcross(theme?.case, slots.length - FIRST_GAME, position, shown),
+    () => mostAcross(theme?.case, slots.length - FIRST_GAME, open.length),
+  );
+  const isLed = $derived(led.at !== null);
+  /** By it, how many of its games have gone out to the left; null: it follows what is chosen. */
+  const ledPast = $derived(led.at === null ? null : Math.max(Math.floor((led.now - lead(FIRST_GAME)) / (shelved(theme?.case) ? spineStep(theme.case) : wideStep(theme?.case))), 0));
+  /** The row has left the cubes: only an edge of them looks in. */
+  const cubesAside = $derived(led.at === null ? position > HOME_AT : led.now > SIDE);
   /** Where the shown lane is, and the cubes and Home with it. */
-  const across = $derived(placeAcross(theme?.case, slots.length - FIRST_GAME, position, shown));
+  const across = $derived(placeAcross(led.now));
   /** Any other lane is already where it will be once the cursor steps to it: it only ever goes straight up or down. */
   function acrossOf(at: number, own: Game[], box?: Case | null): string {
     if (at === level) return across;
+    const count = own.length + (settings.addCards ? 1 : 0);
+    if (led.at !== null) return placeAcross(Math.max(Math.min(led.now, mostAcross(box, count, 0)), 0));
     const column = kept?.focus === focus ? kept.column : Math.max(position - FIRST_GAME, 0);
     const there = FIRST_GAME + Math.max(Math.min(column, own.length - 1), 0);
-    return placeAcross(box, own.length + (settings.addCards ? 1 : 0), there, there);
+    return placeAcross(chosenAcross(box, count, there, there));
   }
   /** The shelf whose scene is behind: the shown one, but for the moment after a step to another. */
   let sceneShelf = $state<string | null>(null);
@@ -453,7 +469,7 @@
         : at === HOME_AT
           ? [blockWidth(cubes) + GAP, HOME_WIDTH]
           : [lead(FIRST_GAME) + column * (compact ? spineStep(box) : wideStep(box)), box ? caseWidth(box) * COVER_VH : HOME_WIDTH];
-    const left = begins + aside - slidAcross(box, slots.length - FIRST_GAME, position, shown);
+    const left = begins + aside - led.now;
     return left > -0.1 && left + width < roomAcross + 0.1;
   }
   const floor: Floor = {
@@ -485,11 +501,12 @@
   function boxDrawn(at: number, i: number, box: Case, count: number): boolean {
     if (at < Math.min(level, passing[0]) - 1 || at > Math.max(level, passing[1]) + 1) return false;
     if (shelved(box)) {
-      const { fit, first } = shelfView(box, count);
+      const view = shelfView(box, count);
+      const { fit, first } = { ...view, first: ledPast ?? view.first };
       return i >= first - 4 && i <= first + fit + 4;
     }
     const width = caseWidth(box);
-    const column = Math.max(shown - FIRST_GAME, 0);
+    const column = ledPast ?? Math.max(shown - FIRST_GAME, 0);
     const fit = Math.ceil(screenWidth / ((screenHeight * COVER_VH * width) / 100));
     return i >= column - 2 && i <= column + fit + 1;
   }
@@ -519,7 +536,7 @@
   let track: HTMLElement;
 
   $effect(() => {
-    const at = shown;
+    const at = ledPast === null ? shown : ledPast === 0 ? HOME_AT : FIRST_GAME + ledPast;
     const lift = editing ? ROW_EDIT_RAISE_VH : overFeed ? -ROW_FEED_LOWER_VH : -ROW_LOWER_VH;
     void roaming;
     void exploring;
@@ -547,19 +564,78 @@
     return () => (stage.exploring = false);
   });
 
+  // A touchpad (pointer.svelte.ts): what the pearl comes to is chosen, a carried
+  // game goes where it is, and two fingers take the row along, or from one lane
+  // to the next. On the cards looking in at the foot it opens the feed.
+  let home: HTMLElement;
+  const FEED = "feed ";
+  const upDown = new Steps((by) => {
+    if (editing || spin) return;
+    if (position < FIRST_GAME) {
+      // From Home up into the scene, down into the feed.
+      if (by < 0) exploring = true;
+      else if (overFeed) browse("down");
+    } else if (by > 0 ? level < pinned.length : level > 0) toLane(level + by);
+  });
+  function choose(spot: string) {
+    const at = slotOf(spot);
+    if (at === -1 || at === position) return;
+    if (draft) {
+      const [from, to] = [position - FIRST_GAME, at - FIRST_GAME];
+      if (!draft[to]) return;
+      const next = [...draft];
+      next.splice(to, 0, ...next.splice(from, 1));
+      draft = next;
+      return;
+    }
+    if (spin) {
+      if (!landed) return;
+      spin = null;
+    }
+    focus = slots[at];
+    kept = null;
+  }
+
   // In the feed the buttons are the feed's.
   $effect(() => {
     if (reading) return;
-    const stops = [onAction(handle), takeFloor(floor), takeFlick(spinShelf)];
-    return () => stops.forEach((stop) => stop());
+    const stops = [
+      onAction(handle),
+      takeFloor(floor),
+      takeFlick(spinShelf),
+      takeSpots({
+        root: () => home,
+        here: () => placeOf(slots[position]),
+        choose,
+        carries: () => draft !== null,
+        press: (spot) => {
+          if (!spot.startsWith(FEED)) return false;
+          if (overFeed) [cardAt, feedLevel] = [Number(spot.slice(FEED.length)), "cards"];
+          return true;
+        },
+        scroll: (x, y) => {
+          if (!spin) led.by((x / screenHeight) * 100);
+          upDown.by(y);
+        },
+        led,
+      }),
+    ];
+    return () => stops.reverse().forEach((stop) => stop());
   });
   $effect(() => {
     if (!exploring) return;
-    const release = takeSteering("scene", () => (roaming = true));
+    const stops = [
+      takeSteering("scene", () => (roaming = true)),
+      // One finger takes it all along, two go round it.
+      takeSpots({
+        drag: (x, y) => touchSteer({ x: x / screenHeight, y: y / screenHeight }),
+        scroll: (x, y) => touchSteer({ turn: x / screenHeight, tilt: -y / screenHeight }),
+      }),
+    ];
     // Looking for a game, the scene is all there is from the start.
     if (untrack(() => stage.find) !== null) markSteered();
     return () => {
-      release();
+      stops.forEach((stop) => stop());
       roaming = false;
       stage.find = null;
     };
@@ -771,7 +847,7 @@
   bind:innerHeight={screenHeight}
 />
 
-<main class="home">
+<main class="home" bind:this={home}>
   <div class="backdrop" style:opacity={artShows}>
     <!-- Art that would not be seen over the scene is not drawn at all. -->
     <Backdrop game={artShows > 0 ? backdropGame : null} shaded={!exploring} oncover={(covers) => (artCovers = covers)} />
@@ -819,13 +895,13 @@
       <!-- The focused tile stays anchored at the left edge and the row slides under
            it; a carried game keeps room on both sides (`shown`). -->
       <div class="track" class:rearranging={draft !== null} class:spun={spin} bind:this={track}>
-        <div class="leading across" style:transform={across}>
+        <div class="leading across" class:led={isLed} style:transform={across}>
           <div class="cubes" style:width="{blockWidth(cubes)}vh">
             {#each cubes as cube (cube.id)}
-              <Cube {cube} focused={slots[position] === cube.id} guests={guestsOn(cube.id)} dimmed={editing} active={showing(cube.id)} aside={position > HOME_AT} />
+              <Cube {cube} focused={slots[position] === cube.id} guests={guestsOn(cube.id)} dimmed={editing} active={showing(cube.id)} aside={cubesAside} spot={cube.id} />
             {/each}
           </div>
-          <Tile place focused={slots[position] === HOME} guests={guestsOn(HOME)} dimmed={editing} label={say.places.home}>
+          <Tile place spot={HOME} focused={slots[position] === HOME} guests={guestsOn(HOME)} dimmed={editing} label={say.places.home}>
             <span class="icon"><PlaceIcon place="home" active={showing(HOME)} /></span>
           </Tile>
         </div>
@@ -834,11 +910,11 @@
              gone up and away, the next wait below. On Home and the cubes left of
              it, where the row stands higher, those are not shown: that room is not theirs. -->
         <div class="lanes" style:--lane="{LANE_VH}vh" bind:this={stack}>
-          <div class="lane" class:across={level === 0} data-lane={0} style:transform={acrossOf(0, games)}>
+          <div class="lane" class:across={level === 0} class:led={isLed && level === 0} data-lane={0} style:transform={acrossOf(0, games)}>
             {#each inLane(0, games) as game, i (game.id)}
               {@const focused = level === 0 && i + FIRST_GAME === position}
               <!-- Moving a game slides its neighbour into the freed place. -->
-              <div class="slot" class:carried={editing && focused} animate:flip={glide}>
+              <div class="slot" class:carried={editing && focused} data-spot={level === 0 ? placeOf(game.id) : undefined} animate:flip={glide}>
                 <Cover
                   {game}
                   {focused}
@@ -848,7 +924,7 @@
                 />
               </div>
             {/each}
-            <Tile place focused={level === 0 && slots[position] === ADD} guests={level === 0 ? guestsOn(ADD) : []} dimmed={editing} label={say.places.addGames}>
+            <Tile place spot={level === 0 ? placeOf(ADD) : undefined} focused={level === 0 && slots[position] === ADD} guests={level === 0 ? guestsOn(ADD) : []} dimmed={editing} label={say.places.addGames}>
               <span class="icon"><PlaceIcon place="add" active={showing(ADD)} /></span>
             </Tile>
           </div>
@@ -860,11 +936,12 @@
             <!-- How far a box stands aside for the one before it that faces you. -->
             {@const aside = (i: number) => (!box || !compact || !shownLane || hurry.on ? 0 : open.reduce((sum, column) => sum + (i > column ? opening(box) : i === column && i > 0 ? FACING_ROOM : 0), 0))}
             <div class="pinned" class:dimmed={level !== k + 1 && (editing || !amongGames)} style:--at={k + 1}>
-            <div class="lane" class:across={shownLane} class:compact style:--spine-gap="{SPINE_GAP}vh" data-lane={k + 1} style:transform={acrossOf(k + 1, pin.games, box)}>
+            <div class="lane" class:across={shownLane} class:led={isLed && shownLane} class:compact style:--spine-gap="{SPINE_GAP}vh" data-lane={k + 1} style:transform={acrossOf(k + 1, pin.games, box)}>
               {#each inLane(k + 1, pin.games) as game, i (game.id)}
                 {@const focused = level === k + 1 && i + FIRST_GAME === position}
                 <div
                   class="slot"
+                  data-spot={shownLane ? placeOf(game.id) : undefined}
                   class:boxed={box}
                   class:carried={editing && focused}
                   style:--box-width={box && (compact ? caseDepth(box) : caseWidth(box))}
@@ -883,11 +960,11 @@
               {#if settings.addCards}
                 {@const focused = level === k + 1 && slots[position] === ADD}
                 {#if !box}
-                  <Tile place {focused} guests={shownLane ? guestsOn(ADD) : []} dimmed={editing} label={say.shelves.addTo(pin.name)}>
+                  <Tile place spot={shownLane ? placeOf(ADD) : undefined} {focused} guests={shownLane ? guestsOn(ADD) : []} dimmed={editing} label={say.shelves.addTo(pin.name)}>
                     <span class="icon"><PlaceIcon place="add" active={focused} /></span>
                   </Tile>
                 {:else}
-                  <div class="slot boxed" style:--box-width={compact ? caseDepth(box) : caseWidth(box)}>
+                  <div class="slot boxed" data-spot={shownLane ? placeOf(ADD) : undefined} style:--box-width={compact ? caseDepth(box) : caseWidth(box)}>
                     {#if boxDrawn(k + 1, pin.games.length, box, count)}
                       <div class="stand" style:transform="translateX({aside(pin.games.length)}vh)">
                         <BoxTile game={null} {box} focused={focused && !hurry.on} guests={shownLane && !hurry.on ? guestsOn(ADD) : []} shelved={compact} label={say.shelves.addTo(pin.name)} />
@@ -1132,6 +1209,11 @@
 
   .across {
     transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  /* Two fingers take it along: close behind them, and softly to its end. */
+  .across.led {
+    transition-duration: var(--motion-micro);
   }
 
   /* While a game is carried, the row moves with it at the same gentle pace. */

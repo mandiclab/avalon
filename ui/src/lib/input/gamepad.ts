@@ -1,6 +1,7 @@
 import type { Input } from "./actions";
 import { act, comesFirst, seePads } from "../cursors.svelte";
 import { onBeat } from "../pace";
+import { buttoned } from "../pointer.svelte";
 import { stage } from "../stage.svelte";
 import { emit, isDirection } from "./actions";
 import { padDevice, usedDevice } from "./device.svelte";
@@ -106,6 +107,7 @@ export function startGamepad(): () => void {
             if (grabbed !== null) continue;
             grabbed = grabbing = id;
           }
+          buttoned(id, action);
           act(id, action);
           // While steering a held direction never repeats: one press is one step.
           nextFire.set(action, isDirection(action) && !steering() ? now + REPEAT_DELAY_MS : Infinity);

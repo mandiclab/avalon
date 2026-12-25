@@ -79,7 +79,7 @@
 {/snippet}
 
 {#snippet button(part: Part, label: string, path: string, there = true)}
-  <span class="button {part}" class:focused={focus === part} class:missing={!there} aria-label={label} role="img">
+  <span class="button {part}" data-spot={part} class:focused={focus === part} class:missing={!there} aria-label={label} role="img">
     <svg bind:this={buttons[part]} viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
   </span>
 {/snippet}
@@ -98,7 +98,7 @@
 
   {#key player.id}
     <div class="shown" in:arrive>
-      <div class="open" class:focused={focus === "open"}>
+      <div class="open" class:focused={focus === "open"} data-spot="open">
         <span class="picture" class:wide={told?.wide}>
           {#if song}
             <SongCover now={song.song} {game} {tags} source={song.source} />
@@ -128,9 +128,9 @@
         {@render button("play", player.playing ? say.viewMenu.pause : say.viewMenu.play, player.playing ? "M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" : "M7 4l13 8-13 8z")}
         {@render button("next", say.viewMenu.next, "M16.5 5H19v14h-2.5zM5 5v14l10.5-7z", !!player.next)}
       </div>
-      <div class="loud" class:focused={focus === "loud"} aria-label={say.common.volumeAt(Math.round(player.volume.level * 100))}>
+      <div class="loud" class:focused={focus === "loud"} data-spot="loud" aria-label={say.common.volumeAt(Math.round(player.volume.level * 100))}>
         <Speaker level={player.volume.level} />
-        <div class="level"><div style:transform="scaleX({player.volume.level})"></div></div>
+        <div class="level" data-slide><div style:transform="scaleX({player.volume.level})"></div></div>
         <span>{Math.round(player.volume.level * 100)}%</span>
       </div>
     </div>

@@ -6,6 +6,7 @@
   import { onAction, type Action } from "../input";
   import { PAD_ROWS, PAD_ROW_STRENGTHS } from "../input/pads";
   import { say } from "../lang";
+  import { takeSpots, tappable } from "../pointer.svelte";
   import { ownLamp, themeLamp, type Own } from "../padLight";
   import { setSetting, settings } from "../settings.svelte";
   import { themeById } from "../themes";
@@ -41,7 +42,24 @@
   });
 
   let at = $state(0);
-  $effect(() => onAction(handle));
+  let list: HTMLElement;
+  $effect(() => {
+    const stops = [
+      onAction(handle),
+      takeSpots({
+        root: () => list,
+        here: () => `${at}`,
+        choose: (spot) => (at = Number(spot)),
+        slide: (spot, part) => {
+          const which = Number(spot) - BARS_AT;
+          const { step, least, most } = BARS[which];
+          const next = Math.round((least + part * (most - least)) / step) * step;
+          if (next !== own[which]) setSetting("padColour", own.map((one, i) => (i === which ? next : one)) as Own);
+        },
+      }),
+    ];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
 
   function handle(action: Action) {
     switch (action) {
@@ -103,22 +121,30 @@
   </div>
 
   {#snippet choice(row: number, name: string, ways: readonly string[], chosen: number, dim = false)}
-    <li class:focused={at === row} class:dim>
+    <li data-spot={dim ? undefined : row} class:focused={at === row} class:dim>
       <span class="name">{name}</span>
       <div class="choices">
         {#each ways as one, i (one)}
-          <span class:chosen={i === chosen}>{one}</span>
+          <span
+            {@attach tappable(() => {
+              if (dim) return;
+              at = row;
+              cue("move");
+              pick(i);
+            })}
+            class:chosen={i === chosen}>{one}</span
+          >
         {/each}
       </div>
     </li>
   {/snippet}
 
-  <ul>
+  <ul bind:this={list}>
     {@render choice(0, say.padLight.colour, WAYS.map((one) => say.padLight.ways[one]), WAYS.indexOf(way))}
     {#each BARS as { name, said, runs, least, most }, i (i)}
-      <li class:focused={at === i + BARS_AT} class:dim={way !== "own"}>
+      <li data-spot={way === "own" ? i + BARS_AT : undefined} class:focused={at === i + BARS_AT} class:dim={way !== "own"}>
         <span class="name">{name}</span>
-        <div class="bar" style:background="linear-gradient(90deg, {runs.join(', ')})">
+        <div class="bar" data-slide style:background="linear-gradient(90deg, {runs.join(', ')})">
           <div class="ride" style:transform="translateX({((own[i] - least) / (most - least)) * 100}%)"><b></b></div>
         </div>
         <span class="said">{said}</span>

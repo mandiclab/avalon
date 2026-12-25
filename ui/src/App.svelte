@@ -27,6 +27,7 @@
   import Ambient from "./lib/components/Ambient.svelte";
   import CaseOpening from "./lib/components/CaseOpening.svelte";
   import Boot from "./lib/components/Boot.svelte";
+  import Pointer from "./lib/components/Pointer.svelte";
   import PowerOff from "./lib/components/PowerOff.svelte";
   import Starting from "./lib/components/Starting.svelte";
   import Menu, { type MenuOption } from "./lib/components/Menu.svelte";
@@ -2287,6 +2288,7 @@
   <div class="error" role="alert">{error}</div>
 {/if}
 </div>
+<Pointer />
 
 <style>
   .speaking {

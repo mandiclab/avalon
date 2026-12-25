@@ -8,16 +8,16 @@
   import { cue } from "../audio";
   import Address from "../browser/Address.svelte";
   import { apps, type WebApp } from "../browser/apps";
-  import Cursor from "../browser/Cursor.svelte";
   import { artistOf, isVideo, sawPicture, web } from "../browser/playing.svelte";
   import SiteIcon from "../browser/SiteIcon.svelte";
   import { hostOf, kept, type Site } from "../browser/sites.svelte";
   import FallbackImage from "../components/FallbackImage.svelte";
   import Hints from "../components/Hints.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
-  import { onAction, takeTouch, type Action, type Direction } from "../input";
+  import { onAction, type Action, type Direction } from "../input";
   import { say } from "../lang";
   import { nextInDirection, placeIn } from "../navigation";
+  import { Led, takeSpots } from "../pointer.svelte";
 
   // The browser's own page: where to go. The search on top, under it what plays
   // since it was left, the apps, then the sites the user put here. A page opens over avalon, in a window of
@@ -46,38 +46,12 @@
     remembered.key = focus;
   });
 
-  // On the touchpad there is a cursor, the same as over the pages: what it is on
-  // is chosen, a press or a tap opens it, two fingers slide the page. The D-pad
-  // puts it away.
-  const CURSOR_REST_MS = 3500;
-  let cursor = $state<ReturnType<typeof Cursor>>();
-  let pointing = $state(false);
-  let pointed = $state.raw<HTMLElement | null>(null);
-  $effect(() => {
-    const key = pointed?.dataset.key;
-    if (key) chosen = key;
-  });
-
-  function point(task: (cursor: ReturnType<typeof Cursor>) => void) {
-    if (!pointing) {
-      down = lowered * ROW_VH;
-      pointing = true;
-    }
-    if (cursor) task(cursor);
-  }
-
   $effect(() => {
     // The keyboard answers while an address is written.
     if (writing) return;
     const stops = [
       onAction(handle),
-      takeTouch({
-        slide: (x, y) => point((cursor) => cursor.touch.slide(x, y)),
-        scroll: (x, y) => point((cursor) => cursor.touch.scroll(x, y)),
-        tap: () => pointing && cursor?.touch.tap(),
-        press: () => pointing && cursor?.press(),
-        release: () => cursor?.release(),
-      }),
+      takeSpots({ root: () => root, here: () => focus, choose: (key) => (chosen = key), scroll: (_, y) => led.by((y / innerHeight) * 100), led }),
     ];
     return () => stops.reverse().forEach((stop) => stop());
   });
@@ -91,7 +65,6 @@
   }
 
   function handle(action: Action) {
-    pointing = false;
     switch (action) {
       case "up":
       case "down":
@@ -144,12 +117,8 @@
   const ROW_VH = 13;
   const SITES_PER_ROW = 4;
   const lowered = $derived(own ? 1 + Math.floor(kept.sites.indexOf(own) / SITES_PER_ROW) : 0);
-  /** With the cursor it goes as two fingers take it, in vh. */
-  let down = $state(0);
-  function scroll(by: number) {
-    const furthest = Math.ceil(kept.sites.length / SITES_PER_ROW) * ROW_VH;
-    down = Math.min(Math.max(down + (by / innerHeight) * 100, 0), furthest);
-  }
+  /** Two fingers on a touchpad take it (vh). */
+  const led = new Led(() => lowered * ROW_VH, () => Math.ceil(kept.sites.length / SITES_PER_ROW) * ROW_VH);
 </script>
 
 <header>
@@ -164,15 +133,15 @@
 </header>
 
 <main>
-  <div class="slide" class:led={pointing} bind:this={root} style:transform="translateY({-(pointing ? down : lowered * ROW_VH)}vh)">
-    <button class="search" class:focused={focus === "search"} tabindex="-1" data-key="search" onclick={() => press("search")}>
+  <div class="slide" class:led={led.at !== null} bind:this={root} style:transform="translateY({-led.now}vh)">
+    <button class="search" class:focused={focus === "search"} tabindex="-1" data-key="search" data-spot="search" onclick={() => press("search")}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L21 21" /></svg>
       {say.browser.hint}
     </button>
 
     {#if web.now}
       {@const { url, page: title, icon, picture } = web.now}
-      <button class="site playing" class:focused={focus === PLAYING} tabindex="-1" data-key={PLAYING} onclick={() => press(PLAYING)}>
+      <button class="site playing" class:focused={focus === PLAYING} tabindex="-1" data-key={PLAYING} data-spot={PLAYING} onclick={() => press(PLAYING)}>
         <span class="picture" class:wide={isVideo(web.now)}>
           {#key picture}
             <FallbackImage sources={picture ? [convertFileSrc(picture, "remote")] : []} alt="" onSeen={(image) => sawPicture(picture, image)}>
@@ -189,7 +158,7 @@
 
     <div class="apps" class:nine={shown.length > 8}>
       {#each shown as app (app.id)}
-        <button class="app" class:focused={focus === app.id} tabindex="-1" data-key={app.id} style:--light={app.light} style:--depth={app.depth} onclick={() => press(app.id)}>
+        <button class="app" class:focused={focus === app.id} tabindex="-1" data-key={app.id} data-spot={app.id} style:--light={app.light} style:--depth={app.depth} onclick={() => press(app.id)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={app.mark} /></svg>
           <span>{app.name}</span>
         </button>
@@ -200,7 +169,7 @@
       <h2>{say.browser.mySites}</h2>
       <div class="sites">
         {#each kept.sites as site (site.url)}
-          <button class="site" class:focused={focus === site.url} tabindex="-1" data-key={site.url} onclick={() => press(site.url)}>
+          <button class="site" class:focused={focus === site.url} tabindex="-1" data-key={site.url} data-spot={site.url} onclick={() => press(site.url)}>
             <span class="icon"><SiteIcon {site} /></span>
             <span class="text">
               <span class="name">{site.title}</span>
@@ -212,8 +181,6 @@
     {/if}
   </div>
 </main>
-
-<Cursor bind:this={cursor} bar={100} bind:pointed onScroll={scroll} hidden={!pointing || writing} rest={CURSOR_REST_MS} />
 
 {#if writing}
   <Address onGo={open} onClose={() => (writing = false)} />
@@ -251,9 +218,9 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  /* It goes with the fingers. */
-  .led {
-    transition: none;
+  /* Two fingers take it along: close behind them, and softly to its end. */
+  .slide.led {
+    transition-duration: var(--motion-micro);
   }
 
   button {

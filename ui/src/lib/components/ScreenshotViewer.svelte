@@ -8,6 +8,7 @@
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
   import { duration } from "../motion";
+  import { go, Steps, takeSpots } from "../pointer.svelte";
   import type { Screenshot } from "../types";
   import Hints from "./Hints.svelte";
 
@@ -39,7 +40,12 @@
   });
 
   // Subscribed last, so the page underneath gets nothing while this is open.
-  $effect(() => onAction(handle));
+  $effect(() => {
+    const stops = [onAction(handle), takeSpots({ drag: (x) => swipe.by(-x), scroll: (x) => swipe.by(x) })];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
+  /** One go of the fingers is one picture. */
+  const swipe = new Steps((by) => shots[at + by] && go(by > 0 ? "right" : "left"), true);
 
   function handle(action: Action) {
     switch (action) {

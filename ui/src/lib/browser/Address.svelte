@@ -52,7 +52,7 @@
   <Field {written} chosen={index === -1} hint={within ? say.browser.searchOn(hostOf(within)) : current ? hostOf(current) : say.browser.hint} />
   <ul>
     {#each known as site, i (site.url)}
-      <li class:focused={i === index} in:textRise>
+      <li data-spot="suggestion {i}" class:focused={i === index} in:textRise>
         <span class="icon"><SiteIcon {site} /></span>
         <span class="title">{site.title || hostOf(site.url)}</span>
         <span class="host">{hostOf(site.url)}</span>
@@ -72,6 +72,7 @@
     enter: go,
     move: (by) => (written = moved(written, by)),
     step,
+    point: (at) => (index = at),
     close: onClose,
   }}
 />

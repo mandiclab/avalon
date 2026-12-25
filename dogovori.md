@@ -124,6 +124,18 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   posle milimetar i po puta avalon odluči da li se ide gore i dole (sve do 46° od uspravnog), levo i desno (od 64°) ili na obe strane
   (između), i drži se toga dok ruka jasno ne skrene. Skroluje više nego dvaput sporije, a pušteno klizi kraće i ima gornju granicu brzine.
   Kad se touchpad pritisne, prst se zakotrlja: to pomeranje se poništi, a prevlači se tek kad prst zaista krene.
+- **Touchpad svuda** (Vuk, 2026-12-25: „da touchpad radi svuda po avalonu, dodaj gde nema podrške"): isti biser kao u browseru na svakom ekranu,
+  u svakom meniju i u meniju preko igre. Na čemu je, to je izabrano; dodir ili pritisak je A, a van otvorenog menija ga zatvara.
+  - **Biser dođe tamo gde je izabrano**, a prvi dodir ga samo pokaže, jer ruke leže na touchpadu. Skloni se posle 3,5 sekundi ili čim
+    isti džojstik krene dugmićima. Pritisak bez bisera je A na izabranom. Prelazak prstom preko nečega nikad ne pomera ekran.
+  - **Dva prsta nose ono što je pod njima**, sa mekim zaustavljanjem na kraju; kad stanu, izabere se ono pod biserom. Na Home vode red levo i desno,
+    a gore i dole menjaju policu; sa pločice Home i malih pločica dole je feed, gore svemir. Na stranici igre vode do dela ispod i nazad.
+  - **Klizači** (jačina, boja lampice) se hvataju: dodir postavi, pritisak drži dok prst vuče. Tabovi, boje, okviri i sezone se dodiruju pravo.
+    Kategorija u Settings se menja tek kad prst na njoj malo zastane, da se na putu do redova ne promeni.
+  - **Gde nema šta da se bira, prst nosi sliku:** u svemiru pomera, a dva prsta okreću; screenshotovi, uputstva, novosti i karte se listaju
+    prevlačenjem, a u uputstvu dodir približi stranicu pa je prst pomera.
+  - **Tastatura:** prst dođe na slovo i dodir ga napiše, a predlog iznad se otvara isto tako. Ono što se nosi (igra, polica, pločica u levom meniju) ide pod biser.
+  - **Svaki džojstik ima svoj biser**, sa rubom svoje boje kad ih igra više, i vodi svoj okvir.
 - **Store:** kocka Store (ispod Library) otvara Steamov **Big Picture** pa u njemu store
   (`steam://open/bigpicture`, pa `steam://store`). Prijava, kupovina, wishlist i instalacija su
   Steamovi. Kad se Big Picture pojavi, avalon se sakrije; kad se Big Picture zatvori, avalon se

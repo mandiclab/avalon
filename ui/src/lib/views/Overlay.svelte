@@ -13,9 +13,11 @@
   import { onAction, padBatteries, startInput, type Action, type Charge } from "../input";
   import { usedDevice, type Device } from "../input/device.svelte";
   import { explain, say } from "../lang";
+  import Pointer from "../components/Pointer.svelte";
   import { sharePhone } from "../phone.svelte";
+  import { takeSpots } from "../pointer.svelte";
   import { settings } from "../settings.svelte";
-  import { readSound, sound, stepVolume } from "../sound.svelte";
+  import { readSound, setComputerVolume, sound, stepVolume } from "../sound.svelte";
   import { stage } from "../stage.svelte";
   import type { Achievement, Game, GameId } from "../types";
 
@@ -163,7 +165,26 @@
     };
   });
 
-  $effect(() => onAction(handle));
+  let list = $state<HTMLElement>();
+  $effect(() => {
+    const stops = [
+      onAction(handle),
+      takeSpots({
+        root: () => list,
+        here: () => `${focus}`,
+        choose: (spot) => {
+          if (focus === Number(spot)) return;
+          focus = Number(spot);
+          quitting = false;
+        },
+        slide: (_, part) => {
+          const level = Math.round(part * 20) / 20;
+          if (level !== sound.volume) setComputerVolume(level).catch(() => {});
+        },
+      }),
+    ];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
 
   function handle(action: Action) {
     switch (action) {
@@ -254,16 +275,16 @@
 
       {#if error}<p class="error">{error}</p>{/if}
 
-      <ul class="actions">
+      <ul class="actions" bind:this={list}>
         {#each rows as row, i (i)}
-          <li class:focused={focus === i}>
+          <li data-spot={i} class:focused={focus === i}>
             <div class="plate"></div>
             <span>{row.name}</span>
             {#if row.is}<span class="value">{row.is}</span>{/if}
             {#if "volume" in row}
               {@const level = sound.volume ?? 0}
               <div class="volume" role="meter" aria-label={say.common.volume} aria-valuenow={level * 100}>
-                <div class="track"><div class="fill" style:transform="scaleX({level})"></div></div>
+                <div class="track" data-slide><div class="fill" style:transform="scaleX({level})"></div></div>
                 <span class="value">{level === 0 ? say.common.off : `${Math.round(level * 100)}%`}</span>
               </div>
             {/if}
@@ -283,6 +304,7 @@
   {/key}
   {/if}
 </div>
+<Pointer />
 
 <style>
   .overlay {

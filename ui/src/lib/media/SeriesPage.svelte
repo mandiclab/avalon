@@ -2,6 +2,7 @@
   import { untrack } from "svelte";
   import { cue } from "../audio";
   import { onAction, type Action } from "../input";
+  import { listSpots, takeSpots, tappable } from "../pointer.svelte";
   import Backdrop from "./Backdrop.svelte";
   import { episodeName, left, nameOf, progress, seasonName, seriesLine, upNext, type Episode, type Series } from "./library.svelte";
   import Name from "./Name.svelte";
@@ -36,8 +37,18 @@
   const chosen = $derived(episodes[Math.min(at, episodes.length - 1)]);
 
   $effect(() => {
-    if (!covered) return onAction(handle);
+    if (covered) return;
+    const stops = [onAction(handle), takeSpots(listSpots(() => list, (row) => (at = row)))];
+    return () => stops.reverse().forEach((stop) => stop());
   });
+  let list = $state<Rows>();
+
+  function toSeason(next: number) {
+    if (next === season) return;
+    cue("move");
+    season = next;
+    at = 0;
+  }
 
   function handle(action: Action) {
     switch (action) {
@@ -54,10 +65,7 @@
       case "next": {
         const next = season + (action === "left" || action === "previous" ? -1 : 1);
         if (next < 0 || next >= series.seasons.length) return cue("bump");
-        cue("move");
-        season = next;
-        at = 0;
-        return;
+        return toSeason(next);
       }
       case "confirm":
         return onPlay(chosen);
@@ -82,11 +90,11 @@
   <div class="episodes">
     <div class="seasons">
       {#each series.seasons as { number }, i (number)}
-        {#if Math.abs(i - season) < 6}<span class:chosen={i === season}>{seasonName(number)}</span>{/if}
+        {#if Math.abs(i - season) < 6}<span class:chosen={i === season} {@attach tappable(() => toSeason(i))}>{seasonName(number)}</span>{/if}
       {/each}
     </div>
     {#key season}
-      <Rows count={episodes.length} {at} rowVh={14} seen={5}>
+      <Rows bind:this={list} count={episodes.length} {at} rowVh={14} seen={5}>
         {#snippet row(i)}
           {@const episode = episodes[i]}
           {@const watched = progress(episode.watched)}

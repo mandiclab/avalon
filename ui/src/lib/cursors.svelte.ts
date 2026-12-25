@@ -304,6 +304,29 @@ export function act(id: number, action: Input): void {
   emit(action);
 }
 
+/** A finger of `id` came onto a place. True: a cursor of its own went there, and the view's stays where it is. */
+export function reach(id: number, place: string): boolean {
+  usedPad(id);
+  const floor = floorNow();
+  if (!floor && shown !== id) shown = id;
+  if (!floor || id === lead || !guests.includes(id)) return false;
+  if (floor.has(place)) put(floor, id, place);
+  return true;
+}
+
+/** Where the cursor of its own stands that one has now, if it has one. */
+export function ownPlace(id: number): string | null {
+  const floor = floorNow();
+  return floor && id !== lead && guests.includes(id) ? placeOf(floor, id) : null;
+}
+
+/** The colour to know one by; null: there is no need. */
+export function tint(id: number): string | null {
+  if (guests.length > 0) return cursorOf(id).colour;
+  const own = ownColour(id);
+  return own && COLOURS[own].screen;
+}
+
 /** One of the others becomes the lead, where it stands; the one that was stays where it was. */
 export function comesFirst(id: number): void {
   const floor = floorNow();

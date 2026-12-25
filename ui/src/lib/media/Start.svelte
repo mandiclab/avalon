@@ -12,6 +12,7 @@
   import Card from "./Card.svelte";
   import { CARD, GAP_VH, NAME_VH, type Item, type Section } from "./item";
   import PartCard from "./PartCard.svelte";
+  import { go, Led, Steps, takeSpots } from "../pointer.svelte";
 
   // Media's start page: what is chosen is told of large, on top, and under it
   // are its parts and the user's rows, the chosen one always in the same place.
@@ -55,24 +56,60 @@
     });
   });
 
-  /** How far a row has gone left: the chosen card is first in it, until its last one is at the right edge. */
-  function shift(row: Section): number {
-    const step = CARD[row.shape].width + GAP_VH;
-    const whole = row.items.length * step - GAP_VH;
-    return Math.max(Math.min(cardAt(row) * step, whole - roomVh), 0);
-  }
+  const stepOf = ({ shape }: Section) => CARD[shape].width + GAP_VH;
+  /** How far a row can go left: until its last card is at the right edge. */
+  const mostShift = (row: Section) => Math.max(row.items.length * stepOf(row) - GAP_VH - roomVh, 0);
+  /** The chosen row's, while two fingers take it. */
+  const led = new Led(() => Math.min(cardAt(row) * stepOf(row), mostShift(row)), () => mostShift(row));
+  $effect(() => {
+    void focus.row;
+    led.free();
+  });
+  /** How far a row has gone left: the chosen card is first in it. */
+  const shift = (one: Section) => (one === row ? led.now : Math.min(cardAt(one) * stepOf(one), mostShift(one)));
+  /** How many cards of each have gone. */
+  const past = $derived(rows.map((row) => Math.floor(shift(row) / stepOf(row))).join());
+  const pasts = $derived(past.split(",").map(Number));
 
   /** Only the cards near those in sight are there. */
-  function near(row: Section): { item: Item; x: number }[] {
-    const step = CARD[row.shape].width + GAP_VH;
-    const first = Math.floor(shift(row) / step);
+  function near(row: Section, first: number): { item: Item; x: number }[] {
+    const step = stepOf(row);
     const from = Math.max(first - 3, 0);
     return row.items.slice(from, first + Math.ceil(roomVh / step) + 4).map((item, i) => ({ item, x: (from + i) * step }));
   }
 
   $effect(() => {
-    if (!covered) return onAction(handle);
+    if (covered) return;
+    const stops = [
+      onAction(handle),
+      takeSpots({
+        root: () => shelves,
+        here: () => `${at} ${cardAt(row)}`,
+        // Another row comes up by being pressed, or with two fingers: not from under the finger.
+        choose: (spot) => pointTo(spot, false),
+        press: (spot) => pointTo(spot, true),
+        scroll: (x, y) => {
+          led.by((x / screenHeight) * 100);
+          upDown.by(y);
+        },
+        led,
+      }),
+    ];
+    return () => stops.reverse().forEach((stop) => stop());
   });
+  let shelves: HTMLElement;
+  const upDown = new Steps((by) => rows[at + by] && go(by > 0 ? "down" : "up"));
+
+  /** True: another row has come up. */
+  function pointTo(spot: string, pressed: boolean): boolean {
+    const [i, k] = spot.split(" ").map(Number);
+    if (i !== at && !pressed) return false;
+    const to = rows[i];
+    const came = i !== at;
+    if (came) cue("move");
+    focus = { row: to.key, cards: { ...focus.cards, [to.key]: to.items[k].key } };
+    return came;
+  }
 
   function handle(action: Action) {
     switch (action) {
@@ -108,14 +145,14 @@
 </div>
 
 <main>
-  <div class="rows" style:transform="translateY({TOP_VH - tops[at]}vh)">
+  <div class="rows" bind:this={shelves} style:transform="translateY({TOP_VH - tops[at]}vh)">
     {#each rows as row, i (row.key)}
       <section class:gone={i < at} style:top="{tops[i]}vh">
         <h3>{row.heading}</h3>
         {#if Math.abs(i - at) <= 1 || i === at + 2}
-          <div class="track" style:transform="translateX({-shift(row)}vh)">
-            {#each near(row) as { item: one, x } (one.key)}
-              <div class="slot" style:left="{x}vh" style:width="{CARD[row.shape].width}vh" style:height="{cardHeight(row)}vh">
+          <div class="track" class:led={i === at && led.at !== null} style:transform="translateX({-shift(row)}vh)">
+            {#each near(row, pasts[i]) as { item: one, x } (one.key)}
+              <div class="slot" data-spot="{i} {row.items.indexOf(one)}" style:left="{x}vh" style:width="{CARD[row.shape].width}vh" style:height="{cardHeight(row)}vh">
                 {#if one.part}
                   <PartCard item={one} focused={i === at && one === item} />
                 {:else}
@@ -215,5 +252,11 @@
   .slot {
     position: absolute;
     top: 0;
+  }
+
+  /* Two fingers take it along: close behind them, and softly to its end. */
+  .track.led {
+    transition-duration: var(--motion-micro);
+    transition-timing-function: var(--ease-out);
   }
 </style>

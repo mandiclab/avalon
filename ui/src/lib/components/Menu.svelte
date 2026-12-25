@@ -15,6 +15,7 @@
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
   import { duration } from "../motion";
+  import { takeSpots } from "../pointer.svelte";
   import Hints from "./Hints.svelte";
 
   // A menu over everything: the system menu (the controller's main button) and
@@ -50,7 +51,14 @@
   });
 
   // Subscribed last, so the view underneath gets nothing while the menu is open.
-  $effect(() => onAction(handle));
+  let root: HTMLElement;
+  $effect(() => {
+    const stops = [
+      onAction(handle),
+      takeSpots({ root: () => root, here: () => `${index}`, choose: (spot) => (index = Number(spot)), outside: true }),
+    ];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
 
   function handle(action: Action) {
     switch (action) {
@@ -76,9 +84,9 @@
   }
 </script>
 
-<div class="system" role="dialog" aria-label={title ?? say.common.menu}>
+<div class="system" role="dialog" aria-label={title ?? say.common.menu} bind:this={root}>
   <div class="veil" transition:fade={veil}></div>
-  <div class="panel">
+  <div class="panel" data-inside>
     <!-- A menu opened from this one fades over it, in the same place. -->
     <div class="lists">
       {#key title}
@@ -93,7 +101,7 @@
           {/if}
           <ul class="options">
             {#each options as option, i (i)}
-              <li class:focused={i === index} transition:fade|global={quick}>
+              <li class:focused={i === index} data-spot={i} transition:fade|global={quick}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d={option.icon} /></svg>
                 {option.label}
               </li>

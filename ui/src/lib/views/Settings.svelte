@@ -36,6 +36,7 @@
   import { KIND, KINDS } from "../media/kinds";
   import type { Kind } from "../media/library.svelte";
   import { duration } from "../motion";
+  import { Led, takeSpots, tappable, type Spots } from "../pointer.svelte";
   import { canChooseScreen, chosenIsThere, readScreens, screenName, screens } from "../screens.svelte";
   import { QUIET_AFTER } from "../quiet.svelte";
   import { setSetting, settings, type Settings } from "../settings.svelte";
@@ -640,12 +641,53 @@
   const rows = $derived(categories[category].rows);
   const inAddons = $derived(categories[category].addons === true);
   // The addon manager while it is the tab shown, and what its buttons do.
-  let manager = $state<{ handle: (action: Action) => void } | null>(null);
+  let manager = $state<{ handle: (action: Action) => void; spots: Spots } | null>(null);
   let addonHints = $state<Hint[]>([]);
   const focusedRow = $derived(rows[index]);
   const themeIndex = $derived(THEMES.findIndex((theme) => theme.id === settings.theme));
 
-  $effect(() => onAction(handle));
+  // A touchpad (lib/pointer.svelte.ts): two fingers take the rows, a finger on a bar the volume.
+  const ROW_VH = 12.2;
+  const led = new Led(() => Math.max(index - 4, 0), () => rows.length - 6.4);
+  let main: HTMLElement;
+  const TAB = "tab ";
+  $effect(() => {
+    const stops = [
+      onAction(handle),
+      takeSpots({
+        root: () => main,
+        here: () => (!inRows ? `${TAB}${category}` : inAddons ? manager?.spots.here?.() : `${index}`),
+        choose: (spot) => {
+          if (!spot.startsWith(TAB)) {
+            inRows = true;
+            if (inAddons) manager?.spots.choose?.(spot);
+            else index = Number(spot);
+            return;
+          }
+          inRows = false;
+          const next = Number(spot.slice(TAB.length));
+          if (next === category) return;
+          led.free();
+          category = next;
+          index = 0;
+        },
+        slide: (_, part) => slideTo(part),
+        scroll: (x, y) => (inAddons ? manager?.spots.scroll?.(x, y) : led.by((y / innerHeight) * (100 / ROW_VH))),
+        get led() {
+          return [led, ...((manager?.spots.led as Led | undefined) ? [manager!.spots.led as Led] : [])];
+        },
+      }),
+    ];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
+
+  /** A finger on the chosen row's bar: by twentieths. */
+  function slideTo(part: number) {
+    const row = focusedRow;
+    const level = Math.round(part * COMPUTER_STEPS) / COMPUTER_STEPS;
+    if ("computer" in row && level !== sound.volume) setComputerVolume(level).catch(() => {});
+    else if ("volume" in row && level !== settings[row.volume]) setLevel(row.volume, level);
+  }
 
   function handle(action: Action) {
     if (inRows && inAddons) manager?.handle(action);
@@ -720,11 +762,15 @@
   function stepVolume(key: KeysOf<number>, step: number) {
     const next = Math.round(clamp(settings[key] + step * VOLUME_STEP, 1) * 10) / 10;
     if (next === settings[key]) return cue("bump");
+    // A sound at the new level answers the step (music is heard as it changes).
+    cue(null);
+    setLevel(key, next);
+  }
+
+  function setLevel(key: KeysOf<number>, next: number) {
     if (key === "player") setVolume(next);
     else if (key === "volume") setTotalVolume(next);
     else setSetting(key, next);
-    // A sound at the new level answers the step (music is heard as it changes).
-    cue(null);
     // After the new volume has reached the audio engine.
     if (key === "sounds" || key === "volume") setTimeout(() => play("move"));
   }
@@ -785,10 +831,10 @@
   />
 </header>
 
-<main class="settings">
+<main class="settings" bind:this={main}>
   <ul class="categories">
     {#each categories as item, i (item.name)}
-      <li class="category" class:chosen={category === i} class:focused={!inRows && category === i}>
+      <li class="category" data-spot="tab {i}" data-stay class:chosen={category === i} class:focused={!inRows && category === i}>
         <div class="plate"></div>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={item.icon} /></svg>
         <span class="category-name">{item.name}</span>
@@ -807,9 +853,9 @@
           {/await}
         </div>
       {:else}
-      <ul class="rows" style:--index={index} in:arrive={{ leaving: false }} out:arrive={{ leaving: true }}>
+      <ul class="rows" class:led={led.at !== null} style:--first={led.now} in:arrive={{ leaving: false }} out:arrive={{ leaving: true }}>
         {#each rows as row, i (`${i} ${row.name}`)}
-          <li class="row" class:focused={inRows && index === i}>
+          <li class="row" data-spot={i} class:focused={inRows && index === i}>
             <div class="plate"></div>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={row.icon} /></svg>
             <div class="text">
@@ -822,7 +868,7 @@
               {@const level = "volume" in row ? settings[row.volume] : (sound.volume ?? 0)}
               <div class="control" role="meter" aria-label={row.name} aria-valuenow={level * 100}>
                 <span class="value">{level === 0 ? say.common.off : `${Math.round(level * 100)}%`}</span>
-                <div class="track"><div class="fill" style:transform="scaleX({level})"></div></div>
+                <div class="track" data-slide><div class="fill" style:transform="scaleX({level})"></div></div>
               </div>
             {:else if "theme" in row}
               <!-- The themes as small squares of their own light, the chosen one raised and ringed. -->
@@ -832,6 +878,10 @@
                   {#each THEMES as theme, t (theme.id)}
                     <span
                       class="swatch"
+                      {@attach tappable(() => {
+                        cue("move");
+                        setSetting("theme", theme.id);
+                      })}
                       class:picked={t === themeIndex}
                       role="radio"
                       aria-checked={t === themeIndex}
@@ -989,8 +1039,13 @@
     flex-direction: column;
     gap: 2.2vh;
     /* The list slides so the focused row stays in view past the fifth row. */
-    transform: translateY(calc(max(var(--index) - 4, 0) * -12.2vh));
+    transform: translateY(calc(var(--first) * -12.2vh));
     transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  /* Two fingers take it along: close behind them, and softly to its end. */
+  .rows.led {
+    transition-duration: var(--motion-micro);
   }
 
   /* A focused row grows a little on every side, like a focused game. */

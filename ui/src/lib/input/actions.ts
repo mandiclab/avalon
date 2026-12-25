@@ -86,15 +86,16 @@ function deliver(action: Input): void {
   // Every action sounds; the view may pick a different sound (or none) with `cue`.
   const handler = handlers.at(-1);
   withSound(DEFAULT_SOUND[action], () => handler?.(action));
-  for (const watcher of watchers) watcher(action);
+  for (const watcher of watchers) watcher(action, handler);
 }
 
 // Things that only react to input (the theme stirring as you move) and never
 // take it: every action reaches them, after the view has handled it.
-const watchers = new Set<Handler>();
+type Watcher = (action: Action, by: Handler | undefined) => void;
+const watchers = new Set<Watcher>();
 
-/** Hears every action without taking it; returns the unsubscribe function. */
-export function watchActions(watcher: Handler): () => void {
+/** Hears every action without taking it, and whose it was; returns the unsubscribe function. */
+export function watchActions(watcher: Watcher): () => void {
   watchers.add(watcher);
   return () => watchers.delete(watcher);
 }

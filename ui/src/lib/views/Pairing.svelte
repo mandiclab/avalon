@@ -8,6 +8,7 @@
   import { textRise } from "../motion";
   import { ownLamp, themeLamp } from "../padLight";
   import { pairAgain, pairControllers, pairing, pairingLine, turnBluetoothOn } from "../pairing.svelte";
+  import { takeSpots } from "../pointer.svelte";
   import { settings } from "../settings.svelte";
   import { themeById } from "../themes";
 
@@ -45,7 +46,11 @@
   let cursor = $state(0);
   const at = $derived(Math.min(cursor, options.length - 1));
 
-  $effect(() => onAction(handle));
+  let list = $state<HTMLElement>();
+  $effect(() => {
+    const stops = [onAction(handle), takeSpots({ root: () => list, here: () => `${at}`, choose: (spot) => (cursor = Number(spot)) })];
+    return () => stops.reverse().forEach((stop) => stop());
+  });
 
   function handle(action: Action) {
     switch (action) {
@@ -104,9 +109,9 @@
   </div>
   <div class="line" class:waits class:busy={last?.stage === "pairing"} class:done><i></i><b></b></div>
 
-  <ul>
+  <ul bind:this={list}>
     {#each options as { label }, i (label)}
-      <li class:focused={i === at} in:textRise>{label}</li>
+      <li data-spot={i} class:focused={i === at} in:textRise>{label}</li>
     {/each}
   </ul>
 </main>

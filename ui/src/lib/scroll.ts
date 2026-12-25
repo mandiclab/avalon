@@ -12,8 +12,9 @@ const POINTS = Math.round(GLIDE_MS / 12);
 const EASING = `linear(${Array.from({ length: POINTS + 1 }, (_, i) => covered((i / POINTS) * GLIDE_MS).toFixed(4)).join(", ")})`;
 
 export interface Glider {
-  /** Glides until `top` (px down the sheet) is at the top of the screen; the first time it is simply there. */
-  to: (top: number) => void;
+  /** Glides until `top` (px down the sheet) is at the top of the screen; the first time it is simply there.
+      `led`: two fingers take it there, and it keeps closer to them. */
+  to: (top: number, led?: boolean) => void;
   stop: () => void;
 }
 
@@ -29,24 +30,27 @@ export function glide(sheet: HTMLElement): Glider {
   let from = 0;
   let target: number | null = null;
   let animation: Animation | undefined;
+  /** How long the glide lasts it is on. */
+  let lasts = GLIDE_MS;
 
   const position = () => {
     if (target === null) return 0;
-    const elapsed = animation?.playState === "running" ? Number(animation.currentTime ?? 0) : GLIDE_MS;
-    return from + (target - from) * covered(elapsed);
+    const elapsed = animation?.playState === "running" ? Number(animation.currentTime ?? 0) : lasts;
+    return from + (target - from) * covered((elapsed * GLIDE_MS) / lasts);
   };
 
   return {
-    to(top) {
+    to(top, led = false) {
       const next = Math.round(top);
       if (next === target) return;
       from = target === null ? next : position();
       target = next;
+      lasts = led ? GLIDE_MS / 2 : GLIDE_MS;
       animation?.cancel();
       sheet.style.transform = `translateY(${-next}px)`;
       if (from === next) return;
       animation = sheet.animate([{ transform: `translateY(${-from}px)` }, { transform: `translateY(${-next}px)` }], {
-        duration: GLIDE_MS,
+        duration: lasts,
         easing: EASING,
       });
       // It set off now, not whenever its first frame is ready: no pause between two.
