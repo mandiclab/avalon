@@ -22,7 +22,7 @@
 
 {#if !names}
   {#each guests as { id, colour, frame }, i (id)}
-    <span class="mark" data-frame={frame} style:--cursor={colour} style:margin="{-0.7 * (i + (focused ? 1 : 0))}vh" transition:fade={{ duration: duration.micro }}></span>
+    <span class="cursor-line" data-frame={frame} style:--cursor={colour} style:margin="{-0.7 * (i + (focused ? 1 : 0))}vh" transition:fade={{ duration: duration.micro }}></span>
   {/each}
 {/if}
 {#if here.length > 0}

@@ -42,11 +42,11 @@ img {
 
 /* A cursor round what is chosen. `.framed` has the view's own one, seen while
    it is `.focused`: a line right along the edge, white, or as its controller's
-   was chosen (lib/cursors.svelte.ts). A `.mark` is another player's. It comes
+   was chosen (lib/cursors.svelte.ts). A `.cursor-line` is another player's. It comes
    by its opacity: a colour that changes would take all of a tile's motion off
    the GPU. */
 .framed::after,
-.mark {
+.cursor-line {
   content: "";
   position: absolute;
   inset: 0;
@@ -65,7 +65,7 @@ img {
 }
 
 :root[data-frame="glow"] .framed::after,
-.mark[data-frame="glow"] {
+.cursor-line[data-frame="glow"] {
   outline-width: 0.2vh;
   box-shadow:
     0 0 1vh 0.1vh var(--cursor),
@@ -73,7 +73,7 @@ img {
 }
 
 :root[data-frame="corners"] .framed::after,
-.mark[data-frame="corners"] {
+.cursor-line[data-frame="corners"] {
   --thick: 0.5vh;
   --long: 3vh;
   --across: linear-gradient(var(--cursor) 0 0) no-repeat;

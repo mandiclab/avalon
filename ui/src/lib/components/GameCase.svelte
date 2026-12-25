@@ -204,7 +204,7 @@
         {/if}
       </div>
       {#each frames as { id, colour, frame }, i (id)}
-        <span class="mark" data-frame={frame} style:--cursor={colour} style:margin="{-0.7 * i}vh" transition:fade={{ duration: duration.micro }}></span>
+        <span class="cursor-line" data-frame={frame} style:--cursor={colour} style:margin="{-0.7 * i}vh" transition:fade={{ duration: duration.micro }}></span>
       {/each}
       {/if}
       {#if opens}
@@ -275,7 +275,7 @@
   }
 
   /* With the front, and gone with it when that turns away. */
-  .mark {
+  .cursor-line {
     transform: translateZ(calc(var(--depth) / 2 + 1px));
     backface-visibility: hidden;
   }
