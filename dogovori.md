@@ -1035,6 +1035,8 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
     izbledi), scena dobije ceo ekran, D-pad više ne radi ništa i nazad vodi samo B.
     Čim se uđe u istraživanje, gornja traka (sat, ime, avatar, pehar) nežno nestane, a kad
     red skroz ode, dole desno ostane samo uputstvo **B Back** (Vuk, 2026-12-10).
+    Ulazak i izlazak su samo zoom (Vuk, 2026-12-25): raspored planeta se nikad ne menja, ni kad se odmah stisne B. Ranije su se
+    lutalice pri izlasku premeštale sa jedne ivice na drugu.
     Tastatura: strelice, Q/E okretanje, R/F naginjanje, +/-; strelica dole vraća dok red viri. Imena i
     sati se vide tek kad se približi. Pri izlasku se okret vrati kraćim putem.
   - Svemir se vidi i kreće čim se avalon otvori, i kad prozor još nema fokus (bez klika ili

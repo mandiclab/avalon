@@ -220,8 +220,11 @@ export class Space {
   private orbits: Orbit[] = [];
   private halfWidth = 2;
   private halfDepth = 2;
-  /** The sky the wanderers cross: the screen as the home view sees it, in world units. */
+  /** The sky the wanderers cross, in world units: the screen as the home view sees it from furthest away. It only ever
+      widens: were it to close in as the row steps down, whoever is out by its edge would be put in at the other. */
   private readonly sky = { left: -2, right: 2, near: -2, far: 2 };
+  /** It is still to be measured: the screen or the first system is new. */
+  private skyNew = true;
   private layout: Layout = { exploring: false, shelfTop: null, shelfMotion: "scene", soft: false, journey: false };
   /** The body travelled to (null: all of them) and how it is seen, for how much longer (s), and how many there were before. */
   private readonly road = { to: null as Live | null, zoom: 0, tilt: ELEVATION, left: 0, legs: 0 };
@@ -304,6 +307,7 @@ export class Space {
   setSystem(system: System): void {
     const before = new Map(this.lives.map((live) => [live.body.game.id, live]));
     const first = this.lives.length === 0;
+    if (first) this.skyNew = true;
     const was = { bodies: this.lives.map((live) => live.body), orbits: this.orbits };
     this.lives = system.bodies.map((body) => {
       const old = before.get(body.game.id);
@@ -487,6 +491,7 @@ export class Space {
     this.renderer?.resize(this.width, this.height, dpr);
     this.sizeBehind();
     this.labels.resize(this.width, this.height, dpr);
+    this.skyNew = true;
     this.frame();
     Object.assign(this.camera, this.aim);
     this.stir();
@@ -534,13 +539,8 @@ export class Space {
       const zoom = this.home();
       const k = Math.exp(zoom);
       Object.assign(this.aim, { cx: 0, cz: 0, zoom, turn: 0, tilt: ELEVATION });
-      // The whole screen as this view sees it, which the wanderers cross (and go on crossing while out of focus).
-      if (!soft) Object.assign(this.sky, {
-        left: -this.aim.ox / k,
-        right: (this.width - this.aim.ox) / k,
-        near: -(this.height - this.aim.oy) / (SIN * k),
-        far: this.aim.oy / (SIN * k),
-      });
+      // (Out of focus the wanderers go on crossing the same one.)
+      if (!soft) this.widenSky(k);
       // Turned back the short way, however many times round it went.
       this.camera.turn = shortWay(this.camera.turn);
     }
@@ -548,6 +548,23 @@ export class Space {
     else this.aim.zoom = this.clampZoom(this.aim.zoom + this.fit - wasFit);
     if (!this.framed) Object.assign(this.camera, this.aim);
     this.framed = true;
+  }
+
+  /** The sky takes in all of the screen as it is seen from home, `k` CSS px to a world unit. */
+  private widenSky(k: number) {
+    const { sky, aim } = this;
+    const seen = {
+      left: -aim.ox / k,
+      right: (this.width - aim.ox) / k,
+      near: -(this.height - aim.oy) / (SIN * k),
+      far: aim.oy / (SIN * k),
+    };
+    if (this.skyNew) Object.assign(sky, seen);
+    this.skyNew = false;
+    sky.left = Math.min(sky.left, seen.left);
+    sky.right = Math.max(sky.right, seen.right);
+    sky.near = Math.min(sky.near, seen.near);
+    sky.far = Math.max(sky.far, seen.far);
   }
 
   private clampZoom(zoom: number): number {
