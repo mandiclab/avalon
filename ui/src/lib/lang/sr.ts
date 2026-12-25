@@ -146,7 +146,6 @@ export const sr: Texts = {
   },
 
   search: {
-    hint: "Igre, filmovi, muzika, internet",
     openSite: (site) => `Otvori ${site}`,
     web: (text) => `Potraži na internetu „${text}”`,
     onWeb: "Internet",

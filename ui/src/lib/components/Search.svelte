@@ -115,7 +115,7 @@
 
 <div class="veil" transition:surface={{ by: "0px" }}></div>
 <div class="search" transition:surface={{ by: "3vh" }}>
-  <Field {written} chosen={index === -1} hint={say.search.hint} />
+  <Field {written} chosen={index === -1} hint={say.places.search} />
   <ul>
     {#each rows as row, i (row.key)}
       <li class:focused={i === index} class:next={i === 0 && index === -1} in:textRise>
@@ -137,7 +137,7 @@
 
 <Keyboard
   enter={say.common.open}
-  what={say.search.hint}
+  what={say.places.search}
   text={written.text}
   typist={{
     type: (text) => write(typed(written, text)),

@@ -149,7 +149,6 @@ export const en = {
   },
 
   search: {
-    hint: "Games, films, music, the web",
     openSite: (site: string) => `Open ${site}`,
     web: (text: string) => `Search the web for “${text}”`,
     onWeb: "Web",

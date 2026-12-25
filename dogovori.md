@@ -253,7 +253,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   **D-pad gore** sa igre na redu plejer ne otvara (Vuk, 2026-12-10) i ne vodi nikud. Dok svira muzika iz plejera, ambijentalna muzika ćuti. Omot u uglu može da se sakrije (Corner player u Game Music); plejer u View meniju ostaje (Vuk, 2026-12-14).
 - **Levi meni** (dugme View, M; radi bilo gde; iz početka 2026-12-24, Vuk: "search kao pravi search bar u punoj veličini", Home, Library, Browser "da naslažeš
   kao kockice u jednoj kategoriji, a sleep restart exit u drugoj", "boje tipa shut down da bude crvena"). Odozgo nadole (raspored: Vuk, 2026-12-24, "search na vrhu, pa ispod njega player, pa ispod playera volume"):
-  - **pretraga** kao prava traka, široka koliko i meni;
+  - sadržaj stoji na sredini menija, isto prostora levo, desno i gore (Vuk, 2026-12-25: „hajde da probamo da bude centriran");
+  - **pretraga** kao prava traka, široka koliko i meni. Na njoj su samo lupa i **Search**, bez nabrajanja šta sve traži, a tako piše i u
+    praznom polju pretrage (Vuk, 2026-12-25);
   - **plejer**, jedna kartica za sve što je otvoreno (vidi **Muzički plejer**), samo dok ima šta da svira;
   - **jačina** celog računara, u koracima od 5% (Vuk: "kao daljinski na televizoru, odmah smanjiš, pojačaš, bilo gde da si"). Na njoj je kursor kad se
     meni otvori, iako nije na vrhu, pa su levo i desno odmah tiše i glasnije;
@@ -267,7 +269,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     sajt sam ima pretvori se u beo znak, `PlainIcon.svelte`). Isto se
     dodaje i sa početne strane browsera, u opcijama aplikacije ili sajta (**Add to the View menu**). Iz menija preko stranice drugi sajt se otvara na tom
     istom mestu, preko filma film se napusti. Koliko god da ih je: kad ne stanu, redovi klize za kursorom. Kod: `menuCubes.svelte.ts`, ide i u backup;
-  - u dnu, odvojeno, **izlaz**: Sleep (noćno plav), Restart (ćilibar), Exit avalon (staklo) i Shut down (crven). Rade isto što i u glavnom meniju.
+  - u dnu, odvojeno, **izlaz**: Sleep, Restart, Exit avalon i Shut down, od istog stakla kao i ostalo, bez boja (Vuk, 2026-12-25). Rade isto što i u glavnom meniju.
 
   **Bilo gde** (Vuk: "napravi da levi meni radi bilo gde u avalonu"): preko svakog ekrana, preko pretrage sa tastaturom i preko otvorenih opcija
   (ono ispod ostaje kakvo je i čeka), preko stranice u browseru, YouTube on TV i filma. Nad stranicom i filmom su oni prvi na

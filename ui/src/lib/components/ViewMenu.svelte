@@ -38,7 +38,7 @@
   // changing which of them it shows, with how loud that one is by itself; how loud the computer is, chosen as the menu opens, so
   // left and right are the volume at once, as on a remote; the cubes, avalon's
   // places at first, and whatever of those, the browser's apps and the user's sites
-  // they put there and in what order (the options button, or the right trigger held to carry one); and apart from those the way out, in its own colours: the computer asleep or
+  // they put there and in what order (the options button, or the right trigger held to carry one); and apart from those the way out: the computer asleep or
   // restarted, avalon left, the computer off. X and the bumpers are for the
   // player wherever the cursor is. In the corner is how full the controllers are.
   interface Props {
@@ -342,7 +342,7 @@
   <div class="batteries"><Batteries batteries={batteries.all} /></div>
   <div class="search" class:away={adding} class:focused={focus === "search"}>
     <PlaceIcon place="search" />
-    <span>{say.search.hint}</span>
+    <span>{say.places.search}</span>
   </div>
   <div class="rest" class:away={adding}>
     {#if player}
@@ -370,7 +370,7 @@
 
     <ul class="out">
       {#each AWAY as { next, icon, name } (next)}
-        <li class={next} class:focused={focus === next}>
+        <li class:focused={focus === next}>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
           <span class="name">{name}</span>
         </li>
@@ -421,6 +421,8 @@
   .panel {
     --gap: 0.8vh;
     --side: 10.6vh;
+    /* As much on the left as on the right, and over it: all of it stands in the middle. */
+    --around: 6.6vh;
     position: fixed;
     z-index: 4;
     top: 0;
@@ -430,8 +432,8 @@
     flex-direction: column;
     gap: 1.8vh;
     /* Four cubes across. */
-    width: calc(var(--edge) + 4 * var(--side) + 3 * var(--gap) + 4.5vh);
-    padding: 6.6vh 4.5vh 4vh var(--edge);
+    width: calc(2 * var(--around) + 4 * var(--side) + 3 * var(--gap));
+    padding: var(--around) var(--around) 4vh;
     overflow: hidden;
     background: linear-gradient(to right, rgb(5 7 14 / 0.97), rgb(5 7 14 / 0.94));
     box-shadow: 1vh 0 6vh rgb(0 0 0 / 0.5);
@@ -441,7 +443,7 @@
   .batteries {
     position: absolute;
     top: 2.8vh;
-    right: 4.5vh;
+    right: var(--around);
   }
 
   .rest {
@@ -486,10 +488,11 @@
 
   .offers {
     position: absolute;
-    inset: 6.6vh 4.5vh 10vh var(--edge);
+    inset: var(--around) var(--around) 10vh;
     display: flex;
     flex-direction: column;
     gap: 1.8vh;
+    text-align: center;
   }
 
   h2,
@@ -544,6 +547,7 @@
   }
 
   .search {
+    justify-content: center;
     font-size: 2vh;
     font-weight: 500;
     color: rgb(244 244 245 / 0.75);
@@ -686,21 +690,9 @@
     margin-top: auto;
   }
 
-  /* Each has a colour of its own but leaving avalon: night, a new start, and off. */
-  .sleep {
-    background: radial-gradient(130% 115% at 25% 0%, #4a55b8, #1a1e52);
-  }
-
-  .restart {
-    background: radial-gradient(130% 115% at 25% 0%, #c07a1c, #4c2a08);
-  }
-
-  .shutdown {
-    background: radial-gradient(130% 115% at 25% 0%, #d4343f, #560d18);
-  }
-
   footer :global(.hints) {
     flex-wrap: wrap;
+    justify-content: center;
     row-gap: 1.2vh;
   }
 </style>
