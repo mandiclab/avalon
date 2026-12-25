@@ -837,7 +837,7 @@
                       aria-checked={t === themeIndex}
                       aria-label={theme.name}
                       style:--light="rgb({theme.lights[0].replace(/\/.*/, '')})"
-                      style:--field={"farTile" in theme ? theme.farTile[0] : theme.field[0]}
+                      style:--field={theme.field[0]}
                     ></span>
                   {/each}
                 </div>
@@ -1096,7 +1096,7 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  /* Theme: each one a small square of its main light glowing in its field, or going over into its other colour. */
+  /* Theme: each one a small square of its main light glowing in its field. */
   .swatches {
     display: flex;
     gap: 1vh;

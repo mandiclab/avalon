@@ -117,7 +117,7 @@
             {#each near(row) as { item: one, x } (one.key)}
               <div class="slot" style:left="{x}vh" style:width="{CARD[row.shape].width}vh" style:height="{cardHeight(row)}vh">
                 {#if one.part}
-                  <PartCard item={one} along={row.items.indexOf(one) / Math.max(row.items.length - 1, 1)} focused={i === at && one === item} />
+                  <PartCard item={one} focused={i === at && one === item} />
                 {:else}
                   <Card item={one} named={CARD[row.shape].named} focused={i === at && one === item} />
                 {/if}

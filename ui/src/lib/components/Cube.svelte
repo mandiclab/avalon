@@ -1,8 +1,6 @@
 <script lang="ts">
   import { cubeWidth, GAP, SIDE, type Cube } from "../cubes";
   import type { Cursor } from "../cursors.svelte";
-  import { settings } from "../settings.svelte";
-  import { themeById, tileFill } from "../themes";
   import FallbackImage from "./FallbackImage.svelte";
   import PlaceIcon from "./PlaceIcon.svelte";
   import Whose from "./Whose.svelte";
@@ -13,8 +11,6 @@
   // with, and how much of it was seen.
   interface Props {
     cube: Cube;
-    /** How far from Home it stands, 0 to 1 (lib/cubes.ts). */
-    far: number;
     focused: boolean;
     /** The cursors of the other players that are on it. */
     guests?: Cursor[];
@@ -26,7 +22,7 @@
     aside: boolean;
   }
 
-  let { cube, far, focused, guests, dimmed, active, aside }: Props = $props();
+  let { cube, focused, guests, dimmed, active, aside }: Props = $props();
 </script>
 
 <div
@@ -40,7 +36,7 @@
   style:top="{cube.row * (SIDE + GAP)}vh"
   style:width="{cubeWidth(cube)}vh"
   style:height="{SIDE}vh"
-  style:background={cube.app ? `radial-gradient(120% 120% at 30% 0%, ${cube.app.light}, ${cube.app.depth})` : cube.place && tileFill(themeById(settings.theme), far)}
+  style:background={cube.app ? `radial-gradient(120% 120% at 30% 0%, ${cube.app.light}, ${cube.app.depth})` : cube.place && "var(--tile)"}
 >
   {#if cube.place}
     <span class="sign"><PlaceIcon place={cube.place} {active} /></span>

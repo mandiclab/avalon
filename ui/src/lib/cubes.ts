@@ -76,9 +76,6 @@ const wide = (span: number) => span * (SIDE + GAP) - GAP;
 export const cubeWidth = ({ span }: Cube) => wide(span);
 export const blockWidth = (cubes: Cube[]) => wide(columns(cubes));
 
-/** How far one is from Home, 0 to 1 at the far end, the lower row half a cube further: the theme's colours go over that way (tileFill). */
-export const farFromHome = (cubes: Cube[], { col, row }: Cube) => (columns(cubes) - col - (1 - row) / 2) / columns(cubes);
-
 /** Where a direction goes from `from` (null: the Home tile, into `row`): a cube, "home" on the right, or null. */
 export function step(cubes: Cube[], from: CubeStep | null, to: "left" | "right" | "up" | "down", row = 0): CubeStep | "home" | null {
   const find = (row: number, col: number): CubeStep | null => {
