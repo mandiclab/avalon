@@ -12,6 +12,7 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
   import { imageSources } from "../api";
+  import type { Cursor } from "../cursors.svelte";
   import { downloads } from "../downloads.svelte";
   import { duration } from "../motion";
   import { stage } from "../stage.svelte";
@@ -23,6 +24,8 @@
   interface Props {
     game: Game;
     focused?: boolean;
+    /** The cursors of the other players that are on it. */
+    guests?: Cursor[];
     /** On the home row (in the Library): a house in the corner. */
     marked?: boolean;
     /** Or a tick: on the shelf games are being put on. */
@@ -34,13 +37,13 @@
     tag?: CoverTag | null;
   }
 
-  let { game, focused = false, marked = false, mark = "home", held = false, pulsing = false, tag = null }: Props = $props();
+  let { game, focused = false, guests, marked = false, mark = "home", held = false, pulsing = false, tag = null }: Props = $props();
 
   const progress = $derived(downloads[played(game).id]);
 </script>
 
 <!-- Every game in its full colours, installed or not (its own page says which). -->
-<Tile {focused} {marked} {mark} {held} {pulsing} gameId={game.id} away={focused && stage.page === game.id}>
+<Tile {focused} {guests} {marked} {mark} {held} {pulsing} gameId={game.id} away={focused && stage.page === game.id}>
   <FallbackImage sources={imageSources(game.artwork.cover)} alt={game.title}>
     {#snippet fallback()}
       <span class="title">{game.title}</span>

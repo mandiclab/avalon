@@ -144,6 +144,12 @@ impl Handle {
         }
     }
 
+    /// What it is known by for good: its own number, the same on a cable and
+    /// without. One that has none is known by its name: where it is connected changes.
+    pub fn lasting(&self) -> String {
+        text(unsafe { SDL_GetGamepadSerial(self.pad) }).unwrap_or_else(|| self.name())
+    }
+
     pub fn family(&self) -> Family {
         match unsafe { SDL_GetRealGamepadType(self.pad) } {
             SDL_GAMEPAD_TYPE_PS3 | SDL_GAMEPAD_TYPE_PS4 | SDL_GAMEPAD_TYPE_PS5 => {
@@ -393,7 +399,7 @@ mod tests {
         let lights = |pads: &mut crate::Pads| {
             LIGHTS.lock().unwrap().clear();
             for _ in 0..3 {
-                pads.light(|player, _| {
+                pads.light(|_, player, _| {
                     let colour = player.map_or([7, 7, 7], |player| [player as u8, 9, 9]);
                     (colour, Row::default())
                 });
@@ -414,6 +420,10 @@ mod tests {
         assert_eq!(lights(&mut pads), [[7, 7, 7]]);
         press(&mut pads, old);
         assert_eq!(lights(&mut pads), [[0, 9, 9], [1, 9, 9]]);
+        assert_eq!(pads.players().len(), 2);
+        // Alike and without a number of their own, they are kept apart all the same.
+        let keys: std::collections::HashSet<_> = pads.all().iter().map(|pad| &pad.key).collect();
+        assert_eq!(keys.len(), pads.all().len());
         // Put down, it leaves the other one alone again.
         for pad in &mut pads.pads {
             pad.used = pad.used.and_then(|used| used.checked_sub(crate::PUT_DOWN));
@@ -436,7 +446,7 @@ mod tests {
                 lights: Row::player(1),
                 strength: Strength::High,
             };
-            pads.light(|_, _| ([7, 7, 7], row));
+            pads.light(|_, _, _| ([7, 7, 7], row));
             pads.read();
         }
         assert_eq!(*ROWS.lock().unwrap(), [[0x10, 0x01, 0, 0b10_1010]; 2]);

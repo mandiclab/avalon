@@ -1,7 +1,9 @@
 <script lang="ts">
   import { cubeWidth, GAP, SIDE, type Cube } from "../cubes";
+  import type { Cursor } from "../cursors.svelte";
   import FallbackImage from "./FallbackImage.svelte";
   import PlaceIcon from "./PlaceIcon.svelte";
+  import Whose from "./Whose.svelte";
 
   // One of the cubes left of the Home tile (lib/cubes.ts): the theme's colour with the line
   // icon of its place, in the same cursor's frame as a tile. A pinned app has
@@ -10,6 +12,8 @@
   interface Props {
     cube: Cube;
     focused: boolean;
+    /** The cursors of the other players that are on it. */
+    guests?: Cursor[];
     /** Not usable right now. */
     dimmed: boolean;
     /** Its icon shows what it is for. */
@@ -18,12 +22,13 @@
     aside: boolean;
   }
 
-  let { cube, focused, dimmed, active, aside }: Props = $props();
+  let { cube, focused, guests, dimmed, active, aside }: Props = $props();
 </script>
 
 <div
-  class="cube"
+  class="cube framed"
   class:focused
+  class:grown={focused || guests?.length}
   class:dimmed
   class:aside
   aria-label={cube.name}
@@ -44,6 +49,7 @@
       <span class="seen"><i style:transform="scaleX({cube.seen})"></i></span>
     {/if}
   {/if}
+  <Whose {focused} {guests} />
 </div>
 
 <style>
@@ -56,23 +62,9 @@
       opacity var(--motion-element) var(--ease-out);
   }
 
-  /* The cursor, as on a tile: by its opacity, so it stays on the GPU. */
-  .cube::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  .focused {
+  .grown {
     transform: scale(1.08);
     z-index: 1;
-  }
-
-  .focused::after {
-    opacity: 1;
   }
 
   .dimmed {

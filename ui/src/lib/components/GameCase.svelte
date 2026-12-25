@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
   import { imageSources } from "../api";
+  import type { Cursor } from "../cursors.svelte";
   import { downloads } from "../downloads.svelte";
   import { duration, easing } from "../motion";
   import type { Case } from "../shelfThemes.svelte";
@@ -26,6 +27,8 @@
     box: Case;
     /** It faces you; otherwise it stands aside. */
     chosen?: boolean;
+    /** Whose cursors are on it: their frames go round its front. */
+    frames?: Cursor[];
     /** It stands among others on a shelf, spine to you, unless it is chosen. */
     shelved?: boolean;
     /** The front is drawn. One that is far from being chosen does without, while only its spine shows. */
@@ -39,7 +42,7 @@
     mark?: "home" | "tick";
   }
 
-  let { game, box, chosen = false, shelved = false, faced = true, pulsing = false, opens = false, marked = false, mark = "home" }: Props = $props();
+  let { game, box, chosen = false, frames = [], shelved = false, faced = true, pulsing = false, opens = false, marked = false, mark = "home" }: Props = $props();
 
   /** The + of an empty box, as a share of --cover-height: as large as on a tile of the home row. */
   const PLUS_SIZE = 0.227;
@@ -200,6 +203,9 @@
           <div class="download" style:transform="scaleX({progress})" transition:fade={{ duration: duration.element }}></div>
         {/if}
       </div>
+      {#each frames as { id, colour, frame }, i (id)}
+        <span class="mark" data-frame={frame} style:--cursor={colour} style:margin="{-0.7 * i}vh" transition:fade={{ duration: duration.micro }}></span>
+      {/each}
       {/if}
       {#if opens}
         <div class="side inside">
@@ -266,6 +272,12 @@
 
   .front {
     transform: translateZ(calc(var(--depth) / 2));
+  }
+
+  /* With the front, and gone with it when that turns away. */
+  .mark {
+    transform: translateZ(calc(var(--depth) / 2 + 1px));
+    backface-visibility: hidden;
   }
 
   .inside {

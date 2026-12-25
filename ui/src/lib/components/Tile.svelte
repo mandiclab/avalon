@@ -1,9 +1,13 @@
 <script lang="ts">
   import { untrack, type Snippet } from "svelte";
+  import type { Cursor } from "../cursors.svelte";
   import Badge from "./Badge.svelte";
+  import Whose from "./Whose.svelte";
 
   interface Props {
     focused?: boolean;
+    /** The cursors of the other players that are on it. */
+    guests?: Cursor[];
     /** On the home row (in the Library): a house in the corner. Changing it
         presses the art in softly, like a button, as the house comes or goes. */
     marked?: boolean;
@@ -26,6 +30,7 @@
 
   let {
     focused = false,
+    guests,
     marked = false,
     mark = "home",
     dimmed = false,
@@ -57,8 +62,9 @@
   sweeps a highlight across it. Timing comes from the motion tokens (lib/motion.ts).
 -->
 <div
-  class="tile"
+  class="tile framed"
   class:focused
+  class:grown={focused || guests?.length}
   class:dimmed
   class:held
   class:pulsing
@@ -72,6 +78,7 @@
     {@render children()}
     <Badge on={marked} {mark} />
   </div>
+  <Whose {focused} {guests} />
 </div>
 
 <style>
@@ -92,25 +99,8 @@
     background: var(--tile);
   }
 
-  /* The cursor: a white line right along the edge. It comes by its opacity: a
-     colour that changes would take all of the tile's motion off the GPU. */
-  .tile::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  .focused::after {
-    opacity: 1;
-  }
-
-  /* Only focus changes a tile's size. */
-  .focused {
+  /* Only a cursor on it changes a tile's size. */
+  .grown {
     transform: scale(1.09);
     z-index: 1;
   }
@@ -143,7 +133,7 @@
     opacity: 0.55;
   }
 
-  .focused .art::before {
+  .grown .art::before {
     opacity: 0;
   }
 
@@ -158,7 +148,7 @@
     pointer-events: none;
   }
 
-  .focused .art::after {
+  .grown .art::after {
     animation: sweep var(--motion-sweep) var(--ease-in-out) 120ms;
   }
 

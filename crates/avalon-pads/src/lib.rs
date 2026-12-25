@@ -131,6 +131,8 @@ impl Row {
 pub struct Pad {
     /// The same one gets the same number again when it comes back.
     pub id: u32,
+    /// It is known by this for good, also the next time avalon is started: what is kept about it is kept under it.
+    pub key: String,
     pub name: String,
     pub family: Family,
     pub state: State,
@@ -202,8 +204,10 @@ impl Pads {
             }
             if let Some(handle) = sdl::Handle::open(instance) {
                 let id = self.number(&handle.identity());
+                let key = self.key(&handle.lasting());
                 self.pads.push(Pad {
                     id,
+                    key,
                     name: handle.name(),
                     family: handle.family(),
                     state: State::default(),
@@ -251,6 +255,19 @@ impl Pads {
         }
     }
 
+    /// What one is known by for good. Its number says whose it is, so only a
+    /// trace of it is kept. Two alike that have none are told apart while both are there.
+    fn key(&self, lasting: &str) -> String {
+        let mut lasting = lasting.to_owned();
+        loop {
+            let key = trace(&lasting);
+            if self.pads.iter().all(|pad| pad.key != key) {
+                return key;
+            }
+            lasting.push('+');
+        }
+    }
+
     pub fn all(&self) -> &[Pad] {
         &self.pads
     }
@@ -275,9 +292,9 @@ impl Pads {
         }
     }
 
-    /// Those that are played with, if there are two or more. One that only lies
-    /// there turned on is not a player's.
-    fn players(&self) -> Vec<u32> {
+    /// Those that are played with, by their ids, if there are two or more: the
+    /// first is the first player's. One that only lies there turned on is not a player's.
+    pub fn players(&self) -> Vec<u32> {
         let last = self.pads.iter().filter_map(|pad| pad.used).max();
         let played = |pad: &&Pad| {
             pad.used
@@ -294,9 +311,9 @@ impl Pads {
     }
 
     /// Gives each its lights, where it has some that can be reached: the coloured
-    /// one and the white row. `look` is asked with the player's number, from 0,
+    /// one and the white row. `look` is asked with its id, the player's number, from 0,
     /// when two or more play, and how full it is. Only what is new is sent.
-    pub fn light(&mut self, look: impl Fn(Option<usize>, Option<Battery>) -> ([u8; 3], Row)) {
+    pub fn light(&mut self, look: impl Fn(u32, Option<usize>, Option<Battery>) -> ([u8; 3], Row)) {
         let players = self.players();
         for pad in &mut self.pads {
             if !pad.open_to_effects(self.full) {
@@ -308,7 +325,7 @@ impl Pads {
                 pad.lit = None;
             }
             let player = players.iter().position(|id| *id == pad.id);
-            let (colour, row) = look(player, pad.battery);
+            let (colour, row) = look(pad.id, player, pad.battery);
             if pad.lit.is_none_or(|(was, _)| was != colour) {
                 pad.handle.light(colour, pad.lit.is_none());
             }
@@ -332,6 +349,14 @@ impl Drop for Pads {
         self.pads.clear();
         sdl::stop();
     }
+}
+
+/// Sixteen letters and digits that `text` always gives, and that do not give it back at a glance (FNV-1a).
+fn trace(text: &str) -> String {
+    let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    });
+    format!("{hash:016x}")
 }
 
 #[cfg(test)]

@@ -60,6 +60,8 @@
     onPair: () => void;
     /** Opens the light of the controllers. */
     onPadLight: () => void;
+    /** Goes to what each controller has of its own. */
+    onControllers: () => void;
     /** Opens the list of languages. */
     onLanguage: () => void;
     /** Opens the list of what sound can come out of. */
@@ -75,7 +77,7 @@
     onBack: () => void;
   }
 
-  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onPair, onPadLight, onLanguage, onOutput, onGalleryKey, onRestore, onUpdate, run, onBack }: Props = $props();
+  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onPair, onPadLight, onControllers, onLanguage, onOutput, onGalleryKey, onRestore, onUpdate, run, onBack }: Props = $props();
 
   type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
   // A row flips a setting with its switch, sets a volume, picks the theme or opens a screen of its own.
@@ -551,6 +553,13 @@
           description: say.settings.pairing.about,
           // Bluetooth's rune.
           icon: "M6.5 7.5l11 9L12 21V3l5.5 4.5-11 9",
+        },
+        {
+          open: () => onControllers(),
+          name: say.settings.controllers.name,
+          description: say.settings.controllers.about,
+          // A name tag in a frame's corners.
+          icon: "M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M8 10h8M8 14h5",
         },
         {
           key: "vibration",

@@ -1,11 +1,12 @@
 import type { Input } from "./actions";
+import { act, seePads } from "../cursors.svelte";
 import { stage } from "../stage.svelte";
 import { emit, isDirection } from "./actions";
 import { padDevice, usedDevice } from "./device.svelte";
 import { usedPad } from "./haptics";
 import { touch } from "./idle";
 import { padOwner, readPads } from "./pad";
-import { BUTTON, follow, holds, inUse, onPads, pads } from "./pads";
+import { BUTTON, follow, holds, inUse, onPads, pads, type Pad } from "./pads";
 import { holdingPage, padCross, padPull, padSteer, steered, steering, steeringNear } from "./steer";
 
 const BUTTON_ACTIONS: ReadonlyArray<[number, Input]> = [
@@ -42,12 +43,13 @@ const REST_POLL_MS = 250;
 /** What was moved comes to rest by itself (the keyboard's thumbs): it is followed this much longer. */
 const COMES_TO_REST_MS = 600;
 
-/** Follows the controllers and emits actions on press, with repeat for held directions. */
+/** Follows the controllers and emits actions on press, with repeat for held directions.
+    Each is followed on its own: they may have cursors of their own (cursors.svelte.ts). */
 export function startGamepad(): () => void {
-  // Held actions -> time they fire next. Infinity = held, but never fires again.
-  const nextFire = new Map<Input, number>();
-  // A grab that reached avalon: letting go of the trigger drops it.
-  let grabbed = false;
+  // What each holds -> the time it fires next. Infinity = held, but never fires again.
+  const holding = new Map<number, Map<Input, number>>();
+  // Whose grab reached avalon: letting go of the trigger drops it.
+  let grabbed: number | null = null;
   let wasSteering = false;
   /** When something was last held or pushed. */
   let lastUsed = -Infinity;
@@ -74,10 +76,13 @@ export function startGamepad(): () => void {
     // The press that woke avalon was for nothing else.
     const used = pads().some(inUse);
     const first = (used && touch()) || began;
-    const held = heldInputs();
+    seePads(pads(), now);
+    const steered = steering();
+    if (steered || holdingPage()) readSteer();
+    const held = new Map(pads().map((pad) => [pad.id, heldInputs(pad)]));
     // The same when steering ends: the stick still tilted does not step on.
-    const stoppedSteering = wasSteering && !steering();
-    wasSteering = steering();
+    const stoppedSteering = wasSteering && !steered;
+    wasSteering = steered;
 
     // Someone has the whole controller: no button of it is an action but those of avalon's own menus.
     const owned = padOwner() !== null;
@@ -87,31 +92,36 @@ export function startGamepad(): () => void {
       usedPad(inHand.id);
     }
 
-    for (const action of held) {
-      const due = nextFire.get(action);
-      if (first || (owned && action !== "menu" && action !== "media") || (stoppedSteering && due === undefined && isDirection(action))) {
-        nextFire.set(action, Infinity);
-      } else if (due === undefined) {
-        if (action === "grab") grabbed = true;
-        emit(action);
-        // While steering a held direction never repeats: one press is one step.
-        nextFire.set(action, isDirection(action) && !steering() ? now + REPEAT_DELAY_MS : Infinity);
-      } else if (steering() && isDirection(action)) {
-        nextFire.set(action, Infinity);
-      } else if (now >= due) {
-        emit(action);
-        nextFire.set(action, now + REPEAT_INTERVAL_MS);
+    for (const [id, actions] of held) {
+      const nextFire = holding.get(id) ?? new Map<Input, number>();
+      holding.set(id, nextFire);
+      for (const action of actions) {
+        const due = nextFire.get(action);
+        if (first || (owned && action !== "menu" && action !== "media") || (stoppedSteering && due === undefined && isDirection(action))) {
+          nextFire.set(action, Infinity);
+        } else if (due === undefined) {
+          if (action === "grab") {
+            if (grabbed !== null) continue;
+            grabbed = grabbing = id;
+          }
+          act(id, action);
+          // While steering a held direction never repeats: one press is one step.
+          nextFire.set(action, isDirection(action) && !steering() ? now + REPEAT_DELAY_MS : Infinity);
+        } else if (steering() && isDirection(action)) {
+          nextFire.set(action, Infinity);
+        } else if (now >= due) {
+          act(id, action);
+          nextFire.set(action, now + REPEAT_INTERVAL_MS);
+        }
       }
+      for (const action of nextFire.keys()) if (!actions.has(action)) nextFire.delete(action);
     }
-    for (const action of nextFire.keys()) {
-      if (!held.has(action)) nextFire.delete(action);
-    }
-    if (grabbed && !held.has("grab")) {
-      grabbed = false;
+    for (const id of holding.keys()) if (!held.has(id)) holding.delete(id);
+    if (grabbed !== null && !held.get(grabbed)?.has("grab")) {
+      grabbed = grabbing = null;
       emit("drop");
     }
-    grabbing = grabbed;
-    if (held.size > 0 || used) lastUsed = now;
+    if (used) lastUsed = now;
     pollEvery(now - lastUsed < COMES_TO_REST_MS ? POLL_MS : REST_POLL_MS);
   };
 
@@ -135,38 +145,52 @@ export function startGamepad(): () => void {
   };
 }
 
-// Whether the trigger is holding something (it lets go at a lighter pull).
-let grabbing = false;
+// Whose trigger is holding something (it lets go at a lighter pull).
+let grabbing: number | null = null;
 
-function heldInputs(): Set<Input> {
+/** The actions one of them holds down. */
+function heldInputs(pad: Pad): Set<Input> {
   const held = new Set<Input>();
   const steers = steering();
-  let x = 0;
-  let y = 0;
-  let left = 0;
-  let right = 0;
-  let turnX = 0;
-  let turnY = 0;
-  // Until something is steered, up and down on the D-pad are still actions.
-  const near = steeringNear();
-  const freeDpad = steers && !near && !steered();
   const onPage = holdingPage();
+  // Until something is steered, up and down on the D-pad are still actions.
+  const freeDpad = steers && !steeringNear() && !steered();
+  for (const [index, action] of BUTTON_ACTIONS) {
+    // While steering, the D-pad is no action (but those up and down).
+    if (steers && isDirection(action) && !(freeDpad && (action === "up" || action === "down"))) continue;
+    if (holds(pad, index)) held.add(action);
+  }
+  // While steering, and on a page that is held, the triggers zoom instead.
+  if (!steers && !onPage && pad.triggers[1] > (grabbing === pad.id ? GRAB_LET_GO : GRAB_PULL)) held.add("grab");
+  if (!steers) {
+    const [stickX, stickY] = pad.axes;
+    if (stickX <= -STICK_THRESHOLD) held.add(onPage ? "right" : "left");
+    if (stickX >= STICK_THRESHOLD) held.add(onPage ? "left" : "right");
+    if (stickY <= -STICK_THRESHOLD) held.add("up");
+    if (stickY >= STICK_THRESHOLD) held.add("down");
+  }
+  if (held.size > 0) use(pad);
+  return held;
+}
+
+function use(pad: Pad): void {
+  usedDevice(padDevice(pad));
+  usedPad(pad.id);
+}
+
+/** What is steered, or held as a page, goes by all of them together. */
+function readSteer(): void {
+  const steers = steering();
+  const near = steeringNear();
+  const onPage = holdingPage();
+  let [x, y, left, right, turnX, turnY] = [0, 0, 0, 0, 0, 0];
   const cross = { x: 0, y: 0 };
   for (const pad of pads()) {
-    const before = held.size;
-    for (const [index, action] of BUTTON_ACTIONS) {
-      // While steering, the D-pad is no action (but those up and down).
-      if (steers && isDirection(action) && !(freeDpad && (action === "up" || action === "down"))) continue;
-      if (holds(pad, index)) held.add(action);
-    }
-    // While steering, and on a page that is held, the triggers zoom instead.
     const [leftTrigger, rightTrigger] = pad.triggers;
-    if (steers || onPage) {
-      left = Math.max(left, leftTrigger);
-      right = Math.max(right, rightTrigger);
-    } else if (rightTrigger > (grabbing ? GRAB_LET_GO : GRAB_PULL)) held.add("grab");
     const [stickX, stickY, rightX, rightY] = pad.axes;
-    let moved = (steers || onPage) && Math.max(leftTrigger, rightTrigger) > STICK_THRESHOLD;
+    left = Math.max(left, leftTrigger);
+    right = Math.max(right, rightTrigger);
+    let moved = Math.max(leftTrigger, rightTrigger) > STICK_THRESHOLD;
     if (steers) {
       // The pad tilted or pulled furthest steers.
       const pressed = (index: number) => (near && holds(pad, index) ? 1 : 0);
@@ -177,21 +201,12 @@ function heldInputs(): Set<Input> {
       if (tilt > Math.hypot(x, y)) [x, y] = [stickX, stickY];
       if (Math.hypot(rightX, rightY) > Math.hypot(turnX, turnY)) [turnX, turnY] = [rightX, rightY];
       moved ||= Math.max(tilt, Math.hypot(rightX, rightY), Math.hypot(crossX, crossY)) > STICK_THRESHOLD;
-    } else {
-      if (stickX <= -STICK_THRESHOLD) held.add(onPage ? "right" : "left");
-      if (stickX >= STICK_THRESHOLD) held.add(onPage ? "left" : "right");
-      if (stickY <= -STICK_THRESHOLD) held.add("up");
-      if (stickY >= STICK_THRESHOLD) held.add("down");
     }
-    if (held.size > before || moved) {
-      usedDevice(padDevice(pad));
-      usedPad(pad.id);
-    }
+    if (moved) use(pad);
   }
   if (steers) {
     padSteer(x, y, left, right, turnX, turnY);
     padCross(cross.x, cross.y);
   }
   if (onPage) padPull(left, right);
-  return held;
 }

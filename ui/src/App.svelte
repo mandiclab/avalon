@@ -17,6 +17,7 @@
   import { addCube, inMenu, removeCube, type MenuCube } from "./lib/menuCubes.svelte";
   import { noteFailure } from "./lib/failures";
   import { fresh } from "./lib/fresh";
+  import { cursors, ownLights } from "./lib/cursors.svelte";
   import { dressPads, input, onContinue, onMedia, onMenu, onSearch, startInput } from "./lib/input";
   import { command, heard, media } from "./lib/media.svelte";
   import type { ArtworkKind, Game, GameId, Manage, Manual, Playing, Profile, Screen, Shelf } from "./lib/types";
@@ -54,6 +55,7 @@
   import MediaFolders from "./lib/views/MediaFolders.svelte";
   import MediaHidden from "./lib/views/MediaHidden.svelte";
   import Trophies from "./lib/views/Trophies.svelte";
+  import Controllers from "./lib/views/Controllers.svelte";
   import Downloads from "./lib/views/Downloads.svelte";
   import { pinnedProgramme, pinOption, readPinned, type Pin } from "./lib/pins.svelte";
   import { trophies } from "./lib/trophies.svelte";
@@ -79,7 +81,7 @@
   import { getUpdate, lookNowAndThen, putUpdate, updates } from "./lib/updates.svelte";
   import { played } from "./lib/versions";
 
-  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden" | "padLight" | "pairing" | "trophies" | "downloads";
+  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden" | "padLight" | "controllers" | "pairing" | "trophies" | "downloads";
 
   let view = $state<View>(spokeAnew ? "settings" : "home");
   let power = $state<Power>("booting");
@@ -262,7 +264,7 @@
   // looked for reads clearly: out of focus behind games and pictures, gone
   // behind lists, where only the theme's colours stay. Going away, or with a
   // game starting, it is itself again.
-  const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden", "padLight", "pairing", "downloads"];
+  const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden", "padLight", "controllers", "pairing", "downloads"];
   const look = $derived(view === "home" || goingAway || starting || stage.journey ? "clear" : LISTS.includes(view) ? "plain" : "soft");
   // It has settled once that long has passed since the look last changed, and,
   // out of focus, once the scene says it is there: gone through quickly, or with
@@ -315,17 +317,25 @@
   $effect(() => {
     if (aside) return;
     const { padLight, fullPads: full, padRow: row, padRowStrength: strength } = settings;
+    const lights = ownLights();
     const own = padLight && settings.padOwn ? ownLamp(settings.padColour) : null;
     const [game, theme] = [lampGame, themeById(settings.theme)];
     let old = false;
     const settle = setTimeout(async () => {
       const lamp = !padLight ? null : own ? own : game ? await gameLamp(game) : themeLamp(theme);
-      if (!old) dressPads({ light: lamp, full, row, strength });
+      if (!old) dressPads({ light: lamp, own: lights, full, row, strength });
     }, own ? LAMP_MIX_MS : LAMP_SETTLE_MS);
     return () => {
       old = true;
       clearTimeout(settle);
     };
+  });
+  // The cursor is drawn as its controller's was chosen (app.css).
+  $effect(() => {
+    const { style, dataset } = document.documentElement;
+    const lead = cursors.lead;
+    style.setProperty("--cursor", lead?.colour ?? "#ffffff");
+    dataset.frame = lead?.frame ?? "line";
   });
   // Not while something is being waited for: a controller, an answer, a game.
   const mayRest = $derived(power === "on" && stage.front && !stage.away && !starting && view !== "pairing" && screenMenu !== "keep");
@@ -1773,6 +1783,7 @@
           onHiddenMedia={() => openMediaList("mediaHidden")}
           onScreen={chooseScreen}
           onPadLight={() => go("padLight")}
+          onControllers={() => go("controllers")}
           onPair={() => go("pairing")}
           onLanguage={() => {
             cue("menuOpen");
@@ -1819,6 +1830,16 @@
   {:else if view === "padLight"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <PadLight
+        onBack={() => {
+          cue("leave");
+          view = "settings";
+        }}
+      />
+    </div>
+  {:else if view === "controllers"}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <Controllers
+        games={library}
         onBack={() => {
           cue("leave");
           view = "settings";

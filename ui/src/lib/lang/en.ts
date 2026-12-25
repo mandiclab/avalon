@@ -425,6 +425,17 @@ export const en = {
   },
 
   controllers: {
+    player: (number: number) => `Player ${number}`,
+    name: { name: "Name", about: "Stands over its frame while you play together" },
+    colour: { name: "Colour", about: "Its frame, its name and the box it pulls out" },
+    frame: { name: "Frame", about: "How it lies around a game" },
+    light: { name: "Light", about: "The light on the controller takes this colour too" },
+    frames: { line: "Line", glow: "Glow", corners: "Corners" },
+    write: "Write",
+    others: "Controllers",
+    nameTitle: "Whose is this controller?",
+    nameHint: "Name",
+    none: "No controller is connected",
     bluetoothOn: "Turn Bluetooth on",
     again: (name: string) => `Pair ${name} again`,
     known: "Looking for it. One paired before that no longer connects can be paired again",
@@ -712,7 +723,7 @@ export const en = {
     rows: { nothing: "Off", player: "Player", battery: "Battery", all: "All on" },
     whiteStrength: "How bright",
     strengths: { low: "Low", medium: "Medium", high: "High" },
-    players: "While two or more controllers are being used, each player has a colour of their own.",
+    players: "While two or more controllers are being used, each shines in its player's colour.",
   },
 
   settings: {
@@ -797,6 +808,7 @@ export const en = {
     boxes: { name: "Themes in the Library", about: "Shelves with a theme stand in its boxes in the Library too" },
     pairing: { name: "Pair a controller", about: "Over Bluetooth, with nothing but its own buttons", pair: "Pair" },
     vibration: { name: "Vibration", about: "Light controller vibration as you move and choose" },
+    controllers: { name: "Controllers", about: "The name, colour and frame of each" },
     light: { name: "Controller light", about: "Its colour, and the white lights under the touchpad" },
     fullPads: {
       name: "Full PlayStation controller over Bluetooth",

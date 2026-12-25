@@ -39,3 +39,53 @@ body {
 img {
   display: block;
 }
+
+/* A cursor round what is chosen. `.framed` has the view's own one, seen while
+   it is `.focused`: a line right along the edge, white, or as its controller's
+   was chosen (lib/cursors.svelte.ts). A `.mark` is another player's. It comes
+   by its opacity: a colour that changes would take all of a tile's motion off
+   the GPU. */
+.framed::after,
+.mark {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  outline: 0.35vh solid var(--cursor, var(--accent));
+  pointer-events: none;
+}
+
+.framed::after {
+  opacity: 0;
+  transition: opacity var(--motion-micro) var(--ease-out);
+}
+
+.framed.focused::after {
+  opacity: 1;
+}
+
+:root[data-frame="glow"] .framed::after,
+.mark[data-frame="glow"] {
+  outline-width: 0.2vh;
+  box-shadow:
+    0 0 1vh 0.1vh var(--cursor),
+    0 0 3.4vh 0.5vh color-mix(in srgb, var(--cursor) 55%, transparent);
+}
+
+:root[data-frame="corners"] .framed::after,
+.mark[data-frame="corners"] {
+  --thick: 0.5vh;
+  --long: 3vh;
+  --across: linear-gradient(var(--cursor) 0 0) no-repeat;
+  inset: -0.5vh;
+  outline: none;
+  background:
+    var(--across) 0 0 / var(--long) var(--thick),
+    var(--across) 0 0 / var(--thick) var(--long),
+    var(--across) 100% 0 / var(--long) var(--thick),
+    var(--across) 100% 0 / var(--thick) var(--long),
+    var(--across) 0 100% / var(--long) var(--thick),
+    var(--across) 0 100% / var(--thick) var(--long),
+    var(--across) 100% 100% / var(--long) var(--thick),
+    var(--across) 100% 100% / var(--thick) var(--long);
+}

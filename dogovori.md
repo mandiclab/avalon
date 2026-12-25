@@ -440,7 +440,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     je samo opis i slike, crta je avalon. Kad se addon ugasi, shelf se vrati na Covers, a svoju temu
     dobije nazad kad se addon upali.
   - **Kutije** su prave 3D kutije, visine i širine kao prave. Izabrana se okrene ka tebi (18 stepeni) i, kad kutije stoje
-    nakrivljene, cela se uveća (1,12x); među hrptovima se samo okrene. Beli okvir nema nigde, ni u Library, i odsjaj ne
+    nakrivljene, cela se uveća (1,12x); među hrptovima se samo okrene. Beli okvir nema nigde dok igra jedan, ni u Library, i odsjaj ne
     klizi (Vuk, 2026-12-16).
   - **Compact shelves** (Vuk, 2026-12-15; Settings > Shelves, početno upaljeno): kutije stoje jedna do druge kao na pravoj
     polici, vide se samo hrptovi, a izabrana se okrene i vidi se cela; one posle nje se sklone u stranu. Kursor ide duž
@@ -896,8 +896,8 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
   drugog računara), avalon ne dira sam nego ponudi "Pair ... again". Ništa osim džojstika se ne uparuje. Na Linuxu isto preko
   `bluetoothctl`; na Macu se otvore sistemska podešavanja, jer drugačije ne može.
 - **Svetlo džojstika** (Vuk, 2026-12-23): DualSense (i DualShock 4) svetli bojom teme, a na igri (izabrana, otvorena ili se
-  pali) njenom bojom, prvom pravom bojom iz njene palete. Kad se **koriste** dva ili više, svaki igrač ima svoju: plava, crvena,
-  zelena, roze. Džojstik koji je samo upaljen, a niko ga ne dira, ne računa se (2026-12-24): broji se tek kad se nešto na njemu
+  pali) njenom bojom, prvom pravom bojom iz njene palete. Kad se **koriste** dva ili više, svaki svetli bojom svog kursora
+  (vidi **Kursor za svaki kontroler**; ranije plava, crvena, zelena, roze). Džojstik koji je samo upaljen, a niko ga ne dira, ne računa se (2026-12-24): broji se tek kad se nešto na njemu
   pritisne otkad je poslednji džojstik stigao, i dok ga ne ostave na minut dok se drugi koristi. Ranije je uz novi DualSense bio
   upaljen i Xbox kojim je uparen, pa je svetlo ostajalo plavo ili crveno i nije pratilo ni igre ni svoju boju. Menja se tek kad se na igri stane. Settings > Controls > **Controller light** otvara ekran
   sa crtežom džojstika: Off, Theme and games, ili **My own** (Vuk, 2026-12-23), gde se svoja boja meša sa tri trake (nijansa,
@@ -905,6 +905,19 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
   Na istom ekranu su i **bele lampice ispod touchpada** (Vuk, 2026-12-24): Off (kao do sada), Player (koji je igrač, kao na PlayStationu),
   Battery (pet lampica, pune se sleva) ili All on, i jačina Low, Medium, High. Samo DualSense ih ima; preko Bluetootha rade kad i svetlo, u punom režimu. **Adaptivnih okidača
   u avalonu nema nigde**, ni na tastaturi (Vuk, 2026-12-24); okidače DualSense-a avalon nikad ne dira.
+- **Kursor za svaki kontroler** (Vuk, 2026-12-25): svaki kontroler ima svoj okvir u svojoj boji. Dok se igra jednim, sve je kao i
+  do sada, jedan beli okvir. Čim drugi kontroler nešto pritisne, pojavi se i njegov, a nestane minut pošto se poslednji put
+  taknuo; svoje mesto pamti. Dok ih je više, u uglu svakog okvira piše čiji je (unutar okvira, jer iznad stoje naslovi).
+  - **Gde:** na Home (kocke, Home i igre u redu) i u Library. Jedan od njih vodi: za njim idu pozadina, naslov i klizanje.
+    Ostali se tiho kreću po onome što se vidi, a okreću i kutije na polici (može ih biti okrenuto više). Ko uradi bilo šta drugo
+    (otvori igru, Options, ode tamo gde ekran mora da klizne) preuzme vođstvo, a onaj pre njega ostane gde je bio. U menijima, na
+    strani igre i svuda gde je kursor jedan, njime upravljaju svi, a na njemu je boja onoga ko ga je poslednji pomerio.
+  - **Boje** redom kojim se igrači jave: bela, narandžasta, tirkizna, zelena, pa roze, crvena, ljubičasta, žuta. **Izgled okvira**:
+    Line (kao do sada), Glow, Corners.
+  - **Settings > Controls > Controllers**: za svaki kontroler ime (do 16 slova), boja, okvir i da li mu i svetlo prati boju
+    (samo PlayStation kontroleri), sa slikom kako to izgleda. LB / RB ide na drugi kontroler. Boja koju je drugi uzeo se preskače.
+    Pamti se za svaki kontroler zauvek, po njegovom serijskom broju (čuva se samo otisak, ne broj). Izabrana boja važi i kad je
+    kontroler sam, i za okvir i za svetlo; bela je kao da ništa nije izabrano. Kutija dobije okvir samo kad je u boji ili kad ih je više.
 - **Baterija džojstika** (Vuk, 2026-12-23): uvek piše u uglu View menija, kao i u overlayu, a na Home (gore desno, ispred sata) samo
   kad padne na 20% ili manje i ne puni se; tada je i ostatak u njoj crven. **Uz bateriju je nacrtan džojstik** (PlayStation ili Xbox oblik), da
   se zna čija je, i pišu **svi koji su povezani**, jedan do drugog (Vuk, 2026-12-24); četiri i više idu bez crteža baterije, samo džojstik
@@ -923,7 +936,7 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
 - Pozadina izabrane igre preko celog ekrana, igre u redu na dnu ekrana.
 - Omoti su uspravni (2:3), kao kutije diskova.
 - Nigde nema zaobljenih ivica.
-- Okvir izabrane igre je beo i ide tačno uz ivicu omota, bez razmaka.
+- Okvir izabrane igre je beo i ide tačno uz ivicu omota, bez razmaka (osim ako je kontroleru izabran drugi, vidi **Kursor za svaki kontroler**).
 - Font: Montserrat, ugrađen u aplikaciju.
 - Neizabrane igre nisu zatamnjene, a ni neinstalirane.
 - **Jezici** (Vuk, 2026-12-22): tekst je izvučen iz koda, **engleski** ostaje početni, prvi novi je **srpski** (latinica, ekavica, na „ti”).

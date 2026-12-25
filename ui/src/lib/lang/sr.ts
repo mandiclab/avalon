@@ -419,6 +419,17 @@ export const sr: Texts = {
   },
 
   controllers: {
+    player: (number) => `Igrač ${number}`,
+    name: { name: "Ime", about: "Stoji iznad njegovog okvira dok igrate zajedno" },
+    colour: { name: "Boja", about: "Njegov okvir, ime i kutija koju izvuče" },
+    frame: { name: "Okvir", about: "Kako leži oko igre" },
+    light: { name: "Svetlo", about: "I svetlo na kontroleru je ove boje" },
+    frames: { line: "Linija", glow: "Sjaj", corners: "Uglovi" },
+    write: "Upiši",
+    others: "Kontroleri",
+    nameTitle: "Čiji je ovaj kontroler?",
+    nameHint: "Ime",
+    none: "Nijedan kontroler nije povezan",
     bluetoothOn: "Uključi Bluetooth",
     again: (name) => `Ponovo upari ${name}`,
     known: "Traži se. Kontroler koji je već bio uparen, a više se ne povezuje, može da se upari ponovo",
@@ -695,7 +706,7 @@ export const sr: Texts = {
     rows: { nothing: "Isključeno", player: "Igrač", battery: "Baterija", all: "Sve" },
     whiteStrength: "Jačina lampica",
     strengths: { low: "Slabo", medium: "Srednje", high: "Jako" },
-    players: "Dok se koriste dva ili više kontrolera, svaki igrač ima svoju boju.",
+    players: "Dok se koriste dva ili više kontrolera, svaki svetli bojom svog igrača.",
   },
 
   settings: {
@@ -780,6 +791,7 @@ export const sr: Texts = {
     boxes: { name: "Teme u Biblioteci", about: "Police sa temom i u Biblioteci stoje u svojim kutijama" },
     pairing: { name: "Upari kontroler", about: "Preko Bluetootha, samo njegovim dugmićima", pair: "Upari" },
     vibration: { name: "Vibracija", about: "Blaga vibracija kontrolera pri kretanju i biranju" },
+    controllers: { name: "Kontroleri", about: "Ime, boja i okvir svakog" },
     light: { name: "Svetlo kontrolera", about: "Njegova boja, i bele lampice ispod touchpada" },
     fullPads: {
       name: "Pun PlayStation kontroler preko Bluetootha",

@@ -8,9 +8,11 @@
     chosen: boolean;
     /** Said while nothing is written. */
     hint: string;
+    /** Not for looking anything up: without the glass. */
+    plain?: boolean;
   }
 
-  let { written, chosen, hint }: Props = $props();
+  let { written, chosen, hint, plain = false }: Props = $props();
 
   // Long text keeps the place it is written at in view.
   let shown = $state<HTMLElement>();
@@ -22,7 +24,7 @@
 </script>
 
 <div class="field" class:chosen>
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L21 21" /></svg>
+  {#if !plain}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L21 21" /></svg>{/if}
   <p bind:this={shown}>
     {#if written.text}<span>{written.text.slice(0, written.at)}</span>{/if}<i bind:this={caret}></i>{#if written.text}<span>{written.text.slice(written.at)}</span>{:else}<span class="hint">{hint}</span>{/if}
   </p>

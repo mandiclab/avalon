@@ -20,12 +20,14 @@
 </script>
 
 <script lang="ts">
+  import { untrack } from "svelte";
   import { flip } from "svelte/animate";
   import BoxTile from "../components/BoxTile.svelte";
   import Cover, { type CoverTag } from "../components/Cover.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
   import PlaceIcon from "../components/PlaceIcon.svelte";
   import TopVeil from "../components/TopVeil.svelte";
+  import { standing, takeFloor, type Floor } from "../cursors.svelte";
   import { byFirstLetter } from "../grouping";
   import { cue } from "../audio";
   import { Hurry } from "../hurry.svelte";
@@ -171,18 +173,58 @@
   const places = $derived(new Map(spots.map((spot) => [spot.key, spot])));
   const FACED_NEAR = 3;
   const order = $derived(new Map(entries.map(({ key }, i) => [key, i])));
-  const faced = (key: string) => Math.abs((order.get(key) ?? 0) - index) <= FACED_NEAR;
+  const faced = (key: string) => [index, ...visited.map((key) => order.get(key) ?? 0)].some((at) => Math.abs((order.get(key) ?? 0) - at) <= FACED_NEAR);
+  /** The boxes that face someone now. */
+  const open = $derived(hurry.on ? [] : entries.filter(({ key, section }) => section.box && (key === entry?.key || visited.includes(key))).flatMap(({ key }) => places.get(key) ?? []));
   function aside(key: string): string {
     const at = places.get(key);
-    if (hurry.on || !spot || !at || !entry?.section.box || Math.abs(at.y - spot.y) > 1) return "none";
-    if (key === entry.key) return "translateX(var(--room))";
-    return at.x > spot.x ? "translateX(var(--opening))" : "none";
+    const beside = at ? open.filter(({ y }) => Math.abs(y - at.y) < 1) : [];
+    if (!at || beside.length === 0) return "none";
+    const [before, itself] = [beside.filter(({ x }) => x < at.x).length, beside.some((one) => one.key === key)];
+    // There is room at the end of a full row for one; for more, all of it moves over by half of what they lack.
+    const end = Math.max(...spots.filter(({ y }) => Math.abs(y - at.y) < 1).map(({ x, width }) => x + width / 2));
+    const back = beside.length > 1 ? ` - max(0px, ${end - screenWidth * 0.95}px + var(--opening) * ${beside.length}) / 2` : "";
+    return `translateX(calc(var(--opening) * ${before} + var(--room) * ${itself ? 1 : 0}${back}))`;
   }
+
+  // The other players' cursors (cursors.svelte.ts) go about on their own among
+  // the games on the screen; going further, one of them leads and the sheet follows.
+  const FLOOR = untrack(() => `grid ${title}`);
+  const guestsOn = (key: string) => standing(FLOOR, key);
+  /** The games they are on. */
+  const visited = $derived(spots.filter(({ key }) => guestsOn(key).length > 0).map(({ key }) => key));
+  const inSight = ({ y, height }: Spot) => y - height / 2 - top >= (screenHeight * FADE.from) / 100 && y + height / 2 - top <= screenHeight;
+  /** Where each was across before it went up or down, by the game it came to. */
+  const across = new Map<string, number>();
+  const floor: Floor = {
+    name: FLOOR,
+    closed: () => carrying !== null,
+    here: () => entry?.key ?? null,
+    has: (key) => places.has(key) && inSight(places.get(key)!),
+    step(from, to) {
+      const at = places.get(from);
+      if (!at) return "lead";
+      const x = to === "up" || to === "down" ? (across.get(from) ?? at.x) : at.x;
+      across.clear();
+      const next = nextInDirection({ ...at, x }, spots, to);
+      if (!next) return false;
+      if (!inSight(next)) return "lead";
+      if (to === "up" || to === "down") across.set(next.key, x);
+      return { place: next.key };
+    },
+    enter: (key) => {
+      focusKey = key;
+      kept = null;
+    },
+  };
 
   /** Covers scrolling up fade out before they reach the header, between these (vh from the top). */
   const FADE = { from: 21, gone: 14 };
 
-  $effect(() => onAction(handle));
+  $effect(() => {
+    const stops = [onAction(handle), takeFloor(floor)];
+    return () => stops.forEach((stop) => stop());
+  });
 
   /** Options > Move on the focused game: picks it up within its section. */
   export function move() {
@@ -318,13 +360,13 @@
             >
               {#if drawn.has(key)}
                 {#if !section.box}
-                  <Cover {game} {focused} {held} marked={marked(game)} {mark} tag={tag(game)} />
+                  <Cover {game} {focused} guests={guestsOn(key)} {held} marked={marked(game)} {mark} tag={tag(game)} />
                 {:else if settings.compactShelves}
                   <div class="stand" style:transform={aside(key)}>
-                    <BoxTile {game} box={section.box} focused={focused && !hurry.on} shelved faced={faced(key)} {held} marked={marked(game)} {mark} />
+                    <BoxTile {game} box={section.box} focused={focused && !hurry.on} guests={hurry.on ? [] : guestsOn(key)} shelved faced={faced(key)} {held} marked={marked(game)} {mark} />
                   </div>
                 {:else}
-                  <BoxTile {game} box={section.box} {focused} {held} marked={marked(game)} {mark} />
+                  <BoxTile {game} box={section.box} {focused} guests={guestsOn(key)} {held} marked={marked(game)} {mark} />
                 {/if}
               {/if}
             </div>

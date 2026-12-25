@@ -19,6 +19,8 @@ export interface Pad {
   /** Left and right, 0 to 1. */
   triggers: [number, number];
   touch: Touch;
+  /** Whose it is of those who play together, from 0; null while only one plays, or it only lies there. */
+  player: number | null;
 }
 
 /** What was done on the touchpad, in totals since the controller came: two readings compared tell what is new.
@@ -60,7 +62,7 @@ export const holds = (pad: Pad, button: number) => (pad.held & (1 << button)) !=
 /** Whether anything of it is held, pushed or touched. */
 export const inUse = (pad: Pad) => pad.held !== 0 || pad.touch.on || [...pad.axes, ...pad.triggers].some((way) => way !== 0);
 
-type Told = [number, PadFamily, number, Pad["axes"], Pad["triggers"], [boolean, [number, number], [number, number], number]];
+type Told = [number, PadFamily, number, Pad["axes"], Pad["triggers"], [boolean, [number, number], [number, number], number], number | null];
 
 let all: Pad[] = [];
 let following = false;
@@ -83,13 +85,14 @@ export function onPads(then: (first: boolean) => void): () => void {
   const listening = listen<Told[]>("pads", ({ payload }) => {
     if (!following) return;
     const part = (ways: number[], of: number) => ways.map((way) => way / of);
-    all = payload.map(([id, family, held, axes, triggers, [on, slid, scrolled, taps]]) => ({
+    all = payload.map(([id, family, held, axes, triggers, [on, slid, scrolled, taps], player]) => ({
       id,
       family,
       held,
       axes: part(axes, 100) as Pad["axes"],
       triggers: part(triggers, 100) as Pad["triggers"],
       touch: { on, slid: part(slid, 5000) as Touch["slid"], scrolled: part(scrolled, 5000) as Touch["scrolled"], taps },
+      player,
     }));
     const first = awaiting;
     awaiting = false;
@@ -118,6 +121,8 @@ export const PAD_ROW_STRENGTHS = ["low", "medium", "high"] as const;
 export interface Dress {
   /** Their light when only one is there; null: none. */
   light: [number, number, number] | null;
+  /** Those with a colour of their own, by their numbers: while only one is there, and while two or more play; null: as if they had none. */
+  own: Record<number, { alone: [number, number, number] | null; together: [number, number, number] | null }>;
   /** A PlayStation one over Bluetooth may speak in full. */
   full: boolean;
   row: (typeof PAD_ROWS)[number];
@@ -130,6 +135,8 @@ export function dressPads(dress: Dress): void {
 
 export interface Charge {
   id: number;
+  /** It is known by this for good. */
+  key: string;
   name: string;
   family: PadFamily;
   /** 0 to 100; null: it does not tell. */

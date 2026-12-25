@@ -7,6 +7,7 @@
 //! own page sleeps then, and the button is answered from here.
 
 use std::{
+    collections::HashMap,
     sync::{
         Mutex, OnceLock, PoisonError,
         mpsc::{self, Receiver, RecvTimeoutError, Sender},
@@ -39,8 +40,9 @@ const BATTERY: Duration = Duration::from_secs(2);
 /// Sticks alone are told of this often: more than a screen can show.
 const STICKS: Duration = Duration::from_millis(8);
 
-/// The lights of the players when two or more play: blue, red, green, pink.
-const PLAYERS: [[u8; 3]; 4] = [[0, 70, 255], [255, 16, 16], [20, 220, 40], [255, 40, 160]];
+/// The lights of the players when two or more play, until the interface has said
+/// whose is which (ui/src/lib/cursors.svelte.ts): white, orange, cyan, green.
+const PLAYERS: [[u8; 3]; 4] = [[200, 200, 220], [255, 70, 0], [0, 170, 255], [20, 220, 40]];
 
 /// The pages that follow the controllers now, by the names of their windows.
 static FOLLOWING: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -51,6 +53,8 @@ static TASKS: OnceLock<Sender<Task>> = OnceLock::new();
 #[derive(Clone, PartialEq, serde::Serialize)]
 pub struct Charge {
     id: u32,
+    /// Known by this for good (crates/avalon-pads).
+    key: String,
     name: String,
     family: &'static str,
     /// 0 to 100; none: it does not say.
@@ -84,15 +88,25 @@ enum Task {
 }
 
 /// What the interface wants of the controllers beside being told of them.
-#[derive(Clone, Copy, serde::Deserialize)]
+#[derive(serde::Deserialize)]
 pub struct Dress {
     /// The colour of their light when only one is played with; none: no light at all.
     light: Option<[u8; 3]>,
+    /// Those with a colour of their own, by their ids.
+    own: HashMap<u32, OwnLight>,
     /// A PlayStation one over Bluetooth may be had to speak in full (see avalon-pads).
     full: bool,
     /// What the white row of a DualSense shows, and how bright.
     row: Shows,
     strength: Bright,
+}
+
+/// The light one of them has of its own: when it is the only one, and when two
+/// or more play. None: as if it had no colour of its own.
+#[derive(serde::Deserialize)]
+struct OwnLight {
+    alone: Option<[u8; 3]>,
+    together: Option<[u8; 3]>,
 }
 
 #[derive(Clone, Copy, serde::Deserialize)]
@@ -113,11 +127,15 @@ enum Bright {
 }
 
 impl Dress {
-    fn colour(&self, player: Option<usize>) -> [u8; 3] {
-        match (self.light, player) {
-            (Some(_), Some(player)) => PLAYERS[player % PLAYERS.len()],
-            (Some(colour), None) => colour,
-            (None, _) => [0; 3],
+    fn colour(&self, id: u32, player: Option<usize>) -> [u8; 3] {
+        let Some(common) = self.light else {
+            return [0; 3];
+        };
+        match (self.own.get(&id), player) {
+            (Some(own), Some(_)) => own.together.or(own.alone).unwrap_or(common),
+            (Some(own), None) => own.alone.unwrap_or(common),
+            (None, Some(player)) => PLAYERS[player % PLAYERS.len()],
+            (None, None) => common,
         }
     }
 
@@ -231,9 +249,16 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
         }
         main_held = held;
 
+        // Before a page hears of a new one: it asks then what that one is.
+        if changed || charged_at.is_none_or(|at| at.elapsed() >= BATTERY) {
+            charged_at = Some(Instant::now());
+            *BATTERIES.lock().unwrap_or_else(PoisonError::into_inner) =
+                pads.all().iter().map(Charge::of).collect();
+        }
+
         let pages = following(|pages| pages.clone());
         if !pages.is_empty() {
-            let now: Vec<Told> = pads.all().iter().map(Told::of).collect();
+            let now = all_told(&pads);
             let pressed = changed || !same_buttons(&now, &told);
             if now != told && (pressed || told_at.elapsed() >= STICKS) {
                 for page in &pages {
@@ -261,13 +286,7 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
             mouse.rest();
         }
 
-        if changed || charged_at.is_none_or(|at| at.elapsed() >= BATTERY) {
-            charged_at = Some(Instant::now());
-            *BATTERIES.lock().unwrap_or_else(PoisonError::into_inner) =
-                pads.all().iter().map(Charge::of).collect();
-        }
-
-        if let Some(dress) = dress {
+        if let Some(dress) = &dress {
             // One turned off and on during a game comes back as every game can
             // read it, and stays so until avalon is in front again.
             let allowed = dress.full && (!pages.is_empty() || play::playing().is_none());
@@ -275,7 +294,9 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
                 full = allowed;
                 pads.set_full(full);
             }
-            pads.light(|player, battery| (dress.colour(player), dress.row(player, battery)));
+            pads.light(|id, player, battery| {
+                (dress.colour(id, player), dress.row(player, battery))
+            });
         }
 
         // A short sleep that is kept to, and then whatever was asked; with
@@ -299,7 +320,7 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
         for task in first.into_iter().chain(asked.try_iter()) {
             match task {
                 Task::Tell(page) => {
-                    told = pads.all().iter().map(Told::of).collect();
+                    told = all_told(&pads);
                     tell(app, &page, &told);
                     pads.forget_lights();
                 }
@@ -353,7 +374,8 @@ fn tell(app: &AppHandle, page: &str, pads: &[Told]) {
 /// A controller as a page is told of it (ui/src/lib/input/pads.ts): its number,
 /// whose it is, the buttons held, the sticks and the triggers, and its
 /// touchpad: touched or not, how far one finger slid, how far two scrolled,
-/// and how many taps, all since it came.
+/// and how many taps, all since it came. Last, whose it is of those who play
+/// together, from 0; none while only one plays, or it only lies there.
 #[derive(Clone, PartialEq, serde::Serialize)]
 struct Told(
     u32,
@@ -362,10 +384,17 @@ struct Told(
     [i8; 4],
     [i8; 2],
     (bool, [i32; 2], [i32; 2], u32),
+    Option<usize>,
 );
 
+fn all_told(pads: &Pads) -> Vec<Told> {
+    let players = pads.players();
+    let of = |pad: &Pad| Told::of(pad, players.iter().position(|id| *id == pad.id));
+    pads.all().iter().map(of).collect()
+}
+
 impl Told {
-    fn of(pad: &Pad) -> Self {
+    fn of(pad: &Pad, player: Option<usize>) -> Self {
         let state = pad.state;
         let touch = state.touch;
         Self(
@@ -375,6 +404,7 @@ impl Told {
             state.sticks,
             state.triggers,
             (touch.on, touch.slid, touch.scrolled, touch.taps),
+            player,
         )
     }
 }
@@ -383,6 +413,7 @@ impl Charge {
     fn of(pad: &Pad) -> Self {
         Self {
             id: pad.id,
+            key: pad.key.clone(),
             name: pad.name.clone(),
             family: family(pad.family),
             percent: pad.battery.map(|battery| battery.percent),
