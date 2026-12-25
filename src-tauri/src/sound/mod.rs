@@ -51,6 +51,16 @@ pub fn sound_output(id: String) -> CommandResult<Sound> {
     system::sound().map_err(failed)
 }
 
+/// How loud it is, 0 to 1; none where that cannot be read.
+pub fn level() -> Option<f32> {
+    system::sound().ok().and_then(|sound| sound.volume)
+}
+
+/// Sets it, as `sound_volume` does.
+pub fn turn(level: f32) {
+    let _ = system::set_volume(level.clamp(0.0, 1.0));
+}
+
 fn failed(error: impl std::fmt::Display) -> CommandError {
     CommandError::from(format!("the computer's sound does not answer: {error}"))
 }

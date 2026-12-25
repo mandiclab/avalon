@@ -3,13 +3,15 @@
 //! main button, battery, vibration and light. Each is kept apart from the
 //! others. Works also while something else has the screen.
 //!
+//! Something else can be played with as one of them ([`Pads::plug`]): a phone.
+//!
 //! All of it happens on one thread: the one that called [`Pads::start`].
 
 mod sdl;
 mod touch;
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, VecDeque},
     marker::PhantomData,
     time::{Duration, Instant},
 };
@@ -29,6 +31,8 @@ pub enum Family {
     PlayStation,
     /// Valve's: Xbox letters, and seen by Steam at the same time.
     Steam,
+    /// None at all: see [`Pads::plug`].
+    Phone,
 }
 
 /// The buttons, each a bit of [`State::buttons`] with this number: the order of
@@ -149,7 +153,28 @@ pub struct Pad {
     /// When it was last in someone's hands, since a controller last came.
     used: Option<Instant>,
     fingers: touch::Follower,
-    handle: sdl::Handle,
+    from: Origin,
+}
+
+/// Where what it does comes from.
+enum Origin {
+    Controller(sdl::Handle),
+    /// Told by whoever plugged it in: one after another, so that a press as
+    /// short as it may be is still seen. `plays`: it is a player's, not only
+    /// for steering whatever is on the screen.
+    Told {
+        next: VecDeque<State>,
+        plays: bool,
+    },
+}
+
+impl Origin {
+    fn handle(&self) -> Option<&sdl::Handle> {
+        match self {
+            Self::Controller(handle) => Some(handle),
+            Self::Told { .. } => None,
+        }
+    }
 }
 
 impl Pad {
@@ -161,7 +186,12 @@ impl Pad {
     /// read it in the old way (DirectInput) see nothing. One that already does
     /// (Steam has it do so, or it was allowed: [`Pads::set_full`]) tells its battery.
     fn open_to_effects(&self, allowed: bool) -> bool {
-        allowed || !self.sony || !self.wireless || self.battery.is_some()
+        self.from.handle().is_some()
+            && (allowed || !self.sony || !self.wireless || self.battery.is_some())
+    }
+
+    fn plays(&self) -> bool {
+        !matches!(self.from, Origin::Told { plays: false, .. })
     }
 }
 
@@ -189,17 +219,16 @@ impl Pads {
     pub fn read(&mut self) -> bool {
         let there = sdl::update();
         let before = self.pads.len();
-        self.pads
-            .retain(|pad| there.contains(&pad.handle.instance()) && pad.handle.connected());
+        self.pads.retain(|pad| {
+            (pad.from.handle())
+                .is_none_or(|handle| there.contains(&handle.instance()) && handle.connected())
+        });
         let mut changed = self.pads.len() != before;
         let now = Instant::now();
         let mut came = false;
         for instance in there {
-            if self
-                .pads
-                .iter()
-                .any(|pad| pad.handle.instance() == instance)
-            {
+            let known = |pad: &Pad| pad.from.handle().is_some_and(|h| h.instance() == instance);
+            if self.pads.iter().any(known) {
                 continue;
             }
             if let Some(handle) = sdl::Handle::open(instance) {
@@ -219,7 +248,7 @@ impl Pads {
                     lit_again: false,
                     used: None,
                     fingers: touch::Follower::default(),
-                    handle,
+                    from: Origin::Controller(handle),
                 });
                 came = true;
             }
@@ -230,15 +259,27 @@ impl Pads {
             if came {
                 pad.used = None;
             }
-            pad.state = pad.handle.state();
-            let pressed = pad.state.holds(Button::Touchpad);
-            pad.state.touch = pad.fingers.read(pad.handle.fingers(), pressed, now);
-            pad.battery = pad.handle.battery();
+            match &mut pad.from {
+                Origin::Controller(handle) => {
+                    pad.state = handle.state();
+                    let pressed = pad.state.holds(Button::Touchpad);
+                    pad.state.touch = pad.fingers.read(handle.fingers(), pressed, now);
+                    pad.battery = handle.battery();
+                }
+                Origin::Told { next, .. } => pad.state = next.pop_front().unwrap_or(pad.state),
+            }
             if !came && pad.state.in_hand() {
                 pad.used = Some(now);
             }
         }
         changed
+    }
+
+    /// None of them has to be asked how it stands: there are none, or only ones
+    /// that are told ([`Self::hold`]) and all of that was read.
+    pub fn rest(&self) -> bool {
+        (self.pads.iter())
+            .all(|pad| matches!(&pad.from, Origin::Told { next, .. } if next.is_empty()))
     }
 
     /// The number of the one known by `identity`. Two that cannot be told apart
@@ -272,6 +313,57 @@ impl Pads {
         &self.pads
     }
 
+    /// Something that is no controller is there as one: `key` is what it is
+    /// known by for good. It only does what it is told to ([`Pads::hold`]). Gives its number.
+    pub fn plug(&mut self, key: &str, name: String) -> u32 {
+        let id = self.number(key);
+        self.pads.push(Pad {
+            id,
+            key: self.key(key),
+            name,
+            family: Family::Phone,
+            state: State::default(),
+            battery: None,
+            wireless: true,
+            sony: false,
+            lit: None,
+            came: Instant::now(),
+            lit_again: false,
+            used: None,
+            fingers: touch::Follower::default(),
+            from: Origin::Told {
+                next: VecDeque::new(),
+                plays: false,
+            },
+        });
+        id
+    }
+
+    pub fn unplug(&mut self, id: u32) {
+        (self.pads).retain(|pad| pad.id != id || pad.from.handle().is_some());
+    }
+
+    /// How one that was plugged in stands from now on.
+    pub fn hold(&mut self, id: u32, state: State, plays: bool) {
+        /// Told faster than it is read, what was held in between is let go.
+        const MOST: usize = 64;
+        let Some(pad) = self.pads.iter_mut().find(|pad| pad.id == id) else {
+            return;
+        };
+        if let Origin::Told { next, plays: now } = &mut pad.from {
+            *now = plays;
+            // Fingers only add up: the last word on them says it all.
+            if let Some(last) = next.back_mut().filter(|last| last.buttons == state.buttons) {
+                *last = state;
+            } else {
+                next.push_back(state);
+            }
+            if next.len() > MOST {
+                next.pop_front();
+            }
+        }
+    }
+
     /// PlayStation controllers over Bluetooth may be had to speak in full: see [`Pad`].
     /// Taking it back has no effect on one that does, until it is turned off.
     pub fn set_full(&mut self, full: bool) {
@@ -287,21 +379,22 @@ impl Pads {
 
     /// Vibrates it: the heavy motor and the light one, 0 to 1.
     pub fn rumble(&self, id: u32, strong: f32, weak: f32, milliseconds: u32) {
-        if let Some(pad) = self.open(id) {
-            pad.handle.rumble(strong, weak, milliseconds);
+        if let Some(handle) = self.open(id).and_then(|pad| pad.from.handle()) {
+            handle.rumble(strong, weak, milliseconds);
         }
     }
 
     /// Those that are played with, by their ids, if there are two or more: the
     /// first is the first player's. One that only lies there turned on is not a player's.
     pub fn players(&self) -> Vec<u32> {
-        let last = self.pads.iter().filter_map(|pad| pad.used).max();
+        let could = || self.pads.iter().filter(|pad| pad.plays());
+        let last = could().filter_map(|pad| pad.used).max();
         let played = |pad: &&Pad| {
             pad.used
                 .zip(last)
                 .is_some_and(|(used, last)| last.duration_since(used) < PUT_DOWN)
         };
-        let mut players: Vec<u32> = self.pads.iter().filter(played).map(|pad| pad.id).collect();
+        let mut players: Vec<u32> = could().filter(played).map(|pad| pad.id).collect();
         if players.len() < 2 {
             return Vec::new();
         }
@@ -320,6 +413,9 @@ impl Pads {
                 pad.lit = None;
                 continue;
             }
+            let Some(handle) = pad.from.handle() else {
+                continue;
+            };
             if !pad.lit_again && pad.came.elapsed() > CONNECTED {
                 pad.lit_again = true;
                 pad.lit = None;
@@ -327,10 +423,10 @@ impl Pads {
             let player = players.iter().position(|id| *id == pad.id);
             let (colour, row) = look(pad.id, player, pad.battery);
             if pad.lit.is_none_or(|(was, _)| was != colour) {
-                pad.handle.light(colour, pad.lit.is_none());
+                handle.light(colour, pad.lit.is_none());
             }
             if pad.lit.is_none_or(|(_, was)| was != row) {
-                pad.handle.row(row);
+                handle.row(row);
             }
             pad.lit = Some((colour, row));
         }
@@ -361,7 +457,9 @@ fn trace(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::Row;
+    use std::{collections::HashMap, marker::PhantomData};
+
+    use super::{Pads, Row, State};
 
     #[test]
     fn the_row_shows_how_full_it_is_from_the_left() {
@@ -371,5 +469,42 @@ mod tests {
             [1, 1, 1, 2, 3, 4, 5, 5]
         );
         assert_eq!(Row::battery(100), Row::ALL);
+    }
+
+    #[test]
+    fn one_that_is_told_stands_as_it_was_told_one_after_another() {
+        let pressed = |buttons| State {
+            buttons,
+            ..State::default()
+        };
+        // SDL was not started, so no controller of this computer's is among them.
+        let mut pads = Pads {
+            pads: Vec::new(),
+            known: HashMap::new(),
+            full: false,
+            _here: PhantomData,
+        };
+        let id = pads.plug("phone", "Phone".to_owned());
+        assert!(pads.rest() && !pads.all()[0].plays());
+
+        // A tap that came and went before it was looked at is still seen.
+        pads.hold(id, pressed(1), false);
+        pads.hold(id, pressed(0), false);
+        assert!(!pads.rest());
+        let mut seen = || {
+            pads.read();
+            pads.all()
+                .iter()
+                .find(|pad| pad.id == id)
+                .map(|pad| pad.state.buttons)
+        };
+        assert_eq!([seen(), seen(), seen()], [Some(1), Some(0), Some(0)]);
+
+        pads.hold(id, pressed(1), true);
+        assert!(pads.all().iter().any(|pad| pad.id == id && pad.plays()));
+        pads.unplug(id);
+        assert!(pads.all().iter().all(|pad| pad.id != id));
+        // The same phone again has the same number.
+        assert_eq!(pads.plug("phone", "Phone".to_owned()), id);
     }
 }

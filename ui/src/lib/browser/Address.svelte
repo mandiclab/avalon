@@ -64,6 +64,8 @@
 <Keyboard
   enter={within ? say.places.search : say.browser.go}
   suggests={!within}
+  what={within ? say.browser.searchOn(hostOf(within)) : say.browser.hint}
+  text={written.text}
   typist={{
     type: (text) => write(typed(written, text)),
     erase: () => write(erased(written)),

@@ -58,12 +58,34 @@ pub fn toggle(app: &AppHandle) {
     if overlay.is_visible().unwrap_or(false) {
         overlay_close(app.clone());
     } else {
-        play::overlay_comes();
-        let _ = overlay.set_focusable(true);
-        front::show(&overlay);
-        let _ = overlay.set_focus();
-        let _ = overlay.emit("overlay-shown", ());
+        come(&overlay);
     }
+}
+
+fn come(overlay: &WebviewWindow) {
+    play::overlay_comes();
+    let _ = overlay.set_focusable(true);
+    front::show(overlay);
+    let _ = overlay.set_focus();
+    let _ = overlay.emit("overlay-shown", ());
+}
+
+/// Stops the game from elsewhere (src/phone), or has it go on. While it stands
+/// still the overlay is over it: a window that answers nothing must not have the front.
+pub fn pause(app: &AppHandle, on: bool) -> CommandResult<()> {
+    /// It has taken the front from the game by then.
+    const COMES: std::time::Duration = std::time::Duration::from_millis(250);
+    if !on {
+        overlay_close(app.clone());
+        return Ok(());
+    }
+    if let Some(overlay) = window(app).filter(|overlay| !overlay.is_visible().unwrap_or(false)) {
+        come(&overlay);
+        std::thread::sleep(COMES);
+    }
+    play::pause_game()?;
+    let _ = app.emit_to(LABEL, "overlay-paused", ());
+    Ok(())
 }
 
 /// avalon's keyboard, over a launcher or a game that is to be written into:

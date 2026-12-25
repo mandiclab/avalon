@@ -31,6 +31,7 @@
   import { gallery, giveKey, readGallery } from "../gallery.svelte";
   import { onAction, type Action } from "../input";
   import { language, LANGUAGES, say } from "../lang";
+  import { phones } from "../phone.svelte";
   import { media, setTotalVolume, setVolume } from "../media.svelte";
   import { KIND, KINDS } from "../media/kinds";
   import type { Kind } from "../media/library.svelte";
@@ -59,6 +60,7 @@
     onScreen: () => void;
     /** Looks for controllers to pair. */
     onPair: () => void;
+    onPhone: () => void;
     /** Opens the light of the controllers. */
     onPadLight: () => void;
     /** Goes to what each controller has of its own. */
@@ -78,7 +80,7 @@
     onBack: () => void;
   }
 
-  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onPair, onPadLight, onControllers, onLanguage, onOutput, onGalleryKey, onRestore, onUpdate, run, onBack }: Props = $props();
+  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onPair, onPhone, onPadLight, onControllers, onLanguage, onOutput, onGalleryKey, onRestore, onUpdate, run, onBack }: Props = $props();
 
   type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
   // A row flips a setting with its switch, sets a volume, picks the theme or opens a screen of its own.
@@ -561,6 +563,14 @@
           description: say.settings.controllers.about,
           // A name tag in a frame's corners.
           icon: "M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M8 10h8M8 14h5",
+        },
+        {
+          open: () => onPhone(),
+          value: () => (phones.all.length > 0 ? phones.all.map(({ name }) => name).join(", ") : phones.on ? say.common.on : say.common.off),
+          name: say.settings.phone.name,
+          description: say.settings.phone.about,
+          // A phone, and what it sends.
+          icon: "M4 2.5h9v19H4zM7.500 18.500h2M16.500 9.500q1.500 2.500 0 5M19.500 7.500q2.700 4.500 0 9",
         },
         {
           key: "vibration",

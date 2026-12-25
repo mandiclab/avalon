@@ -76,6 +76,8 @@
 
 <Keyboard
   enter={WAYS[way]?.does ?? say.common.save}
+  what={say.artwork.keyHint}
+  text={written.text}
   typist={{
     type: (text) => write(typed(written, text.trim())),
     erase: () => write(erased(written)),

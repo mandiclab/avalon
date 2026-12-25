@@ -15,13 +15,16 @@ avalon-core.workspace = true
 avalon-media.workspace = true
 avalon-pads.workspace = true
 avalon-steam.workspace = true
+getrandom = "0.3"
 open = "5"
 percent-encoding = "2"
+qrcodegen = "1.8"
 rfd = "0.18.0"
 serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2", features = ["protocol-asset"] }
 tauri-plugin-updater = { version = "2", optional = true }
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 ureq = "3"
 zip = { version = "6", default-features = false, features = ["deflate"] }
 

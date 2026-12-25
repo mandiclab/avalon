@@ -348,10 +348,11 @@ mod tests {
         let (instance, stick) = attach(0x054c, 0x0ce6);
         let read = |pads: &mut crate::Pads| {
             let changed = pads.read();
-            let ours = pads
-                .all()
-                .iter()
-                .find(|pad| pad.handle.instance() == instance);
+            let ours = pads.all().iter().find(|pad| {
+                pad.from
+                    .handle()
+                    .is_some_and(|handle| handle.instance() == instance)
+            });
             (changed, ours.map(|pad| (pad.id, pad.family, pad.state)))
         };
 

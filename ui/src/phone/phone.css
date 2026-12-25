@@ -1,0 +1,158 @@
+/* The phone's page: avalon's dark blue night, thin white lines, sharp corners.
+   Sizes are in rem: a phone is held in the hand, not seen from the couch. */
+:root {
+  color-scheme: dark;
+  --text: #f4f4f5;
+  --dim: rgb(244 244 245 / 0.6);
+  --line: rgb(255 255 255 / 0.3);
+  --plate: rgb(255 255 255 / 0.07);
+  --edge: 1.25rem;
+  font-family: "Montserrat Variable", sans-serif;
+  font-weight: 600;
+  color: var(--text);
+  background: #070910;
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body {
+  background: radial-gradient(120% 42% at 50% 0%, #17264a, rgb(13 19 38 / 0.9) 60%, transparent), #070910;
+}
+
+img {
+  display: block;
+  -webkit-user-drag: none;
+}
+
+p,
+h1,
+h2 {
+  margin: 0;
+}
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+button {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  touch-action: manipulation;
+}
+
+/* A button: a thin line round it. Pressed, it lights up under the thumb. */
+.key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  min-width: 0;
+  height: 3.6rem;
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.key.full {
+  background: #fff;
+  box-shadow: none;
+  color: #08090b;
+}
+
+.key svg {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.key::after,
+.row::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(255 255 255 / 0.2);
+  opacity: 0;
+  transition: opacity var(--motion-element) var(--ease-out);
+}
+
+.key:active::after,
+button.row:active::after {
+  opacity: 1;
+  transition: none;
+}
+
+.key.full:active {
+  opacity: 0.8;
+}
+
+.key:disabled {
+  opacity: 0.35;
+}
+
+/* One thing and what it is at. */
+.row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  height: 3.4rem;
+  padding: 0 1rem;
+  background: var(--plate);
+  font-size: 1rem;
+  text-align: left;
+}
+
+.row svg {
+  flex: none;
+  width: 1.45rem;
+  height: 1.45rem;
+}
+
+.row > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.row > .is {
+  flex: 1;
+  color: var(--dim);
+  font-weight: 500;
+  text-align: right;
+}
+
+.keys {
+  display: flex;
+  flex: none;
+  gap: 0.65rem;
+}
+
+.keys > * {
+  flex: 1;
+}

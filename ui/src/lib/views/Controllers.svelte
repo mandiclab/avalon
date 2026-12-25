@@ -138,7 +138,7 @@
       {#each pads as one (one.id)}
         {@const { name, colour } = cursorOf(one.id)}
         <li class:chosen={one === pad} style:--own={colour}>
-          <span class="sign"><PadSign kind={one.family === "playstation" ? "playstation" : "xbox"} /></span>
+          <span class="sign"><PadSign kind={one.family} /></span>
           <div>
             <b>{name}</b>
             <small>{one.name}{one.percent === null ? "" : ` · ${one.percent}%`}</small>
@@ -193,6 +193,8 @@
   </div>
   <Keyboard
     enter={say.common.save}
+    what={say.controllers.nameTitle}
+    text={written.text}
     suggests={false}
     typist={{
       type: (text) => written && write(typed(written, text)),

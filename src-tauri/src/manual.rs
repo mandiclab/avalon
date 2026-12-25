@@ -185,10 +185,14 @@ pub fn manual(
     manuals: State<'_, Manuals>,
     ids: Vec<GameId>,
 ) -> Option<Manual> {
+    find(&state, &manuals, &ids)
+}
+
+pub fn find(state: &AppState, manuals: &Manuals, ids: &[GameId]) -> Option<Manual> {
     if ids.iter().any(|id| !manuals.own(id).is_empty()) {
         return Some(Manual { own: true });
     }
-    address(&state, &ids).map(|_| Manual { own: false })
+    address(state, ids).map(|_| Manual { own: false })
 }
 
 /// The manual's files on this computer, to read: one PDF, or a picture a page.
@@ -200,19 +204,25 @@ pub fn manual_files(
     ids: Vec<GameId>,
     progress: Channel<f64>,
 ) -> CommandResult<Vec<Image>> {
-    let own = ids.iter().map(|id| manuals.own(id)).find(|f| !f.is_empty());
-    let files = match own {
-        Some(files) => files,
-        None => {
-            let url = address(&state, &ids)
-                .ok_or_else(|| CommandError::from("this game has no manual".to_owned()))?;
-            let file = manuals.download(&url, |done| {
-                let _ = progress.send(done);
-            })?;
-            vec![file]
-        }
-    };
+    let files = files(&state, &manuals, &ids, |done| {
+        let _ = progress.send(done);
+    })?;
     Ok(files.into_iter().map(Image::File).collect())
+}
+
+pub fn files(
+    state: &AppState,
+    manuals: &Manuals,
+    ids: &[GameId],
+    progress: impl Fn(f64),
+) -> CommandResult<Vec<PathBuf>> {
+    let own = ids.iter().map(|id| manuals.own(id)).find(|f| !f.is_empty());
+    if let Some(files) = own {
+        return Ok(files);
+    }
+    let url = address(state, ids)
+        .ok_or_else(|| CommandError::from("this game has no manual".to_owned()))?;
+    Ok(vec![manuals.download(&url, progress)?])
 }
 
 /// Lets the user pick a PDF or pictures and makes them the game's manual.

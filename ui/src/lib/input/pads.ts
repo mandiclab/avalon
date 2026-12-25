@@ -5,8 +5,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
-/** Whose buttons it has. Steam's own has Xbox letters. */
-export type PadFamily = "xbox" | "playstation" | "steam";
+/** Whose buttons it has. Steam's own has Xbox letters; "phone": it is none, but a phone (phone.svelte.ts). */
+export type PadFamily = "xbox" | "playstation" | "steam" | "phone";
 
 export interface Pad {
   /** Its own number, the same again when it comes back. */

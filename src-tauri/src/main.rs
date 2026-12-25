@@ -24,13 +24,14 @@ mod overlay;
 mod pads;
 mod pairing;
 mod pause;
+mod phone;
 mod play;
 mod remote_images;
 mod screens;
 mod sleep;
 mod sound;
-mod storage;
 mod stood;
+mod storage;
 mod store;
 mod system;
 mod thumbnail;
@@ -117,6 +118,11 @@ macro_rules! handler {
             pads::pads_dress,
             pads::pads_follow,
             pads::pads_rumble,
+            phone::phone_state,
+            phone::phone_on,
+            phone::phone_off,
+            phone::phone_renew,
+            phone::phone_tell,
             pairing::pairing_begin,
             pairing::pairing_end,
             pairing::pairing_again,
@@ -312,6 +318,7 @@ fn main() {
 
             overlay::setup(app.handle())?;
             pads::watch(app.handle().clone());
+            phone::open(app.handle(), &app.path().app_config_dir()?);
             #[cfg(feature = "addons")]
             addons::setup(app)?;
             Ok(())

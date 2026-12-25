@@ -4,7 +4,8 @@
   import { onMount, tick, untrack } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
-  import { api } from "./lib/api";
+  import { api, imageSources } from "./lib/api";
+  import { backdropSources } from "./lib/images";
   import { cue, powerUp, setAmbient, setAside, setMasterVolume, setVolumes } from "./lib/audio";
   import { watchDownloads } from "./lib/downloads.svelte";
   import { onErrand } from "./lib/errand";
@@ -17,9 +18,9 @@
   import { addCube, inMenu, removeCube, type MenuCube } from "./lib/menuCubes.svelte";
   import { noteFailure } from "./lib/failures";
   import { fresh } from "./lib/fresh";
-  import { cursors, ownLights } from "./lib/cursors.svelte";
+  import { cursorOf, cursors, ownLights } from "./lib/cursors.svelte";
   import { dressPads, input, onContinue, onMedia, onMenu, onSearch, startInput } from "./lib/input";
-  import { command, heard, media } from "./lib/media.svelte";
+  import { command, heard, media, tagsOf, type Tags } from "./lib/media.svelte";
   import type { ArtworkKind, Game, GameId, Manage, Manual, Playing, Profile, Screen, Shelf } from "./lib/types";
   import { duration, viewSwap } from "./lib/motion";
   import { readScreens, screenName, screens } from "./lib/screens.svelte";
@@ -52,6 +53,7 @@
   import Media, { openOn } from "./lib/views/Media.svelte";
   import PadLight from "./lib/views/PadLight.svelte";
   import Pairing from "./lib/views/Pairing.svelte";
+  import Phone from "./lib/views/Phone.svelte";
   import MediaFolders from "./lib/views/MediaFolders.svelte";
   import MediaHidden from "./lib/views/MediaHidden.svelte";
   import Trophies from "./lib/views/Trophies.svelte";
@@ -60,12 +62,14 @@
   import { pinnedProgramme, pinOption, readPinned, type Pin } from "./lib/pins.svelte";
   import { trophies } from "./lib/trophies.svelte";
   import type { SeriesCard } from "./lib/media/feedCard";
-  import { clipProgramme, getPlayer, seriesProgramme, showFilm, type Kind } from "./lib/media/library.svelte";
+  import { clipProgramme, getPlayer, library as mediaLibrary, seriesProgramme, showFilm, type Kind } from "./lib/media/library.svelte";
   import { gameLamp, ownLamp, themeLamp } from "./lib/padLight";
   import { watchIntros } from "./lib/media/intros";
   import { playSongs, watchSongs } from "./lib/media/songs.svelte";
   import { watchGameMusic } from "./lib/gameMusic/index.svelte";
-  import { shareMusic } from "./lib/players.svelte";
+  import { askPlayer, phones, playingOf, sharePhone } from "./lib/phone.svelte";
+  import type { Ask, Shown } from "./lib/phoneTalk";
+  import { openPlayers, shareMusic } from "./lib/players.svelte";
   import type { Thing } from "./lib/search";
   import type { Programme } from "./lib/film/film";
   import Settings, { openOnUpdate } from "./lib/views/Settings.svelte";
@@ -81,7 +85,7 @@
   import { getUpdate, lookNowAndThen, putUpdate, updates } from "./lib/updates.svelte";
   import { played } from "./lib/versions";
 
-  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden" | "padLight" | "controllers" | "pairing" | "trophies" | "downloads";
+  type View = "home" | "library" | "shelves" | "settings" | "hidden" | "merge" | "wishlist" | "browser" | "media" | "mediaFolders" | "mediaHidden" | "padLight" | "controllers" | "pairing" | "phone" | "trophies" | "downloads";
 
   let view = $state<View>(spokeAnew ? "settings" : "home");
   let power = $state<Power>("booting");
@@ -264,7 +268,7 @@
   // looked for reads clearly: out of focus behind games and pictures, gone
   // behind lists, where only the theme's colours stay. Going away, or with a
   // game starting, it is itself again.
-  const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden", "padLight", "controllers", "pairing", "downloads"];
+  const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden", "padLight", "controllers", "pairing", "phone", "downloads"];
   const look = $derived(view === "home" || goingAway || starting || stage.journey ? "clear" : LISTS.includes(view) ? "plain" : "soft");
   // It has settled once that long has passed since the look last changed, and,
   // out of focus, once the scene says it is there: gone through quickly, or with
@@ -337,8 +341,79 @@
     style.setProperty("--cursor", lead?.colour ?? "#ffffff");
     dataset.frame = lead?.frame ?? "line";
   });
+  // What a phone shows of all this, while phones are let in (phone.svelte.ts).
+  /** The player a phone has: what is heard, or else the first there is. */
+  const forPhone = $derived.by(() => {
+    if (!phones.on) return null;
+    const players = openPlayers();
+    return players.find(({ playing }) => playing) ?? players[0] ?? null;
+  });
+  const phoneSong = $derived(forPhone && "song" in forPhone.what ? forPhone.what : null);
+  const phoneFile = $derived(phoneSong?.song.file);
+  let phoneTags = $state.raw<Tags | undefined>();
+  $effect(() => {
+    phoneTags = undefined;
+    const source = untrack(() => phoneSong?.source);
+    if (!phoneFile || !source) return;
+    let current = true;
+    tagsOf(phoneFile, source).then((tags) => current && (phoneTags = tags), () => {});
+    return () => (current = false);
+  });
+  /** Only what has the player's desk can be gone along. */
+  const phoneSeeks = $derived(phoneSong !== null && (forPhone?.id === "music") === media.own);
+  /** The pictures of the film last put on: its own window does not know them. */
+  let filmPictures = $state.raw<string[]>([]);
+  /** The last game started, or the one that runs behind avalon. */
+  const gameForPhone = $derived(starting ?? (running && (gamesById.get(running.id) ?? allGames.find(({ merged }) => merged.includes(running!.id)))) ?? null);
+
+  const PLACE_NAMES: Partial<Record<View, string>> = {
+    library: say.places.library,
+    browser: say.places.browser,
+    media: say.places.media,
+    wishlist: say.places.wishlist,
+    trophies: say.places.trophies,
+    downloads: say.places.downloads,
+    shelves: say.places.shelves,
+    hidden: say.places.hiddenGames,
+  };
+
+  const forPhones = $derived.by((): Omit<Shown, "writing"> => {
+    if (!phones.on) return { playing: null };
+    const focus = view === "home" ? homeFocus : view === "library" ? libraryFocus : view === "trophies" ? trophyFocus : view === "downloads" ? downloadsFocus : null;
+    const chosen = pageGame ?? gamesById.get(focus ?? "");
+    return {
+      playing: forPhone && playingOf(forPhone, phoneSeeks, phoneTags, gamesById.get(phoneSong?.song.game ?? "")),
+      title: chosen?.title ?? PLACE_NAMES[view] ?? (view === "home" ? (focus === "add" ? say.places.addGames : ((say.places as Record<string, string>)[focus ?? ""] ?? say.places.home)) : say.places.settings),
+      line: chosen?.playtime ? hoursOf(chosen.playtime) : "",
+      cover: chosen ? { pictures: imageSources(chosen.artwork.cover) } : null,
+      art: chosen ? { pictures: backdropSources(chosen) } : null,
+      game: gameForPhone && {
+        ids: [gameForPhone.id, ...gameForPhone.merged],
+        title: gameForPhone.title,
+        art: { pictures: backdropSources(gameForPhone) },
+        logo: { pictures: imageSources(gameForPhone.artwork.logo) },
+      },
+      film: { pictures: filmPictures },
+      whose: Object.fromEntries(
+        cursors.there.map(({ id, key }) => {
+          const { name, colour } = cursorOf(id);
+          return [key, { name, colour }];
+        }),
+      ),
+      language,
+    };
+  });
+
+  function askedByPhone(asked: Ask) {
+    if (power !== "on") return;
+    if (askPlayer(forPhone, asked, (position) => command({ action: "seek", position }))) return;
+    if (starting || speaking) return;
+    if (asked.ask === "home") travel("home");
+    else if (asked.ask === "search" && !searching) travel("search");
+  }
+
   // Not while something is being waited for: a controller, an answer, a game.
-  const mayRest = $derived(power === "on" && stage.front && !stage.away && !starting && view !== "pairing" && screenMenu !== "keep");
+  const mayRest = $derived(power === "on" && stage.front && !stage.away && !starting && view !== "pairing" && view !== "phone" && screenMenu !== "keep");
   $effect(() => {
     if (mayRest) return watchQuiet();
   });
@@ -395,6 +470,7 @@
     const stopSongs = watchSongs();
     const stopGameMusic = watchGameMusic();
     const stopSharing = shareMusic();
+    const stopPhones = sharePhone(() => forPhones, askedByPhone);
     const stopMenu = onMenu(() => {
       if (power !== "on" || optionsOpen || starting) return;
       searching = viewMenu = false;
@@ -486,6 +562,7 @@
       stopSongs();
       stopGameMusic();
       stopSharing();
+      stopPhones();
       stopWeb();
     };
   });
@@ -1547,6 +1624,10 @@
 
   /** A film over avalon; without VLC, where to get it. */
   function show(programme: Programme) {
+    const { path } = programme.films[programme.at];
+    const { films = [], series = [] } = mediaLibrary.all ?? {};
+    const one = films.find((film) => film.path === path) ?? series.find(({ seasons }) => seasons.some(({ episodes }) => episodes.some((episode) => episode.path === path)));
+    filmPictures = one ? imageSources([...one.background, ...one.poster]) : [];
     run(async () => {
       if (await showFilm(programme)) return;
       openMediaMenu(say.media.noVlc, [{ label: say.media.getVlc, icon: ICONS.play, run: () => run(getPlayer) }]);
@@ -1786,6 +1867,7 @@
           onPadLight={() => go("padLight")}
           onControllers={() => go("controllers")}
           onPair={() => go("pairing")}
+          onPhone={() => go("phone")}
           onLanguage={() => {
             cue("menuOpen");
             languageMenu = true;
@@ -1850,6 +1932,16 @@
   {:else if view === "pairing"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <Pairing
+        {run}
+        onBack={() => {
+          cue("leave");
+          view = "settings";
+        }}
+      />
+    </div>
+  {:else if view === "phone"}
+    <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
+      <Phone
         {run}
         onBack={() => {
           cue("leave");

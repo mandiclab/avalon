@@ -10,6 +10,9 @@ const EVERY_MS = 30_000;
 /** Time to plug it in. */
 export const isLow = ({ percent, charging }: Pick<Charge, "percent" | "charging">) => percent !== null && percent <= LOW && !charging;
 
+/** Those that are played with: a phone sees to its own battery. */
+export const realPads = (all: Charge[]) => all.filter(({ family }) => family !== "phone");
+
 /** To be made while a component is; asked for again now and then, and not while avalon is away. */
 export function batteryWatch(): { readonly all: Charge[] } {
   let all = $state.raw<Charge[]>([]);

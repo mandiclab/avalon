@@ -13,6 +13,7 @@
   import { onAction, padBatteries, startInput, type Action, type Charge } from "../input";
   import { usedDevice, type Device } from "../input/device.svelte";
   import { explain, say } from "../lang";
+  import { sharePhone } from "../phone.svelte";
   import { settings } from "../settings.svelte";
   import { readSound, sound, stepVolume } from "../sound.svelte";
   import { stage } from "../stage.svelte";
@@ -135,6 +136,7 @@
     document.documentElement.style.background = "transparent";
     document.body.style.background = "transparent";
     const stopInput = startInput();
+    const stopPhone = sharePhone(() => ({ playing: null }), () => {});
     const clock = setInterval(() => {
       if (document.hidden) return;
       now = Date.now();
@@ -142,6 +144,8 @@
     }, 15_000);
     const offs = [
       listen("overlay-shown", load),
+      // From a phone, which has the menu come first.
+      listen("overlay-paused", () => playing && (playing.paused = true)),
       listen<string>("overlay-keyboard", ({ payload }) => write(payload === "playstation" ? "playstation" : "xbox")),
     ];
     // Gone, it is the menu again.
@@ -152,6 +156,7 @@
     load();
     return () => {
       stopInput();
+      stopPhone();
       clearInterval(clock);
       document.removeEventListener("visibilitychange", hidden);
       for (const off of offs) off.then((stop) => stop());
@@ -205,7 +210,7 @@
 
 <div class="overlay">
   {#if typing}
-    <Keyboard {typist} enter={say.keyboard.enter} suggests={false} />
+    <Keyboard {typist} enter={say.keyboard.enter} what={say.phone.writes} suggests={false} />
   {:else}
   {#key shown}
     <div class="scrim"></div>

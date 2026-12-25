@@ -38,5 +38,11 @@ export default defineConfig({
   css: { postcss: { plugins: [stepped] } },
   clearScreen: false,
   server: { port: 5173, strictPort: true },
-  build: { outDir: "dist", emptyOutDir: true, target: "es2022" },
+  build: {
+    outDir: "dist",
+    emptyOutDir: true,
+    target: "es2022",
+    // avalon's own windows, and the page a phone opens (src/phone).
+    rollupOptions: { input: ["index.html", "phone.html"].map((page) => join(import.meta.dirname, page)) },
+  },
 });

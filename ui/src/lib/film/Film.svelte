@@ -16,6 +16,8 @@
   import { clock } from "../media.svelte";
   import ViewPanel, { type Choice } from "../media/ViewPanel.svelte";
   import { duration } from "../motion";
+  import { askPlayer, playingOf, sharePhone } from "../phone.svelte";
+  import type { Ask } from "../phoneTalk";
   import { SIGNS, type Player } from "../players.svelte";
   import { DESIGNED_VOLUME, settings } from "../settings.svelte";
   import { film, languageOf, trackName, type FilmState, type Picture, type Programme, type Start, type Tracks } from "./film";
@@ -483,6 +485,22 @@
     };
   });
 
+  /** Asked by a phone. */
+  function asks(asked: Ask) {
+    if (covered || leaving) return;
+    if (asked.ask === "home") return void leave({ to: "home" });
+    if (asked.ask === "next" && coming !== null) return void goTo(at + 1);
+    if (coming !== null || askPlayer(front, asked, (to) => seek(to - position))) return;
+    if (asked.ask === "subtitles") chooseSubtitles(asked.id);
+    else if (asked.ask === "audio") chooseAudio(asked.id);
+    else if (asked.ask === "skip") skip();
+  }
+
+  const named = ({ chosen, all }: Tracks) => ({ chosen, all: all.map(({ id, name }) => ({ id, name: trackName(name) })) });
+  const forPhone = $derived(
+    front && told && { ...playingOf(front, length > 0), subtitles: named(told.subtitles), audio: named(told.audio), skips: inTitles },
+  );
+
   /** From the left menu, to another episode. */
   function jump(to: number) {
     left = false;
@@ -649,7 +667,7 @@
       cue(left ? "menuClose" : "menuOpen");
       left = !left;
     };
-    const stops = [startInput(), onMenu(toggleMenu), onMedia(toggleLeft), onContinue(turnSubtitles)];
+    const stops = [startInput(), sharePhone(() => ({ playing: forPhone }), asks), onMenu(toggleMenu), onMedia(toggleLeft), onContinue(turnSubtitles)];
     return () => {
       stops.forEach((stop) => stop());
       for (const listening of [...heard, closing]) listening.then((stop) => stop());

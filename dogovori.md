@@ -929,6 +929,21 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
     (samo PlayStation kontroleri), sa slikom kako to izgleda. LB / RB ide na drugi kontroler. Boja koju je drugi uzeo se preskače.
     Pamti se za svaki kontroler zauvek, po njegovom serijskom broju (čuva se samo otisak, ne broj). Izabrana boja važi i kad je
     kontroler sam, i za okvir i za svetlo; bela je kao da ništa nije izabrano. Kutija dobije okvir samo kad je u boji ili kad ih je više.
+- **Telefon kao daljinski** (Vuk, 2026-12-25): kamerom se pročita kod sa TV-a i u telefonu se otvori strana koju daje sam avalon. Ništa
+  se ne instalira na telefon i ništa ne ide van kuće. **Settings > Controls > Phone as a remote**: na početku je ugašeno, uključi se
+  jednom (Windows tad jednom pita da li avalon sme na mrežu), posle toga su tu kod, New code, Turn off i spisak povezanih telefona.
+  Ko je kod jednom pročitao ulazi i sledeći put sam; **New code** izbaci sve dotadašnje.
+  - **Telefon sam pokaže ono što TV-u treba**, bez biranja:
+    - na policama i u menijima polje po kom se prevlači (dodir otvara, zadržan prst ide dalje), Back, Home, Options, pretraga i jačina;
+    - kad se na TV-u nešto kuca, tastatura telefona, a TV se popunjava dok se kuca;
+    - u Browseru jedan prst pomera kursor, dva skroluju, dodir klikne, uz nazad, napred, osveži i tastaturu;
+    - uz film i muziku slika, traka kroz koju se premotava, −10, pauza, +30 (za muziku prethodna i sledeća), titl, jezik, sledeća epizoda i jačina;
+    - dok se igra: koliko se već igra, baterije kontrolera, uputstvo (otvori se na telefonu), Pause game, Quit game (pita još jednom) i jačina.
+    Dugme gore levo vodi sa filma ili igre na polje za prevlačenje i nazad.
+  - **Još jedan igrač:** dugme gore desno da telefonu svoj kursor na Home i u Library, u svojoj boji i sa imenom, kao da je kontroler
+    (krstić, A, B, Options, Leave). Dok to ne uradi, telefon pomera isti kursor kao i kontroler u ruci. Za same igre telefon nije kontroler.
+  - **Bezbednost:** avalon sluša samo na kućnoj mreži (port od 47800 do 47809), a bez ključa iz koda strana ne radi ništa.
+    Veza nije šifrovana, pa lozinke ne treba kucati preko telefona na tuđoj mreži. Dok je ugašeno, ne sluša ništa.
 - **Baterija džojstika** (Vuk, 2026-12-23): uvek piše u uglu View menija, kao i u overlayu, a na Home (gore desno, ispred sata) samo
   kad padne na 20% ili manje i ne puni se; tada je i ostatak u njoj crven. **Uz bateriju je nacrtan džojstik** (PlayStation ili Xbox oblik), da
   se zna čija je, i pišu **svi koji su povezani**, jedan do drugog (Vuk, 2026-12-24); četiri i više idu bez crteža baterije, samo džojstik
@@ -1204,7 +1219,7 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
 - Sa prozorom se sakrije i njegova stranica (`front.rs`), inače pregledač i dalje radi dok igraš. Iza
   igre avalon sme da troši najviše oko 1 % jednog jezgra.
 - Kontrolere čita jedna nit u Rustu (`pads.rs`): na 4 ms dok je avalon ispred, na 16 ms iza igre, na pola sekunde kad
-  nijedan nije povezan. Stranica dobija samo promene, a sama gleda na 6 ms samo dok se nešto drži, i to tajmerom, ne sa
+  nijedan nije povezan. Telefon koji služi kao daljinski se ne čita, on se sam javi, pa dok miruje ne košta ništa. Stranica dobija samo promene, a sama gleda na 6 ms samo dok se nešto drži, i to tajmerom, ne sa
   svakim kadrom.
 - Tišina ne troši procesor: zvuk koji se ne čuje se gasi, ne samo stišava.
 

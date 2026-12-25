@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isLow } from "../batteries.svelte";
+  import { isLow, realPads } from "../batteries.svelte";
   import type { Charge } from "../input";
   import { say } from "../lang";
   import PadSign from "./PadSign.svelte";
@@ -7,7 +7,8 @@
   // How full the controllers are: each one drawn, beside it its battery and the
   // percent. One that does not tell has a plug when it is on a cable, else a
   // question mark. More of them than fit go without the battery's own picture.
-  let { batteries }: { batteries: Charge[] } = $props();
+  let { batteries: all }: { batteries: Charge[] } = $props();
+  const batteries = $derived(realPads(all));
 
   const MANY = 4;
 </script>
@@ -15,7 +16,7 @@
 <ul class:many={batteries.length >= MANY}>
   {#each batteries as { id, name, family, percent, charging, wired } (id)}
     <li class:low={isLow({ percent, charging })} aria-label={percent === null ? say.controllers.batteryUnknown(name) : say.controllers.battery(name, percent, charging)}>
-      <PadSign kind={family === "playstation" ? "playstation" : "xbox"} />
+      <PadSign kind={family} />
       {#if percent !== null}
         <svg class="battery" viewBox="0 0 28 14" aria-hidden="true">
           <path d="M1 1h23v12H1zM24.5 5h2.5v4h-2.5" />

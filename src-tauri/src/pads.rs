@@ -16,13 +16,13 @@ use std::{
     time::{Duration, Instant},
 };
 
-use avalon_pads::{Battery, Button, Family, Pad, Pads, Row, Strength};
+use avalon_pads::{Battery, Button, Family, Pad, Pads, Row, State, Strength};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::{
     front, log,
     mouse::{self, Mouse},
-    overlay, play,
+    overlay, phone, play,
 };
 
 const EVENT: &str = "pads";
@@ -52,11 +52,11 @@ static TASKS: OnceLock<Sender<Task>> = OnceLock::new();
 
 #[derive(Clone, PartialEq, serde::Serialize)]
 pub struct Charge {
-    id: u32,
+    pub id: u32,
     /// Known by this for good (crates/avalon-pads).
-    key: String,
+    pub key: String,
     name: String,
-    family: &'static str,
+    pub family: &'static str,
     /// 0 to 100; none: it does not say.
     percent: Option<u8>,
     charging: bool,
@@ -82,6 +82,18 @@ enum Task {
         milliseconds: u32,
     },
     Dress(Dress),
+    /// A phone is there as one of them (src/phone): its number is told back.
+    Plug {
+        key: String,
+        name: String,
+        number: Sender<u32>,
+    },
+    Unplug(u32),
+    Hold {
+        id: u32,
+        state: State,
+        plays: bool,
+    },
     /// Into whatever has the front, from the keyboard over it.
     Write(String),
     Strike(mouse::Key),
@@ -174,6 +186,27 @@ pub fn mouse_strike(key: mouse::Key) {
     ask(Task::Strike(key));
 }
 
+/// A phone comes to be played with; none where controllers cannot be read.
+pub fn plug(key: String, name: String) -> Option<u32> {
+    let (number, told) = mpsc::channel();
+    ask(Task::Plug { key, name, number });
+    told.recv_timeout(NONE * 4).ok()
+}
+
+pub fn unplug(id: u32) {
+    ask(Task::Unplug(id));
+}
+
+/// What a phone does now; `plays`: with a cursor of its own.
+pub fn hold(id: u32, state: State, plays: bool) {
+    ask(Task::Hold { id, state, plays });
+}
+
+/// The page of avalon's that is in front, by the name of its window.
+pub fn in_front() -> Option<String> {
+    following(|pages| pages.last().cloned())
+}
+
 fn ask(task: Task) {
     if let Some(tasks) = TASKS.get() {
         let _ = tasks.send(task);
@@ -231,8 +264,10 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
     let mut full = false;
     let mut charged_at: Option<Instant> = None;
     let mut mouse = Mouse::new();
+    // The phones come and go here, not in what is read.
+    let mut phones_changed = false;
     loop {
-        let changed = pads.read();
+        let changed = pads.read() | std::mem::take(&mut phones_changed);
         if changed {
             let names: Vec<&str> = pads.all().iter().map(|pad| pad.name.as_str()).collect();
             let there = if names.is_empty() {
@@ -301,7 +336,7 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
 
         // A short sleep that is kept to, and then whatever was asked; with
         // nothing to read, it waits to be asked.
-        let first = if pads.all().is_empty() {
+        let first = if pads.rest() && !is_mouse {
             match asked.recv_timeout(NONE) {
                 Ok(task) => Some(task),
                 Err(RecvTimeoutError::Timeout) => None,
@@ -329,8 +364,20 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
                     strong,
                     weak,
                     milliseconds,
-                } => pads.rumble(id, strong, weak, milliseconds),
+                } => {
+                    pads.rumble(id, strong, weak, milliseconds);
+                    phone::buzz(app, id, milliseconds);
+                }
                 Task::Dress(wanted) => dress = Some(wanted),
+                Task::Plug { key, name, number } => {
+                    let _ = number.send(pads.plug(&key, name));
+                    phones_changed = true;
+                }
+                Task::Unplug(id) => {
+                    pads.unplug(id);
+                    phones_changed = true;
+                }
+                Task::Hold { id, state, plays } => pads.hold(id, state, plays),
                 Task::Write(text) => mouse.write(&text),
                 Task::Strike(key) => mouse.strike(key),
             }
@@ -432,5 +479,6 @@ fn family(family: Family) -> &'static str {
         Family::Xbox => "xbox",
         Family::PlayStation => "playstation",
         Family::Steam => "steam",
+        Family::Phone => "phone",
     }
 }

@@ -137,6 +137,8 @@
 
 <Keyboard
   enter={say.common.open}
+  what={say.search.hint}
+  text={written.text}
   typist={{
     type: (text) => write(typed(written, text)),
     erase: () => write(erased(written)),

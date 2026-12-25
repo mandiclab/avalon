@@ -12,6 +12,7 @@
   import { sendErrand, type Errand } from "../errand";
   import { curve, input, onAction, onMedia, onMenu, startInput, STICK_DEAD_ZONE, takePad, type PadButton, type Stick } from "../input";
   import { explain, say } from "../lang";
+  import { positionNow } from "../media.svelte";
   import { duration } from "../motion";
   import { DESIGNED_VOLUME, settings } from "../settings.svelte";
   import Address from "./Address.svelte";
@@ -21,6 +22,8 @@
   import Cursor from "./Cursor.svelte";
   import Keyboard, { KEYBOARD_VH } from "./Keyboard.svelte";
   import { page, type Choice, type NamedKey, type PageState, type Told } from "./page";
+  import { askPlayer, playingOf, sharePhone } from "../phone.svelte";
+  import type { Ask } from "../phoneTalk";
   import { followMusic, toldByPage, type Player } from "../players.svelte";
   import { readFront, turned, watchFront, watchWeb, type WebPlaying } from "./playing.svelte";
   import { remote } from "./remote";
@@ -463,6 +466,29 @@
       open: () => {},
     };
   });
+  /** Asked by a phone. */
+  function asked(asks: Ask) {
+    if (covered || leaving) return;
+    if (asks.ask === "seek" && plays && front) return page.tell({ task: "seek", by: asks.to - positionNow(front.moment) });
+    if (askPlayer(front, asks)) return;
+    switch (asks.ask) {
+      case "home":
+        return void leave({ errand: { to: "home" } });
+      case "back":
+        return void back();
+      case "forward":
+        return void forward();
+      case "reload":
+        return void page.go("reload");
+      case "search":
+        return write();
+      case "keyboard":
+        // Nothing in the page waits to be written into: where to go is.
+        if (inField) typing ??= { lines: false };
+        else write();
+    }
+  }
+
   // It may be another page by now, or have said nothing since it came to the front.
   $effect(() => {
     if (left || menu) void readFront().then((now) => (plays = now));
@@ -501,12 +527,12 @@
     // Seen through, down to the page.
     document.documentElement.style.background = "transparent";
     document.body.style.background = "transparent";
-    const asked = async () => {
+    const wanted = async () => {
       const url = await page.asked();
       if (url) open(url);
     };
     const heard = [
-      listen("browser-open", asked),
+      listen("browser-open", wanted),
       listen<PageState>("browser-page", ({ payload }) => changePage(payload)),
       listen<Told>("browser-told", ({ payload }) => hear(payload)),
       listen<boolean>("browser-shield", ({ payload }) => (shield = payload)),
@@ -519,7 +545,7 @@
       listen("browser-gone", () => leave()),
     ];
     // A window just made was not there to hear it.
-    Promise.all(heard).then(asked);
+    Promise.all(heard).then(wanted);
     const closing = getCurrentWindow().onCloseRequested((event) => {
       event.preventDefault();
       leave();
@@ -529,6 +555,19 @@
       watchFront((now) => (plays = now)),
       followMusic(() => page.tell({ task: "pause" })),
       startInput(),
+      sharePhone(
+        () => ({
+          site: shown && {
+            host: hostOf(shown.url),
+            safe: shown.url.startsWith("https:"),
+            back: shown.canGoBack,
+            forward: shown.canGoForward,
+            tv: shown.tv,
+          },
+          playing: front && playingOf(front, plays!.duration > 0),
+        }),
+        asked,
+      ),
       onMenu(() => {
         if (covered || question || addressing || list) return;
         left = false;
@@ -588,6 +627,7 @@
   <Keyboard
     enter={typing.lines ? say.keyboard.newLine : say.keyboard.enter}
     suggests={!typing.lines && !tv}
+    what={shown ? hostOf(shown.url) : ""}
     typist={{
       type: page.type,
       erase: () => page.tap("Backspace"),

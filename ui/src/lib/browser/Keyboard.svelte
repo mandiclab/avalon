@@ -20,11 +20,13 @@
 </script>
 
 <script lang="ts">
+  import { untrack } from "svelte";
   import { cue } from "../audio";
   import Hints from "../components/Hints.svelte";
   import { input, onAction, STICK_DEAD_ZONE, takePad, type PadButton, type Stick } from "../input";
   import { say } from "../lang";
   import { duration, easing, surface } from "../motion";
+  import { takeWriting } from "../phone.svelte";
   import { HALF, keyAt, leaned, LAYOUTS, REST, ROWS, settle, type KeyCap, type Layout, type PlacedKey, type Side, type Spot } from "./keys";
 
   // The on-screen keyboard, for both thumbs. Each has its half and rests on the
@@ -36,8 +38,20 @@
   // Y is the space, LB the capitals, X the symbols, the menu button is Enter
   // and B closes.
   // On a real keyboard there is nothing to draw: it types by itself.
-  /** `suggests`: there is something to go through. */
-  let { typist, enter, suggests = true }: { typist: Typist; enter: string; suggests?: boolean } = $props();
+  // Whatever opens it, a phone can write in its place (phone.svelte.ts).
+  interface Props {
+    typist: Typist;
+    /** What Enter does. */
+    enter: string;
+    /** There is something to go through. */
+    suggests?: boolean;
+    /** What is written, for the phone: what for, and the text so far, where that is known. */
+    what?: string;
+    text?: string | null;
+  }
+  let { typist, enter, suggests = true, what = "", text = null }: Props = $props();
+
+  $effect(() => takeWriting(untrack(() => typist), () => ({ what, text, enter })));
 
   const SIDES: Side[] = ["left", "right"];
 

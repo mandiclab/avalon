@@ -12,7 +12,8 @@ export function usedDevice(device: Device): void {
   if (input.device !== device) input.device = device;
 }
 
-/** The buttons shown for a controller. */
+/** The buttons shown for a controller. A phone has none of its own: those of the controller last used stay. */
 export function padDevice(pad: Pad): Device {
+  if (pad.family === "phone") return input.device === "playstation" ? "playstation" : "xbox";
   return pad.family === "playstation" ? "playstation" : "xbox";
 }
