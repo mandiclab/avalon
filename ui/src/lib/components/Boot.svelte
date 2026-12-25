@@ -5,14 +5,16 @@
   import { say } from "../lang";
   import { duration } from "../motion";
   import Greeting from "./Greeting.svelte";
+  import MadeBy from "./MadeBy.svelte";
 
-  // avalon waking up: the black lifts to the night sky and its stars, and the
-  // name slowly appears with the startup sound while the games load behind it.
+  // avalon waking up: on black, for about a second, the mark of who makes it,
+  // alone, while everything loads. Then the black lifts to the night sky and its stars, and the
+  // name slowly appears with the startup sound.
   // Then the name goes and the theme's scene lights up (`onLeave`), and as it
   // does "welcome back" and your name come in where the name was. They go just
   // before the home screen arrives (`onDone`). The name stays at least MIN_MS,
   // longer only if loading is slower. Coming back from a game that had all the
-  // memory (src-tauri/src/sleep.rs) there is no name and no greeting: only the light.
+  // memory (src-tauri/src/sleep.rs) there is no mark, no name and no greeting: only the light.
   interface Props {
     /** The home screen and the scene have what they need. */
     ready: boolean;
@@ -29,6 +31,9 @@
   let { ready, name, back, onLeave, onDone }: Props = $props();
 
   const MIN_MS = 1500;
+  /** The mark, from its first glimmer until it starts to go, and until it has gone. */
+  const MARK_MS = 1050;
+  const MARK_OUT_MS = 350;
   /** Drawing the startup sound takes a moment; the name does not wait longer than this for it. */
   const SOUND_WAIT_MS = 400;
   /** "Welcome back" comes in this long after the name starts to go... */
@@ -37,6 +42,7 @@
   const GREET_OUT_MS = 450;
   const GREET_GONE_MS = duration.wake - duration.arrive;
 
+  let marked = $state(false);
   let lifted = $state(false);
   let shown = $state(false);
   // svelte-ignore state_referenced_locally
@@ -49,17 +55,24 @@
   $effect(() => onAction(() => {}));
 
   onMount(() => {
-    // A frame later, so the black and the name start from their first state.
-    requestAnimationFrame(() => (lifted = true));
-    if (back) return;
-    const timers = [setTimeout(() => (minimumPassed = true), MIN_MS)];
-    // Only the startup sound is waited for; the others are drawn after it.
+    // A frame later, so that what appears starts from its first state.
+    if (back) return void requestAnimationFrame(() => (lifted = true));
+    const timers: number[] = [];
+    const later = (then: () => void, ms: number) => timers.push(window.setTimeout(then, ms));
+    // The sound is drawn meanwhile: only that one is waited for, the others are drawn after it.
     const sounds = soundDrawn("startup").then(() => true);
-    const wait = new Promise<false>((resolve) => timers.push(setTimeout(() => resolve(false), SOUND_WAIT_MS)));
-    Promise.race([sounds, wait]).then((loaded) => {
-      if (loaded) play("startup");
-      requestAnimationFrame(() => (shown = true));
-    });
+    // In its own letters from the start; they come with avalon, so at once.
+    document.fonts.load('600 1em "Montserrat Variable"').finally(() => requestAnimationFrame(() => (marked = true)));
+    later(() => (marked = false), MARK_MS);
+    later(() => {
+      lifted = true;
+      later(() => (minimumPassed = true), MIN_MS);
+      const wait = new Promise<false>((resolve) => later(() => resolve(false), SOUND_WAIT_MS));
+      Promise.race([sounds, wait]).then((loaded) => {
+        if (loaded) play("startup");
+        requestAnimationFrame(() => (shown = true));
+      });
+    }, MARK_MS + MARK_OUT_MS);
     return () => timers.forEach(clearTimeout);
   });
 
@@ -75,6 +88,7 @@
 
 <div class="boot" aria-hidden="true">
   <div class="black" class:lifted></div>
+  <div class="maker" class:marked style:--out="{MARK_OUT_MS}ms"><MadeBy /></div>
   <span class="name" class:shown class:leaving>avalon</span>
   <div class="greeting" class:welcoming class:greeted style:--out="{GREET_OUT_MS}ms">
     <Greeting line={say.power.welcome} {name} />
@@ -105,6 +119,20 @@
 
   .lifted {
     opacity: 0;
+  }
+
+  /* It comes out of the dark and goes back into it, without moving. */
+  .maker {
+    position: relative;
+    font-size: 6vh;
+    text-shadow: 0 0 3.4vh rgb(255 255 255 / 0.28);
+    opacity: 0;
+    transition: opacity var(--out) var(--ease-in-out);
+  }
+
+  .maker.marked {
+    opacity: 1;
+    transition: opacity 450ms var(--ease-in-out);
   }
 
   /* Wide, light letters; the padding balances the trailing letter spacing. */

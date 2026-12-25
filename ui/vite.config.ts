@@ -32,6 +32,7 @@ export default defineConfig({
   define: {
     __ADDONS__: JSON.stringify(process.env.AVALON_EDITION !== "steam"),
     __UPDATES__: JSON.stringify(process.env.AVALON_EDITION !== "steam"),
+    __VERSION__: JSON.stringify(JSON.parse(readFileSync(join(import.meta.dirname, "../src-tauri/tauri.conf.json"), "utf8")).version),
     __PACES__: JSON.stringify([...paces].map((pair) => pair.split(" "))),
   },
   css: { postcss: { plugins: [stepped] } },

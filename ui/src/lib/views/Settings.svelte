@@ -22,6 +22,7 @@
   import { cue, play } from "../audio";
   import Hints, { type Hint } from "../components/Hints.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
+  import MadeBy from "../components/MadeBy.svelte";
   import Switch from "../components/Switch.svelte";
   import { saveBackup } from "../backup";
   import { saveReport } from "../failures";
@@ -785,6 +786,8 @@
     {/each}
   </ul>
 
+  <p class="made-by"><MadeBy /> <small>avalon {__VERSION__}</small></p>
+
   <div class="pane" class:resting={!inRows}>
     {#key category}
       {#if inAddons && AddonManager}
@@ -881,10 +884,28 @@
   .categories {
     display: flex;
     flex-direction: column;
-    /* All ten fit on the screen. */
-    gap: 0.8vh;
+    /* All ten fit on the screen, over who makes it. */
+    gap: 0.6vh;
     flex: none;
     width: 30vh;
+  }
+
+  .made-by {
+    position: fixed;
+    left: calc(var(--edge) + 2.6vh);
+    bottom: 3.6vh;
+    display: flex;
+    align-items: baseline;
+    gap: 1.4vh;
+    margin: 0;
+    font-size: 2vh;
+    color: var(--text-dim);
+  }
+
+  .made-by small {
+    font-size: 1.6vh;
+    font-weight: 500;
+    opacity: 0.8;
   }
 
   .category {
@@ -892,7 +913,7 @@
     display: flex;
     align-items: center;
     gap: 2vh;
-    height: 6.9vh;
+    height: 6.6vh;
     padding: 0 2.6vh;
     color: var(--text-dim);
     will-change: transform;
