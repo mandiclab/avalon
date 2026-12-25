@@ -31,7 +31,7 @@
     items: FeedItem[];
     /** Every game, for a week that was played in several. */
     games: Map<GameId, Game>;
-    /** Their tops show under the row: the cursor is on the Home tile. */
+    /** Their tops show under the row: the cursor is on the Home tile or the cubes. */
     peeking: boolean;
     /** A game's page is open over it. */
     paged: boolean;

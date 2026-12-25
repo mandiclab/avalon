@@ -180,7 +180,7 @@
   let exploring = $state(false);
   let roaming = $state(false);
 
-  // The feed lies under the row: on the Home tile the row stands a little higher and
+  // The feed lies under the row: on the Home tile and the cubes the row stands a little higher and
   // the tops of its cards look in; down from there they take the row's place.
   // What is new in it waits until the player is out of it.
   // Coming back into it (from the wishlist's screen), it is there from the start.
@@ -231,7 +231,7 @@
 
   // The row: the block of cubes (lib/cubes.ts), the Home tile, then the games.
   // Focus is kept by identity, so it survives games being added, removed or moved.
-  // The block stands still while the cursor is anywhere in it.
+  // All of it stands still while the cursor is on the cubes or on Home: both are whole on the screen.
   const cubes = $derived(homeCubes(settings.trophiesOnHome, pinnedCubes()));
   const HOME_AT = $derived(cubes.length);
   /** The height of a cover, and the width of the Home tile (vh). */
@@ -239,6 +239,8 @@
   const HOME_WIDTH = (COVER_VH * 2) / 3;
   /** How far into the row (vh) what stands at `at` begins, up to the first game. */
   const lead = (at: number) => (at < HOME_AT ? 0 : blockWidth(cubes) + GAP + (at === HOME_AT ? 0 : HOME_WIDTH + GAP));
+  /** How far the row has slid with `at` as the first shown: only a carried game takes all the room beside Home. */
+  const anchor = (at: number) => (at === HOME_AT && !editing ? 0 : lead(at));
   const slots = $derived([...cubes.map(({ id }) => id), HOME, ...lane.map((game) => game.id), ...(pinnedShelf && !settings.addCards ? [] : [ADD])]);
   const FIRST_GAME = $derived(HOME_AT + 1);
   // Where focus was last, for when its game leaves the row (Remove from home,
@@ -362,7 +364,7 @@
   /** How far to the left the row has slid (vh). */
   function slidAcross(box: Case | null | undefined, count: number, at: number, shown: number): number {
     if (at >= FIRST_GAME && shelved(box)) return lead(FIRST_GAME) + shelfView(box, count, at).first * spineStep(box);
-    return lead(shown) + Math.max(shown - FIRST_GAME, 0) * wideStep(box);
+    return anchor(shown) + Math.max(shown - FIRST_GAME, 0) * wideStep(box);
   }
   /** From one game to the next, where they show their fronts. */
   const wideStep = (box: Case | null | undefined) => (box ? caseWidth(box) : 2 / 3) * COVER_VH + GAP;
@@ -451,8 +453,8 @@
       if (at < HOME_AT || (at === HOME_AT && to === "left")) {
         const cube = cubes[at];
         const there = step(cubes, cube ? { id: cube.id, row: cube.row, col: cube.col } : null, to);
-        // Up from the upper row is the scene, and that is everybody's.
-        if (there === null) return to === "up" ? "lead" : false;
+        // Up from the upper row is the scene, down from the lower one the feed, and those are everybody's.
+        if (there === null) return to === "up" || (to === "down" && overFeed) ? "lead" : false;
         next = there === "home" ? HOME_AT : slots.indexOf(there.id);
       } else if (to === "up" || to === "down") {
         const lane = level + (to === "up" ? -1 : 1);
@@ -495,7 +497,7 @@
   /** Over the feed: lowered less, by the room its cards' tops take. */
   const ROW_FEED_LOWER_VH = 1.8;
   const ROW_LOWER_VH = $derived(exploring ? ROW_EXPLORE_LOWER_VH : ROW_GAMES_LOWER_VH);
-  const overFeed = $derived(!editing && !exploring && slots[position] === HOME && cards.length > 0);
+  const overFeed = $derived(!editing && !exploring && position < FIRST_GAME && cards.length > 0);
   const lowered = $derived(!editing && !overFeed);
   // Roaming the scene: the row leaves the screen, and the scene has all of it.
   const ROW_GONE_VH = 30;
@@ -509,7 +511,7 @@
     void exploring;
     void slots.length;
     const publish = () => {
-      const slid = ((lead(at) + Math.max(at - FIRST_GAME, 0) * (HOME_WIDTH + GAP)) * window.innerHeight) / 100;
+      const slid = ((anchor(at) + Math.max(at - FIRST_GAME, 0) * (HOME_WIDTH + GAP)) * window.innerHeight) / 100;
       stage.shelf = {
         top: roaming ? window.innerHeight : section.offsetTop - (lift * window.innerHeight) / 100,
         // Into exploring (and away) the row descends slowly; back it comes at the usual pace.
@@ -589,8 +591,8 @@
     if (cube && !(cubeAt.id === cube.id && cubeAt.row === cube.row && cubeAt.col >= cube.col && cubeAt.col < cube.col + cube.span)) cubeAt = { id: cube.id, row: cube.row, col: cube.col };
     const next = step(cubes, cube ? cubeAt : null, to, cubeAt.row);
     if (next === null) {
-      // Over the upper row there is the scene, as over Home.
-      if (to === "up") return false;
+      // Over the upper row there is the scene, as over Home, and under the lower one the feed.
+      if (to === "up" || overFeed) return false;
       cue("bump");
     } else if (next === "home") focus = HOME;
     else {
@@ -610,7 +612,7 @@
         else cue("bump");
         break;
       case "down":
-        // From the Home tile into the feed; from a game (or the + after them)
+        // From the Home tile and the lower cubes into the feed; from a game (or the + after them)
         // the next pinned shelf comes into the lane.
         if (overFeed) {
           cardAt = 0;
@@ -757,7 +759,7 @@
         <div class="leading across" style:transform={across}>
           <div class="cubes" style:width="{blockWidth(cubes)}vh">
             {#each cubes as cube (cube.id)}
-              <Cube {cube} focused={slots[position] === cube.id} guests={guestsOn(cube.id)} dimmed={editing} active={showing(cube.id)} aside={position >= HOME_AT} />
+              <Cube {cube} focused={slots[position] === cube.id} guests={guestsOn(cube.id)} dimmed={editing} active={showing(cube.id)} aside={position > HOME_AT} />
             {/each}
           </div>
           <Tile place focused={slots[position] === HOME} guests={guestsOn(HOME)} dimmed={editing} label={say.places.home}>

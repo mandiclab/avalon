@@ -137,11 +137,11 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   sa tendom i roletnom), pa Home. Uz Home stoji ono što je za igre, a Settings je skroz na kraju. Mesto iznad Settings je prazno;
   ko hoće, u Settings > Shelves > **Trophies on Home** (isključen, Vuk 2026-12-23: "nek bude toggle ali default na off") tu dobije kocku
   **Trophies** (pehar sa dve drške, kome blesne ivica), a ništa drugo se ne pomera.
-  Home je ostao iste veličine i na istom mestu. Dok je kursor među kockama, red se ne pomera.
+  **Dok je kursor na Home vide se i sve kocke** (Vuk, 2026-12-25: "sada se oseca neka teskoba"): kocke, Home i igre stoje zajedno na
+  ekranu, a red klizi tek kad se krene na igre. Između kocki i Home se ništa ne pomera, ni red ni feed ispod njega.
   Kursor: gore i dole menja red, desno iz poslednje kolone je Home, a levo sa Home vraća u onaj red kocki iz kog se izašlo. Levo iz gornjeg
   reda na prazno mesto ide na Settings. **Gore** iz gornjeg reda (i sa Settings) vodi u svemir, kao sa Home.
-  Izabrana kocka malo poraste (1,08) i dobije beli okvir. Dok je kursor na Home ili igrama, sa leve strane viri samo ivica kocke, bez ikonica,
-  da nijedna ne bude presečena.
+  Izabrana kocka malo poraste (1,08) i dobije beli okvir. Dok je kursor na igrama, sa leve strane viri samo ivica pločice Home.
 - **Boja kartica** (Vuk, 2026-12-24: sivo zatamnjeno staklo mu je "nedorečeno", hoće "da su kartice tako jako plave poput pozadine"): sve što
   nekuda vodi (Home, +, kocke, i početna strana Media) obojeno je jakom bojom teme koja je tada izabrana: gore levo svetlija, dole dublja.
   Svaka tema ima svoje dve boje (`tile` u `themes.ts`), a Noir je siva jer je i pozadina siva. Zakačene aplikacije ostaju u svojim bojama,
@@ -549,7 +549,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 
 Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 
-- Dok je kursor na pločici Home, ispod reda vire vrhovi kartica. Na kockama i igrama feeda nema. Dole sa Home
+- Dok je kursor na pločici Home ili na kockama (Vuk, 2026-12-25), ispod reda vire vrhovi kartica. Na igrama feeda nema. Dole sa Home (i iz donjeg reda kocki)
   otvara feed, gore iz prvog reda ili B vraća na Home, A otvara karticu.
 - Feed je grid sa četiri kolone, bez rupa: prva kartica je velika, neke su široke, ostale obične. Skroluje se redovima
   (Vuk, 2026-12-17).
