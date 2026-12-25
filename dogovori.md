@@ -1039,6 +1039,9 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
     lutalice pri izlasku premeštale sa jedne ivice na drugu.
     Tastatura: strelice, Q/E okretanje, R/F naginjanje, +/-; strelica dole vraća dok red viri. Imena i
     sati se vide tek kad se približi. Pri izlasku se okret vrati kraćim putem.
+    **Imena** (Vuk, 2026-12-25): čim se zumom pređe granica pojave se do kraja, a kad se izađe nestanu do kraja; nikad ne ostanu na
+    pola providna. Ime ostaje na svojoj strani planete dok god se vidi i klizi zajedno sa njom. Kad mu nešto zauzme mesto nestane, pa se
+    vrati tamo gde ima mesta, a ne preskače. Donji desni ugao je slobodan zbog **B Back**.
   - Svemir se vidi i kreće čim se avalon otvori, i kad prozor još nema fokus (bez klika ili
     tastera); avalon pri prvom otvaranju sam uzme fokus. Odmara samo kad se iz avalona
     izađe u nešto drugo (igra, drugi prozor) (Vuk, 2026-12-15).

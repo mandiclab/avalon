@@ -53,9 +53,11 @@ const SOFT_S = duration.soften / 1000;
 /** While exploring: zoom range, in times the view it starts from. */
 const ZOOM_OUT = 0.7;
 const ZOOM_IN = 80;
-/** Names start to show past this zoom and are all shown by the second. */
-const NAMES_FROM = 1.7;
-const NAMES_FULL = 2.4;
+/** Past this zoom the names come, whole; back under the second they go, whole, so at the edge they do not flicker. */
+const NAMES_FROM = 1.9;
+const NAMES_UNTIL = 1.7;
+/** On the way to a game looked for they wait until the camera is this near it (of its zoom, a logarithm). */
+const NAMES_NEAR = 0.12;
 /** A full tilt pans this many screen heights a second; a full trigger zooms this many times a second. */
 const PAN_SPEED = 0.6;
 const ZOOM_SPEED = 2.2;
@@ -277,6 +279,9 @@ export class Space {
 
   /** The camera has been placed once (it eases only from then on). */
   private framed = false;
+
+  /** It is zoomed in far enough for names. */
+  private named = false;
 
   // Reused every frame.
   private bodyData = new Float32Array(0);
@@ -634,9 +639,10 @@ export class Space {
     const order = this.order;
     order.length = 0;
     // Names only show while exploring, zoomed in; otherwise nothing is made ready for them.
-    const visible =
-      this.layout.exploring && !this.layout.journey && this.lit >= 1 ? smoothstep(NAMES_FROM, NAMES_FULL, Math.exp(view.zoom - this.fit)) : 0;
-    const names = visible > 0 || this.labels.showing;
+    const near = Math.exp(view.zoom - this.fit) > (this.named ? NAMES_UNTIL : NAMES_FROM);
+    const arrived = this.named || !this.found || Math.abs(this.aim.zoom - view.zoom) < NAMES_NEAR;
+    this.named = this.layout.exploring && !this.layout.journey && this.lit >= 1 && near && arrived;
+    const names = this.named || this.labels.showing;
     const labels: Label[] = [];
     const discs: Disc[] = [];
     for (let i = 0; i < count; i++) {
@@ -707,7 +713,7 @@ export class Space {
         top: this.height * NAMES_TOP,
         bottom: (this.shelfLine() ?? this.height * NO_ROW) - this.height * ABOVE_ROW,
       };
-      this.labels.update(labels, visible, band, discs, dt);
+      this.labels.update(labels, this.named, settling, band, discs, dt);
     }
 
     this.calm = !this.layout.exploring && !settling && !changing && !this.labels.showing && !lighting && !focusing;

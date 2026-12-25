@@ -1,8 +1,9 @@
 // Names beside the bodies while exploring, once zoomed in: the biggest first.
-// A name only shows where it has room (beside its body, or
-// under or over it), so none ever covers another or a large body, and each
-// fades in and out softly as room comes and goes. Each name is drawn once into
-// its own small picture and then only placed.
+// A name comes where it has room (beside its body, or under or over it), so none
+// ever covers another or a large body, and stays on that side of it, moving with
+// it, for as long as it is seen. When its place is taken it goes, and comes back
+// where there is room; it never hops over. Coming and going it always fades the
+// whole way. Each name is drawn once into its own small picture and then only placed.
 
 import { duration } from "../../lib/motion";
 
@@ -49,8 +50,10 @@ interface Box {
 
 interface Shown {
   label: Label;
+  /** How far it has come up, 0 to 1. */
   alpha: number;
-  placed: boolean;
+  /** It is on its way out, and out it goes. */
+  going: boolean;
   side: Side;
 }
 
@@ -60,12 +63,22 @@ const LINE_VH = 1.7;
 const LINES_GAP_VH = 0.3;
 /** Between a body and its name. */
 const BESIDE_VH = 0.8;
-/** Clear room around every name. */
+/** Clear room around a name as it comes. Once there it only goes when something truly touches it. */
 const MARGIN_VH = 0.7;
-/** Bodies at least this big (CSS px) are never covered by a name. */
+/** No name comes over a body at least this big (CSS px)... */
 const OBSTACLE_PX = 4;
+/** ...and one that is there goes when one with at least this radius gets under it. A small moon only passes. */
+const LARGE_VH = 1.5;
 const MAX_TITLE = 34;
-const FADE_S = duration.element / 1000;
+/** Coming, and going, which is quicker (s). */
+const COME_S = duration.element / 1000;
+const GO_S = duration.micro / 1000;
+/** Drawing a name takes a moment, so no more than this many come in one frame. */
+const NEW_AT_ONCE = 2;
+/** Pictures are this much finer than the screen: placed between its pixels, as they glide, they stay as sharp. */
+const FINER = 2;
+/** The bottom right corner, where it says how to go back, is no place for names (from the right and the bottom). */
+const CORNER_VH = { width: 22, height: 10 };
 const FONT = '"Montserrat Variable", sans-serif';
 
 export class Labels {
@@ -108,65 +121,93 @@ export class Labels {
   }
 
   /**
-   * Places the names of `labels` and draws them. `visible` (0 to 1) shows or
-   * hides them all.
+   * Places the names of `labels` (the bodies on screen) and draws them. `on`:
+   * they are to be seen; otherwise those that are there go. `moving`: the
+   * view is, and a name slides out over the edge of the screen with its body;
+   * at rest none is left cut off there.
    */
-  update(labels: Label[], visible: number, band: Band, discs: Disc[], dt: number): void {
-    const margin = MARGIN_VH * (this.height / 100);
-    const taken: Box[] = [];
-    const obstacles = discs.filter((disc) => disc.r >= OBSTACLE_PX);
+  update(labels: Label[], on: boolean, moving: boolean, band: Band, discs: Disc[], dt: number): void {
+    const vh = this.height / 100;
+    const margin = MARGIN_VH * vh;
+    const { shown } = this;
+    const first = (a: Label, b: Label) => Number(b.main) - Number(a.main) || b.priority - a.priority;
 
-    for (const entry of this.shown.values()) entry.placed = false;
-    if (visible > 0) {
-      // The sun and the planets first. Then names already showing keep their place, so they do not flicker.
-      const order = [...labels].sort(
-        (a, b) =>
-          Number(b.main) - Number(a.main) ||
-          Number(this.shown.has(b.id)) - Number(this.shown.has(a.id)) ||
-          b.priority - a.priority,
-      );
-      for (const label of order) {
-        const entry = this.shown.get(label.id);
-        const sides = entry ? [entry.side, ...SIDES.filter((side) => side !== entry.side)] : SIDES;
-        const side = sides.find((side) => {
+    // Those there move with their bodies, also on their way out. One whose body has left the screen is out of it too.
+    const now = new Map(labels.map((label) => [label.id, label]));
+    for (const [id, entry] of shown) {
+      const label = now.get(id);
+      if (label) entry.label = label;
+      else this.drop(id);
+    }
+
+    const corner = { left: this.width - CORNER_VH.width * vh, right: this.width, top: this.height - CORNER_VH.height * vh, bottom: this.height };
+    const taken: Box[] = [corner];
+    const large = discs.filter((disc) => disc.r >= LARGE_VH * vh);
+    for (const entry of [...shown.values()].sort((a, b) => Number(a.going) - Number(b.going) || first(a.label, b.label))) {
+      const box = this.boxOf(entry.label, entry.side);
+      entry.going ||=
+        !on ||
+        !(moving ? this.seen(box) : this.within(box, band, 0)) ||
+        taken.some((other) => overlaps(box, other)) ||
+        large.some((disc) => covers(box, disc, entry.label));
+      // Until it is gone nothing else comes there.
+      taken.push(box);
+    }
+
+    if (on) {
+      const obstacles = discs.filter((disc) => disc.r >= OBSTACLE_PX);
+      let room = NEW_AT_ONCE;
+      for (const label of labels.filter(({ id }) => !shown.has(id)).sort(first)) {
+        for (const side of SIDES) {
           const box = this.boxOf(label, side);
-          if (box.top < band.top || box.bottom > band.bottom || box.left < margin || box.right > this.width - margin) return false;
           const padded = { left: box.left - margin, right: box.right + margin, top: box.top - margin, bottom: box.bottom + margin };
-          if (taken.some((other) => overlaps(padded, other))) return false;
-          if (obstacles.some((disc) => covers(box, disc, label))) return false;
+          if (!this.within(box, band, margin) || taken.some((other) => overlaps(padded, other)) || obstacles.some((disc) => covers(box, disc, label))) continue;
           taken.push(padded);
-          return true;
-        });
-        if (side) this.shown.set(label.id, { label, alpha: entry?.alpha ?? 0, placed: true, side });
-        // Not placed: a name still showing follows its body while it fades.
-        else if (entry) entry.label = label;
+          shown.set(label.id, { label, alpha: 0, going: false, side });
+          room--;
+          break;
+        }
+        if (room === 0) break;
       }
     }
 
-    const step = dt / FADE_S;
-    for (const [id, entry] of this.shown) {
-      const target = entry.placed ? visible : 0;
-      entry.alpha = entry.alpha < target ? Math.min(target, entry.alpha + step) : Math.max(target, entry.alpha - step);
-      if (entry.alpha <= 0 && !entry.placed) this.shown.delete(id);
+    for (const [id, entry] of shown) {
+      entry.alpha = entry.going ? entry.alpha - dt / GO_S : Math.min(entry.alpha + dt / COME_S, 1);
+      if (entry.alpha <= 0) this.drop(id);
     }
 
-    if (this.shown.size === 0 && !this.painted) return;
+    if (shown.size === 0 && !this.painted) return;
     const context = this.context;
     const pad = this.pad();
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    for (const entry of this.shown.values()) {
-      if (entry.alpha <= 0) continue;
-      const box = this.boxOf(entry.label, entry.side);
-      context.globalAlpha = entry.alpha;
-      context.drawImage(
-        this.picture(entry.label, entry.side),
-        Math.round((box.left - pad) * this.dpr),
-        Math.round((box.top - pad) * this.dpr),
-      );
+    context.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    for (const { label, alpha, side } of shown.values()) {
+      const box = this.boxOf(label, side);
+      const picture = this.picture(label, side);
+      context.globalAlpha = alpha * alpha * (3 - 2 * alpha);
+      // Between the pixels too: whole ones would have it step along beside a body that glides.
+      context.drawImage(picture, box.left - pad, box.top - pad, picture.width / (this.dpr * FINER), picture.height / (this.dpr * FINER));
     }
     context.globalAlpha = 1;
-    if (this.painted !== this.shown.size > 0) this.paint(this.shown.size > 0);
+    if (this.painted !== shown.size > 0) this.paint(shown.size > 0);
+  }
+
+  /** It is gone, and its pictures with it. */
+  private drop(id: string) {
+    const entry = this.shown.get(id);
+    if (!entry) return;
+    this.shown.delete(id);
+    this.pictures.delete(pictureKey(entry.label, entry.side));
+  }
+
+  private seen(box: Box): boolean {
+    return box.right > 0 && box.left < this.width && box.bottom > 0 && box.top < this.height;
+  }
+
+  /** In the band, and `margin` from the sides of the screen. */
+  private within(box: Box, band: Band, margin: number): boolean {
+    return box.top >= band.top && box.bottom <= band.bottom && box.left >= margin && box.right <= this.width - margin;
   }
 
   /** Where the name of `label` would be on `side` of its body. */
@@ -211,13 +252,13 @@ export class Labels {
 
   /** The name and its line, drawn once, aligned toward the body. */
   private picture(label: Label, side: Side): HTMLCanvasElement {
-    const align: CanvasTextAlign = side.startsWith("right") ? "left" : side.startsWith("left") ? "right" : "center";
-    const key = `${label.id}:${align}:${label.line}`;
+    const align = alignOf(side);
+    const key = pictureKey(label, side);
     let picture = this.pictures.get(key);
     if (picture) return picture;
 
     const vh = this.height / 100;
-    const scale = this.dpr;
+    const scale = this.dpr * FINER;
     const pad = this.pad();
     const fonts = this.fonts();
     const width = this.measure(label);
@@ -244,6 +285,13 @@ export class Labels {
     return picture;
   }
 }
+
+/** The text is aligned toward its body. */
+function alignOf(side: Side): CanvasTextAlign {
+  return side.startsWith("right") ? "left" : side.startsWith("left") ? "right" : "center";
+}
+
+const pictureKey = (label: Label, side: Side) => `${label.id}:${alignOf(side)}:${label.line}`;
 
 /** Very long names end in an ellipsis. */
 function shorten(title: string): string {
