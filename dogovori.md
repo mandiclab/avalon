@@ -144,7 +144,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Izabrana kocka malo poraste (1,08) i dobije beli okvir. Dok je kursor na igrama, sa leve strane viri samo ivica pločice Home.
 - **Boja kartica** (Vuk, 2026-12-24: sivo zatamnjeno staklo mu je "nedorečeno", hoće "da su kartice tako jako plave poput pozadine"): sve što
   nekuda vodi (Home, +, kocke, i početna strana Media) obojeno je jakom bojom teme koja je tada izabrana: gore levo svetlija, dole dublja.
-  Svaka tema ima svoje dve boje (`tile` u `themes.ts`), a Noir je siva jer je i pozadina siva. Zakačene aplikacije ostaju u svojim bojama,
+  Svaka tema ima svoju svetliju i dublju boju (`tile` u `themes.ts`), a Noir je siva jer je i pozadina siva. Zakačene aplikacije ostaju u svojim bojama,
   a prazna kutija na polici sa svojom temom ostaje kakva je.
 - **Zakačeno na Home** (Vuk, 2026-12-23: da se "pinuje onda na home tipa youtube youtube music ili tako nesto, kao mozda i continue za gledanje
   serije, ali sve opcionalno naravno"): u početku nema ničega. U Browseru (opcije na aplikaciji) i u Media (opcije na seriji) stoji
@@ -369,7 +369,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   (D-pad: Pair a controller, Vibration, Controller light, Full PlayStation controller over Bluetooth, Invert rotation), **System** (čip: Hidden games, Back up avalon, Restore a backup, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz
-  kolone nazad na Home. Podešavanja nove kategorije se blago podignu na mesto. **Theme**: sedam
+  kolone nazad na Home. Podešavanja nove kategorije se blago podignu na mesto. **Theme**: dvanaest
   kvadratića u boji teme, levo/desno bira i odmah menja temu. Settings pamti gde je ostao
   (povratak iz Hidden games je na istom redu).
 - **Izvuci jednu** (Vuk, 2026-12-25): trzaj desne palice na Home (na pločici Home ili na igrama) zavrti prikazanu policu kao točak.
@@ -986,8 +986,15 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
 - **Boje teme** (Vuk, 2026-12-10): ista slika (polje i tri meka svetla), samo u drugim bojama,
   da se sve slažu: **Avalon** (teget, početna), **Noir** (skoro crna sa srebrnim svetlom),
   **Crimson** (crvena), **Ember** (narandžasta), **Gold** (žuta), **Jade** (zelena), **Violet**
-  (ljubičasta). Bira se u Settings > Display > Theme; nova tema dođe preko stare za 650 ms, a
+  (ljubičasta). Od 2026-12-25 i teme u kojima se dve boje prelivaju: **Dusk** (narandžasta u indigo), **Aurora** (zelena
+  u ljubičastu), **Vice** (roze u tirkiz), **Velvet** (crvena u plavu) i **Pearl** (sedefasto plava u roze, tiha kao Noir).
+  Bira se u Settings > Display > Theme; nova tema dođe preko stare za 650 ms, a
   svetla nastave da plutaju gde su bila.
+- **Dve boje koje se prelivaju** (Vuk, 2026-12-24: "neku sa dve ili više boja pa da se preliva"): svaka boja drži svoju
+  stranu ekrana, a između njih je treća koja ih spaja, da sredina nikad ne bude siva ili braon. Granica se polako naginje
+  tamo-amo. Nijedna kartica sama nije šarena: boja prelazi **od kartice do kartice**, od Home ka Settings, i u Media od
+  Films ka Videos (`farTile` u `themes.ts`). Kontroler svetli u prvoj boji teme, a kad ih je više, svaki bojom svog kursora, kao i do sada. Nova tema je samo jedan unos u `themes.ts`;
+  bela ikonica mora da ima kontrast bar 3 na najsvetlijem delu kartice.
 - **Tema prati dan:** najsvetlija u 13 h, najtamnija u 1 h noću, meki talas između. Noć je
   crni sloj preko polja i svetala (do 45%), menja se svakog minuta tako sporo da se ne vidi.
   Scena (planete) nije zatamnjena.

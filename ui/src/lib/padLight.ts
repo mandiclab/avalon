@@ -18,8 +18,9 @@ const PURER = 0.85;
 const GREY = 0.16;
 const WHITE: Lamp = [90, 90, 100];
 
-/** In the colour of the theme's largest light. */
+/** In the colour of the theme's largest light, or the one it has for this. */
 export function themeLamp(theme: Theme): Lamp {
+  if (theme.lamp) return theme.lamp;
   const [red, green, blue] = theme.lights[0].split(" ").map((part) => parseInt(part) / 255);
   return lamp(red, green, blue) ?? WHITE;
 }

@@ -13,7 +13,7 @@
   import PlaceIcon from "../components/PlaceIcon.svelte";
   import Tile from "../components/Tile.svelte";
   import Wheel from "../components/Wheel.svelte";
-  import { blockWidth, cubeWidth, GAP, homeCubes, SIDE, step, type CubeStep } from "../cubes";
+  import { blockWidth, cubeWidth, farFromHome, GAP, homeCubes, SIDE, step, type CubeStep } from "../cubes";
   import { standing, takeFloor, type Floor } from "../cursors.svelte";
   import { pinnedCubes, type Pin } from "../pins.svelte";
   import { isDirection, markSteered, onAction, takeFlick, takeSteering, type Action, type Way } from "../input";
@@ -822,7 +822,7 @@
         <div class="leading across" style:transform={across}>
           <div class="cubes" style:width="{blockWidth(cubes)}vh">
             {#each cubes as cube (cube.id)}
-              <Cube {cube} focused={slots[position] === cube.id} guests={guestsOn(cube.id)} dimmed={editing} active={showing(cube.id)} aside={position > HOME_AT} />
+              <Cube {cube} far={farFromHome(cubes, cube)} focused={slots[position] === cube.id} guests={guestsOn(cube.id)} dimmed={editing} active={showing(cube.id)} aside={position > HOME_AT} />
             {/each}
           </div>
           <Tile place focused={slots[position] === HOME} guests={guestsOn(HOME)} dimmed={editing} label={say.places.home}>

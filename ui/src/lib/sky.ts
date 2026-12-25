@@ -18,14 +18,22 @@ const LIGHTS = [
   { from: [0.3, -0.18, 0.7], to: [0.06, 0.1, 0.85], pace: 1.3 },
   { from: [-0.1, 0.34, 0.8], to: [0.24, 0.26, 0.95], pace: 1.6 },
 ];
+/** In a theme of two colours each keeps to its own side, so they never gather into one: the first up on the left, the
+    second down on the right, and the one between them where they meet. Leaning to and fro they flow into each other. */
+const FLOW: typeof LIGHTS = [
+  { from: [-0.36, -0.26, 1.2], to: [-0.3, 0.12, 1.05], pace: 1.3 },
+  { from: [0.32, 0.3, 1.1], to: [0.38, -0.12, 1.3], pace: 1.3 },
+  { from: [0.08, -0.24, 0.85], to: [-0.02, 0.28, 0.95], pace: 1 },
+];
 /** A light's radius at size 1, as a share of the screen's longer side. */
 const RADIUS = 0.45;
 
 /** How far along its way each light is, eased, there and back: animations of nothing, only asked where they are. */
-const ways = LIGHTS.map(({ pace }) => {
-  const timing = { duration: duration.ambient * pace, iterations: Infinity, direction: "alternate", easing: easing.inOut } as const;
-  return new Animation(new KeyframeEffect(null, null, timing));
-});
+const wayOf = (light: (typeof LIGHTS)[number]) => {
+  const timing = { duration: duration.ambient * light.pace, iterations: Infinity, direction: "alternate", easing: easing.inOut } as const;
+  return { ...light, way: new Animation(new KeyframeEffect(null, null, timing)) };
+};
+const [together, apart] = [LIGHTS.map(wayOf), FLOW.map(wayOf)];
 
 export interface Sky {
   /** The screen, in its own pixels. */
@@ -60,18 +68,19 @@ export function drawSky(canvas: HTMLCanvasElement, { width, height, looks, night
     context.globalAlpha = share;
     glow(2, [[0, field[0]], [0.55, field[1]], [1, field[2]]]);
   }
-  LIGHTS.forEach(({ from, to }, i) => {
-    ways[i].currentTime = time;
-    const along = ways[i].effect!.getComputedTiming().progress ?? 0;
-    const [x, y, size] = from.map((start, k) => start + (to[k] - start) * along);
-    const radius = RADIUS * Math.max(w, h) * size;
-    context.setTransform(radius, 0, 0, radius, (0.5 + x) * w, (0.5 + y) * h);
-    looks.forEach(({ theme: { lights }, share }, at) => {
+  for (const i of LIGHTS.keys()) {
+    looks.forEach(({ theme: { lights, farTile }, share }, at) => {
+      const { from, to, way } = (farTile ? apart : together)[i];
+      way.currentTime = time;
+      const along = way.effect!.getComputedTiming().progress ?? 0;
+      const [x, y, size] = from.map((start, k) => start + (to[k] - start) * along);
+      const radius = RADIUS * Math.max(w, h) * size;
+      context.setTransform(radius, 0, 0, radius, (0.5 + x) * w, (0.5 + y) * h);
       // As much of it as those that came after leave.
       context.globalAlpha = looks.slice(at + 1).reduce((left, later) => left * (1 - later.share), share);
       glow(1, [[0, `rgb(${lights[i]})`], [1, `rgb(${lights[i].replace(/\/.*/, "/ 0")})`]]);
     });
-  });
+  }
   context.globalAlpha = night;
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.fillStyle = "#000";

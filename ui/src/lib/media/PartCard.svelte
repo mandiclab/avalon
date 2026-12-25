@@ -1,12 +1,15 @@
 <script lang="ts">
+  import { settings } from "../settings.svelte";
+  import { themeById, tileFill } from "../themes";
   import type { Item } from "./item";
   import { KIND } from "./kinds";
 
   // A part of Media on its start page: films, series, music or videos.
-  let { item, focused }: { item: Item; focused: boolean } = $props();
+  /** `along`: how far along the row of parts it stands, 0 to 1. */
+  let { item, along, focused }: { item: Item; along: number; focused: boolean } = $props();
 </script>
 
-<div class="part" class:focused>
+<div class="part" class:focused style:background={tileFill(themeById(settings.theme), along)}>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d={KIND[item.kind].icon} /></svg>
   <span class="name">{item.title}</span>
   <span class="line">{item.line}</span>
@@ -20,7 +23,6 @@
     justify-content: flex-end;
     height: 100%;
     padding: 2.6vh 3vh;
-    background: var(--tile);
     transition: transform var(--motion-element) var(--ease-out);
   }
 
