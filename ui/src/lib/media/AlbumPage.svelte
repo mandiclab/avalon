@@ -71,7 +71,7 @@
     <Rows bind:this={list} count={album.songs.length} {at} rowVh={6.8} seen={11}>
       {#snippet row(i)}
         {@const song = album.songs[i]}
-        <div class="song" class:focused={i === at}>
+        <div class="song framed pane" class:focused={i === at}>
           <span class="number">
             {#if song.path === on}
               <svg viewBox="0 0 24 24" aria-label={say.media.playing}><path d={heard(media.now) ? "M8 5l11 7-11 7z" : "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"} /></svg>
@@ -141,21 +141,8 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  .song::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
   .song.focused {
     transform: scale(1.015);
-  }
-
-  .song.focused::after {
-    opacity: 1;
   }
 
   .number {

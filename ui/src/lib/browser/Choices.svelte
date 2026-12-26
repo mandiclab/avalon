@@ -79,7 +79,7 @@
   <div class="seen" style:height="{Math.min(options.length, SEEN) * ROW_VH}vh">
     <ul class:led={led.at !== null} style:transform="translateY({-led.now * ROW_VH}vh)">
       {#each drawn as { label, off, i } (i)}
-        <li data-spot={i} class:focused={i === index} class:off style:top="{i * ROW_VH}vh" style:line-height="{ROW_VH}vh">{label}</li>
+        <li class="framed pane" data-spot={i} class:focused={i === index} class:off style:top="{i * ROW_VH}vh" style:line-height="{ROW_VH}vh">{label}</li>
       {/each}
     </ul>
   </div>
@@ -136,12 +136,6 @@
 
   .off {
     opacity: 0.4;
-  }
-
-  .focused {
-    background: var(--glass-chosen);
-    outline: 0.3vh solid var(--accent);
-    outline-offset: -0.3vh;
   }
 
   /* Two fingers take it along: close behind them, and softly to its end. */

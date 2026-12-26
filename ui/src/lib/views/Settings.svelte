@@ -835,7 +835,7 @@
   <ul class="categories">
     {#each categories as item, i (item.name)}
       <li class="category" data-spot="tab {i}" data-stay class:chosen={category === i} class:focused={!inRows && category === i}>
-        <div class="plate"></div>
+        <div class="plate framed pane" class:focused={!inRows && category === i}></div>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={item.icon} /></svg>
         <span class="category-name">{item.name}</span>
       </li>
@@ -856,7 +856,7 @@
       <ul class="rows" class:led={led.at !== null} style:--first={led.now} in:arrive={{ leaving: false }} out:arrive={{ leaving: true }}>
         {#each rows as row, i (`${i} ${row.name}`)}
           <li class="row" data-spot={i} class:focused={inRows && index === i}>
-            <div class="plate"></div>
+            <div class="plate framed pane" class:focused={inRows && index === i}></div>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={row.icon} /></svg>
             <div class="text">
               <span class="name">{row.name}</span>
@@ -996,9 +996,7 @@
 
   .category .plate {
     opacity: 0;
-    transition:
-      opacity var(--motion-micro) var(--ease-out),
-      outline-color var(--motion-micro) var(--ease-out);
+    transition: opacity var(--motion-micro) var(--ease-out);
   }
 
   .category.chosen {
@@ -1065,17 +1063,11 @@
     transform: scale(1.025);
   }
 
-  /* A row's (or the chosen category's) surface and outline. */
+  /* A row's (or the chosen category's) surface. */
   .plate {
     position: absolute;
     inset: 0;
     background: rgb(255 255 255 / 0.06);
-    outline: 0.35vh solid transparent;
-    transition: outline-color var(--motion-micro) var(--ease-out);
-  }
-
-  .focused .plate {
-    outline-color: var(--accent);
   }
 
   /* A line icon, as thin as the tiles' icons. */

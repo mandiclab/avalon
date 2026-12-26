@@ -9,7 +9,7 @@
   // A game in its box as a tile of a shelf, on Home and in the Library: what
   // Cover is for a plain one. Chosen, it turns to you, and comes nearer where
   // all of them show their fronts; among spines the turn says enough. It never
-  // has the white line of a plain cover; only a colour that says whose cursor
+  // has the light a plain cover stands in; only a colour that says whose cursor
   // it is goes round its front.
   interface Props {
     /** None: an empty box with a +, for adding a game to the shelf. */

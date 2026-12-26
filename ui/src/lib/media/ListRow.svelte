@@ -15,7 +15,7 @@
   let { icon, name, line, value, marked, focused, dim = false }: Props = $props();
 </script>
 
-<div class="row" class:focused class:dim>
+<div class="row framed pane" class:focused class:dim>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
   <div class="words">
     <span class="name">{name}</span>
@@ -39,21 +39,8 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  .row::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
   .focused {
     transform: scale(1.015);
-  }
-
-  .focused::after {
-    opacity: 1;
   }
 
   svg {

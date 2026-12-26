@@ -66,7 +66,7 @@
   <p>{say.artwork.keyAbout}</p>
   <Field {written} chosen={way === -1} hint={say.artwork.keyHint} />
   {#each WAYS as { label, icon }, i (label)}
-    <div class="way" data-spot="suggestion {i}" class:focused={way === i}>
+    <div class="way framed pane" data-spot="suggestion {i}" class:focused={way === i}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
       {label}
     </div>
@@ -134,15 +134,6 @@
     background: rgb(22 27 44 / 0.75);
     font-size: 2.1vh;
     font-weight: 600;
-    outline: 0.3vh solid transparent;
-    transition:
-      background-color var(--motion-micro) var(--ease-out),
-      outline-color var(--motion-micro) var(--ease-out);
-  }
-
-  .way.focused {
-    background: rgb(58 63 80 / 0.9);
-    outline-color: var(--accent);
   }
 
   svg {

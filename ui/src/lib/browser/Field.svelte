@@ -23,7 +23,7 @@
   });
 </script>
 
-<div class="field" class:chosen>
+<div class="field framed pane" class:chosen>
   {#if !plain}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L21 21" /></svg>{/if}
   <p bind:this={shown}>
     {#if written.text}<span>{written.text.slice(0, written.at)}</span>{/if}<i bind:this={caret}></i>{#if written.text}<span>{written.text.slice(written.at)}</span>{:else}<span class="hint">{hint}</span>{/if}
@@ -38,12 +38,6 @@
     height: 8.4vh;
     padding: 0 2.6vh;
     background: rgb(22 27 44 / 0.96);
-    outline: 0.35vh solid transparent;
-    transition: outline-color var(--motion-micro) var(--ease-out);
-  }
-
-  .field.chosen {
-    outline-color: var(--accent);
   }
 
   svg {

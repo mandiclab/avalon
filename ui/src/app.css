@@ -6,13 +6,15 @@
   --accent: #ffffff;
   /* What cannot be undone (uninstalling): a deep, calm red. */
   --danger: #d4343f;
-  /* A button: dark glass with a thin white line round it. The chosen one is
-     lighter, in the cursor's white frame; never a white slab in a dark room. */
+  /* A button: dark glass with a thin white line round it. The chosen one
+     stands in the light (.framed); never a white slab in a dark room. */
   --glass: rgb(20 23 31 / 0.88);
   --glass-line: rgb(255 255 255 / 0.3);
-  --glass-chosen: rgb(255 255 255 / 0.14);
   /* A tile that leads somewhere: the theme's colour, strong as the scene behind it (themes.ts). */
   --tile: rgb(255 255 255 / 0.06);
+  /* The light what is chosen stands in (.framed): on dark glass in the theme's colour, along the edge in its controller's (App.svelte). */
+  --lamp: #b4b8c2;
+  --cursor: #fff;
   --edge: 5vw;
   --gap: 1.6vh;
   font-family: "Montserrat Variable", sans-serif;
@@ -40,45 +42,108 @@ img {
   display: block;
 }
 
-/* A cursor round what is chosen. `.framed` has the view's own one, seen while
-   it is `.focused`: a line right along the edge, white, or as its controller's
-   was chosen (lib/cursors.svelte.ts). A `.cursor-line` is another player's. It comes
-   by its opacity: a colour that changes would take all of a tile's motion off
-   the GPU. */
+/* What is chosen stands in the light, which falls from the top left as on
+   everything here. `.framed` shows it while it is `.focused` (or `.chosen`): on
+   its face, where every colour shines more in its own way and black stays black
+   (::after), and along its own edge, brightest where the light comes from
+   (::before). A `.pane` is dark glass (a row, a button): the theme's light goes
+   through it, behind what is written on it. Only the opacity of the light
+   changes, so all of a tile's motion stays on the GPU, and unseen it is not
+   drawn at all. */
+.framed {
+  position: relative;
+  isolation: isolate;
+}
+
+.framed::before,
 .framed::after,
 .cursor-line {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 1;
-  outline: 0.35vh solid var(--cursor, var(--accent));
   pointer-events: none;
 }
 
+.framed::before,
 .framed::after {
+  visibility: hidden;
   opacity: 0;
-  transition: opacity var(--motion-micro) var(--ease-out);
+  transition:
+    opacity var(--motion-micro) var(--ease-out),
+    visibility 0s var(--motion-micro);
 }
 
-.framed.focused::after {
+.framed:is(.focused, .chosen)::before,
+.framed:is(.focused, .chosen)::after {
+  visibility: visible;
   opacity: 1;
+  transition-delay: 0s;
 }
 
-:root[data-frame="glow"] .framed::after,
+.framed::after {
+  z-index: 1;
+  background: radial-gradient(130% 110% at 12% 0%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.15) 35%, rgb(255 255 255 / 0.08) 90%);
+  box-shadow:
+    0 2.2vh 5vh rgb(0 0 0 / 0.55),
+    0 0.5vh 1.4vh rgb(0 0 0 / 0.4);
+  mix-blend-mode: overlay;
+}
+
+.framed.pane::after {
+  --light: color-mix(in oklab, #fff 35%, var(--lamp));
+  z-index: -1;
+  background: linear-gradient(
+    to bottom right,
+    color-mix(in srgb, var(--light) 54%, transparent),
+    color-mix(in srgb, var(--light) 33%, transparent) 45%,
+    color-mix(in srgb, var(--light) 20%, transparent)
+  );
+  box-shadow: 0 1vh 3vh rgb(0 0 0 / 0.3);
+  mix-blend-mode: normal;
+}
+
+.framed::before,
+.cursor-line {
+  --rim: 0.24vh;
+  --near: 80%;
+  --half: 36%;
+  --far: 15%;
+  z-index: 2;
+  border: var(--rim) solid;
+  border-image: linear-gradient(
+      to bottom right,
+      var(--cursor),
+      color-mix(in srgb, var(--cursor) var(--near), transparent) 22%,
+      color-mix(in srgb, var(--cursor) var(--half), transparent) 50%,
+      color-mix(in srgb, var(--cursor) var(--far), transparent)
+    )
+    1;
+}
+
+/* In a player's colour there has to be more of it (lib/cursors.svelte.ts). A `.cursor-line` is another player's: the edge alone. */
+:root[data-coloured] .framed::before,
+.cursor-line {
+  --rim: 0.4vh;
+  --near: 92%;
+  --half: 80%;
+  --far: 62%;
+}
+
+/* The other two edges a controller can have. */
+:root[data-frame="glow"] .framed::before,
 .cursor-line[data-frame="glow"] {
-  outline-width: 0.2vh;
   box-shadow:
     0 0 1vh 0.1vh var(--cursor),
     0 0 3.4vh 0.5vh color-mix(in srgb, var(--cursor) 55%, transparent);
 }
 
-:root[data-frame="corners"] .framed::after,
+:root[data-frame="corners"] .framed::before,
 .cursor-line[data-frame="corners"] {
   --thick: 0.5vh;
   --long: 3vh;
   --across: linear-gradient(var(--cursor) 0 0) no-repeat;
-  inset: -0.5vh;
-  outline: none;
+  inset: calc(-1 * var(--thick));
+  border: 0;
   background:
     var(--across) 0 0 / var(--long) var(--thick),
     var(--across) 0 0 / var(--thick) var(--long),

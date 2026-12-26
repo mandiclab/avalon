@@ -111,7 +111,7 @@
 
   <ul bind:this={list}>
     {#each options as { label }, i (label)}
-      <li data-spot={i} class:focused={i === at} in:textRise>{label}</li>
+      <li class="framed pane" data-spot={i} class:focused={i === at} in:textRise>{label}</li>
     {/each}
   </ul>
 </main>
@@ -279,20 +279,5 @@
     font-weight: 700;
     text-align: center;
     white-space: nowrap;
-  }
-
-  li::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--glass-chosen);
-    outline: 0.35vh solid var(--accent);
-    outline-offset: -0.15vh;
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  li.focused::after {
-    opacity: 1;
   }
 </style>

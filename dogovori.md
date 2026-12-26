@@ -62,7 +62,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Steam neke igre vodi duplo pod istim imenom (GTA III, Vice City, San Andreas): kopija koja
   nije instalirana i nikad nije igrana ne prikazuje se nigde, ni u Library ni u svemiru (Vuk, 2026-12-15).
   Napomena: na računaru sa više Steam naloga vide se igre sa svih naloga.
-- Sve igre su u boji i iste veličine. Uvećana je samo igra pod kursorom (beli okvir i
+- Sve igre su u boji i iste veličine. Uvećana je samo igra pod kursorom (svetlo na njoj i
   odsjaj). Neinstalirane igre više nisu zatamnjene, sve su u punim bojama (da li je igra
   instalirana kaže njena strana i natpis u Library) (Vuk, 2026-12-10). Na omotima nema drugih oznaka, osim dok se igra skida (instalacija ili update):
   tanka bela crta pri dnu omota pokazuje koliko je skinuto. Kad se skine, crta nestane, a
@@ -153,7 +153,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   ekranu, a red klizi tek kad se krene na igre. Između kocki i Home se ništa ne pomera, ni red ni feed ispod njega.
   Kursor: gore i dole menja red, desno iz poslednje kolone je Home, a levo sa Home vraća u onaj red kocki iz kog se izašlo. Levo iz gornjeg
   reda na prazno mesto ide na Settings. **Gore** iz gornjeg reda (i sa Settings) vodi u svemir, kao sa Home.
-  Izabrana kocka malo poraste (1,08) i dobije beli okvir. Dok je kursor na igrama, sa leve strane viri samo ivica pločice Home.
+  Izabrana kocka malo poraste (1,08) i obasja se kao i omoti. Dok je kursor na igrama, sa leve strane viri samo ivica pločice Home.
 - **Boja kartica** (Vuk, 2026-12-24: sivo zatamnjeno staklo mu je "nedorečeno", hoće "da su kartice tako jako plave poput pozadine"): sve što
   nekuda vodi (Home, +, kocke, i početna strana Media) obojeno je jakom bojom teme koja je tada izabrana: gore levo svetlija, dole dublja.
   Svaka tema ima svoje dve boje (`tile` u `themes.ts`), a Noir je siva jer je i pozadina siva. Zakačene aplikacije ostaju u svojim bojama,
@@ -461,7 +461,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     je samo opis i slike, crta je avalon. Kad se addon ugasi, shelf se vrati na Covers, a svoju temu
     dobije nazad kad se addon upali.
   - **Kutije** su prave 3D kutije, visine i širine kao prave. Izabrana se okrene ka tebi (18 stepeni) i, kad kutije stoje
-    nakrivljene, cela se uveća (1,12x); među hrptovima se samo okrene. Beli okvir nema nigde dok igra jedan, ni u Library, i odsjaj ne
+    nakrivljene, cela se uveća (1,12x); među hrptovima se samo okrene. Svetlo ni okvir nema nigde dok igra jedan, ni u Library, i odsjaj ne
     klizi (Vuk, 2026-12-16).
   - **Compact shelves** (Vuk, 2026-12-15; Settings > Shelves, početno upaljeno): kutije stoje jedna do druge kao na pravoj
     polici, vide se samo hrptovi, a izabrana se okrene i vidi se cela; one posle nje se sklone u stranu. Kursor ide duž
@@ -540,7 +540,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Exit avalon. Gore/dole bira,
   **A** izvršava, **B** zatvara. Pozadina se zatamni (to ostaje), meni se nežno pojavi.
   Svaka opcija je pravougaonik od tamnog stakla sa tankom belom linijom, a ikonica i tekst su beli. Izabrana je
-  malo veća i svetlija, u belom okviru (Vuk, 2026-12-21: skroz bela dugmad previše upadaju u oči, avalon je taman).
+  malo veća i obasjana bojom teme (Vuk, 2026-12-21: skroz bela dugmad previše upadaju u oči, avalon je taman).
   Isto važi za opcije igre, meni addona, View meni i spiskove u Browseru. Beli su ostali samo Play na strani igre, kao
   glavno dugme, i prekidači kad su upaljeni. Kvadratići u meniju addona su isto tamno staklo: upaljen svetli, ugašen je
   prigušen. Crvena je i dalje samo za Uninstall.
@@ -938,14 +938,14 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
   Battery (pet lampica, pune se sleva) ili All on, i jačina Low, Medium, High. Samo DualSense ih ima; preko Bluetootha rade kad i svetlo, u punom režimu. **Adaptivnih okidača
   u avalonu nema nigde**, ni na tastaturi (Vuk, 2026-12-24); okidače DualSense-a avalon nikad ne dira.
 - **Kursor za svaki kontroler** (Vuk, 2026-12-25): svaki kontroler ima svoj okvir u svojoj boji. Dok se igra jednim, sve je kao i
-  do sada, jedan beli okvir. Čim drugi kontroler nešto pritisne, pojavi se i njegov, a nestane minut pošto se poslednji put
+  do sada, samo svetlo (vidi **Izabrano stoji u svetlu**). Čim drugi kontroler nešto pritisne, pojavi se i njegov, a nestane minut pošto se poslednji put
   taknuo; svoje mesto pamti. Dok ih je više, u uglu svakog okvira piše čiji je (unutar okvira, jer iznad stoje naslovi).
   - **Gde:** na Home (kocke, Home i igre u redu) i u Library. Jedan od njih vodi: za njim idu pozadina, naslov i klizanje.
     Ostali se tiho kreću po onome što se vidi, a okreću i kutije na polici (može ih biti okrenuto više). Ko uradi bilo šta drugo
     (otvori igru, Options, ode tamo gde ekran mora da klizne) preuzme vođstvo, a onaj pre njega ostane gde je bio. U menijima, na
     strani igre i svuda gde je kursor jedan, njime upravljaju svi, a na njemu je boja onoga ko ga je poslednji pomerio.
   - **Boje** redom kojim se igrači jave: bela, narandžasta, tirkizna, zelena, pa roze, crvena, ljubičasta, žuta. **Izgled okvira**:
-    Line (kao do sada), Glow, Corners.
+    Line (deblja i punija linija nego kad je kontroler bez boje, da se boja vidi), Glow, Corners.
   - **Settings > Controls > Controllers**: za svaki kontroler ime (do 16 slova), boja, okvir i da li mu i svetlo prati boju
     (samo PlayStation kontroleri), sa slikom kako to izgleda. LB / RB ide na drugi kontroler. Boja koju je drugi uzeo se preskače.
     Pamti se za svaki kontroler zauvek, po njegovom serijskom broju (čuva se samo otisak, ne broj). Izabrana boja važi i kad je
@@ -983,7 +983,15 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
 - Pozadina izabrane igre preko celog ekrana, igre u redu na dnu ekrana.
 - Omoti su uspravni (2:3), kao kutije diskova.
 - Nigde nema zaobljenih ivica.
-- Okvir izabrane igre je beo i ide tačno uz ivicu omota, bez razmaka (osim ako je kontroleru izabran drugi, vidi **Kursor za svaki kontroler**).
+- **Izabrano stoji u svetlu** (Vuk, 2026-12-25: beli pravougaonik je "klot i jeftino i basic" i "previše upada u oči"). Okvira nema. Svetlo
+  pada odozgo levo, kao na pločicama i planetama, isto svuda u avalonu:
+  - **Lice se obasja u svojoj boji**: boje zasijaju jače, crno ostaje crno. Važi za omote, slike i pločice u boji.
+  - **Tanka linija po samoj ivici** (0,24vh, unutar nje, bez razmaka), najjača gore levo, a dole desno skoro nestane.
+  - **Meka senka** ga odvoji od pozadine, i malo poraste kao i do sada. Ništa se ne pomera dok stoji.
+  - **Tamno staklo** (dugmad, redovi, kocke levog menija) obasja se iznutra bojom teme, iza teksta; na strani igre neutralno, da se
+    boja teme ne meša sa slikom igre. Uninstall svetli crveno. Beli Play samo poraste i dobije mek beli sjaj.
+  - Kontroler sa bojom daje liniji svoju boju i izgled (vidi **Kursor za svaki kontroler**).
+  - U kodu je to jedna klasa, `.framed` (`app.css`), a `.pane` uz nju za tamno staklo. Novi ekran ne pravi svoj okvir.
 - Font: Montserrat, ugrađen u aplikaciju.
 - Neizabrane igre nisu zatamnjene, a ni neinstalirane.
 - **Jezici** (Vuk, 2026-12-22): tekst je izvučen iz koda, **engleski** ostaje početni, prvi novi je **srpski** (latinica, ekavica, na „ti”).
@@ -1150,7 +1158,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | Pritisak  | 380 ms   | odlučan početak, mekano vraćanje | Dodavanje i uklanjanje igre |
 | Svetlucanje | 4 s    | blag početak i kraj   | Svetlucanje tačaka igara (svaka 0,7x do 1,6x) |
 | Ikonica   | 1000 ms  | lagan početak, lagan kraj | Ikonica izabrane kocke ili pločice pokaže čemu služi; kad kursor ode, vrati se za 900 ms, odmah i meko |
-| Mikro     | 160 ms   | brz početak, nežan kraj | Boja okvira, zatamnjenje                  |
+| Mikro     | 160 ms   | brz početak, nežan kraj | Svetlo na izabranom, zatamnjenje          |
 | Odsjaj    | 1800 ms  | blag početak i kraj   | Odsjaj preko igre kad se izabere, paljenje tačke nove igre |
 | Pan       | 30 s     | kreće odmah, usporava pred kraj | Spori pomak pozadine levo-desno   |
 | Tema      | 40 s     | blag početak i kraj   | Plutanje svetala u avalon temi (sporija svetla 1,3x i 1,6x), tačke igara 0,5x do 1x |
@@ -1201,7 +1209,7 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
 
 **Crtanje**
 - Animiraju se samo pomeranje, veličina i providnost. Na elementu koji se pomera ne animira se ništa drugo, ni boja
-  okvira: jedna boja koja se menja skine celu animaciju sa grafičke. Zato beli okvir izabrane igre dolazi providnošću.
+  okvira: jedna boja koja se menja skine celu animaciju sa grafičke. Zato svetlo na izabranom dolazi providnošću, a dok ga nema (`visibility`) ne crta se.
 - Što se ne vidi, ne crta se: tema iza slike igre ili pozadine shelfa je sakrivena, a iza drugog ekrana i menija miruje.
 - **Bez Graphite-a** (`SkiaGraphite` je ugašen u `tauri.conf.json`, 2026-12-23): to je novi način crtanja u Edge-u, i u njemu
   slika u perspektivi (kutije na shelfovima) zadrži grafičku i do 50 ms. Izmereno na RX 6600 u 4K, brzo kroz PS2 i gore/dole
@@ -1221,8 +1229,8 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
   `requestAnimationFrame` se usporavaju sami, a pritisak se odgovara na takt. Druge krive (`ease-in-out`) ne prate Low.
   Pozadina shelfa iz addona dobija takt porukom (`beat`, u `ADDONS.md`).
 - Pozadina shelfa koja se ne vidi vraća grafičkoj memoriju svoje slike (`there`): slaba kartica ima samo 2 GB.
-- Feed nosi masku samo dok mu redovi klize. Okvir koji se pali i gasi providnošću ima `will-change: opacity`, inače
-  za njim ostanu tanke bele linije.
+- Feed nosi masku samo dok mu redovi klize. Linija oko nečega što raste ide unutar ivice: spolja su za njom ostajale
+  tanke bele linije.
 - Nema prelaza koji traju minutima (`transition: 60s`): dok traju, ceo ekran se crta iz početka.
 - Platno ili sloj veličine ekrana postoji samo dok na njemu ima nečega.
 - Dugačke liste crtaju samo ono što je na ekranu i red-dva oko njega. Proba se i sa 700 igara.
@@ -1267,4 +1275,6 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
   - brzo kretanje: gore/dole kroz shelfove 6 i 4,9 %, feed 11 i 9 %, Library gore/dole 7,8 i 6,8 %, ulaz i izlaz iz Library 12 i 8 %.
   Kartica tada radi usporeno, pa su brojevi veći nego što posao jeste. GT 1030 je oko 7 puta slabija: po proceni najviše
   oko 60 do 75 % na High u 1080p (feed u brzom kretanju). Na pravoj GT 1030 nije probano.
+- Svetlo na izabranom (2026-12-26, 1080p na 165 Hz, RX 6600, proba): dok miruje ne košta ništa, a u brzom kretanju kroz igre i feed oko
+  3 % grafičke više nego beli okvir (red igara sa oko 9 na oko 11 %, feed sa 15 na 17 %), bez ijedne preskočene slike. Pomeranje senke i brže gašenje nisu merljivo pomogli.
   Ako nova stvar ovo primetno podigne, nije gotova.

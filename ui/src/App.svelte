@@ -311,7 +311,12 @@
   $effect(() => setAside(aside));
   // What plays in the browser out of sight is silent for a game from its start.
   $effect(() => void hushWeb(starting !== null));
-  $effect(() => document.documentElement.style.setProperty("--tile", tileFill(themeById(settings.theme))));
+  $effect(() => {
+    const { style } = document.documentElement;
+    const theme = themeById(settings.theme);
+    style.setProperty("--tile", tileFill(theme));
+    style.setProperty("--lamp", theme.tile[0]);
+  });
   // The controllers' light: the user's own, or of the game that is chosen, open
   // or starting, or else the theme's. Going by many games it waits for one to be stayed on. In
   // a game it stays as it was, unless the game has one of its own.
@@ -341,6 +346,7 @@
     const lead = cursors.lead;
     style.setProperty("--cursor", lead?.colour ?? "#ffffff");
     dataset.frame = lead?.frame ?? "line";
+    document.documentElement.toggleAttribute("data-coloured", cursors.coloured);
   });
   // What a phone shows of all this, while phones are let in (phone.svelte.ts).
   /** The player a phone has: what is heard, or else the first there is. */

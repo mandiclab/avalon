@@ -134,14 +134,14 @@
 
 <main>
   <div class="slide" class:led={led.at !== null} bind:this={root} style:transform="translateY({-led.now}vh)">
-    <button class="search" class:focused={focus === "search"} tabindex="-1" data-key="search" data-spot="search" onclick={() => press("search")}>
+    <button class="search framed pane" class:focused={focus === "search"} tabindex="-1" data-key="search" data-spot="search" onclick={() => press("search")}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L21 21" /></svg>
       {say.browser.hint}
     </button>
 
     {#if web.now}
       {@const { url, page: title, icon, picture } = web.now}
-      <button class="site playing" class:focused={focus === PLAYING} tabindex="-1" data-key={PLAYING} data-spot={PLAYING} onclick={() => press(PLAYING)}>
+      <button class="site playing framed pane" class:focused={focus === PLAYING} tabindex="-1" data-key={PLAYING} data-spot={PLAYING} onclick={() => press(PLAYING)}>
         <span class="picture" class:wide={isVideo(web.now)}>
           {#key picture}
             <FallbackImage sources={picture ? [convertFileSrc(picture, "remote")] : []} alt="" onSeen={(image) => sawPicture(picture, image)}>
@@ -158,7 +158,7 @@
 
     <div class="apps" class:nine={shown.length > 8}>
       {#each shown as app (app.id)}
-        <button class="app" class:focused={focus === app.id} tabindex="-1" data-key={app.id} data-spot={app.id} style:--light={app.light} style:--depth={app.depth} onclick={() => press(app.id)}>
+        <button class="app framed" class:focused={focus === app.id} tabindex="-1" data-key={app.id} data-spot={app.id} style:--light={app.light} style:--depth={app.depth} onclick={() => press(app.id)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={app.mark} /></svg>
           <span>{app.name}</span>
         </button>
@@ -169,7 +169,7 @@
       <h2>{say.browser.mySites}</h2>
       <div class="sites">
         {#each kept.sites as site (site.url)}
-          <button class="site" class:focused={focus === site.url} tabindex="-1" data-key={site.url} data-spot={site.url} onclick={() => press(site.url)}>
+          <button class="site framed pane" class:focused={focus === site.url} tabindex="-1" data-key={site.url} data-spot={site.url} onclick={() => press(site.url)}>
             <span class="icon"><SiteIcon {site} /></span>
             <span class="text">
               <span class="name">{site.title}</span>
@@ -240,17 +240,6 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  .search::after,
-  .app::after,
-  .site::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
   .focused {
     z-index: 1;
     transform: scale(1.06);
@@ -259,10 +248,6 @@
   .search.focused,
   .playing.focused {
     transform: scale(1.015);
-  }
-
-  .focused::after {
-    opacity: 1;
   }
 
   .search {

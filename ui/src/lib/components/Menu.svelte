@@ -101,7 +101,7 @@
           {/if}
           <ul class="options">
             {#each options as option, i (i)}
-              <li class:focused={i === index} data-spot={i} transition:fade|global={quick}>
+              <li class="framed pane" class:focused={i === index} data-spot={i} transition:fade|global={quick}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d={option.icon} /></svg>
                 {option.label}
               </li>
@@ -200,8 +200,7 @@
     list-style: none;
   }
 
-  /* The chosen one is a little larger, lighter and in a white frame, which
-     comes by its opacity so all of its motion stays on the GPU. */
+  /* The chosen one is a little larger, in the light (.framed). */
   li {
     position: relative;
     display: flex;
@@ -219,23 +218,8 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  li::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--glass-chosen);
-    outline: 0.35vh solid var(--accent);
-    outline-offset: -0.15vh;
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
   li.focused {
     transform: scale(1.06);
-  }
-
-  li.focused::after {
-    opacity: 1;
   }
 
   svg {

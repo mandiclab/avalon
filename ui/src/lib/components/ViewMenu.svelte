@@ -373,7 +373,7 @@
 <div class="veil" transition:fade={{ duration: duration.element, easing: cubicOut }}></div>
 <div class="panel" role="dialog" aria-label={say.common.view} data-inside bind:this={panel} transition:slide onintrostart={listen} onoutrostart={() => deaf()}>
   <div class="batteries"><Batteries batteries={batteries.all} /></div>
-  <div class="search" class:away={adding} class:focused={focus === "search"} data-spot={adding ? undefined : "search"}>
+  <div class="search framed pane" class:away={adding} class:focused={focus === "search"} data-spot={adding ? undefined : "search"}>
     <PlaceIcon place="search" />
     <span>{say.places.search}</span>
   </div>
@@ -383,7 +383,7 @@
     {/if}
     {#if !silent}
       {@const level = sound.volume ?? 0}
-      <div class="volume" class:focused={focus === "volume"} data-spot="volume" aria-label={say.common.volumeAt(Math.round(level * 100))}>
+      <div class="volume framed pane" class:focused={focus === "volume"} data-spot="volume" aria-label={say.common.volumeAt(Math.round(level * 100))}>
         <Speaker {level} />
         <div class="level" data-slide><div style:transform="scaleX({level})"></div></div>
         <span>{Math.round(level * 100)}%</span>
@@ -395,7 +395,7 @@
         <ul style:transform="translateY({-(adding ? slid(cubes, room) : led.now)}vh)">
           {#each cubes as cube (cubeKey(cube))}
             {@const key = cubeKey(cube)}
-            <li class:focused={!adding && focus === key} class:carried={carried && focus === key} data-spot={key} animate:flip={glide}>{@render face(cube)}</li>
+            <li class="framed pane" class:focused={!adding && focus === key} class:carried={carried && focus === key} data-spot={key} animate:flip={glide}>{@render face(cube)}</li>
           {/each}
         </ul>
       </div>
@@ -403,7 +403,7 @@
 
     <ul class="out">
       {#each AWAY as { next, icon, name } (next)}
-        <li class:focused={focus === next} data-spot={next}>
+        <li class="framed pane" class:focused={focus === next} data-spot={next}>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
           <span class="name">{name}</span>
         </li>
@@ -417,7 +417,7 @@
       <div class="cubes" bind:clientHeight={offered}>
         <ul style:transform="translateY({-(adding ? led.now : 0)}vh)">
           {#each offers as cube (cubeKey(cube))}
-            <li class:focused={focus === cubeKey(cube)} data-spot={cubeKey(cube)} class:absent={!inMenu(cube)}>
+            <li class="framed pane" class:focused={focus === cubeKey(cube)} data-spot={cubeKey(cube)} class:absent={!inMenu(cube)}>
               {@render face(cube)}
               <svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg>
             </li>
@@ -551,23 +551,6 @@
     position: relative;
     flex: none;
     background: rgb(255 255 255 / 0.07);
-  }
-
-  /* The cursor, as on a tile: by its opacity. */
-  .volume::after,
-  .search::after,
-  li::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: rgb(255 255 255 / 0.1);
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  .focused::after {
-    opacity: 1;
   }
 
   .volume,

@@ -357,7 +357,7 @@
     <FrostedArt game={rested} shown={deep} />
   </div>
 
-  <div class="cover" class:boxed={box} class:pulsing bind:this={cover}>
+  <div class="cover framed" class:focused={closing} class:boxed={box} class:pulsing bind:this={cover}>
     {#if box}
       <GameCase {game} {box} chosen {pulsing} />
     {:else}
@@ -400,7 +400,7 @@
             </svg>
             <span>{play}</span>
           </div>
-          <div class="more" class:chosen={onMenu && !deep} data-spot="options" role="button" aria-label={say.common.options}>
+          <div class="more framed pane" class:chosen={onMenu && !deep} data-spot="options" role="button" aria-label={say.common.options}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h14M5 12h14M5 16.5h14" /></svg>
           </div>
         </div>
@@ -461,6 +461,8 @@
 
 <style>
   .page {
+    /* Over the game's own art the light is plain, not the theme's. */
+    --lamp: #b4b8c2;
     --edge-foot: 9vh;
     position: fixed;
     inset: 0;
@@ -506,16 +508,12 @@
     transition: transform calc(var(--motion-level) * 0.8) var(--ease-page);
   }
 
-  /* The cursor's line it had in the row: it goes as the cover comes, and is back
-     as it leaves. By its opacity, so the cover's flight stays on the GPU (as in Tile). */
+  /* The light it stood in in the row: it goes as the cover comes, and is back as
+     it leaves. By its opacity, so the cover's flight stays on the GPU (app.css). */
+  .cover::before,
   .cover::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
     animation: unlit var(--motion-page) var(--ease-leave);
-    transition: opacity var(--motion-element) var(--ease-out);
+    transition-duration: var(--motion-element);
   }
 
   /* A box has its own shadow and edge. */
@@ -524,6 +522,7 @@
     box-shadow: none;
   }
 
+  .cover.boxed::before,
   .cover.boxed::after {
     content: none;
   }
@@ -542,12 +541,9 @@
     opacity: 0;
   }
 
-  .closing .cover::after {
-    opacity: 1;
-  }
-
   @keyframes unlit {
     from {
+      visibility: visible;
       opacity: 1;
     }
   }
@@ -713,14 +709,29 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    position: relative;
     height: 7.5vh;
-    outline: 0.35vh solid transparent;
-    outline-offset: 0.6vh;
-    transition: outline-color var(--motion-micro) var(--ease-out);
+    transition: transform var(--motion-element) var(--ease-out);
   }
 
   .chosen {
-    outline-color: var(--accent);
+    transform: scale(1.05);
+  }
+
+  /* White already: in the light it shines. */
+  .play::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow:
+      0 0 1.6vh rgb(255 255 255 / 0.4),
+      0 0 6vh rgb(255 255 255 / 0.32);
+    opacity: 0;
+    transition: opacity var(--motion-micro) var(--ease-out);
+  }
+
+  .play.chosen::after {
+    opacity: 1;
   }
 
   .play {

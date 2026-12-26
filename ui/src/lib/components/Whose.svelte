@@ -36,9 +36,9 @@
 <style>
   .names {
     position: absolute;
-    left: -0.35vh;
-    /* Within the frame: over it there may be a title, or another game. */
-    top: -0.35vh;
+    left: 0;
+    /* Within the game: over it there may be a title, or another game. */
+    top: 0;
     z-index: 4;
     display: flex;
     flex-direction: column;

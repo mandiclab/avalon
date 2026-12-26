@@ -6,12 +6,10 @@
   // while the knob glides across, lengthening slightly on the way.
   interface Props {
     on: boolean;
-    /** The cursor is on it: a white ring around it. */
-    chosen?: boolean;
     label?: string;
   }
 
-  let { on, chosen = false, label = "On" }: Props = $props();
+  let { on, label = "On" }: Props = $props();
 
   // The motion only answers a change made while the switch is on screen,
   // never the state it was first drawn with. Two identical animations take
@@ -28,7 +26,6 @@
 <div
   class="pill"
   class:on
-  class:chosen
   class:flip-a={flips % 2 === 1}
   class:flip-b={flips > 0 && flips % 2 === 0}
   role="switch"
@@ -55,13 +52,6 @@
     height: calc(3.8 * var(--u));
     border-radius: 999px;
     box-shadow: inset 0 0 0 calc(0.3 * var(--u)) var(--ink);
-    outline: calc(0.3 * var(--u)) solid transparent;
-    outline-offset: calc(0.6 * var(--u));
-    transition: outline-color var(--motion-micro) var(--ease-out);
-  }
-
-  .pill.chosen {
-    outline-color: var(--ink);
   }
 
   /* Everything in the switch moves on one curve: a soft, decided start and

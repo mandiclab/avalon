@@ -713,7 +713,7 @@
   </div>
 {/if}
 
-<div class="skip" class:shown={skips} aria-hidden={!skips}>
+<div class="skip framed pane focused" class:shown={skips} aria-hidden={!skips}>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10.5 7L5 19zM19 5v14" /></svg>
   {say.film.skipIntro}
 </div>
@@ -908,7 +908,6 @@
     gap: 1.4vh;
     padding: 1.7vh 2.6vh;
     background: rgb(9 12 24 / 0.92);
-    outline: 0.35vh solid var(--accent);
     font-size: 2.2vh;
     font-weight: 600;
     opacity: 0;

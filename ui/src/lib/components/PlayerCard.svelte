@@ -79,7 +79,7 @@
 {/snippet}
 
 {#snippet button(part: Part, label: string, path: string, there = true)}
-  <span class="button {part}" data-spot={part} class:focused={focus === part} class:missing={!there} aria-label={label} role="img">
+  <span class="button framed pane {part}" data-spot={part} class:focused={focus === part} class:missing={!there} aria-label={label} role="img">
     <svg bind:this={buttons[part]} viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
   </span>
 {/snippet}
@@ -98,7 +98,7 @@
 
   {#key player.id}
     <div class="shown" in:arrive>
-      <div class="open" class:focused={focus === "open"} data-spot="open">
+      <div class="open framed pane" class:focused={focus === "open"} data-spot="open">
         <span class="picture" class:wide={told?.wide}>
           {#if song}
             <SongCover now={song.song} {game} {tags} source={song.source} />
@@ -128,7 +128,7 @@
         {@render button("play", player.playing ? say.viewMenu.pause : say.viewMenu.play, player.playing ? "M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" : "M7 4l13 8-13 8z")}
         {@render button("next", say.viewMenu.next, "M16.5 5H19v14h-2.5zM5 5v14l10.5-7z", !!player.next)}
       </div>
-      <div class="loud" class:focused={focus === "loud"} data-spot="loud" aria-label={say.common.volumeAt(Math.round(player.volume.level * 100))}>
+      <div class="loud framed pane" class:focused={focus === "loud"} data-spot="loud" aria-label={say.common.volumeAt(Math.round(player.volume.level * 100))}>
         <Speaker level={player.volume.level} />
         <div class="level" data-slide><div style:transform="scaleX({player.volume.level})"></div></div>
         <span>{Math.round(player.volume.level * 100)}%</span>
@@ -372,22 +372,5 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     text-align: right;
-  }
-
-  /* The cursor, as on a tile: by its opacity. */
-  .loud::after,
-  .open::after,
-  .button::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: rgb(255 255 255 / 0.1);
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  .focused::after {
-    opacity: 1;
   }
 </style>

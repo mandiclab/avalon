@@ -231,7 +231,7 @@
           {#if card && i === rows - 1}
             <div class="place" class:focused={onCard} data-spot={shown.length}>
               <span class="pool"></span>
-              <div class="card">
+              <div class="card framed pane" class:focused={onCard}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d={HIDE} /></svg>
                 <b>{putAway.length}</b>
               </div>
@@ -368,7 +368,7 @@
     transition: transform var(--motion-glide) var(--ease-glide);
   }
 
-  .focused {
+  .place.focused {
     z-index: 2;
     transform: scale(1.13);
   }
@@ -411,19 +411,6 @@
     height: 15vh;
     background: rgb(20 23 31 / 0.88);
     box-shadow: inset 0 0 0 0.12vh rgb(255 255 255 / 0.3);
-  }
-
-  .card::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    outline: 0.35vh solid #fff;
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  .focused .card::after {
-    opacity: 1;
   }
 
   svg {

@@ -159,7 +159,7 @@
 
     <ul class="rows" bind:this={list}>
       {#each ROWS as { key, name, about }, i (key)}
-        <li data-spot={i} class:focused={row.key === key} class:dim={key === "light" && !settings.padLight}>
+        <li class="framed pane" data-spot={i} class:focused={row.key === key} class:dim={key === "light" && !settings.padLight}>
           <div class="what">
             <b>{name}</b>
             <small>{about}</small>
@@ -312,19 +312,6 @@
     justify-content: space-between;
     background: rgb(255 255 255 / 0.06);
     transition: opacity var(--motion-element) var(--ease-out);
-  }
-
-  .rows li::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  .rows .focused::after {
-    opacity: 1;
   }
 
   .rows .dim {

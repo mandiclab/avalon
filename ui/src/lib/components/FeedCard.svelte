@@ -40,7 +40,7 @@
   const sum = (bars: number[]) => bars.reduce((all, minutes) => all + minutes, 0);
 </script>
 
-<div class="card {size}" class:open class:focused>
+<div class="card framed {size}" class:open class:focused>
   <div class="inside">
     {#if card.kind === "wishlist"}
       <!-- The covers of what is wanted most, side by side. -->
@@ -177,25 +177,16 @@
     --u: 1.45vh;
   }
 
-  /* Chosen as a tile is (Tile.svelte): a little larger, with the white line along its edge. */
+  /* Chosen as a tile is (Tile.svelte): a little larger, in the light. */
   .focused {
     z-index: 1;
     transform: scale(1.04);
   }
 
+  /* Its light is always a layer of its own: drawn with the card, it left thin lines behind as it went. */
+  .card::before,
   .card::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    /* Always a layer of its own: drawn with the card, it left thin white lines behind as it went. */
     will-change: opacity;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  .focused::after {
-    opacity: 1;
   }
 
   .inside,

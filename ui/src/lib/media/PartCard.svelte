@@ -6,7 +6,7 @@
   let { item, focused }: { item: Item; focused: boolean } = $props();
 </script>
 
-<div class="part" class:focused>
+<div class="part framed" class:focused>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d={KIND[item.kind].icon} /></svg>
   <span class="name">{item.title}</span>
   <span class="line">{item.line}</span>
@@ -24,22 +24,9 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  .part::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
   .focused {
     z-index: 1;
     transform: scale(1.05);
-  }
-
-  .focused::after {
-    opacity: 1;
   }
 
   svg {

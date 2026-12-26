@@ -98,7 +98,7 @@
         {#snippet row(i)}
           {@const episode = episodes[i]}
           {@const watched = progress(episode.watched)}
-          <div class="episode" class:focused={i === at}>
+          <div class="episode framed pane" class:focused={i === at}>
             <div class="still">
               <Picture images={episode.picture} file={episode.picture.length ? null : episode.path} title={String(episode.number)} />
               {#if watched !== undefined}
@@ -193,21 +193,8 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  .episode::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
   .episode.focused {
     transform: scale(1.015);
-  }
-
-  .episode.focused::after {
-    opacity: 1;
   }
 
   .still {

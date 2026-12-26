@@ -197,18 +197,18 @@
 <div class="picker" transition:fade={{ duration: duration.element, easing: cubicOut }}>
   <div class="sheet" bind:this={sheet} style:padding-top="{TOP}vh">
     <div class="grid {kind}" style:--width="{tileWidth}vh" style:--height="{tileWidth / ratio}vh" style:--gap="{GAP}vh" style:--columns={columns}>
-      <div class="tile own" data-spot={0} class:focused={at === 0}>
+      <div class="tile own framed pane" data-spot={0} class:focused={at === 0}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h6l2 2.5h10v11H3z" /></svg>
         {say.artwork.ownFile}
       </div>
       {#if gallery.ready === false}
-        <div class="tile own" data-spot={1} class:focused={at === 1}>
+        <div class="tile own framed pane" data-spot={1} class:focused={at === 1}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a4 4 0 1 0 0 .01M12 12h9.5v3.5M17.5 12v2.5" /></svg>
           {say.artwork.withKey}
         </div>
       {/if}
       {#each pictures as picture, i (picture.url)}
-        <div class="tile" data-spot={i + 1} class:focused={at === i + 1} class:taking={taking === i}>
+        <div class="tile framed" data-spot={i + 1} class:focused={at === i + 1} class:taking={taking === i}>
           {#if near(i + 1)}<FallbackImage sources={imageSources([{ kind: "url", value: picture.thumb }])} alt="" />{/if}
         </div>
       {/each}
@@ -291,22 +291,16 @@
   .tile {
     position: relative;
     height: var(--height);
-    overflow: hidden;
     background: rgb(255 255 255 / 0.06);
-    transition: opacity var(--motion-element) var(--ease-out);
+    transition:
+      transform var(--motion-element) var(--ease-out),
+      opacity var(--motion-element) var(--ease-out);
   }
 
-  .tile::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border: 0.45vh solid var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  .focused::after {
-    opacity: 1;
+  /* A little larger, as a cover on a shelf: on a bright picture the light alone is not seen. */
+  .tile.focused {
+    z-index: 1;
+    transform: scale(1.06);
   }
 
   /* While it is on its way. */

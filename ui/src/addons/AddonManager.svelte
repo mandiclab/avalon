@@ -265,7 +265,7 @@
         <ul>
           {#each toggles as toggle, t (toggle.setting.id)}
             <li
-              class="square"
+              class="square framed pane"
               data-spot="square {t}"
               class:on={toggle.on}
               class:chosen={onSquares && column === t}
@@ -281,7 +281,7 @@
     {/if}
     <ul class="bars">
       {#each options as option, o (option.label)}
-        <li data-spot="option {o}" class:chosen={menu === o + squaresLine} class:danger={option.danger}>
+        <li class="framed pane" data-spot="option {o}" class:chosen={menu === o + squaresLine} class:danger={option.danger}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={option.icon} /></svg>
           {menu === o + squaresLine && notice ? notice : option.label}
         </li>
@@ -293,7 +293,7 @@
 <div class="manager">
   <ul class="rows" class:led={led.at !== null} style:--offset={led.now}>
     <li class="row" data-spot="toggle 0" class:focused={active && index === 0}>
-      <div class="plate"></div>
+      <div class="plate framed pane" class:focused={active && index === 0}></div>
       <div class="icon plus">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" /></svg>
       </div>
@@ -311,7 +311,7 @@
     {#each list as addon, i (addon.id)}
       {@const rowFocused = active && index === i + 1}
       <li class="row" data-spot="toggle {i + 1}" class:focused={rowFocused} class:off={!addon.enabled}>
-        <div class="plate">
+        <div class="plate framed pane" class:focused={rowFocused}>
           {#if addon.banner}
             <div class="banner" style:background-image="url('{addonUrl(addon.id, addon.banner)}')"></div>
           {/if}
@@ -330,8 +330,10 @@
         </div>
 
         <div class="controls">
-          <Switch on={addon.enabled} chosen={rowFocused && part === "toggle" && menu === null} />
-          <div class="options" data-spot="options {i + 1}" class:chosen={rowFocused && part === "options"} aria-label={say.common.options}>
+          <div class="toggle framed pane" class:chosen={rowFocused && part === "toggle" && menu === null}>
+            <Switch on={addon.enabled} />
+          </div>
+          <div class="options framed pane" data-spot="options {i + 1}" class:chosen={rowFocused && part === "options"} aria-label={say.common.options}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </div>
           {#if rowFocused && menu !== null}
@@ -384,18 +386,11 @@
     transform: scale(1.025);
   }
 
-  /* The row's surface and outline. */
+  /* The row's surface. */
   .plate {
     position: absolute;
     inset: 0;
-    overflow: hidden;
     background: rgb(255 255 255 / 0.06);
-    outline: 0.35vh solid transparent;
-    transition: outline-color var(--motion-micro) var(--ease-out);
-  }
-
-  .focused .plate {
-    outline-color: var(--accent);
   }
 
   /* The addon's own wide picture, behind the row, fading in from the left so
@@ -494,25 +489,23 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 2.4vh;
+    gap: 0.8vh;
   }
 
-  /* The chosen control gets a white ring around it. */
+  .toggle,
   .options {
-    outline: 0.3vh solid transparent;
-    outline-offset: 0.6vh;
-    transition: outline-color var(--motion-micro) var(--ease-out);
-  }
-
-  .options.chosen {
-    outline-color: var(--accent);
-  }
-
-  .options {
+    position: relative;
     display: grid;
     place-items: center;
-    width: 4.6vh;
-    height: 4.6vh;
+    height: 6.2vh;
+  }
+
+  .toggle {
+    padding: 0 1.2vh;
+  }
+
+  .options {
+    width: 6.2vh;
   }
 
   .options svg {
@@ -552,7 +545,7 @@
   }
 
   /* Dark glass. Off: a faint line and symbol. On: lit, both of them bright.
-     The chosen one stands a little larger, in the white frame. */
+     The chosen one stands a little larger, in the light. */
   .square {
     position: relative;
     width: 6.4vh;
@@ -562,22 +555,8 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  .square::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    outline: 0.35vh solid var(--accent);
-    outline-offset: -0.15vh;
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
   .square.chosen {
     transform: scale(1.1);
-  }
-
-  .square.chosen::after {
-    opacity: 1;
   }
 
   .fill,
@@ -641,27 +620,13 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  .bars li::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--glass-chosen);
-    outline: 0.35vh solid var(--accent);
-    outline-offset: -0.15vh;
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
   .bars li.chosen {
     transform: scale(1.06);
   }
 
-  .bars li.chosen::after {
-    opacity: 1;
-  }
-
   /* What cannot be undone is red. */
   .bars li.danger {
+    --lamp: var(--danger);
     background: var(--danger);
   }
 

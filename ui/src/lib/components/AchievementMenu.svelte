@@ -92,7 +92,7 @@
 </script>
 
 {#snippet choice(spot: string, name: string, count: number | null, picked: boolean, focused: boolean, possible: boolean)}
-  <div class="choice" data-spot={spot} role="menuitemradio" aria-checked={picked} aria-disabled={!possible} tabindex="-1" class:picked class:focused class:none={!possible}>
+  <div class="choice framed pane" data-spot={spot} role="menuitemradio" aria-checked={picked} aria-disabled={!possible} tabindex="-1" class:picked class:focused class:none={!possible}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
     {name}
     {#if count !== null}<span>{count}</span>{/if}
@@ -143,12 +143,6 @@
     font-size: 2vh;
     font-weight: 600;
     background: rgb(255 255 255 / 0.07);
-    outline: 0.35vh solid transparent;
-    transition: outline-color var(--motion-micro) var(--ease-out);
-  }
-
-  .focused {
-    outline-color: var(--accent);
   }
 
   .none {

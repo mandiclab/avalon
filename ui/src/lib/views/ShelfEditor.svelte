@@ -163,7 +163,7 @@
   <ul class="rows" class:led={led.at !== null} style:--first={led.now} bind:this={list}>
     {#each rows as shelf, i (shelf.id)}
       <li class="row" data-spot={shelf.id} class:focused={index === i} class:carried={draft !== null && index === i} animate:flip={glide}>
-        <div class="plate"></div>
+        <div class="plate framed pane" class:focused={index === i}></div>
         <div class="text">
           <span class="name">{shelf.name}</span>
           <span class="description">{count(shelf)}</span>
@@ -242,12 +242,6 @@
     position: absolute;
     inset: 0;
     background: rgb(255 255 255 / 0.06);
-    outline: 0.35vh solid transparent;
-    transition: outline-color var(--motion-micro) var(--ease-out);
-  }
-
-  .focused .plate {
-    outline-color: var(--accent);
   }
 
   .text {

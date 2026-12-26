@@ -278,7 +278,7 @@
       <ul class="actions" bind:this={list}>
         {#each rows as row, i (i)}
           <li data-spot={i} class:focused={focus === i}>
-            <div class="plate"></div>
+            <div class="plate framed pane" class:focused={focus === i}></div>
             <span>{row.name}</span>
             {#if row.is}<span class="value">{row.is}</span>{/if}
             {#if "volume" in row}
@@ -521,15 +521,9 @@
     position: absolute;
     inset: 0;
     background: rgb(255 255 255 / 0.06);
-    outline: 0.35vh solid transparent;
-    transition: outline-color var(--motion-micro) var(--ease-out);
   }
 
   .actions li.focused {
     transform: scale(1.025);
-  }
-
-  .focused .plate {
-    outline-color: var(--accent);
   }
 </style>

@@ -118,7 +118,7 @@
   <Field {written} chosen={index === -1} hint={say.places.search} />
   <ul>
     {#each rows as row, i (row.key)}
-      <li data-spot="suggestion {i}" class:focused={i === index} class:next={i === 0 && index === -1} in:textRise>
+      <li class="framed pane" data-spot="suggestion {i}" class:focused={i === index} class:next={i === 0 && index === -1} in:textRise>
         <span class="art" class:sign={!row.thing}>
           {#if row.thing}
             <Picture images={row.images} file={row.file} whole={row.thing.kind !== "video"} title={row.thing.kind === "game" ? "" : row.title} icon={row.icon} />
@@ -186,21 +186,12 @@
     background: rgb(22 27 44 / 0.75);
     font-size: 2.7vh;
     font-weight: 600;
-    outline: 0.3vh solid transparent;
-    outline-offset: -0.3vh;
-    transition:
-      background-color var(--motion-micro) var(--ease-out),
-      outline-color var(--motion-micro) var(--ease-out);
+    transition: background-color var(--motion-micro) var(--ease-out);
   }
 
   /* What Enter opens while none is chosen. */
   li.next {
     background: rgb(40 46 66 / 0.9);
-  }
-
-  li.focused {
-    background: rgb(58 63 80 / 0.9);
-    outline-color: var(--accent);
   }
 
   .art {

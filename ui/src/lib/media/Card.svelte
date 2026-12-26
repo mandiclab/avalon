@@ -17,7 +17,7 @@
 </script>
 
 <div class="card" class:focused>
-  <div class="tile">
+  <div class="tile framed" class:focused>
     <Picture images={item.images} file={item.file} whole={item.whole} title={item.title} icon={named ? KIND[item.kind].icon : undefined} />
     {#if item.on}
       <svg class="mark" viewBox="0 0 24 24" aria-label={say.media.playing}><path d="M8 5l11 7-11 7z" /></svg>
@@ -46,15 +46,6 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  .tile::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
   .focused {
     position: relative;
     z-index: 1;
@@ -62,10 +53,6 @@
 
   .focused .tile {
     transform: scale(1.05);
-  }
-
-  .focused .tile::after {
-    opacity: 1;
   }
 
   .name {

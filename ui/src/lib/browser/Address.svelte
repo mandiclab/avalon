@@ -52,7 +52,7 @@
   <Field {written} chosen={index === -1} hint={within ? say.browser.searchOn(hostOf(within)) : current ? hostOf(current) : say.browser.hint} />
   <ul>
     {#each known as site, i (site.url)}
-      <li data-spot="suggestion {i}" class:focused={i === index} in:textRise>
+      <li class="framed pane" data-spot="suggestion {i}" class:focused={i === index} in:textRise>
         <span class="icon"><SiteIcon {site} /></span>
         <span class="title">{site.title || hostOf(site.url)}</span>
         <span class="host">{hostOf(site.url)}</span>
@@ -112,16 +112,6 @@
     background: rgb(22 27 44 / 0.75);
     font-size: 2vh;
     font-weight: 600;
-    outline: 0.3vh solid transparent;
-    outline-offset: -0.3vh;
-    transition:
-      background-color var(--motion-micro) var(--ease-out),
-      outline-color var(--motion-micro) var(--ease-out);
-  }
-
-  li.focused {
-    background: rgb(58 63 80 / 0.9);
-    outline-color: var(--accent);
   }
 
   .icon {

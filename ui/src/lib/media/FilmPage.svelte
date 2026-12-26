@@ -70,7 +70,7 @@
     {#if film.about?.cast.length}<p class="cast">{say.media.with(film.about.cast.slice(0, 4).join(", "))}</p>{/if}
     <div class="buttons" bind:this={row}>
       {#each buttons as label, i (i)}
-        <span class="button" data-spot={i} class:focused={i === at}>{label}</span>
+        <span class="button framed pane" data-spot={i} class:focused={i === at}>{label}</span>
       {/each}
     </div>
   </div>
@@ -142,22 +142,7 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  /* The chosen one lights up a little and gets the frame; never a white slab. */
-  .button::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: rgb(255 255 255 / 0.12);
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
   .button.focused {
     transform: scale(1.05);
-  }
-
-  .button.focused::after {
-    opacity: 1;
   }
 </style>

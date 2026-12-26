@@ -121,7 +121,7 @@
   </div>
 
   {#snippet choice(row: number, name: string, ways: readonly string[], chosen: number, dim = false)}
-    <li data-spot={dim ? undefined : row} class:focused={at === row} class:dim>
+    <li class="framed pane" data-spot={dim ? undefined : row} class:focused={at === row} class:dim>
       <span class="name">{name}</span>
       <div class="choices">
         {#each ways as one, i (one)}
@@ -142,7 +142,7 @@
   <ul bind:this={list}>
     {@render choice(0, say.padLight.colour, WAYS.map((one) => say.padLight.ways[one]), WAYS.indexOf(way))}
     {#each BARS as { name, said, runs, least, most }, i (i)}
-      <li data-spot={way === "own" ? i + BARS_AT : undefined} class:focused={at === i + BARS_AT} class:dim={way !== "own"}>
+      <li class="framed pane" data-spot={way === "own" ? i + BARS_AT : undefined} class:focused={at === i + BARS_AT} class:dim={way !== "own"}>
         <span class="name">{name}</span>
         <div class="bar" data-slide style:background="linear-gradient(90deg, {runs.join(', ')})">
           <div class="ride" style:transform="translateX({((own[i] - least) / (most - least)) * 100}%)"><b></b></div>
@@ -200,19 +200,6 @@
     padding: 0 3vh;
     background: rgb(255 255 255 / 0.06);
     transition: opacity var(--motion-element) var(--ease-out);
-  }
-
-  li::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  li.focused::after {
-    opacity: 1;
   }
 
   li.dim {

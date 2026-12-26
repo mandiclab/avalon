@@ -6,7 +6,7 @@
   import Whose from "./Whose.svelte";
 
   // One of the cubes left of the Home tile (lib/cubes.ts): the theme's colour with the line
-  // icon of its place, in the same cursor's frame as a tile. A pinned app has
+  // icon of its place, in the same light as a tile when chosen. A pinned app has
   // its mark on its colours; a series the picture of the episode it goes on
   // with, and how much of it was seen.
   interface Props {

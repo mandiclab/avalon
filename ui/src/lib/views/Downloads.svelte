@@ -155,7 +155,7 @@
           {#if one?.heading}
             <h2>{one.heading}</h2>
           {:else if one && one.heading === null}
-            <div class="row" class:focused={i === at}>
+            <div class="row framed pane" class:focused={i === at}>
               <div class="cover"><FallbackImage sources={imageSources(one.game.artwork.cover)} alt="" /></div>
               <div class="words">
                 <span class="title">{one.game.title}</span>
@@ -284,21 +284,8 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  .row::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
   .focused {
     transform: scale(1.015);
-  }
-
-  .focused::after {
-    opacity: 1;
   }
 
   .cover {

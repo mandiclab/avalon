@@ -204,20 +204,20 @@
 
 {#snippet badge(a: Achievement, i: number)}
   <div
-    class="badge"
+    class="badge framed"
     data-spot="achievements {i}"
     class:locked={a.unlockedAt === null}
-    class:rare={isRare(a)}
     class:focused={shown && active === "achievements" && i === at.achievements}
   >
     <FallbackImage sources={badgeArt(a)} alt="" />
+    {#if isRare(a)}<i></i>{/if}
   </div>
 {/snippet}
 
 {#snippet shot(s: Screenshot, i: number)}
   <!-- The small copy at once, the picture itself over it once read. -->
   <div
-    class="shot"
+    class="shot framed"
     data-spot="screenshots {i}"
     class:focused={shown && active === "screenshots" && i === at.screenshots}
     style:background-image="url({JSON.stringify(imageSources([s.thumbnail])[0])})"
@@ -265,13 +265,13 @@
             {:else if name === "manual"}
               <h2>{say.common.manual}<em>{manual?.own ? say.game.manualOwn : say.game.manualSteam}</em></h2>
               <!-- The booklet, closed, in the game's cover: it lifts its cover when chosen. -->
-              <div class="booklet" data-spot="manual" class:focused={shown && active === "manual"}>
+              <div class="booklet framed" data-spot="manual" class:focused={shown && active === "manual"}>
                 <div class="sheets"></div>
                 <div class="front"><FallbackImage sources={imageSources(game.artwork.cover)} alt="" /></div>
               </div>
             {:else}
               <h2>{say.game.about}</h2>
-              <div class="about" data-spot="about" class:focused={shown && active === "about"}>
+              <div class="about framed pane" data-spot="about" class:focused={shown && active === "about"}>
                 {#if description}<p class="description">{description}</p>{/if}
                 <dl>
                   {#each facts as fact (fact.name)}
@@ -444,33 +444,11 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  /* The cursor: by its opacity, so the motion stays on the GPU (as in Tile). */
-  .badge::before,
-  .shot::before,
-  .booklet::before,
-  .about::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
   .badge.focused,
   .shot.focused,
   .booklet.focused,
   .about.focused {
     z-index: 1;
-  }
-
-  .badge.focused::before,
-  .shot.focused::before,
-  .booklet.focused::before,
-  .about.focused::before {
-    opacity: 1;
   }
 
   .badge {
@@ -487,14 +465,13 @@
   }
 
   /* Few players have it: a thin white line inside its edge. */
-  .badge.rare::after {
-    content: "";
+  .badge i {
     position: absolute;
     inset: 0;
     box-shadow: inset 0 0 0 0.2vh rgb(255 255 255 / 0.8);
   }
 
-  .badge.rare.locked::after {
+  .badge.locked i {
     opacity: 0.45;
   }
 

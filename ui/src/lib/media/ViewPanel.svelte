@@ -120,7 +120,7 @@
   <h2>{title}</h2>
   <ul>
     {#each choices as one, i (one.name)}
-      <li data-spot={i} class:focused={i === at} class:carried={carried && i === at}>
+      <li class="framed pane" data-spot={i} class:focused={i === at} class:carried={carried && i === at}>
         <span class="name">{one.name}</span>
         {#if "turn" in one}
           <span class="value">
@@ -177,19 +177,6 @@
     padding: 0 2.4vh;
     background: rgb(255 255 255 / 0.05);
     transition: transform var(--motion-element) var(--ease-out);
-  }
-
-  li::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    outline: 0.35vh solid var(--accent);
-    opacity: 0;
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  .focused::after {
-    opacity: 1;
   }
 
   .carried {
