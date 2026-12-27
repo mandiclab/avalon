@@ -94,12 +94,6 @@ export interface Screenshot {
   taken: string | null;
 }
 
-/** The player's own screenshots of one game, the newest first. */
-export interface Pictures {
-  game: GameId;
-  screenshots: Screenshot[];
-}
-
 /** The trophy of a game with every achievement. */
 export interface Trophy {
   game: GameId;

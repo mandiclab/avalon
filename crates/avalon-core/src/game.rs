@@ -120,13 +120,6 @@ pub struct Screenshot {
     pub taken: Option<String>,
 }
 
-/// The player's own screenshots of one game, the newest first.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Pictures {
-    pub game: GameId,
-    pub screenshots: Vec<Screenshot>,
-}
-
 /// The trophy of a game with every achievement unlocked.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Trophy {

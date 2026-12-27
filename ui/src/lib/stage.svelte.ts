@@ -80,7 +80,7 @@ export const stage = $state<{
   sceneShows: boolean;
   /** Nothing of avalon's theme is seen: avalon is away, the theme is covered or one picture behind another screen, or a game's art or a shelf's scene is whole in front of it. */
   resting: boolean;
-  /** The quiet screen (quiet.svelte.ts): all there is, is the scene, which travels. */
+  /** The quiet screen (quiet.svelte.ts): all there is, is a film of the scene. */
   journey: boolean;
   /** The scene lights up as avalon wakes and goes out as it goes away. */
   power: Power;

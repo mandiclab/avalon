@@ -31,28 +31,38 @@ export interface Projection {
   depth: number;
   /** How far the plane is turned round the point looked at (radians). */
   turn: number;
+  /** One over the camera's distance from that point (world units); 0: from very far away. */
+  lens: number;
 }
 
+/** The scene as one camera sees it. */
 export interface Frame {
   time: number;
   projection: Projection;
   /** The stars' drift (a fraction of the screen) and how bright they are. */
   starShift: [number, number];
   starAlpha: number;
+  /** How far the camera has gone by them sideways (a fraction of the screen): some are nearer, so they move more, and are
+      larger and brighter. None: they are all as far. */
+  starsBy: number | null;
   bodies: Float32Array;
   bodyCount: number;
   orbits: Float32Array;
   orbitCount: number;
-  /** How far the scene is out of focus: 0 sharp, 1 wholly soft. */
-  soft: number;
 }
 
 export interface Renderer {
   resize(width: number, height: number, dpr: number): void;
+  /** Starts a new picture, over what is behind the canvas darkened this much (0 to 1); what is drawn until `finish` goes over what is there. */
+  begin(dark: number): void;
   draw(frame: Frame): void;
+  /** Puts it out of focus this far: 0 sharp, 1 wholly soft. */
+  finish(soft: number): void;
   destroy(): void;
 }
 
+/** Nothing is drawn nearer to the camera than this (of its distance from the point looked at); it fades out before. */
+export const NEAREST = 0.16;
 const ORBIT_SEGMENTS = 512;
 /** Orbit lines are this wide (CSS px). */
 const ORBIT_WIDTH = 1;
@@ -69,18 +79,21 @@ const STARS_VS = `#version 300 es
 layout(location = 0) in vec2 a_pos;
 layout(location = 1) in vec3 a_star; // size (css px), brightness, twinkle seed
 uniform vec2 u_shift;
+uniform float u_deep; // 1: some are nearer...
+uniform float u_by;   // ...and go by quicker
 uniform float u_time;
 uniform float u_dpr;
 uniform float u_alpha;
 out float v_alpha;
 void main() {
-  vec2 p = fract(a_pos + u_shift);
+  float near = fract(a_star.z * 7.31);
+  vec2 p = fract(a_pos + u_shift + vec2(u_by * (0.4 + 1.6 * near * near), 0.0));
   gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0);
   // On a small canvas one smaller than a pixel is drawn larger, and as much fainter.
-  float size = a_star.x * u_dpr;
+  float size = a_star.x * mix(1.0, 0.9 + 0.7 * near, u_deep) * u_dpr;
   gl_PointSize = u_dpr < 1.0 ? max(size, 2.0) : size;
   float twinkle = 0.5 + 0.5 * sin(u_time * (0.3 + a_star.z * 0.8) + a_star.z * 113.0);
-  v_alpha = a_star.y * mix(0.45, 1.0, twinkle) * u_alpha;
+  v_alpha = min(a_star.y * mix(1.0, 1.1 + 0.8 * near, u_deep), 1.0) * mix(0.45, 1.0, twinkle) * u_alpha;
   if (u_dpr < 1.0) v_alpha *= pow(min(size / 2.0, 1.0), 2.0);
 }`;
 
@@ -292,6 +305,7 @@ uniform float u_dpr;
 uniform vec3 u_camera; // the point looked at (world x, z), css px per world unit
 uniform vec4 u_frame;  // where that point is on screen (css px), sin and cos of the elevation
 uniform vec2 u_turn;   // cos and sin of how far the plane is turned
+uniform float u_lens;  // one over the camera's distance from the point looked at
 uniform float u_depth;
 uniform float u_width;
 uniform float u_light;
@@ -302,9 +316,13 @@ void main() {
   // Turned round the point looked at: across the screen and into it.
   mat2 turn = mat2(u_turn.x, u_turn.y, -u_turn.y, u_turn.x);
   vec2 d = turn * (a_orbit.xy + vec2(cos(t), sin(t)) * a_orbit.z - u_camera.xy);
-  vec2 p = vec2(u_frame.x + d.x * u_camera.z, u_frame.y - d.y * u_frame.z * u_camera.z);
+  // How far away it is, as a share of the point looked at: nearer is larger.
+  float away = 1.0 + u_lens * d.y * u_frame.w;
+  float scale = u_camera.z / max(away, 0.05);
+  vec2 level = vec2(d.x, -d.y * u_frame.z);
+  vec2 p = u_frame.xy + level * scale;
   vec2 tangent = turn * vec2(-sin(t), cos(t));
-  vec2 along = vec2(tangent.x, -tangent.y * u_frame.z);
+  vec2 along = vec2(tangent.x, -tangent.y * u_frame.z) * away - level * (u_lens * tangent.y * u_frame.w);
   vec2 normal = normalize(vec2(-along.y, along.x));
   float halfWidth = u_width * 0.5 + 1.0 / u_dpr;
   p += normal * a_vertex.y * halfWidth;
@@ -313,7 +331,9 @@ void main() {
   float behind = mod(a_trail.y - t, 6.28318531 / a_trail.z);
   v_alpha = u_light * a_trail.x * (0.3 + 0.7 * exp(-behind * 1.2));
   // Orbits too small on screen to follow fade away.
-  v_alpha *= smoothstep(5.0, 18.0, a_orbit.z * u_camera.z);
+  v_alpha *= smoothstep(5.0, 18.0, a_orbit.z * scale);
+  // So does what comes right up to the camera, before it is behind it.
+  v_alpha *= smoothstep(${NEAREST.toFixed(3)}, ${(NEAREST * 2).toFixed(3)}, away);
   v_across = a_vertex.y * halfWidth;
 }`;
 
@@ -617,15 +637,20 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       scatterStars();
     },
 
+    begin(dark) {
+      if (lost) return;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, dark);
+      gl.clearDepth(1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    },
+
     draw(frame) {
       if (lost) return;
       const { stars, bodies, halos, orbits } = parts;
       const p = frame.projection;
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clearDepth(1);
       gl.depthMask(true);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.disable(gl.DEPTH_TEST);
@@ -634,6 +659,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       if (frame.starAlpha > 0) {
         gl.useProgram(stars.program);
         gl.uniform2f(stars.at("u_shift"), frame.starShift[0], frame.starShift[1]);
+        gl.uniform1f(stars.at("u_deep"), frame.starsBy === null ? 0 : 1);
+        gl.uniform1f(stars.at("u_by"), frame.starsBy ?? 0);
         gl.uniform1f(stars.at("u_time"), frame.time);
         gl.uniform1f(stars.at("u_dpr"), dpr);
         gl.uniform1f(stars.at("u_alpha"), frame.starAlpha);
@@ -675,6 +702,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
         gl.uniform3f(orbits.at("u_camera"), p.cx, p.cz, p.k);
         gl.uniform4f(orbits.at("u_frame"), p.ox, p.oy, p.sin, p.cos);
         gl.uniform2f(orbits.at("u_turn"), Math.cos(p.turn), Math.sin(p.turn));
+        gl.uniform1f(orbits.at("u_lens"), p.lens);
         gl.uniform1f(orbits.at("u_depth"), p.depth);
         // Never thinner than a pixel of the canvas: as much fainter instead.
         const orbitWidth = Math.max(ORBIT_WIDTH, 1 / dpr);
@@ -686,8 +714,12 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (ORBIT_SEGMENTS + 1) * 2, frame.orbitCount);
       }
 
+    },
+
+    finish(soft) {
+      if (lost) return;
       // Drawn once unseen as avalon starts, so the first screen that needs it does not wait for it.
-      if (frame.soft > 0 || !warm) soften(frame.soft);
+      if (soft > 0 || !warm) soften(soft);
       gl.bindVertexArray(null);
     },
 

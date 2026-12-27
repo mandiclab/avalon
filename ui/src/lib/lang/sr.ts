@@ -783,7 +783,7 @@ export const sr: Texts = {
     },
     quiet: {
       name: "Mirni ekran",
-      about: "Kad se ništa ne dira, ostaje samo tvoj svemir koji putuje, sa satom i tvojim slikama iz igara",
+      about: "Kad se ništa ne dira, ostaje samo tvoj svemir i kamera koja prolazi kroz njega",
       after: (minutes) => `Posle ${minutes} min`,
     },
     screen: {

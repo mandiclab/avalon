@@ -338,14 +338,16 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   najveće. A otvara stranicu igre, Options: Uninstall, Verify files, Properties, a kod skidanja Steamov ekran za pauzu i red
   (to radi samo Steam). Sve se čita sa diska; brzina je prosek poslednjih 30 s, jer Steam upisuje na nekoliko sekundi.
 - **Mirni ekran** (Vuk, 2026-12-23): Settings > Display > **Quiet screen**: posle 2, 5, 10 ili 20 minuta bez ijednog dodira (početno 5, može
-  i Off) sve nestane i ostane samo svemir koji polako putuje, uz sat i tvoje slike iz igara. Ništa na njemu nikad ne stoji, pa čuva OLED.
-  - Kamera putuje sama: ide od igre do igre (jedna od 14 najigranijih, oko 42 s po igri), stalno se malo okreće, a svaki treći put se
-    odmakne i vidi se ceo svemir. Dok ide ka igri odmakne se, pa nikad ne prolazi kroz prazno.
-  - Sat je velik i tanak na jednoj strani, slika na drugoj (20 s, sa imenom igre i danom), i polako plutaju; na svake 4 slike zamene
-    strane. Slike su Steamove, nasumično: prvo igra pa njena slika, da jedna igra sa puno slika ne preuzme sve. Sakrivenih igara nema.
-  - **Dodir samo budi**: prvi pritisak ne radi ništa drugo, a sve je gde je bilo (i meni, i istraživanje svemira).
+  i Off) sve nestane i ostane **samo svemir** (Vuk, 2026-12-27: bez sata i bez slika iz igara; „jedan prolaz, pa tranzicija, prolaz sa druge strane").
+  Ništa na njemu nikad ne stoji, pa čuva OLED.
+  - To je film tvog svemira (`scenes/space/film.ts`): kamera nisko i polako prolazi pored planeta 75 s, u jednom potezu, bez stajanja. Ima dubinu:
+    što je blizu veliko je i prolazi brže, što je daleko jedva se pomera. Poslednjih 7 s se pretapa u sledeći prolaz, sa druge strane sistema i u
+    suprotnom smeru, i tako u krug. Visina, udaljenost i mesto prolaza su svaki put malo drugačiji.
+  - Tema je u filmu upola tamnija, zvezde su sjajnije i bliže prolaze brže, a lutalice su i iznad i ispod ravni orbita.
+  - Počinje pretapanjem preko svemira sa Home (5 s). **Dodir samo budi**: prvi pritisak ne radi ništa drugo, film se za 0,65 s pretopi nazad, a sve je
+    gde je bilo (i meni, i istraživanje svemira).
   - Ne dolazi preko igre, filma i browsera, ni dok se uparuje džojstik ili pita za ekran. Muzika i ambijent sviraju dalje.
-  - Sve na njemu se crta 30 puta u sekundi, u istom trenutku; ono ispod se ne crta uopšte.
+  - Crta se kao i svemir na Home (60 na High, 30 na Low); ono ispod se ne crta uopšte. U 4K na RX 6600 od 14 do 23 % grafičke (Home je u istoj probi 13 %).
 - **Zvuk računara** (Vuk, 2026-12-22): prva dva reda u Settings > Audio. **Computer volume** je jačina celog računara, i igara
   (levo/desno po 5%; pojačavanje skida i mute), a **Sound output** otvara spisak odakle zvuk izlazi: TV, zvučnici, slušalice.
   Ako Windows za pozive koristi drugi izlaz (recimo slušalice), taj ostaje kakav jeste.

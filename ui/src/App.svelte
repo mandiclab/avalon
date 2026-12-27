@@ -34,7 +34,6 @@
   import ArtworkPicker from "./lib/components/ArtworkPicker.svelte";
   import GalleryKey from "./lib/components/GalleryKey.svelte";
   import { KEY_PAGE } from "./lib/gallery.svelte";
-  import QuietScreen from "./lib/components/QuietScreen.svelte";
   import MiniPlayer from "./lib/components/MiniPlayer.svelte";
   import ShelfScene from "./lib/components/ShelfScene.svelte";
   import Warmup from "./lib/components/Warmup.svelte";
@@ -1735,12 +1734,7 @@
 <!-- The scenes of the pinned shelves' themes, over it while such a shelf is chosen. -->
 <ShelfScene scenes={pinnedScenes} />
 
-<!-- With nothing touched for long: only the scene, the clock and the player's pictures. -->
-{#if stage.journey}
-  <QuietScreen games={gamesById} />
-{/if}
-
-<!-- Everything there is to be seen but the scene. -->
+<!-- Everything there is to be seen but the scene, which is all there is with nothing touched for long. -->
 <div class="front" class:gone={stage.journey}>
 <!-- A little darkness between the scene and every screen but Home. -->
 {#if look !== "clear"}

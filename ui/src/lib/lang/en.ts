@@ -801,7 +801,7 @@ export const en = {
     },
     quiet: {
       name: "Quiet screen",
-      about: "With nothing touched, only your space stays, travelling, with the clock and your screenshots",
+      about: "With nothing touched, only your space stays, and the camera flies through it",
       after: (minutes: number) => `After ${minutes} min`,
     },
     screen: {

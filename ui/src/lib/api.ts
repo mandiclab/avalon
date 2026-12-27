@@ -15,7 +15,6 @@ import type {
   Manage,
   Manual,
   PatchNotes,
-  Pictures,
   Playing,
   Profile,
   Room,
@@ -65,8 +64,6 @@ export const api = {
   feedSaw: (key: string) => invoke<void>("feed_saw", { offset: hourOffset(), key }),
   /** More about a game, read from this computer. */
   gameDetails: (id: GameId) => invoke<GameDetails | null>("game_details", { id }),
-  /** The player's own screenshots, by game; none of the hidden ones. */
-  pictures: () => invoke<Pictures[]>("pictures"),
   /** A trophy for every game with all its achievements, the newest first. `ask`: how rare they are is asked of the network where it is not known. */
   trophies: (ask: boolean) => invoke<Trophy[]>("trophies", { ask }),
   /** What its public store page says (kept on disk; asked of the network now and then). */

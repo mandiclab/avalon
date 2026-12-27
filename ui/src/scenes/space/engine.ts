@@ -16,9 +16,10 @@ import { duration } from "../../lib/motion";
 import { pace } from "../../lib/pace";
 import { settings } from "../../lib/settings.svelte";
 import type { Power } from "../../lib/stage.svelte";
+import { Film, type Shot, type View } from "./film";
 import { Labels, type Disc, type Label } from "./labels";
 import { knownPalette, findPalettes, NEUTRAL, SWATCHES, type Palette } from "./palette";
-import { BEACON_REACH, BODY_FLOATS, createRenderer, ORBIT_FLOATS, SOFT_LINES, type Renderer } from "./renderer";
+import { BEACON_REACH, BODY_FLOATS, createRenderer, NEAREST, ORBIT_FLOATS, SOFT_LINES, type Renderer } from "./renderer";
 import { random } from "./random";
 import type { Body, Orbit, System } from "./system";
 
@@ -75,26 +76,14 @@ const FOLLOW_S = 0.16;
 const FIND_S = 0.55;
 const FOUND_RADIUS = 0.13;
 
-/** The quiet screen: the camera travels from body to body. It is under way to each this long (s)... */
-const LEG_S = 42;
-/** ...setting off and arriving with this time constant (s), twice over, so it never starts or stops, only leans... */
-const ROAD_S = 7;
-/** ...always going round a little (radians a second)... */
-const ROAD_TURN = 0.022;
-/** ...seeing the body it comes to this large (its radius, shares of the screen's height), from this high (radians)... */
-const ROAD_RADIUS = [0.05, 0.13];
-const ROAD_TILT = [(12 * Math.PI) / 180, (42 * Math.PI) / 180];
-/** ...but from no nearer than this (times the view of it all); every third time it sees it all, a little nearer than usual. */
-const ROAD_NEAREST = 16;
-const ROAD_WIDE = 1.25;
-/** On the way there it stands back, so where it goes is never further from the middle than this (a share of the height). */
-const ROAD_SIGHT = 0.36;
-/** One of this many largest is gone to. */
-const ROAD_BODIES = 14;
-/** When it is over the camera comes back with this time constant (s). */
-const BACK_S = 0.4;
-/** It is drawn at every second beat. */
-const ROAD_BEATS = 2;
+/** The quiet screen's film (film.ts) melts in over this long (s), and out again at once when something is touched. */
+const FILM_IN_S = 5;
+const FILM_OUT_S = duration.scene / 1000;
+/** In it the wanderers are not all level: up to this far over and under the plane (a share of the system's reach)... */
+const FILM_HEIGHT = 0.3;
+/** ...the orbits are this much stronger, and the theme behind it all this much darker. */
+const FILM_ORBITS = 1.8;
+const FILM_DARK = 0.5;
 
 /** Stars drift by this part of the camera's moves, as if very far away... */
 const PARALLAX = 0.04;
@@ -161,7 +150,7 @@ export interface Layout {
   shelfMotion: "scene" | "descent";
   /** Another screen is in front: out of focus. */
   soft: boolean;
-  /** The quiet screen: the camera travels by itself. */
+  /** The quiet screen: a film of the scene (film.ts). */
   journey: boolean;
 }
 
@@ -196,21 +185,6 @@ interface Live {
   radius: number;
 }
 
-interface View {
-  /** The point of the plane looked at. */
-  cx: number;
-  cz: number;
-  /** Zoom: log of CSS px per world unit. */
-  zoom: number;
-  /** Where that point is on screen (CSS px). */
-  ox: number;
-  oy: number;
-  /** How far the scene is turned round that point (radians). */
-  turn: number;
-  /** How high the plane is seen from (radians). */
-  tilt: number;
-}
-
 export class Space {
   private readonly renderer: Renderer | null;
   /** Draws it wholly out of focus, on a small canvas of its own; made when first asked for. */
@@ -231,19 +205,16 @@ export class Space {
   /** It is still to be measured: the screen or the first system is new. */
   private skyNew = true;
   private layout: Layout = { exploring: false, shelfTop: null, shelfMotion: "scene", soft: false, journey: false };
-  /** The body travelled to (null: all of them) and how it is seen, for how much longer (s), and how many there were before. */
-  private readonly road = { to: null as Live | null, zoom: 0, tilt: ELEVATION, left: 0, legs: 0 };
-  /** What was explored when the quiet screen came: the camera goes back there. */
-  private explored: View | null = null;
-  /** The camera is on its way back from travelling. */
-  private returning = false;
+  /** The quiet screen's film, while any of it is seen, and how much (0 to 1). */
+  private film: Film | null = null;
+  private filmed = 0;
   /** The row on its way to where it rests: the room above it follows along. */
   private shelfMove: { from: number; elapsed: number } | null = null;
   private width = 1;
   private height = 1;
   /** The view the camera eases toward, and where it is now. */
-  private readonly aim: View = { cx: 0, cz: 0, zoom: 0, ox: 0, oy: 0, turn: 0, tilt: ELEVATION };
-  private readonly camera: View = { cx: 0, cz: 0, zoom: 0, ox: 0, oy: 0, turn: 0, tilt: ELEVATION };
+  private readonly aim: View = { cx: 0, cz: 0, zoom: 0, ox: 0, oy: 0, turn: 0, tilt: ELEVATION, lens: 0 };
+  private readonly camera: View = { cx: 0, cz: 0, zoom: 0, ox: 0, oy: 0, turn: 0, tilt: ELEVATION, lens: 0 };
   /** The zoom that frames the whole system (what exploring starts from). */
   private fit = 0;
   private readonly starShift: [number, number] = [0, 0];
@@ -367,17 +338,7 @@ export class Space {
   setLayout(layout: Layout): void {
     const entering = layout.exploring && !this.layout.exploring;
     const from = this.shelfLine();
-    const { journey } = this.layout;
-    if (layout.journey && !journey) {
-      this.explored = this.layout.exploring ? { ...this.aim } : null;
-      Object.assign(this.road, { left: 0, legs: 0 });
-    } else if (journey && !layout.journey) {
-      this.returning = true;
-      if (this.explored) {
-        Object.assign(this.aim, this.explored);
-        this.camera.turn = this.aim.turn + shortWay(this.camera.turn - this.aim.turn);
-      }
-    }
+    if (layout.journey && !this.film) this.film = new Film();
     this.layout = layout;
     // The room above the row moves as the row does, from wherever it is now.
     this.shelfMove = from !== null && layout.shelfTop !== null && from !== layout.shelfTop ? { from, elapsed: 0 } : null;
@@ -541,8 +502,6 @@ export class Space {
     this.fit = Math.log(fits * (soft ? SOFT_ZOOM : 1));
     this.aim.ox = this.width / 2;
     this.aim.oy = top + room / 2;
-    // Travelling it goes its own way.
-    if (this.layout.journey) return;
     if (!this.layout.exploring) {
       const zoom = this.home();
       const k = Math.exp(zoom);
@@ -585,10 +544,8 @@ export class Space {
     this.lastFrame = now;
     const fast = this.quickFrames >= SURELY_FAST;
     const elapsed = now - this.last;
-    const { journey } = this.layout;
-    const beat = journey ? Math.max(ROAD_BEATS * BEAT_MS, pace.beat) : BEAT_MS;
-    const beatOf = (at: number) => Math.floor((at - pace.grid) / beat);
-    const slow = journey || (this.calm && fast);
+    const beatOf = (at: number) => Math.floor((at - pace.grid) / BEAT_MS);
+    const slow = this.calm && fast;
     if (slow && beatOf(now) === beatOf(this.last)) {
       this.next();
       return;
@@ -596,7 +553,7 @@ export class Space {
     this.last = now;
     this.draw(Math.min(elapsed / 1000, MAX_STEP_S));
     // Calm, nothing at all runs until just before the next beat.
-    const wait = pace.grid + (beatOf(now) + 1) * beat - EARLY_MS - performance.now();
+    const wait = pace.grid + (beatOf(now) + 1) * BEAT_MS - EARLY_MS - performance.now();
     if (slow && wait > 1) {
       this.frameId = 0;
       this.waitId = window.setTimeout(this.next, wait);
@@ -619,16 +576,50 @@ export class Space {
     const lighting = this.light(dt);
     const focusing = this.focus(dt);
 
-    const view = this.camera;
+    const melting = this.melt(dt);
+
+    // Names only show while exploring, zoomed in; otherwise nothing is made ready for them.
+    const { camera } = this;
+    const near = Math.exp(camera.zoom - this.fit) > (this.named ? NAMES_UNTIL : NAMES_FROM);
+    const arrived = this.named || !this.found || Math.abs(this.aim.zoom - camera.zoom) < NAMES_NEAR;
+    this.named = this.layout.exploring && !this.film && this.lit >= 1 && near && arrived;
+    const names = this.named || this.labels.showing;
+    const labels: Label[] = [];
+    const discs: Disc[] = [];
+
+    const filmed = cubicInOut(this.filmed);
+    renderer?.begin(FILM_DARK * filmed);
+    if (filmed < 1) this.shoot(renderer, { view: camera, alpha: 1 - filmed, starShift: this.starShift, starsBy: null }, names ? { labels, discs } : null);
+    const reach = Math.max(this.halfWidth, this.halfDepth);
+    for (const shot of this.film?.shots(this.width, this.height, reach) ?? []) this.shoot(renderer, { ...shot, alpha: shot.alpha * filmed }, null);
+    renderer?.finish(renderer === this.renderer ? cubicOut(this.soft) : 1);
+
+    if (names) {
+      const band = {
+        top: this.height * NAMES_TOP,
+        bottom: (this.shelfLine() ?? this.height * NO_ROW) - this.height * ABOVE_ROW,
+      };
+      this.labels.update(labels, this.named, settling, band, discs, dt);
+    }
+
+    // (The film goes at the calm pace, whatever is under it.)
+    this.calm = this.filmed === 1 || (!this.layout.exploring && !settling && !changing && !this.labels.showing && !lighting && !focusing && !melting);
+    const softened = this.soft === 1 && !settling && !this.film;
+    if (softened !== this.softened) this.onSoftened((this.softened = softened));
+  }
+
+  /** Draws the scene as one camera sees it, over what is drawn. `named` takes what the names need to know. */
+  private shoot(renderer: Renderer | null, { view, alpha: shown, starShift, starsBy }: Shot, named: { labels: Label[]; discs: Disc[] } | null) {
     // Every body fades in (and out) together.
-    const light = smoothstep(0, 1, this.lit);
-    const { cx, cz, ox, oy } = view;
+    const light = smoothstep(0, 1, this.lit) * shown;
+    const { cx, cz, ox, oy, lens } = view;
     const k = Math.exp(view.zoom);
     const ct = Math.cos(view.turn);
     const st = Math.sin(view.turn);
     const sin = Math.sin(view.tilt);
     const cos = Math.cos(view.tilt);
-    const depthRange = (Math.hypot(this.halfWidth, this.halfDepth) + 2) * 3;
+    const depthRange = (Math.hypot(this.halfWidth, this.halfDepth) + 2) * (lens ? 6 : 3);
+    const reach = Math.max(this.halfWidth, this.halfDepth);
     const count = this.lives.length;
     if (this.screen.length < count * 4) {
       this.bodyData = new Float32Array(count * BODY_FLOATS);
@@ -641,16 +632,9 @@ export class Space {
     const screen = this.screen;
     const order = this.order;
     order.length = 0;
-    // Names only show while exploring, zoomed in; otherwise nothing is made ready for them.
-    const near = Math.exp(view.zoom - this.fit) > (this.named ? NAMES_UNTIL : NAMES_FROM);
-    const arrived = this.named || !this.found || Math.abs(this.aim.zoom - view.zoom) < NAMES_NEAR;
-    this.named = this.layout.exploring && !this.layout.journey && this.lit >= 1 && near && arrived;
-    const names = this.named || this.labels.showing;
-    const labels: Label[] = [];
-    const discs: Disc[] = [];
     for (let i = 0; i < count; i++) {
       const live = this.lives[i];
-      const alpha = live.alpha * light * smoothstep(0, 1, live.edge);
+      let alpha = live.alpha * light * smoothstep(0, 1, live.edge);
       this.alphas[i] = alpha;
       if (alpha <= 0.002) continue;
       // Turned round the point looked at.
@@ -658,17 +642,24 @@ export class Space {
       const dz = live.z - cz;
       const across = dx * ct - dz * st;
       const deep = dx * st + dz * ct;
-      const x = ox + across * k;
-      const y = oy - deep * sin * k;
-      const r = Math.max(live.radius * k, MIN_RADIUS);
+      const up = lens && live.body.tier === -1 ? (random(live.body.seed, 50) * 2 - 1) * FILM_HEIGHT * reach : 0;
+      // How far from the camera, as a share of the point looked at: nearer is larger.
+      const depth = deep * cos - up * sin;
+      const away = 1 + lens * depth;
+      if (away <= NEAREST) continue;
+      if (lens) alpha = this.alphas[i] = alpha * smoothstep(NEAREST, NEAREST * 2, away);
+      const scale = k / away;
+      const x = ox + across * scale;
+      const y = oy - (deep * sin + up * cos) * scale;
+      const r = Math.max(live.radius * scale, MIN_RADIUS);
       // Room for its glow, which reaches up to 4.5 radii out (further while starting, and its beacon too).
       const room = Math.max(r * (1 + 3.5 * glowOf(live)), live.boost > 0 ? r + BEACON_REACH * this.height : 0);
       if (x + room < 0 || x - room > this.width || y + room < 0 || y - room > this.height) continue;
-      screen.set([x, y, r, (deep * cos) / depthRange], i * 4);
+      screen.set([x, y, r, depth / depthRange], i * 4);
       order.push(i);
-      if (!names) continue;
-      discs.push({ x, y, r });
-      labels.push({ id: live.body.game.id, title: live.body.game.title, line: live.body.line, x, y, r, priority: live.radius, main: live.body.tier === 0 });
+      if (!named) continue;
+      named.discs.push({ x, y, r });
+      named.labels.push({ id: live.body.game.id, title: live.body.game.title, line: live.body.line, x, y, r, priority: live.radius, main: live.body.tier === 0 });
     }
     order.sort((a, b) => screen[b * 4 + 3] - screen[a * 4 + 3]);
 
@@ -678,19 +669,20 @@ export class Space {
       const live = this.lives[i];
       const at = slot * BODY_FLOATS;
       const r = screen[i * 4 + 2];
+      const scale = k / (1 + lens * screen[i * 4 + 3] * depthRange);
       data.set([screen[i * 4], screen[i * 4 + 1], r, screen[i * 4 + 3]], at);
       data.set(live.palette, at + 4);
-      data.set([this.alphas[i], glowOf(live), r / k / depthRange, (live.body.seed % 1000) / 1000], at + 4 + SWATCHES * 4);
+      data.set([this.alphas[i], glowOf(live), r / scale / depthRange, (live.body.seed % 1000) / 1000], at + 4 + SWATCHES * 4);
       data.set([this.beaconOf(live), spinOf(live.body), 0, 0], at + 8 + SWATCHES * 4);
     }
 
     // The orbits, each round where its body is now.
     let orbitCount = 0;
-    const orbitAlpha = ORBIT_ALPHA * (1 + (ORBIT_SOFT - 1) * this.soft);
+    const orbitAlpha = ORBIT_ALPHA * (1 + (ORBIT_SOFT - 1) * this.soft) * (lens ? FILM_ORBITS : 1) * light;
     for (const orbit of this.orbits) {
       const parent = this.lives[orbit.parent];
       const first = this.lives[orbit.first];
-      const alpha = orbitAlpha * Math.min(this.alphas[orbit.parent], this.alphas[orbit.first]);
+      const alpha = orbitAlpha * Math.min(parent.alpha, first.alpha);
       if (alpha <= 0.001) continue;
       this.orbitData.set(
         [parent.x, parent.z, orbit.distance, alpha, first.angle % (Math.PI * 2), orbit.count],
@@ -701,27 +693,25 @@ export class Space {
 
     renderer?.draw({
       time: this.time,
-      projection: { cx, cz, k, ox, oy, sin, cos, depth: depthRange, turn: view.turn },
-      starShift: this.starShift,
-      starAlpha: smoothstep(0, 1, this.stars),
+      projection: { cx, cz, k, ox, oy, sin, cos, depth: depthRange, turn: view.turn, lens },
+      starShift,
+      starAlpha: smoothstep(0, 1, this.stars) * shown,
+      starsBy,
       bodies: data,
       bodyCount: order.length,
       orbits: this.orbitData,
       orbitCount,
-      soft: renderer === this.renderer ? cubicOut(this.soft) : 1,
     });
+  }
 
-    if (names) {
-      const band = {
-        top: this.height * NAMES_TOP,
-        bottom: (this.shelfLine() ?? this.height * NO_ROW) - this.height * ABOVE_ROW,
-      };
-      this.labels.update(labels, this.named, settling, band, discs, dt);
-    }
-
-    this.calm = !this.layout.exploring && !settling && !changing && !this.labels.showing && !lighting && !focusing;
-    const softened = this.soft === 1 && !settling;
-    if (softened !== this.softened) this.onSoftened((this.softened = softened));
+  /** The quiet screen's film goes on, and melts in and out. Returns whether it still does. */
+  private melt(dt: number): boolean {
+    if (!this.film) return false;
+    this.film.step(dt);
+    const { journey } = this.layout;
+    this.filmed = journey ? Math.min(this.filmed + dt / FILM_IN_S, 1) : Math.max(this.filmed - dt / FILM_OUT_S, 0);
+    if (!journey && this.filmed === 0) this.film = null;
+    return this.film !== null && this.filmed < 1;
   }
 
   /** Goes out of focus behind another screen, and back into it. Returns whether it still is. */
@@ -741,39 +731,11 @@ export class Space {
     return this.lit !== target || this.stars < 1;
   }
 
-  /** The quiet screen: the camera's aim leans on toward the next body, and round. */
-  private travel(dt: number) {
-    const { road, aim } = this;
-    road.left -= dt;
-    if (road.left <= 0) {
-      const between = ([low, high]: number[]) => low + (high - low) * Math.random();
-      const bodies = this.lives.filter((live) => live.body.tier !== -1 && live !== road.to);
-      const wide = bodies.length === 0 || road.legs % 3 === 2;
-      road.to = wide ? null : bodies.sort((a, b) => b.radius - a.radius)[Math.floor(Math.random() * Math.min(bodies.length, ROAD_BODIES))];
-      const near = road.to ? Math.log((between(ROAD_RADIUS) * this.height) / road.to.radius) : -Infinity;
-      road.zoom = Math.min(Math.max(near, this.fit + Math.log(ROAD_WIDE)), this.fit + Math.log(ROAD_NEAREST));
-      road.tilt = between(ROAD_TILT);
-      road.left = LEG_S;
-      road.legs++;
-    }
-    const lean = 1 - Math.exp(-dt / ROAD_S);
-    const [x, z] = road.to ? [road.to.x, road.to.z] : [0, 0];
-    const far = Math.max(Math.hypot(x - this.camera.cx, z - this.camera.cz), 1e-6);
-    const zoom = Math.max(Math.min(road.zoom, Math.log((ROAD_SIGHT * this.height) / far)), this.fit + Math.log(ROAD_WIDE));
-    aim.cx += (x - aim.cx) * lean;
-    aim.cz += (z - aim.cz) * lean;
-    aim.zoom += (zoom - aim.zoom) * lean;
-    aim.tilt += (road.tilt - aim.tilt) * lean;
-    aim.turn += ROAD_TURN * dt;
-  }
-
   /** Moves the camera toward its aim (steered while exploring). Returns whether it is still moving. */
   private steerCamera(dt: number): boolean {
     const aim = this.aim;
     let steered = false;
-    const { journey } = this.layout;
-    if (journey) this.travel(dt);
-    else if (this.layout.exploring) {
+    if (this.layout.exploring && !this.layout.journey) {
       const input = steer();
       steered = input.x !== 0 || input.y !== 0 || input.zoom !== 0;
       steered = steered || input.turn !== 0 || input.tilt !== 0;
@@ -810,7 +772,7 @@ export class Space {
 
     const camera = this.camera;
     const before = { cx: camera.cx, cz: camera.cz, turn: camera.turn, tilt: camera.tilt };
-    const follow = 1 - Math.exp(-dt / (journey ? ROAD_S : this.returning ? BACK_S : this.found && this.layout.exploring ? FIND_S : FOLLOW_S));
+    const follow = 1 - Math.exp(-dt / (this.found && this.layout.exploring ? FIND_S : FOLLOW_S));
     camera.cx += (aim.cx - camera.cx) * follow;
     camera.cz += (aim.cz - camera.cz) * follow;
     camera.zoom += (aim.zoom - camera.zoom) * follow;
@@ -834,10 +796,7 @@ export class Space {
       Math.abs(aim.turn - camera.turn) > 0.0005 ||
       Math.abs(aim.tilt - camera.tilt) > 0.0005 ||
       Math.max(Math.abs(aim.ox - camera.ox), Math.abs(aim.oy - camera.oy)) > 0.1;
-    if (!away) {
-      Object.assign(camera, aim);
-      this.returning = false;
-    }
+    if (!away) Object.assign(camera, aim);
     return steered || away;
   }
 
