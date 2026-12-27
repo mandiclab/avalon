@@ -4,7 +4,7 @@
 //
 // The same tokens are exposed to CSS as custom properties (see applyMotionTokens):
 //   var(--motion-scene), var(--motion-element), var(--motion-micro),
-//   var(--motion-sweep), var(--motion-pan), var(--motion-ambient), var(--motion-twinkle), var(--motion-press), var(--motion-glide), var(--motion-page), var(--motion-level),
+//   var(--motion-kindle), var(--motion-pan), var(--motion-ambient), var(--motion-twinkle), var(--motion-press), var(--motion-glide), var(--motion-page), var(--motion-level),
 //   var(--motion-wake), var(--motion-lightUp), var(--motion-arrive), var(--motion-sleep), var(--ease-out), var(--ease-in-out),
 //   var(--motion-descent), var(--ease-scene), var(--ease-drift), var(--ease-glide), var(--ease-descent),
 //   var(--ease-page), var(--ease-leave).
@@ -36,8 +36,8 @@ export const duration = {
   spin: 3600,
   /** Small property changes: outline color, dimming. */
   micro: 160,
-  /** Highlight sweeping across a newly focused tile. */
-  sweep: 1800,
+  /** A new game's light coming on in the theme. */
+  kindle: 1800,
   /** One leg of the slow backdrop drift. */
   pan: 30_000,
   /** One leg of the theme's drifting lights (the slowest light takes 1.6x). */

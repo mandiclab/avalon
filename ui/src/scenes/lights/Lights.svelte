@@ -277,7 +277,7 @@
   <div
     class="place"
     style:transform="translate({spark.x + (explored[spark.id]?.dx ?? 0)}px, {spark.y + (explored[spark.id]?.dy ?? 0)}px)"
-    transition:fade={{ duration: duration.sweep, easing: cubicInOut }}
+    transition:fade={{ duration: duration.kindle, easing: cubicInOut }}
   >
   <div
     class="spark"

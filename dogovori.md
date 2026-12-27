@@ -62,8 +62,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Steam neke igre vodi duplo pod istim imenom (GTA III, Vice City, San Andreas): kopija koja
   nije instalirana i nikad nije igrana ne prikazuje se nigde, ni u Library ni u svemiru (Vuk, 2026-12-15).
   Napomena: na računaru sa više Steam naloga vide se igre sa svih naloga.
-- Sve igre su u boji i iste veličine. Uvećana je samo igra pod kursorom (svetlo na njoj i
-  odsjaj). Neinstalirane igre više nisu zatamnjene, sve su u punim bojama (da li je igra
+- Sve igre su u boji i iste veličine. Uvećana je samo igra pod kursorom (i svetlo na njoj). Neinstalirane igre više nisu zatamnjene, sve su u punim bojama (da li je igra
   instalirana kaže njena strana i natpis u Library) (Vuk, 2026-12-10). Na omotima nema drugih oznaka, osim dok se igra skida (instalacija ili update):
   tanka bela crta pri dnu omota pokazuje koliko je skinuto. Kad se skine, crta nestane, a
   igra postane instalirana.
@@ -1159,7 +1158,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | Svetlucanje | 4 s    | blag početak i kraj   | Svetlucanje tačaka igara (svaka 0,7x do 1,6x) |
 | Ikonica   | 1000 ms  | lagan početak, lagan kraj | Ikonica izabrane kocke ili pločice pokaže čemu služi; kad kursor ode, vrati se za 900 ms, odmah i meko |
 | Mikro     | 160 ms   | brz početak, nežan kraj | Svetlo na izabranom, zatamnjenje          |
-| Odsjaj    | 1800 ms  | blag početak i kraj   | Odsjaj preko igre kad se izabere, paljenje tačke nove igre |
+| Paljenje  | 1800 ms  | blag početak i kraj   | Paljenje tačke nove igre |
 | Pan       | 30 s     | kreće odmah, usporava pred kraj | Spori pomak pozadine levo-desno   |
 | Tema      | 40 s     | blag početak i kraj   | Plutanje svetala u avalon temi (sporija svetla 1,3x i 1,6x), tačke igara 0,5x do 1x |
 
@@ -1174,7 +1173,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
   bez obzira da li se ide levo ili desno, jer i pan ide sa leva na desno.
 - Pan pozadine kreće odmah čim se igra izabere.
 - Skrol kroz igre je kratak i "snappy". Izabrana igra stoji levo, red klizi ispod nje.
-- Izabrana igra se blago uveća (bez odskoka) i preko nje pređe odsjaj.
+- Izabrana igra se blago uveća (bez odskoka) i stoji u svetlu. Preko kartica ne prelazi nikakav odsjaj, ni preko velikih ni preko malih (Vuk, 2026-12-27).
 - Naslov izabrane igre ulazi odozdo.
 - Prelaz između početnog ekrana i drugih ekrana: ekran koji odlazi nestaje uz blago
   smanjenje, ekran koji dolazi se pojavljuje iz blagog uvećanja.

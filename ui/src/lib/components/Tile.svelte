@@ -61,8 +61,8 @@
 
 <!--
   A focusable 2:3 tile (box art, and the tiles left of the games). Its height
-  comes from the parent's --cover-height. Focus lifts it (no overshoot) and
-  sweeps a highlight across it. Timing comes from the motion tokens (lib/motion.ts).
+  comes from the parent's --cover-height. Focus lifts it (no overshoot).
+  Timing comes from the motion tokens (lib/motion.ts).
 -->
 <div
   class="tile framed"
@@ -139,27 +139,6 @@
 
   .grown .art::before {
     opacity: 0;
-  }
-
-  /* Highlight sweep, played once each time the tile gains focus. */
-  .art::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%);
-    transform: translateX(-120%);
-    pointer-events: none;
-  }
-
-  .grown .art::after {
-    animation: sweep var(--motion-sweep) var(--ease-in-out) 120ms;
-  }
-
-  @keyframes sweep {
-    to {
-      transform: translateX(120%);
-    }
   }
 
   /* Marking or unmarking: the art sinks in a little and settles back, like a
