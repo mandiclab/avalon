@@ -12,14 +12,12 @@
   import Hints, { type Hint } from "../components/Hints.svelte";
   import PlaceIcon from "../components/PlaceIcon.svelte";
   import Tile from "../components/Tile.svelte";
-  import Wheel from "../components/Wheel.svelte";
   import { blockWidth, cubeWidth, GAP, homeCubes, SIDE, step, type CubeStep } from "../cubes";
   import { standing, takeFloor, type Floor } from "../cursors.svelte";
   import { pinnedCubes, type Pin } from "../pins.svelte";
-  import { isDirection, markSteered, onAction, takeFlick, takeSteering, touchSteer, type Action, type Way } from "../input";
+  import { isDirection, markSteered, onAction, takeSteering, touchSteer, type Action } from "../input";
   import type { SeriesCard } from "../media/feedCard";
   import type { FeedItem } from "../feed.svelte";
-  import { ago, hoursOf } from "../format";
   import { Hurry } from "../hurry.svelte";
   import { prefetchBackdrop, prepareBackdrop } from "../images";
   import { LANE_VH, slideLanes, type Lanes } from "../lanes";
@@ -41,8 +39,6 @@
     /** The pinned shelf shown in the row; null for the row's own games. Bindable, for the same. */
     shelfId?: string | null;
     /** A game chosen (A): its page opens; with the games of its row, and the pinned shelf that is, if it is one. */
-    /** Straight into the game, without its page. */
-    onPlay: (game: Game) => void;
     onLaunch: (game: Game, row: Game[], shelf: PinnedShelf | null) => void;
     onLibrary: () => void;
     /** The + at the end: the Library, to put games on the row (null) or on that pinned shelf. */
@@ -107,7 +103,6 @@
     focus = $bindable(null),
     shelfId = $bindable(null),
     onLaunch,
-    onPlay,
     onLibrary,
     onAddGames,
     onSettings,
@@ -196,10 +191,6 @@
     if (!reading) cards = feed;
   });
   const feedItem = $derived(reading ? (cards[cardAt] ?? null) : null);
-
-  /** The shown shelf spinning like a wheel, and one of its games out of it once it has `landed` (see `spinShelf`). */
-  let spin = $state.raw<{ turn: number; games: Game[]; from: number; to: number; way: Way } | null>(null);
-  let landed = $state(false);
 
   /** Milestones: into the scene, to the game itself. */
   function find(game: Game) {
@@ -302,12 +293,7 @@
             { button: "zoom", label: say.common.zoom },
             { button: "back", label: say.common.back },
           ]
-        : spin && landed
-          ? [
-              { button: "spin", label: say.home.spinAgain },
-              { button: "confirm", label: say.game.play },
-            ]
-          : [],
+        : [],
   );
   /** What X does on the chosen cube, said under its name. */
   const second: Hint | null = $derived.by(() => {
@@ -474,7 +460,7 @@
   }
   const floor: Floor = {
     name: FLOOR,
-    closed: () => editing || exploring || spin !== null,
+    closed: () => editing || exploring,
     here: () => placeOf(slots[position]),
     has: (place) => slotOf(place) !== -1 && inSight(slotOf(place)),
     step(from, to) {
@@ -570,7 +556,7 @@
   let home: HTMLElement;
   const FEED = "feed ";
   const upDown = new Steps((by) => {
-    if (editing || spin) return;
+    if (editing) return;
     if (position < FIRST_GAME) {
       // From Home up into the scene, down into the feed.
       if (by < 0) exploring = true;
@@ -588,10 +574,6 @@
       draft = next;
       return;
     }
-    if (spin) {
-      if (!landed) return;
-      spin = null;
-    }
     focus = slots[at];
     kept = null;
   }
@@ -602,7 +584,6 @@
     const stops = [
       onAction(handle),
       takeFloor(floor),
-      takeFlick(spinShelf),
       takeSpots({
         root: () => home,
         here: () => placeOf(slots[position]),
@@ -614,7 +595,7 @@
           return true;
         },
         scroll: (x, y) => {
-          if (!spin) led.by((x / screenHeight) * 100);
+          led.by((x / screenHeight) * 100);
           upDown.by(y);
         },
         led,
@@ -641,54 +622,7 @@
     };
   });
 
-  // The right stick flicked spins the shown shelf like a wheel, and one of its
-  // games comes halfway out (components/Wheel.svelte): of those installed, if
-  // any are. A starts it, another flick spins again. Anything else puts it back,
-  // with the cursor on it.
-  function spinShelf(way: Way) {
-    if (editing || exploring || paged || (position < HOME_AT && !spin)) return;
-    const ready = lane.filter((game) => game.versions.length > 0 && game.id !== (landed ? focusedGame?.id : undefined));
-    const others = ready.length > 0 ? ready : lane.filter((game) => game !== focusedGame);
-    if (lane.length < 3 || others.length === 0) return cue("bump");
-    const from = spin ? spin.to : Math.max(position - FIRST_GAME, 0);
-    const to = lane.indexOf(others[Math.floor(Math.random() * others.length)]);
-    landed = false;
-    spin = { turn: (spin?.turn ?? 0) + 1, games: lane, from, to, way };
-  }
-  function land() {
-    if (!spin) return;
-    focus = spin.games[spin.to].id;
-    landed = true;
-    cue("add");
-  }
-  /** False: it is over, and the action is the row's again. */
-  function spun(action: Action): boolean {
-    if (!landed) {
-      if (action === "back") spin = null;
-      else cue(null);
-      return true;
-    }
-    if (action === "confirm") {
-      cue(null);
-      onPlay(lane[position - FIRST_GAME]);
-      return true;
-    }
-    if (action === "options") return false;
-    spin = null;
-    return action === "back";
-  }
-  $effect(() => {
-    if (stage.away || reading) spin = null;
-  });
-  // Its line says what there is to say about the one that came out.
-  const about = $derived.by(() => {
-    if (!spin || !landed || !focusedGame) return null;
-    const { playtime, lastPlayed } = focusedGame;
-    return [playtime ? hoursOf(playtime) : null, lastPlayed ? say.game.lastPlayed(ago(lastPlayed)) : say.game.notPlayed].filter(Boolean).join(" · ");
-  });
-
   function handle(action: Action) {
-    if (spin && spun(action)) return;
     if (draft) carry(action, draft);
     else if (exploring) explore(action);
     else browse(action);
@@ -874,12 +808,10 @@
     style:--feed-lower="{ROW_FEED_LOWER_VH}vh"
   >
     <div class="block">
-    <div class="heading" class:spinning={spin && !landed}>
+    <div class="heading">
       {#key slots[position]}
-        <h1 class="title" class:short={spin} in:textRise>{title}</h1>
-        {#if about}
-          <p class="second" in:textRise>{about}</p>
-        {:else if second}
+        <h1 class="title" in:textRise>{title}</h1>
+        {#if second}
           <div class="second" in:textRise><Hints hints={[second]} /></div>
         {/if}
       {/key}
@@ -894,7 +826,7 @@
     <div class="shelf">
       <!-- The focused tile stays anchored at the left edge and the row slides under
            it; a carried game keeps room on both sides (`shown`). -->
-      <div class="track" class:rearranging={draft !== null} class:spun={spin} bind:this={track}>
+      <div class="track" class:rearranging={draft !== null} bind:this={track}>
         <div class="leading across" class:led={isLed} style:transform={across}>
           <div class="cubes" style:width="{blockWidth(cubes)}vh">
             {#each cubes as cube (cube.id)}
@@ -978,13 +910,6 @@
           {/each}
         </div>
       </div>
-      {#if spin}
-        <div class="wheel" transition:fade={{ duration: duration.micro }}>
-          {#key spin.turn}
-            <Wheel {...spin} box={theme?.case} step={wideStep(theme?.case)} side={(screenWidth / screenHeight) * 50} {landed} pulsing={launchingId} onLand={land} />
-          {/key}
-        </div>
-      {/if}
     </div>
     </div>
 
@@ -1149,48 +1074,14 @@
     text-overflow: ellipsis;
   }
 
-  /* Beside the one that has come out of the shelf. */
-  .short {
-    max-width: 58vh;
-  }
-
   /* Under the name, in the room there is over the cubes: nothing moves for it. */
   .second {
     position: absolute;
     top: 100%;
     left: 0;
-    margin: 0;
-    font-size: 2vh;
-    font-weight: 500;
-  }
-
-  .heading > * {
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  .spinning > * {
-    opacity: 0;
-  }
-
-  /* While the shelf spins, the wheel is in its place. */
-  .track {
-    transition: opacity var(--motion-micro) var(--ease-out);
-  }
-
-  .track.spun {
-    opacity: 0;
-  }
-
-  .wheel {
-    position: absolute;
-    top: 5.5vh;
-    left: 0;
-    right: 0;
-    height: var(--cover-height);
   }
 
   .shelf {
-    position: relative;
     --cover-height: 30vh;
     /* Room for the focused or held tile to grow without being clipped; the
        negative margin keeps the row where it was. */

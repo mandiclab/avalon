@@ -158,7 +158,6 @@ export const sr: Texts = {
   },
 
   home: {
-    spinAgain: "Zavrti opet",
     rotate: "Okreni",
     hours: (hours) => `${number(hours)} sati igranja`,
     perfect: (n) => `${n} igara sa svim dostignućima`,

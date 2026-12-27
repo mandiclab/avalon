@@ -32,8 +32,6 @@ export const duration = {
   glide: 450,
   /** A tile pressed in and released: adding or removing a game. */
   press: 380,
-  /** The shelf spun like a wheel, until it stops. */
-  spin: 3600,
   /** Small property changes: outline color, dimming. */
   micro: 160,
   /** A new game's light coming on in the theme. */

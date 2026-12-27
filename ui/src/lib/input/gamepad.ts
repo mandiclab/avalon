@@ -1,11 +1,9 @@
 import type { Input } from "./actions";
-import { act, comesFirst, seePads } from "../cursors.svelte";
-import { onBeat } from "../pace";
+import { act, seePads } from "../cursors.svelte";
 import { buttoned } from "../pointer.svelte";
 import { stage } from "../stage.svelte";
 import { emit, isDirection } from "./actions";
 import { padDevice, usedDevice } from "./device.svelte";
-import { flick, flicked } from "./flick";
 import { usedPad } from "./haptics";
 import { touch } from "./idle";
 import { padOwner, readPads } from "./pad";
@@ -124,13 +122,6 @@ export function startGamepad(): () => void {
     if (grabbed !== null && !held.get(grabbed)?.has("grab")) {
       grabbed = grabbing = null;
       emit("drop");
-    }
-    for (const pad of pads()) {
-      const way = flicked(pad.id, pad.axes[2], pad.axes[3], now);
-      if (way === null || first || owned || steered || holdingPage()) continue;
-      use(pad);
-      comesFirst(pad.id);
-      onBeat(() => flick(way));
     }
     if (used) lastUsed = now;
     pollEvery(now - lastUsed < COMES_TO_REST_MS ? POLL_MS : REST_POLL_MS);

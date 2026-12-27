@@ -6,7 +6,6 @@ import { startSteamKeys } from "./steam-keys";
 export type { Action, Direction } from "./actions";
 export { isDirection, onAction, onContinue, onMedia, onMenu, onSearch, watchActions } from "./actions";
 export { input, type Device } from "./device.svelte";
-export { takeFlick, type Way } from "./flick";
 export { idleFor, sleepUntilTouched, touch } from "./idle";
 export { answerTouch, takePad, takeTouch, type Hands, type PadButton, type Pointing, type Stick } from "./pad";
 export { dressPads, padBatteries, type Charge } from "./pads";
