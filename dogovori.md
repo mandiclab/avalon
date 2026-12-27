@@ -241,7 +241,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   njihovih animacija. Novi omot se pretopi preko starog, bez crnog između (Vuk, 2026-12-10). Kod preskoka (LB/RB) se stara pesma stiša
   dok se nova pojačava; do tada plejer pokazuje da svira. Na umetnosti igre gornji deo ekrana je blago zatamnjen, da se
   omot gore levo i profil gore desno vide i na svetlim slikama (Vuk, 2026-12-10). To ima svoje vreme, ne zavisi od muzike. Gore levo (Home, strana
-  igre) stoji omot (12vh), bez pina: kad muzika krene, nežno se pojavi (izbledi i spusti se); kad prestane, nestane isto tako.
+  igre) stoji omot (12vh), bez pina, ali **samo za muziku igara i addona**: svoja pesma sa računara je samo u levom meniju (Vuk, 2026-12-27). Za muziku igara: kad muzika krene, nežno se pojavi (izbledi i spusti se); kad prestane, nestane isto tako.
   Nova pesma ga na 4 s otvori sa naslovom; theme pesma piše samo "Theme song" i ime igre.
   Levo od omota se na 4 s pojavi **Y** sa natpisom šta radi (Continue, pa Pause / Play),
   kad krene pesma i kad se pritisne Y, pa se skloni; samo izbledi i nestane na svom mestu.

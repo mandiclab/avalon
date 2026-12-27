@@ -8,7 +8,8 @@
   import ButtonGlyph from "./ButtonGlyph.svelte";
   import SongCover from "./SongCover.svelte";
 
-  // Top left, while music plays: the song's cover. A new song opens it out for a
+  // Top left, while a game's music (or an addon's) plays: the song's cover. The
+  // user's own songs are only in the left menu. A new song opens it out for a
   // few seconds with its title and artist; then it is just the cover again. Left of it, Y tells for a moment what it does
   // (Continue, then Pause / Play) when a song starts and when it is pressed.
   interface Props {
@@ -22,7 +23,7 @@
   const OPEN_MS = 4000;
   const HINT_MS = 4000;
 
-  const now = $derived(media.now);
+  const now = $derived(media.own ? null : media.now);
   let tags = $state<Tags | undefined>();
   let open = $state(false);
   const file = $derived(now?.file ?? null);
