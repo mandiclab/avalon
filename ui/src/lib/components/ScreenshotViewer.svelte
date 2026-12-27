@@ -4,16 +4,20 @@
   import { imageSources } from "../api";
   import { cue } from "../audio";
   import { dayOf } from "../format";
-  import { firstDecoded } from "../images";
+  import { FROST, frost } from "../frost";
+  import { firstDecoded, firstImage } from "../images";
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
-  import { duration } from "../motion";
+  import { duration, focusPull } from "../motion";
   import { go, Steps, takeSpots } from "../pointer.svelte";
   import type { Screenshot } from "../types";
   import Hints from "./Hints.svelte";
 
   // The player's screenshots of a game over the whole screen: left and right
-  // go through them, B closes.
+  // go through them, B closes. From one to the next as a lens does it: the
+  // picture goes out of focus, its colours melt into those of the next one, and
+  // that comes into focus. What is out of focus is a small copy that is there at
+  // once, so the screen is never empty, however fast they are gone through.
   interface Props {
     shots: Screenshot[];
     /** The one shown (the row beneath follows). */
@@ -25,19 +29,54 @@
 
   const source = (index: number) => (shots[index] ? imageSources([shots[index].image]) : []);
 
-  // Each is shown only once decoded, the last one staying until then; the
-  // neighbours are made ready meanwhile.
-  let shown = $state<string | null>(null);
+  /** The pictures on screen, the one coming on top; those under it go once it covers them. */
+  interface Layer {
+    key: number;
+    /** What its soft copy is made of. */
+    small: HTMLImageElement | undefined;
+  }
+  let layers = $state.raw<Layer[]>([]);
+  /** The one in focus, once it can be: read, decoded, and still the one wanted. */
+  let sharp = $state.raw<{ key: number; src: string } | null>(null);
+  let nextKey = 0;
+  /** The next one sets off once the last is this far on its way (ms): a few at once at most, however fast they are asked for. */
+  const APART_MS = duration.glide / 2;
+  let last = -Infinity;
+
   $effect(() => {
     const index = at;
     let current = true;
-    firstDecoded(source(index)).then((src) => {
+    let timer = 0;
+    const small = firstImage([...(shots[index] ? imageSources([shots[index].thumbnail]) : []), ...source(index)]);
+    const large = firstDecoded(source(index));
+    small.then((small) => {
       if (!current) return;
-      shown = src ?? null;
-      for (const beside of [index + 1, index - 1]) void firstDecoded(source(beside));
+      timer = window.setTimeout(() => {
+        last = performance.now();
+        const key = ++nextKey;
+        layers = [...layers, { key, small }];
+        sharp = null;
+        large.then((src) => {
+          if (!current) return;
+          if (src) sharp = { key, src };
+          for (const beside of [index + 1, index - 1]) void firstDecoded(source(beside));
+        });
+      }, last + APART_MS - performance.now());
     });
-    return () => (current = false);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
   });
+
+  /** Its soft copy covers all there is under it. */
+  function arrived(key: number) {
+    layers = layers.slice(Math.max(layers.findIndex((layer) => layer.key === key), 0));
+  }
+
+  const soften = (canvas: HTMLCanvasElement, small: HTMLImageElement | undefined) => {
+    if (small) frost(small, canvas);
+  };
 
   // Subscribed last, so the page underneath gets nothing while this is open.
   $effect(() => {
@@ -67,16 +106,17 @@
   const when = $derived(shots[at]?.taken);
   const taken = $derived(when ? dayOf(new Date(when)) : null);
   const soft = { duration: duration.element, easing: cubicOut };
-  /** The old picture stays under the new one until that has fully come. */
-  const beneath = (_node: Element) => ({ duration: duration.element });
 </script>
 
 <div class="viewer" transition:fade={soft}>
-  {#key shown}
-    {#if shown}
-      <img src={shown} alt="" in:fade|global={soft} out:beneath />
-    {/if}
-  {/key}
+  {#each layers as layer (layer.key)}
+    <div class="picture" in:focusPull={{ of: "soft" }} onintroend={() => arrived(layer.key)}>
+      <canvas width={FROST.width} height={FROST.height} use:soften={layer.small}></canvas>
+      {#if sharp?.key === layer.key}
+        <img src={sharp.src} alt="" decoding="sync" transition:focusPull={{ of: "sharp" }} />
+      {/if}
+    </div>
+  {/each}
   <div class="foot">
     <span>{at + 1} / {shots.length}{#if taken}<em>{taken}</em>{/if}</span>
     <Hints
@@ -90,6 +130,8 @@
 
 <style>
   .viewer,
+  .picture,
+  canvas,
   img {
     position: absolute;
     inset: 0;

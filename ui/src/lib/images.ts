@@ -6,18 +6,23 @@ import type { Game } from "./types";
  * it is decoded keeps large art from being decoded mid-animation, which would
  * drop frames on 60 Hz screens.
  */
-export async function firstDecoded(sources: string[]): Promise<string | undefined> {
+export async function firstImage(sources: string[]): Promise<HTMLImageElement | undefined> {
   for (const src of sources) {
     const image = new Image();
     image.src = src;
     try {
       await image.decode();
-      return src;
+      return image;
     } catch {
       // Missing or broken: try the next candidate.
     }
   }
   return undefined;
+}
+
+/** The same, for whoever only needs its address. */
+export async function firstDecoded(sources: string[]): Promise<string | undefined> {
+  return (await firstImage(sources))?.getAttribute("src") ?? undefined;
 }
 
 /** Candidates for a game's full-screen background: wide hero art, or the cover when it has none. */

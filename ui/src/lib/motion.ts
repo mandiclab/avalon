@@ -9,7 +9,7 @@
 //   var(--motion-descent), var(--ease-scene), var(--ease-drift), var(--ease-glide), var(--ease-descent),
 //   var(--ease-page), var(--ease-leave).
 
-import { cubicInOut, cubicOut, quartOut, quintOut } from "svelte/easing";
+import { cubicInOut, cubicOut, quartOut, quintOut, sineInOut } from "svelte/easing";
 import type { TransitionConfig } from "svelte/transition";
 
 /** Durations in milliseconds. */
@@ -170,5 +170,20 @@ export function textRise(_node: Element): TransitionConfig {
     duration: duration.element,
     easing: quintOut,
     css: (t, u) => `opacity: ${t}; transform: translateY(${u * 1.2}vh);`,
+  };
+}
+
+/**
+ * From one picture to the next as a lens does it. The soft copy of the one
+ * coming melts over the one before (glide) while that goes out of focus, and on
+ * it the picture itself comes into focus (soften).
+ */
+export function focusPull(node: Element, { of }: { of: "soft" | "sharp" }): TransitionConfig {
+  const leaving = there.has(node);
+  there.add(node);
+  return {
+    duration: of === "soft" ? duration.glide : leaving ? duration.screen : duration.soften,
+    easing: of === "soft" || leaving ? sineInOut : cubicInOut,
+    css: (t) => `opacity: ${t};`,
   };
 }

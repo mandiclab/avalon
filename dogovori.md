@@ -197,6 +197,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     sliku preko celog ekrana, levo/desno dalje), **Manual** (uputstvo igre, opisano niže), **About** (kratak opis, Developer, Released,
     Xbox controller, DualSense, DualShock 4, On disk, Updated, Patch notes; A otvara tekst poslednjeg patcha). Prazan red se ne prikazuje.
     Gore/dole menja red, levo/desno ide kroz njega, gore sa prvog ili **B** vraća na prvi nivo.
+  - **Sa screenshota na screenshot** (Vuk, 2026-12-27: „ide slika pa ide do crnog pa od crnog do druge slike, bas smeta za oči"): kao objektiv. Slika
+    izađe iz fokusa, njene boje se pretope u boje sledeće, pa se ta izoštri. Nikad kroz crno: meka slika se pravi od Steamove male
+    kopije, pa je tu odmah. Kad se lista brzo, teku samo boje, a izoštri se ona na kojoj se stane. Isto i kad se otvore iz feeda.
+    Slika drugog oblika (4:3) ima sa strane svoje zamućene boje umesto crnih traka.
   - **Opcije na strani:** Quit game (samo dok igra radi, pita "Are you sure?", pa zatvori igru kao X na
     prozoru), Change artwork, Manual (ili "Add a manual" ako ga igra nema), Move (na redu i na shelfu u Library), Hide game, Properties in Steam,
     Verify files, Uninstall (poslednja tri otvaraju Steam). Za Move i Hide se strana prvo zatvori.
@@ -1146,6 +1150,7 @@ Sve animacije koriste iste šablone, definisane na jednom mestu
 | Fokus     | 700 ms   | brz početak, nežan kraj | Svemir iza drugog ekrana izađe iz fokusa ili se izoštri; planete nestanu iza podešavanja |
 | Strana igre | 420 ms | kreće odmah, mekano se smiri | Omot raste iz reda na stranu i pozadina se zatamni; ostali omoti odu za 280 ms, a logo, Play, brojke i dugmad dođu od 140. ms, svako 40 ms za prethodnim. Nazad isto unazad, za petinu brže |
 | Drugi nivo | 480 ms | kreće odmah, mekano se smiri | Pozadina strane igre se zamagli, omot ode u ugao, redovi se podignu; nazad za petinu brže |
+| Izoštravanje | 450 ms, pa 700 ms | mekan početak i kraj | Sa screenshota na screenshot: boje se pretope za 450 ms, a nova slika se izoštri za 700 ms |
 | List uputstva | oko 1 s | kreće odmah, mekano legne | Okretanje lista uputstva; sledeći može da krene pre nego što prethodni legne |
 | Površina  | 650 ms   | brz početak, nežan kraj | Tastatura i pretraga dolaze preko ekrana, malo odozdo; odu za 320 ms, lagan početak i kraj |
 | Element   | 280 ms   | brz početak, nežan kraj | Izbor igre, skrol reda, naslov            |
