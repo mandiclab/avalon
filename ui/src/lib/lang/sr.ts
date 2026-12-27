@@ -423,6 +423,7 @@ export const sr: Texts = {
     colour: { name: "Boja", about: "Njegov okvir, ime i kutija koju izvuče" },
     frame: { name: "Okvir", about: "Kako leži oko igre" },
     light: { name: "Svetlo", about: "I svetlo na kontroleru je ove boje" },
+    company: { name: "Samo u društvu", about: "Dok nijedan drugi kontroler nije povezan, kursor mu je običan" },
     frames: { line: "Linija", glow: "Sjaj", corners: "Uglovi" },
     write: "Upiši",
     others: "Kontroleri",

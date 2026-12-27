@@ -18,7 +18,7 @@
   import { settings } from "../settings.svelte";
 
   // What each controller has of its own: the name, the colour and the look of
-  // its cursor, and whether its light takes that colour. Under it is how that
+  // its cursor, whether that shows also while it is alone, and whether its light takes that colour. Under it is how that
   // looks round a game. It opens at the one in hand; the bumpers go to the others.
   interface Props {
     /** Some of these stand in the picture. */
@@ -44,6 +44,7 @@
     { key: "name", ...say.controllers.name },
     { key: "colour", ...say.controllers.colour },
     { key: "frame", ...say.controllers.frame },
+    { key: "company", ...say.controllers.company },
     // Of those avalon lights, the ones with a colour in their light.
     ...(pad?.family === "playstation" ? [{ key: "light", ...say.controllers.light }] : []),
   ] as const);
@@ -103,6 +104,10 @@
     if (row.key === "name") {
       if (!round) return cue("bump");
       written = line(chosenFor(pad.key).name);
+    } else if (row.key === "company") {
+      const company = !chosenFor(pad.key).company;
+      cue(company ? "toggleOn" : "toggleOff");
+      choose(pad.key, "company", company || undefined);
     } else if (row.key === "light") {
       if (!settings.padLight) return cue("bump");
       const dark = !chosenFor(pad.key).dark;
@@ -135,7 +140,7 @@
   <ScreenTitle place="settings" name={say.settings.controllers.name} />
   <Hints
     hints={[
-      row.key === "name" || row.key === "light" ? { button: "confirm", label: row.key === "name" ? say.controllers.write : say.settings.toggle } : { button: "move", label: row.name },
+      row.key === "name" || row.key === "light" || row.key === "company" ? { button: "confirm", label: row.key === "name" ? say.controllers.write : say.settings.toggle } : { button: "move", label: row.name },
       ...(pads.length > 1 ? [{ button: "bumpers" as const, label: say.controllers.others }] : []),
       { button: "back", label: say.common.back },
     ]}
@@ -178,6 +183,8 @@
                 <span {@attach does(() => choose(pad.key, "frame", one))} class:chosen={one === cursor.frame}>{say.controllers.frames[one]}</span>
               {/each}
             </div>
+          {:else if key === "company"}
+            <Switch on={chosenFor(pad.key).company === true} label={name} />
           {:else}
             <Switch on={settings.padLight && !chosenFor(pad.key).dark} label={name} />
           {/if}
@@ -234,7 +241,7 @@
     inset: 15vh var(--edge) 0;
     display: grid;
     grid-template: auto 1fr / 46vh 1fr;
-    gap: 5vh 4vh;
+    gap: 4vh;
   }
 
   ul {
@@ -251,7 +258,7 @@
     display: flex;
     align-items: center;
     gap: 2.4vh;
-    height: 9.6vh;
+    height: 8.6vh;
     padding: 0 2.8vh;
   }
 

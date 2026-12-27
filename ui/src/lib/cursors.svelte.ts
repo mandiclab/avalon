@@ -1,6 +1,6 @@
 // Each controller has a cursor of its own: a frame in its colour, with its
 // name. While one is played with, there is one cursor, white unless that
-// controller was given a colour. A second frame comes as soon as a second
+// controller was given a colour (and, if so chosen, even then: `company`). A second frame comes as soon as a second
 // controller presses something, and goes a minute after it last did.
 //
 // One of them is the lead: the view's own cursor is its, and the row, the
@@ -47,6 +47,8 @@ export interface Chosen {
   frame?: Frame;
   /** Its light does not take its colour. */
   dark?: true;
+  /** Its cursor is its own only in company: while no other controller is connected, it is as if nothing was chosen. */
+  company?: true;
 }
 
 /** One cursor as it is drawn. */
@@ -68,13 +70,14 @@ function load(): Record<string, Chosen> {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, Chosen>;
     return Object.fromEntries(
-      Object.entries(saved).map(([key, { name, colour, frame, dark }]) => [
+      Object.entries(saved).map(([key, { name, colour, frame, dark, company }]) => [
         key,
         {
           ...(typeof name === "string" && name && { name }),
           ...(colour && colour in COLOURS && { colour }),
           ...(frame && FRAMES.includes(frame) && { frame }),
           ...(dark && { dark }),
+          ...(company && { company }),
         },
       ]),
     );
@@ -136,6 +139,12 @@ function ownColour(id: number): Colour | null {
   return colour && colour !== "white" ? colour : null;
 }
 
+/** Nothing chosen for its cursor shows now: it is the only controller there is, and wants it so. */
+const plain = (id: number) => there.length < 2 && chosenOf(id).company === true;
+
+/** The colour of its cursor while it is alone. */
+const aloneColour = (id: number) => (plain(id) ? null : ownColour(id));
+
 /** How one is drawn while it plays with others. */
 export function cursorOf(id: number): Cursor {
   const { name, frame } = chosenOf(id);
@@ -158,11 +167,12 @@ export const cursors = {
     const id = shown ?? lead;
     if (id === null) return null;
     if (guests.length > 0) return cursorOf(id);
-    return { ...cursorOf(id), colour: COLOURS[ownColour(id) ?? "white"].screen };
+    const cursor = cursorOf(id);
+    return { ...cursor, colour: COLOURS[aloneColour(id) ?? "white"].screen, frame: plain(id) ? "line" : cursor.frame };
   },
   /** The view's own cursor has a colour that says whose it is. */
   get coloured() {
-    return guests.length > 0 || (lead !== null && ownColour(lead) !== null);
+    return guests.length > 0 || (lead !== null && aloneColour(lead) !== null);
   },
 };
 
@@ -323,7 +333,7 @@ export function ownPlace(id: number): string | null {
 /** The colour to know one by; null: there is no need. */
 export function tint(id: number): string | null {
   if (guests.length > 0) return cursorOf(id).colour;
-  const own = ownColour(id);
+  const own = aloneColour(id);
   return own && COLOURS[own].screen;
 }
 

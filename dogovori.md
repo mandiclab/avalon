@@ -941,6 +941,9 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
     Line (deblja i punija linija nego kad je kontroler bez boje, da se boja vidi), Glow, Corners.
   - **Settings > Controls > Controllers**: za svaki kontroler ime (do 16 slova), boja, okvir i da li mu i svetlo prati boju
     (samo PlayStation kontroleri), sa slikom kako to izgleda. LB / RB ide na drugi kontroler. Boja koju je drugi uzeo se preskače.
+    **Only with others** (Vuk, 2026-12-27: „glupo mi je kad sam sam"): uključeno, dok je to jedini povezan kontroler nema ni boje, ni
+    izgleda okvira, ni boje na biseru touchpada, samo obično belo svetlo na izabranom; čim se poveže još jedan (ili telefon kao igrač), sve se
+    vrati. Početno je ugašeno, a svetlo na samom džojstiku ne dira (ono ima svoj prekidač).
     Pamti se za svaki kontroler zauvek, po njegovom serijskom broju (čuva se samo otisak, ne broj). Izabrana boja važi i kad je
     kontroler sam, i za okvir i za svetlo; bela je kao da ništa nije izabrano. Kutija dobije okvir samo kad je u boji ili kad ih je više.
 - **Telefon kao daljinski** (Vuk, 2026-12-25): kamerom se pročita kod sa TV-a i u telefonu se otvori strana koju daje sam avalon. Ništa

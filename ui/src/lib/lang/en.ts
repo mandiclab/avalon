@@ -429,6 +429,7 @@ export const en = {
     colour: { name: "Colour", about: "Its frame, its name and the box it pulls out" },
     frame: { name: "Frame", about: "How it lies around a game" },
     light: { name: "Light", about: "The light on the controller takes this colour too" },
+    company: { name: "Only with others", about: "While no other controller is connected, its cursor is the plain one" },
     frames: { line: "Line", glow: "Glow", corners: "Corners" },
     write: "Write",
     others: "Controllers",
