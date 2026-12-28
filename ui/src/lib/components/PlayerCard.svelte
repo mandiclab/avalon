@@ -128,10 +128,9 @@
         {@render button("play", player.playing ? say.viewMenu.pause : say.viewMenu.play, player.playing ? "M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" : "M7 4l13 8-13 8z")}
         {@render button("next", say.viewMenu.next, "M16.5 5H19v14h-2.5zM5 5v14l10.5-7z", !!player.next)}
       </div>
-      <div class="loud framed pane" class:focused={focus === "loud"} data-spot="loud" aria-label={say.common.volumeAt(Math.round(player.volume.level * 100))}>
+      <div class="loud framed pane" class:focused={focus === "loud"} data-spot="loud" aria-label={say.common.volume}>
         <Speaker level={player.volume.level} />
         <div class="level" data-slide><div style:transform="scaleX({player.volume.level})"></div></div>
-        <span>{Math.round(player.volume.level * 100)}%</span>
       </div>
     </div>
   {/key}
@@ -364,13 +363,5 @@
     background: var(--text);
     transform-origin: 0 50%;
     transition: transform var(--motion-micro) var(--ease-out);
-  }
-
-  .loud span {
-    min-width: 4.4vh;
-    font-size: 1.7vh;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
   }
 </style>

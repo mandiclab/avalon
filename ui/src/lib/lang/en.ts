@@ -87,7 +87,6 @@ export const en = {
     show: "Show",
     hide: "Hide",
     volume: "Volume",
-    volumeAt: (percent: number) => `Volume ${percent}%`,
     achievements: "Achievements",
     screenshots: "Screenshots",
     manual: "Manual",

@@ -90,7 +90,6 @@ export const sr: Texts = {
     show: "Prikaži",
     hide: "Sakrij",
     volume: "Jačina",
-    volumeAt: (percent) => `Jačina ${percent}%`,
     achievements: "Dostignuća",
     screenshots: "Slike ekrana",
     manual: "Uputstvo",

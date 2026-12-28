@@ -719,7 +719,7 @@
 </div>
 
 <!-- The volume, as in the music player: a line filled as loud as it is. -->
-<div class="volume" class:shown={loudness && !covered} aria-label={say.common.volumeAt(Math.round(volume * 100))}>
+<div class="volume" class:shown={loudness && !covered} aria-label={say.common.volume}>
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
     {#if volume > 0}

@@ -285,7 +285,6 @@
               {@const level = sound.volume ?? 0}
               <div class="volume" role="meter" aria-label={say.common.volume} aria-valuenow={level * 100}>
                 <div class="track" data-slide><div class="fill" style:transform="scaleX({level})"></div></div>
-                <span class="value">{level === 0 ? say.common.off : `${Math.round(level * 100)}%`}</span>
               </div>
             {/if}
           </li>

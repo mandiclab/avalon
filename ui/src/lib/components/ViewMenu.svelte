@@ -383,10 +383,9 @@
     {/if}
     {#if !silent}
       {@const level = sound.volume ?? 0}
-      <div class="volume framed pane" class:focused={focus === "volume"} data-spot="volume" aria-label={say.common.volumeAt(Math.round(level * 100))}>
+      <div class="volume framed pane" class:focused={focus === "volume"} data-spot="volume" aria-label={say.common.volume}>
         <Speaker {level} />
         <div class="level" data-slide><div style:transform="scaleX({level})"></div></div>
-        <span>{Math.round(level * 100)}%</span>
       </div>
     {/if}
 
@@ -582,14 +581,6 @@
     background: var(--text);
     transform-origin: 0 50%;
     transition: transform var(--motion-micro) var(--ease-out);
-  }
-
-  .volume span {
-    min-width: 5.4vh;
-    font-size: 2vh;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
   }
 
   .volume > :global(svg),

@@ -276,6 +276,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **pretraga** kao prava traka, široka koliko i meni. Na njoj su samo lupa i **Search**, bez nabrajanja šta sve traži, a tako piše i u
     praznom polju pretrage (Vuk, 2026-12-25);
   - **plejer**, jedna kartica za sve što je otvoreno (vidi **Muzički plejer**), samo dok ima šta da svira;
+  - **jačina se nigde ne piše u procentima** (Vuk, 2026-12-28: „pojačaš koliko ti treba, a ne da zaokružuješ na procente”): ni ovde, ni u plejeru,
+    ni u overlayu, ni u Settings, ni na telefonu. Vidi se samo traka; u Settings na nuli piše Off.
   - **jačina** celog računara, u koracima od 5% (Vuk: "kao daljinski na televizoru, odmah smanjiš, pojačaš, bilo gde da si"). Na njoj je kursor kad se
     meni otvori, iako nije na vrhu, pa su levo i desno odmah tiše i glasnije;
   - **mesta kao kockice**, 4 u redu, ikonica i ime: Home, Library, Browser, Media, pa Wishlist, Trophies, Downloads, Settings. One su od tamnog
@@ -317,7 +319,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   pill prekidač desno), a levo je tanka ikonica svakog podešavanja (Vibration: kontroler pravih
   proporcija, sa dve drške, D-padom i dva dugmeta, i po jedan luk sa svake strane kao da
   vibrira). Gore/dole bira, **A** pali i gasi, **B** nazad. **Total volume**, **Sounds** i **Ambient music** nemaju
-  prekidač nego jačinu: tanka traka i procenat, levo/desno menja po 10% (0% je ugašeno,
+  prekidač nego jačinu: tanka traka, bez procenta, levo/desno menja po 10% (0% je ugašeno,
   početno 70%, što je jačina za koju su zvuci napravljeni). Čuvaju se na računaru. Settings ide i u Steam verziju.
 - **Ekran (TV mod)** (Vuk, 2026-12-17): Settings > Display > **Screen**. Početno je "Main screen": avalon je na glavnom
   ekranu, a ostali se ne diraju. Kad se izabere drugi (TV, po imenu koje mu je dao proizvođač), dok avalon radi upaljen je **samo

@@ -867,7 +867,7 @@
             {:else if "volume" in row || "computer" in row}
               {@const level = "volume" in row ? settings[row.volume] : (sound.volume ?? 0)}
               <div class="control" role="meter" aria-label={row.name} aria-valuenow={level * 100}>
-                <span class="value">{level === 0 ? say.common.off : `${Math.round(level * 100)}%`}</span>
+                {#if level === 0}<span class="value">{say.common.off}</span>{/if}
                 <div class="track" data-slide><div class="fill" style:transform="scaleX({level})"></div></div>
               </div>
             {:else if "theme" in row}
