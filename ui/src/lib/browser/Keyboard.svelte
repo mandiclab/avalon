@@ -303,7 +303,8 @@
 {/snippet}
 
 {#if input.device !== "keyboard"}
-  <div class="keyboard" style:height="{KEYBOARD_VH}vh" transition:surface={{ by: "24%" }} role="group" aria-label={say.keyboard.name}>
+  <!-- Global: in a block of its own its fade would not play when all of the search goes, and the keys would stay solid until the rest had faded. -->
+  <div class="keyboard" style:height="{KEYBOARD_VH}vh" transition:surface|global={{ by: "24%" }} role="group" aria-label={say.keyboard.name}>
     <div class="keys" style:--key="{KEY}vh" style:--tall="{TALL}vh" style:--space="{SPACE}vh" style:width="{left(2 * HALF) - SPACE}vh" style:height="{ROWS * (TALL + SPACE) - SPACE}vh">
       {#each LAYOUTS[layout] as key (`${key.row} ${key.x}`)}
         <span

@@ -754,7 +754,7 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
   tasterima < i > pored razmaka.
 - **Dolazi lagano** (Vuk, 2026-12-24: otvaranje mu je bilo previše naglo, i sa strane i iz browsera; hoće "lepo prefinjeno lagano kao i
   ostatak avalona"): tastatura, polje za pretragu i zatamnjenje iza njih izrone zajedno, malo odozdo, za 650 ms (šablon Površina u motion.ts),
-  a odu za 320 ms. Kuca se odmah, ne čeka se kraj. Tek kad tastatura stigne, stranica se skupi, i polako dođe do polja.
+  a odu za 320 ms, takođe zajedno (Vuk, 2026-12-28: tastatura je pri izlasku „samo secnula”). Kuca se odmah, ne čeka se kraj. Tek kad tastatura stigne, stranica se skupi, i polako dođe do polja.
 - Dolazi sama kad se klikne u polje; stranica se skupi iznad nje. Sa pravom tastaturom se ne crta, samo se kuca.
 
 ## Media
