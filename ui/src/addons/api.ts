@@ -23,6 +23,13 @@ export type SettingValue = boolean;
 /** A shelf theme as `addon.json` writes it: files are paths in the addon's folder. */
 export type AddonShelfTheme = ShelfTheme;
 
+/** Something for the quiet screen to show; its page is a path in the addon's folder. */
+export interface AddonSaver {
+  id: string;
+  name: string;
+  page: string;
+}
+
 /** An installed addon, as `addon.json` describes it (crates/avalon-addons). */
 export interface Addon {
   id: string;
@@ -35,9 +42,10 @@ export interface Addon {
   main: string;
   settings: AddonSetting[];
   shelfThemes: AddonShelfTheme[];
+  savers: AddonSaver[];
   /** By the language's code ("sr"). */
   languages: Record<string, AddonWords>;
-  /** It has code to run (one that only brings shelf themes has none). */
+  /** It has code to run (one that only brings looks has none). */
   runs: boolean;
   /** Each setting's value: the user's, or its default. */
   values: Record<string, SettingValue>;
@@ -53,6 +61,8 @@ export interface AddonWords {
   description: string | null;
   /** The names of its settings, by their ids. */
   settings: Record<string, string>;
+  /** The names of its savers, by their ids. */
+  savers: Record<string, string>;
 }
 
 /** It, saying what it can in avalon's language. */
@@ -60,7 +70,8 @@ function inLanguage(addon: Addon): Addon {
   const words = addon.languages[language];
   if (!words) return addon;
   const settings = addon.settings.map((setting) => ({ ...setting, name: words.settings[setting.id] ?? setting.name }));
-  return { ...addon, description: words.description ?? addon.description, settings };
+  const savers = addon.savers.map((saver) => ({ ...saver, name: words.savers[saver.id] ?? saver.name }));
+  return { ...addon, description: words.description ?? addon.description, settings, savers };
 }
 
 export const addons = {

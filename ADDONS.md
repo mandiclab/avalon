@@ -34,8 +34,9 @@ my-addon/
 - `id`: unique, lowercase letters, digits and dashes.
 - `icon`, `banner`: optional, paths inside the folder.
 - `main`: optional, `main.js` by default. An addon without that file runs no
-  code (one that only brings shelf themes needs none).
+  code (one that only brings shelf themes or screensavers needs none).
 - `shelfThemes`: optional, looks for the shelves on Home (see Shelf themes).
+- `savers`: optional, what the screensaver can show (see Screensavers).
 - `settings`: optional, what the user can set. Each one has an `id` (lowercase
   letters, digits and dashes), the `name` shown, an `icon` (optional) and a
   `type`. For now there is one type, `toggle`: on or off (`default`, off unless
@@ -46,8 +47,8 @@ my-addon/
   best); without one avalon draws two sliders. avalon keeps the values and
   tells the addon (`avalon.on("settings")`).
 
-- `languages`: optional, the description and the names of the settings (by
-  their ids) in the other languages avalon speaks, by code (`sr`). What is
+- `languages`: optional, the description and the names of the settings and the
+  `savers` (by their ids) in the other languages avalon speaks, by code (`sr`). What is
   left out is shown as it is above.
 
 ## The sandbox
@@ -202,6 +203,22 @@ Only `id` and `name` are needed.
 
 SVG suits every picture. An SVG here cannot use fonts other than the
 computer's own: draw its words as lines.
+
+## Screensavers
+
+An addon can bring something for avalon's screensaver to show. It is offered in
+**Settings** → **Display** → **What it shows** while the addon is on.
+
+```json
+"savers": [{ "id": "rain", "name": "Rain", "page": "rain.html" }]
+```
+
+`page` is a page of the addon, sandboxed like a shelf theme's scene (its scripts
+must be files, not inline). It is there only while the screensaver is seen, over
+the whole screen. Its parent sends it `{ type: "saver", beat: { every, at } }`
+once it has loaded and again if the beat changes: draw on that beat, as a scene
+does. Nothing in it may ever stand still, so that no picture stays in an OLED
+screen. It hears no keys: any press goes to avalon, which takes it away.
 
 ## Installing
 

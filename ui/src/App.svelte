@@ -78,7 +78,9 @@
   import { holdLamps, startLamps } from "./lib/lamplight";
   import { rest, watchQuiet } from "./lib/quiet.svelte";
   import { SAVER } from "./savers";
-  import { SAVERS } from "./savers/ids";
+  import { broughtSaver, saverName, savers, saverThere } from "./savers/brought.svelte";
+  import type { OwnSaver } from "./savers/ids";
+  import SaverPage from "./savers/Page.svelte";
   import { DESIGNED_VOLUME, setSetting, settings, speak, spokeAnew } from "./lib/settings.svelte";
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { SHADE } from "./lib/sheet";
@@ -445,7 +447,8 @@
   }
 
   /** What covers the whole screen when nothing is touched; the space is there anyway. */
-  const Saver = $derived(stage.journey && SAVER[stage.journey]);
+  const saverPage = $derived(broughtSaver(stage.journey)?.page);
+  const Saver = $derived(stage.journey && SAVER[stage.journey as OwnSaver]);
   // Not while something is being waited for: a controller, an answer, a game.
   const mayRest = $derived(power === "on" && stage.front && !stage.away && !starting && view !== "pairing" && view !== "phone" && screenMenu !== "keep");
   $effect(() => {
@@ -1385,9 +1388,9 @@
 
   /** Chosen, it shows itself at once, until something is touched. */
   const saverOptions = (): MenuOption[] =>
-    SAVERS.map((one) => ({
-      label: say.settings.saver.names[one],
-      icon: one === settings.saver ? ICONS.verify : ICONS.saver,
+    savers().map((one) => ({
+      label: saverName(one),
+      icon: one === saverThere(settings.saver) ? ICONS.verify : ICONS.saver,
       run: () => {
         saverMenu = false;
         setSetting("saver", one);
@@ -2249,7 +2252,7 @@
   <Menu
     title={say.settings.saver.name}
     options={saverOptions()}
-    start={SAVERS.indexOf(settings.saver)}
+    start={savers().indexOf(saverThere(settings.saver))}
     onClose={() => {
       cue("menuClose");
       saverMenu = false;
@@ -2392,8 +2395,10 @@
   <div class="error" role="alert">{error}</div>
 {/if}
 </div>
-{#if Saver}
-  <div class="saver" in:fade={{ duration: duration.sleep, easing: cubicInOut }} out:fade={{ duration: duration.scene, easing: cubicOut }}><Saver /></div>
+{#if Saver || saverPage}
+  <div class="saver" in:fade={{ duration: duration.sleep, easing: cubicInOut }} out:fade={{ duration: duration.scene, easing: cubicOut }}>
+    {#if saverPage}<SaverPage page={saverPage} />{:else}<Saver />{/if}
+  </div>
 {/if}
 <Pointer />
 

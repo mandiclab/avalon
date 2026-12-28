@@ -75,7 +75,7 @@ export interface Settings {
   theme: ThemeId;
   /** Minutes with nothing touched until the quiet screen comes (quiet.svelte.ts); 0: never. */
   quietAfter: number;
-  /** What it shows then (savers). */
+  /** What it shows then (savers); kept while the addon that brings it is off. */
   saver: Saver;
   /** How often avalon draws (pace.ts); null until it is found out what suits this computer (strength.ts). */
   graphics: Graphics | null;

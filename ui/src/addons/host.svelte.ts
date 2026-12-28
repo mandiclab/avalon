@@ -6,8 +6,9 @@ import { api } from "../lib/api";
 import * as media from "../lib/media.svelte";
 import { bringThemes, type ShelfTheme } from "../lib/shelfThemes.svelte";
 import { gamesMayPlay } from "../lib/media/turn";
+import { bringSavers, type BroughtSaver } from "../savers/brought.svelte";
 import { stage } from "../lib/stage.svelte";
-import { addonPage, addonUrl, addons, type Addon } from "./api";
+import { addonPage, addonUrl, addons, type Addon, type AddonSaver } from "./api";
 
 interface Running {
   addon: Addon;
@@ -20,8 +21,8 @@ interface Running {
 
 const running = new Map<string, Running>();
 
-/** The addons whose shelf themes avalon has. */
-let themed: string[] = [];
+/** The addons whose shelf themes and savers avalon has. */
+let bringing: string[] = [];
 
 let container: HTMLElement | null = null;
 let active = gamesMayPlay();
@@ -73,9 +74,16 @@ export function startAddons(): () => void {
 export async function refreshAddons(): Promise<void> {
   const list = await addons.list();
   const on = list.filter((addon) => addon.enabled);
-  for (const id of themed) if (!on.some((addon) => addon.id === id)) bringThemes(id, []);
-  themed = on.map((addon) => addon.id);
-  for (const addon of on) bringThemes(addon.id, addon.shelfThemes.map((theme) => themeFrom(addon, theme)));
+  for (const id of bringing) {
+    if (on.some((addon) => addon.id === id)) continue;
+    bringThemes(id, []);
+    bringSavers(id, []);
+  }
+  bringing = on.map((addon) => addon.id);
+  for (const addon of on) {
+    bringThemes(addon.id, addon.shelfThemes.map((theme) => themeFrom(addon, theme)));
+    bringSavers(addon.id, addon.savers.map((saver) => saverFrom(addon, saver)));
+  }
   const wanted = new Map(on.filter((addon) => addon.runs).map((addon) => [addon.id, addon]));
   for (const id of [...running.keys()]) if (!wanted.has(id)) stop(id);
   for (const addon of wanted.values()) {
@@ -88,6 +96,9 @@ export async function refreshAddons(): Promise<void> {
     }
   }
 }
+
+/** A saver as avalon uses it, in the same way. */
+const saverFrom = (addon: Addon, { id, name, page }: AddonSaver): BroughtSaver => ({ id: `${addon.id}/${id}`, name, page: addonUrl(addon.id, page) });
 
 /** A theme as avalon uses it: its id unique among all addons, its files as URLs. */
 function themeFrom(addon: Addon, theme: ShelfTheme): ShelfTheme {

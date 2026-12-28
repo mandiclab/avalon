@@ -366,6 +366,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     ivice po mraku i oko sebe baca malo svetla. Gde dodirne ivicu, ona na trenutak zasija, a ime dobije boju druge avalonove teme. Na svakih minut do tri
     **stvarno** pogodi ćošak (putanja je tako izračunata, ne namešta se): odatle preko celog ekrana krene prsten svetla, a za njim se upale zvezde pa se ugase.
     Kod: `ui/src/savers`; ono što se odbija je samo `bounce/Mark.svelte` i tu može da stoji bilo šta.
+  - **Addon može da donese svoj** (Vuk, 2026-12-28): `savers` u `addon.json` (ADDONS.md) je ime i strana preko celog ekrana. U What it shows stoji ispod
+    avalonovih samo dok je addon upaljen; kad se ugasi, prikazuje se svemir, a izbor se vrati sa addonom. Tuđi zaštićeni znaci nikad ne ulaze u avalon.
   - Svemir počinje pretapanjem preko svemira sa Home (5 s). **Dodir samo budi**: prvi pritisak ne radi ništa drugo, film se za 0,65 s pretopi nazad, a sve je
     gde je bilo (i meni, i istraživanje svemira).
   - Ne dolazi preko igre, filma i browsera, ni dok se uparuje džojstik ili pita za ekran. Muzika i ambijent sviraju dalje.

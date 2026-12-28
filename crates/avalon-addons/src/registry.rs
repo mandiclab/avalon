@@ -16,7 +16,7 @@ pub struct Addon {
     #[serde(flatten)]
     pub manifest: Manifest,
     pub enabled: bool,
-    /// It has code to run; one that only brings shelf themes has none.
+    /// It has code to run; one that only brings looks has none.
     pub runs: bool,
     /// The value of each of its settings: the user's, or the default.
     pub values: BTreeMap<String, Value>,
@@ -441,6 +441,34 @@ mod tests {
         assert_eq!(theme.case.as_ref().unwrap().size, 1.0);
 
         write(r#"{ "id": "Not valid", "name": "Box" }"#);
+        assert!(addons.link(&source).is_err());
+
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn reads_savers() {
+        let root = std::env::temp_dir().join(format!("avalon-addons-saver-{}", std::process::id()));
+        let source = root.join("pack");
+        fs::create_dir_all(&source).unwrap();
+        let write = |id: &str| {
+            fs::write(
+                source.join("addon.json"),
+                format!(
+                    r#"{{ "id": "pack", "name": "Pack", "version": "1.0.0", "author": "Me",
+                         "savers": [{{ "id": "{id}", "name": "Rain", "page": "rain.html" }}],
+                         "languages": {{ "sr": {{ "savers": {{ "rain": "Kiša" }} }} }} }}"#
+                ),
+            )
+            .unwrap();
+        };
+        write("rain");
+        let mut addons = Addons::load(&root.join("data")).unwrap();
+        let addon = addons.link(&source).unwrap();
+        assert_eq!(addon.manifest.savers[0].page, "rain.html");
+        assert_eq!(addon.manifest.languages["sr"].savers["rain"], "Kiša");
+
+        write("Not valid");
         assert!(addons.link(&source).is_err());
 
         fs::remove_dir_all(root).unwrap();

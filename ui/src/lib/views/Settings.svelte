@@ -27,6 +27,7 @@
   import Switch from "../components/Switch.svelte";
   import { saveBackup } from "../backup";
   import { saveReport } from "../failures";
+  import { saverName, saverThere } from "../../savers/brought.svelte";
   import { feed } from "../feed.svelte";
   import { openSongsFolder } from "../gameMusic/index.svelte";
   import { gallery, giveKey, readGallery } from "../gallery.svelte";
@@ -216,7 +217,7 @@
     label: say.common.choose,
     name: say.settings.saver.name,
     description: say.settings.saver.about,
-    value: () => say.settings.saver.names[settings.saver],
+    value: () => saverName(saverThere(settings.saver)),
     // A screen, and something on its way across it.
     icon: "M3 5h18v13H3zM7 14.5l3-3M12.5 8h4v3h-4z",
   };

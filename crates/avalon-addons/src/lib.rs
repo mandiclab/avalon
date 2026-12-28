@@ -15,6 +15,6 @@ mod registry;
 mod shelf_theme;
 
 pub use error::{Error, Result};
-pub use manifest::{Manifest, Setting, SettingKind};
+pub use manifest::{Manifest, Saver, Setting, SettingKind};
 pub use registry::{Addon, Addons};
 pub use shelf_theme::{Case, Disc, Print, ShelfTheme, SpineTitle};

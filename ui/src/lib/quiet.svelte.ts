@@ -3,6 +3,7 @@
 // becomes a film of itself. Nothing in it ever stands still, so no picture stays
 // in an OLED screen.
 
+import { saverThere } from "../savers/brought.svelte";
 import { idleFor, sleepUntilTouched, touch } from "./input";
 import { settings } from "./settings.svelte";
 import { stage } from "./stage.svelte";
@@ -38,7 +39,7 @@ const wake = () => void (stage.journey = null);
 
 /** Brings it now, until something is touched; `then` is called once it was. Returns the function that no longer waits for that. */
 export function rest(then = () => {}): () => void {
-  stage.journey = settings.saver;
+  stage.journey = saverThere(settings.saver);
   return sleepUntilTouched(() => {
     wake();
     then();

@@ -37,6 +37,9 @@ pub struct Manifest {
     /// Themes it brings for the shelves on Home.
     #[serde(default)]
     pub shelf_themes: Vec<ShelfTheme>,
+    /// What it brings for the quiet screen to show.
+    #[serde(default)]
+    pub savers: Vec<Saver>,
     /// What it says in other languages, by their codes (`sr`).
     #[serde(default)]
     pub languages: BTreeMap<String, Words>,
@@ -51,6 +54,21 @@ pub struct Words {
     /// The names of its settings, by their ids.
     #[serde(default)]
     pub settings: BTreeMap<String, String>,
+    /// The names of its savers, by their ids.
+    #[serde(default)]
+    pub savers: BTreeMap<String, String>,
+}
+
+/// Something for the quiet screen to show (Settings > Display > What it shows).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Saver {
+    /// Unique in the addon: lowercase letters, digits and dashes.
+    pub id: String,
+    /// Shown where the user chooses it.
+    pub name: String,
+    /// A page that fills the screen, relative to the addon folder.
+    pub page: String,
 }
 
 /// One thing the user can set for an addon. avalon draws it, keeps its value
@@ -122,6 +140,9 @@ impl Manifest {
         }
         if let Some(theme) = manifest.shelf_themes.iter().find(|t| !is_valid_id(&t.id)) {
             return Err(Error::InvalidId(theme.id.clone()));
+        }
+        if let Some(saver) = manifest.savers.iter().find(|s| !is_valid_id(&s.id)) {
+            return Err(Error::InvalidId(saver.id.clone()));
         }
         Ok(manifest)
     }
