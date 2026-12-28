@@ -234,7 +234,7 @@
       {#each items as each, i (each.card.key)}
         {@const { column, row, columns, rows } = spots[i]}
         <div class="spot" data-spot="feed {i}" class:chosen={open && i === at} class:cut={!sliding && row < slid && row + rows > slid} style:--gone={slid - row} style:grid-area="{row + 1} / {column + 1} / span {rows} / span {columns}">
-          <FeedCard item={each} size={rows > 1 ? "large" : columns > 2 ? "wide" : "small"} {open} focused={open && i === at} />
+          <FeedCard item={each} size={rows > 1 ? "large" : columns > 2 ? "wide" : "small"} order={i} {open} focused={open && i === at} />
         </div>
       {/each}
     </div>
@@ -260,7 +260,7 @@
        two rows and the top of a third fit under it, the art has the rest. */
     --row: 28.4vh;
     --top: 36vh;
-    /* How much of the cards looks in from under the row: their art alone, what they say comes as they open. */
+    /* How much of the cards looks in from under the row: plain tiles, their art and what they say come as they open. */
     --peek: 2.8vh;
     position: absolute;
     inset: 0;

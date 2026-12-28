@@ -580,6 +580,9 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 
 - Dok je kursor na pločici Home ili na kockama (Vuk, 2026-12-25), ispod reda vire vrhovi kartica. Na igrama feeda nema. Dole sa Home (i iz donjeg reda kocki)
   otvara feed, gore iz prvog reda ili B vraća na Home, A otvara karticu.
+- **Dok vire, kartice su u boji teme** (Vuk, 2026-12-28: „previše šareno i ne uklapa se u avalon"): istih oblika i istog rasporeda, u boji
+  kocki iznad njih, ali tamnije, da kocke ostanu prve. Kad se krene dole, dok se dižu, boja se jedna za drugom rastopi u njihove slike;
+  nazad brže opet dobiju boju teme.
 - Feed je grid bez rupa: prva kartica je velika, pored nje dve obične, a ispod redovi po tri, ili široka i obična. Skroluje se redovima
   (Vuk, 2026-12-17).
 - **Slika se vidi** (Vuk, 2026-12-25: „male kartice su premale, a preko njih šta god da je, veliko je i prekriva ih"): obična kartica je za

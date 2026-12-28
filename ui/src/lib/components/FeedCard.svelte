@@ -17,8 +17,12 @@
   // while the feed only peeks out), and the news itself along the foot, its
   // one number or word large. The larger the card, the larger all of it, but
   // never so large that the art, which is what the card is known by, is covered.
-  // Until the feed is open only its art looks in from under the row.
-  let { item, size, open, focused }: { item: FeedItem; size: "large" | "wide" | "small"; open: boolean; focused: boolean } = $props();
+  // Until the feed is open it is a plain tile in the theme's colour, as those
+  // over it are; its art comes through as it rises, one card after another.
+  let { item, size, order, open, focused }: { item: FeedItem; size: "large" | "wide" | "small"; order: number; open: boolean; focused: boolean } = $props();
+
+  /** The last of them does not keep one waiting. */
+  const LAST_TURN = 5;
 
   const card = $derived(item.card);
   const game = $derived(item.game);
@@ -40,7 +44,7 @@
   const sum = (bars: number[]) => bars.reduce((all, minutes) => all + minutes, 0);
 </script>
 
-<div class="card framed {size}" class:open class:focused>
+<div class="card framed {size}" class:open class:focused style:--turn={Math.min(order, LAST_TURN)}>
   <div class="inside">
     {#if card.kind === "wishlist"}
       <!-- The covers of what is wanted most, side by side. -->
@@ -63,6 +67,7 @@
         </div>
       {/if}
     </header>
+    <div class="plain"></div>
 
     <div class="news">
       {#if card.kind === "sale" && card.wished.price}
@@ -190,9 +195,22 @@
   }
 
   .inside,
-  .shade {
+  .shade,
+  .plain {
     position: absolute;
     inset: 0;
+  }
+
+  /* Darker than the tiles over it: it lies under them, and they come first. */
+  .plain {
+    background: linear-gradient(rgb(0 0 0 / 0.42) 0 0), var(--tile);
+    transition: opacity calc(var(--motion-scene) * 0.65) var(--ease-scene);
+  }
+
+  .open .plain {
+    opacity: 0;
+    transition-duration: var(--motion-scene);
+    transition-delay: calc(var(--turn) * 55ms);
   }
 
   .inside {
