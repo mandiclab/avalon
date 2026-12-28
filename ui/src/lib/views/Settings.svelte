@@ -842,7 +842,7 @@
     {/each}
   </ul>
 
-  <p class="made-by"><MadeBy /> <small>avalon {__VERSION__}</small></p>
+  <div class="made-by"><MadeBy /></div>
 
   <div class="pane" class:resting={!inRows}>
     {#key category}
@@ -954,18 +954,9 @@
     position: fixed;
     left: calc(var(--edge) + 2.6vh);
     bottom: 3.6vh;
-    display: flex;
-    align-items: baseline;
-    gap: 1.4vh;
-    margin: 0;
-    font-size: 2vh;
-    color: var(--text-dim);
-  }
-
-  .made-by small {
+    /* As wide as the icons above it. */
     font-size: 1.6vh;
-    font-weight: 500;
-    opacity: 0.8;
+    color: var(--text-dim);
   }
 
   .category {

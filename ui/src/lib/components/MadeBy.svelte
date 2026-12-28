@@ -1,17 +1,15 @@
 <script lang="ts">
-  // Who makes avalon: the mark of mandiclab, as large as the text it stands in.
-  // Until its logo is drawn it is the name, in avalon's letters. Then the logo
-  // comes here as a drawing (1em tall, in currentColor), and into
-  // scripts/installer-art.mjs for the installer: those are the only two places.
+  // Who makes avalon: the crown of mandiclab, 1em tall, in the colour of the text around it.
 </script>
 
-<span aria-label="mandiclab">mandiclab</span>
+<svg role="img" aria-label="mandiclab" viewBox="0 0 283.46 161.55">
+  <path d="M0 0V161.55H283.46V0L212.6 43.22 141.73 0 70.87 43.22z" />
+</svg>
 
 <style>
-  span {
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    line-height: 1;
-    white-space: nowrap;
+  svg {
+    display: block;
+    height: 1em;
+    fill: currentColor;
   }
 </style>

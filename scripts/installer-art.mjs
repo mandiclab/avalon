@@ -12,7 +12,7 @@ import { inflateSync } from "node:zlib";
 const root = new URL("../", import.meta.url);
 const font = new URL("node_modules/@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2", root);
 
-/** The mark of mandiclab, as in ui/src/lib/components/MadeBy.svelte. */
+/** Who makes avalon, by name. */
 const MADE_BY = `<b>mandiclab</b>`;
 /** The sizes the installer has for them; `x`: where each is drawn on the page. */
 const PICTURES = [
