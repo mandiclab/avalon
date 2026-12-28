@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 use tauri::AppHandle;
 
-use super::{Go, Hush, Key, Leave, Mouse, Order, Playing};
+use super::{Go, Hush, Key, Leave, Mouse, Order, Playing, Tab, Target};
 use crate::commands::{CommandError, CommandResult};
 
 /// Opens it outside of avalon; true: there is nothing more to do.
@@ -24,7 +24,7 @@ pub fn begin(
     _app: &AppHandle,
     _dir: &Path,
     _shield: Option<PathBuf>,
-    _url: &str,
+    _target: &Target,
     _top: i32,
 ) -> CommandResult<()> {
     Err(CommandError::from(
@@ -50,6 +50,10 @@ pub fn answer(_yes: bool) {}
 pub fn playing() -> Option<Playing> {
     None
 }
+pub fn tabs() -> Vec<Tab> {
+    Vec::new()
+}
+pub fn close(_tab: u32) {}
 pub fn front() -> Option<Playing> {
     None
 }

@@ -41,7 +41,7 @@
   import ViewMenu, { type Destination } from "./lib/components/ViewMenu.svelte";
   import { openBackup, restoreBackup } from "./lib/backup";
   import { APPS, type WebApp } from "./lib/browser/apps";
-  import { closeWeb, hushWeb, pauseWeb, toggleWeb, watchWeb, web } from "./lib/browser/playing.svelte";
+  import { closeTab, closeWeb, hushWeb, pauseWeb, toggleWeb, watchWeb, web, type Tab } from "./lib/browser/playing.svelte";
   import { forgetVisited, toggleSite, type Site } from "./lib/browser/sites.svelte";
   import { AWAY_ICONS, STAY, sureOptions, type Away } from "./lib/away";
   import { HIDE, OFF_HOME, RESTART, SHOW, TO_HOME } from "./lib/shapes";
@@ -166,7 +166,13 @@
   /** The menu with the orders of the wishlist. */
   let wishSortMenu = $state(false);
   /** The options of the browser: of a site put on its page, or (`site` null) its own. `sure`: forgetting was chosen once. */
-  let browserMenu = $state.raw<{ site: Site | null; app: WebApp | null; sure: boolean } | null>(null);
+  interface BrowserMenu {
+    tab?: Tab;
+    app?: WebApp;
+    site?: Site;
+    sure?: boolean;
+  }
+  let browserMenu = $state.raw<BrowserMenu | null>(null);
   /** Where the folders of a part of Media (or what is hidden in it) were opened from, and whose they are. */
   let mediaFrom: View = "media";
   let mediaFolders = $state.raw<{ kind: Kind; adding: boolean }>({ kind: "films", adding: false });
@@ -1579,13 +1585,14 @@
     run(() => api.openStore(id));
   }
 
-  /** On the browser's page: what can be done with a site put there, and with all that was visited. */
-  const browserOptions = ({ site, app, sure }: { site: Site | null; app: WebApp | null; sure: boolean }): MenuOption[] => [
+  /** On the browser's page: what can be done with a tab, an app or a site there, and with all that was visited. */
+  const browserOptions = ({ tab, app, site, sure }: BrowserMenu): MenuOption[] => [
+    ...(tab ? [{ label: say.browser.close(tab.site), icon: ICONS.quit, run: () => endWeb(tab) }] : []),
     ...(app ? [pinAppOption(app)] : []),
     ...(app || site ? [menuCubeOption(app ? { kind: "app", id: app.id } : { kind: "site", site: { ...site! } })] : []),
     ...(site ? [{ label: say.browser.removeSite, icon: ICONS.remove, run: () => dropSite(site) }] : []),
-    ...(web.now ? [{ label: say.browser.close(web.now.site), icon: ICONS.quit, run: endWeb }] : []),
-    { label: sure ? say.common.sure : say.browser.forget, icon: ICONS.uninstall, run: () => forgetBrowsing(site, sure) },
+    ...(web.now && !tab ? [{ label: say.browser.close(web.now.site), icon: ICONS.quit, run: () => endWeb() }] : []),
+    { label: sure ? say.common.sure : say.browser.forget, icon: ICONS.uninstall, run: () => forgetBrowsing({ tab, site, sure }) },
   ];
 
   /** Into the View menu, or off it. */
@@ -1641,10 +1648,12 @@
     openMediaMenu(pin.name, [...(pin.kind === "series" ? [all] : []), pinOption(pin, openMediaMenu)]);
   }
 
-  function endWeb() {
+  /** A tab goes, or the one that plays. */
+  function endWeb(tab?: Tab) {
     cue("remove");
     browserMenu = null;
-    closeWeb();
+    if (tab) closeTab(tab);
+    else closeWeb();
   }
 
   function dropSite(site: Site) {
@@ -1653,10 +1662,10 @@
     toggleSite(site);
   }
 
-  function forgetBrowsing(site: Site | null, sure: boolean) {
-    if (!sure) {
+  function forgetBrowsing(on: BrowserMenu) {
+    if (!on.sure) {
       cue("bump");
-      browserMenu = { site, app: null, sure: true };
+      browserMenu = { ...on, sure: true };
       return;
     }
     cue("remove");
@@ -1960,8 +1969,8 @@
   {:else if view === "browser"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <Browser
-        onOpen={(url) => run(() => api.browserOpen(url))}
-        onOptions={(site, app) => (browserMenu = { site, app, sure: false })}
+        onOpen={(url, tab) => run(() => api.browserOpen(url, tab))}
+        onOptions={(on) => (browserMenu = on)}
         onBack={() => go("home")}
       />
     </div>
@@ -2191,7 +2200,7 @@
 
 {#if browserMenu}
   <Menu
-    title={browserMenu.site?.title ?? browserMenu.app?.name ?? say.places.browser}
+    title={browserMenu.tab?.title || (browserMenu.tab?.page ?? browserMenu.site?.title ?? browserMenu.app?.name ?? say.places.browser)}
     options={browserOptions(browserMenu)}
     start={browserMenu.sure ? browserOptions(browserMenu).length - 1 : 0}
     onClose={() => {

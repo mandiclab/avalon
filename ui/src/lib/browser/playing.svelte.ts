@@ -1,6 +1,6 @@
-// What plays in the browser once that was left (src-tauri/src/browser): a film on
-// YouTube, a song on YouTube Music, whatever a page has. avalon shows it, pauses
-// it, goes back to it and closes it. While the browser itself is in front there is
+// What stays of the browser once that was left (src-tauri/src/browser): the tabs,
+// and what plays in one of them, a film on YouTube, a song on YouTube Music. avalon
+// shows it, pauses it, goes back to it and closes it. While the browser itself is in front there is
 // nothing here: the page is seen then.
 
 import { invoke } from "@tauri-apps/api/core";
@@ -11,6 +11,8 @@ import { hostOf } from "./sites.svelte";
 
 /** As the page last said. */
 interface Told {
+  /** The page's own number. */
+  id: number;
   /** Where the page is, what it is called, its icon ("" for none). */
   url: string;
   page: string;
@@ -39,10 +41,16 @@ export interface WebPlaying extends Told {
   at: number;
 }
 
+/** A page out of sight. */
+export interface Tab extends WebPlaying {
+  /** It has something to play; else only its page is known. */
+  media: boolean;
+}
+
 type Order = { kind: "play" | "pause" | "next" | "previous" | "close" } | { kind: "volume"; value: number };
 
-/** `now` is null when nothing plays out of sight. */
-export const web = $state<{ now: WebPlaying | null }>({ now: null });
+/** `now` is null when nothing plays out of sight; `tabs` are all that are there, the last one left first. */
+export const web = $state<{ now: WebPlaying | null; tabs: Tab[] }>({ now: null, tabs: [] });
 
 const order = (order: Order) => invoke<void>("browser_order", { order }).catch(() => {});
 
@@ -60,8 +68,9 @@ export const setWebVolume = (level: number) => {
 export const closeWeb = () => order({ kind: "close" });
 /** Back to its page, as it was left. */
 export const openWeb = async () => {
-  if (web.now) await api.browserOpen(web.now.url);
+  if (web.now) await api.browserOpen(web.now.url, web.now.id);
 };
+export const closeTab = (tab: Tab) => invoke<void>("browser_close", { tab: tab.id }).catch(() => {});
 /** Silent while a game is starting; avalon's stepping aside and a film are seen to in Rust. */
 export const hushWeb = (on: boolean) => invoke<void>("browser_hush", { on }).catch(() => {});
 
@@ -105,6 +114,7 @@ function received(told: Told | null): WebPlaying | null {
   return { ...told, volume, site: siteOf(told), at: performance.now() };
 }
 const take = (told: Told | null) => (web.now = received(told));
+const takeTabs = (tabs: (Told & { media: boolean })[]) => (web.tabs = tabs.map((tab) => ({ ...tab, site: siteOf(tab), at: performance.now() })));
 
 /** For the window over the pages: what the one in front plays. Returns what ends it. */
 export function watchFront(told: (now: WebPlaying | null) => void): () => void {
@@ -116,10 +126,16 @@ export const readFront = async () => received(await invoke<Told | null>("browser
 
 /** For as long as avalon runs; returns what ends it. */
 export function watchWeb(): () => void {
-  const stop = listen<Told | null>("browser-playing", ({ payload }) => take(payload));
+  const stops = [
+    listen<Told | null>("browser-playing", ({ payload }) => take(payload)),
+    listen<Tab[]>("browser-tabs", ({ payload }) => takeTabs(payload)),
+  ];
   // avalon's page may have been made anew meanwhile.
   invoke<Told | null>("browser_playing")
     .then((told) => told && !web.now && take(told))
     .catch(() => {});
-  return () => void stop.then((unlisten) => unlisten());
+  invoke<Tab[]>("browser_tabs")
+    .then((tabs) => web.tabs.length === 0 && takeTabs(tabs))
+    .catch(() => {});
+  return () => stops.forEach((stop) => void stop.then((unlisten) => unlisten()));
 }

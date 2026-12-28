@@ -129,8 +129,8 @@ export const api = {
   /** Looks for the titles of the series, until all are known or it is told to rest. */
   mediaIntros: () => invoke<void>("media_intros"),
   mediaIntrosRest: () => invoke<void>("media_intros_rest"),
-  /** Opens a web page in avalon's browser (src-tauri/src/browser). */
-  browserOpen: (url: string) => invoke<void>("browser_open", { url }),
+  /** Opens a web page in avalon's browser (src-tauri/src/browser), or goes back to a tab there. */
+  browserOpen: (url: string, tab?: number) => invoke<void>("browser_open", { url, tab }),
   /** Forgets every page visited, with its cookies and sign-ins. */
   browserForget: () => invoke<void>("browser_forget"),
   exitApp: () => invoke<void>("exit_app"),

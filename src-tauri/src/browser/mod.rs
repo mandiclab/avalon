@@ -10,8 +10,8 @@
 //!
 //! A page can stay when the browser is left, out of sight: a site for music by
 //! itself while it plays, any other when it is kept, playing or not. avalon is
-//! told what plays (`browser-playing`), and has it paused, brought back and
-//! closed from there.
+//! told what plays (`browser-playing`) and of all that stay (`browser-tabs`), and
+//! has them paused, brought back and closed from there.
 //!
 //! On other systems there is no such engine to build on: a page opens in the
 //! user's own browser.
@@ -44,7 +44,15 @@ const LABEL: &str = "browser";
 
 /// What was asked to be opened last: a window only just made was not there to hear it.
 #[derive(Default)]
-pub struct Asked(Mutex<Option<String>>);
+pub struct Asked(Mutex<Option<Target>>);
+
+/// Where the browser is opened: at an address, or at a tab again as it was left.
+#[derive(Clone, Deserialize, Serialize)]
+pub struct Target {
+    url: String,
+    /// Its id. Gone meanwhile, `url` is opened anew.
+    tab: Option<u32>,
+}
 
 /// Something done with the mouse, in the window's own pixels.
 #[derive(Deserialize)]
@@ -120,6 +128,7 @@ struct PageState {
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Playing {
+    id: u32,
     /// The page: where it is, what it is called, its icon.
     url: String,
     page: String,
@@ -136,6 +145,16 @@ pub struct Playing {
     volume: f64,
     can_next: bool,
     can_previous: bool,
+}
+
+/// A page out of sight, to go back to.
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Tab {
+    /// It has something to play; else what is told of that says nothing.
+    media: bool,
+    #[serde(flatten)]
+    page: Playing,
 }
 
 /// What avalon may have it do.
@@ -176,13 +195,18 @@ pub enum Hush {
     Film,
 }
 
-/// Brings the window over avalon and has it open `url`.
+/// Brings the window over avalon and has it open `url` anew, or go back to a tab.
 #[tauri::command(async)]
-pub fn browser_open(app: AppHandle, asked: State<'_, Asked>, url: String) -> CommandResult<()> {
+pub fn browser_open(
+    app: AppHandle,
+    asked: State<'_, Asked>,
+    url: String,
+    tab: Option<u32>,
+) -> CommandResult<()> {
     if pages::elsewhere(&url) {
         return Ok(());
     }
-    *asked.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(url);
+    *asked.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(Target { url, tab });
     layers::bring(&app, LABEL)
         .and_then(|window| window.emit_to(LABEL, "browser-open", ()))
         .map_err(|e| CommandError::from(e.to_string()))
@@ -190,7 +214,7 @@ pub fn browser_open(app: AppHandle, asked: State<'_, Asked>, url: String) -> Com
 
 /// What the window is to open; asked by it once it hears.
 #[tauri::command]
-pub fn browser_asked(asked: State<'_, Asked>) -> Option<String> {
+pub fn browser_asked(asked: State<'_, Asked>) -> Option<Target> {
     asked
         .0
         .lock()
@@ -201,14 +225,16 @@ pub fn browser_asked(asked: State<'_, Asked>) -> Option<String> {
 /// The window covers avalon: the pages come up behind it and avalon rests.
 /// Returns whether uBlock Origin is there for them.
 #[tauri::command(async)]
-pub fn browser_begin(app: AppHandle, url: String, top: i32) -> CommandResult<bool> {
+pub fn browser_begin(app: AppHandle, target: Target, top: i32) -> CommandResult<bool> {
     let dir = folder(&app)?;
     let shield = pages::shield(&dir)
         .inspect_err(|error| log::note("browser", format!("no uBlock Origin: {error}")))
         .ok();
     let blocks = shield.is_some();
     let handle = app.clone();
-    layers::on_main(&app, move || pages::begin(&handle, &dir, shield, &url, top))??;
+    layers::on_main(&app, move || {
+        pages::begin(&handle, &dir, shield, &target, top)
+    })??;
     layers::rest(&app);
     Ok(blocks)
 }
@@ -217,6 +243,18 @@ pub fn browser_begin(app: AppHandle, url: String, top: i32) -> CommandResult<boo
 #[tauri::command(async)]
 pub fn browser_playing(app: AppHandle) -> CommandResult<Option<Playing>> {
     layers::on_main(&app, pages::playing)
+}
+
+/// The pages out of sight, the last one left first.
+#[tauri::command(async)]
+pub fn browser_tabs(app: AppHandle) -> CommandResult<Vec<Tab>> {
+    layers::on_main(&app, pages::tabs)
+}
+
+/// A tab is done with.
+#[tauri::command]
+pub fn browser_close(tab: u32) {
+    pages::close(tab);
 }
 
 /// What the page in front plays.

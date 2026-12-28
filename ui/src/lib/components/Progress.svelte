@@ -2,10 +2,10 @@
   import { positionNow, type Moment } from "../media.svelte";
 
   // How far it has played: a thin line, the part played in white, and a
-  // dot travelling along it. Both move on the compositor (one linear
+  // dot travelling along it, unless only the line is wanted. Both move on the compositor (one linear
   // animation to its end), restarted only when the source says
   // something new (a new song, a pause, a skip).
-  let { now }: { now: Moment } = $props();
+  let { now, plain = false }: { now: Moment; plain?: boolean } = $props();
 
   let played: HTMLElement;
   let dot: HTMLElement;
@@ -30,7 +30,7 @@
   <div class="track">
     <div class="played" bind:this={played}></div>
   </div>
-  <div class="carrier" bind:this={dot}><span class="dot"></span></div>
+  <div class="carrier" bind:this={dot}>{#if !plain}<span class="dot"></span>{/if}</div>
 </div>
 
 <style>

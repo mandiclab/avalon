@@ -43,8 +43,8 @@ use windows::{
 };
 
 use super::{
-    Go, Hush, Key, LABEL, Leave, Mouse, MouseKind, Order, PageState, Playing, stage::Stage,
-    ublock::Ublock,
+    Go, Hush, Key, LABEL, Leave, Mouse, MouseKind, Order, PageState, Playing, Tab, Target,
+    stage::Stage, ublock::Ublock,
 };
 use crate::{
     commands::{CommandError, CommandResult},
@@ -113,8 +113,9 @@ struct Browser {
     /// Why what plays out of sight is silent now, and the page that is to go on after.
     hushed: Vec<Hush>,
     resumes: Option<u32>,
-    /// avalon knows of something that plays.
+    /// avalon knows of something that plays, and of tabs.
     told_playing: bool,
+    told_tabs: bool,
 }
 
 impl Browser {
@@ -151,6 +152,8 @@ struct Page {
     base: bool,
     /// The user keeps it for later, whether it plays or not.
     saved: bool,
+    /// It has stayed out of sight before, where avalon shows it as a tab.
+    tab: bool,
     asleep: bool,
     /// When it was last heard of, or asked for something.
     stirred_at: Instant,
@@ -172,7 +175,7 @@ impl Page {
 }
 
 /// A film or a song, as the page tells of it.
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Media {
     playing: bool,
@@ -253,33 +256,31 @@ pub fn shield(dir: &Path) -> Result<PathBuf, String> {
     Ublock::new(dir.join("ublock")).ready()
 }
 
-/// Puts the window of the pages right behind avalon's and opens `url` in it. If
+/// Puts the window of the pages right behind avalon's and opens `target` in it. If
 /// pages stayed out of sight, it is that window again.
 pub fn begin(
     app: &AppHandle,
     dir: &Path,
     shield: Option<PathBuf>,
-    url: &str,
+    target: &Target,
     top: i32,
 ) -> CommandResult<()> {
-    if !is_web(url) {
+    if !is_web(&target.url) {
         return Err(CommandError::from("This is not a web page".to_owned()));
     }
     let opened = if with(|browser| browser.hidden && !browser.dead).unwrap_or(false) {
-        come_back(app, url, top)
+        come_back(app, target, top)
     } else {
         end();
-        start(app, dir, shield, url, top)
+        start(app, dir, shield, &target.url, top)
     };
     opened.map_err(|e| CommandError::from(e.message()))
 }
 
-/// The browser is seen again: with the page that stayed, if that is where `url`
-/// leads, or else with a new one over it.
-fn come_back(app: &AppHandle, url: &str, top: i32) -> Com {
-    let Some((frame, pages, shielded)) =
-        with(|browser| (browser.frame, browser.pages.clone(), browser.shielded))
-    else {
+/// The browser is seen again: with the tab that was asked for, or else with a new
+/// page over those that stayed.
+fn come_back(app: &AppHandle, target: &Target, top: i32) -> Com {
+    let Some((frame, shielded)) = with(|browser| (browser.frame, browser.shielded)) else {
         return Ok(());
     };
     let height = show_under(app, LABEL, frame)?;
@@ -291,15 +292,10 @@ fn come_back(app: &AppHandle, url: &str, top: i32) -> Com {
     });
     show_pointer(false);
     emit("browser-shield", shielded);
-    match there(&pages, url) {
-        Some(page) => {
-            raise(page.id);
-            if leads_on(url, &address(page)) {
-                visit_in(page.id, url);
-            }
-        }
+    match target.tab.and_then(page_of) {
+        Some(page) => raise(page.id),
         None => {
-            let to = url.to_owned();
+            let to = target.url.clone();
             open_page(None, true, move |page| {
                 visit_in(page.id, &to);
                 Ok(())
@@ -350,6 +346,7 @@ fn start(app: &AppHandle, dir: &Path, shield: Option<PathBuf>, url: &str, top: i
         hushed: Vec::new(),
         resumes: None,
         told_playing: false,
+        told_tabs: false,
     }));
     show_pointer(false);
 
@@ -579,6 +576,7 @@ fn add_page(
         agent,
         base,
         saved: false,
+        tab: false,
         asleep: false,
         stirred_at: Instant::now(),
         media: None,
@@ -1068,16 +1066,49 @@ fn plays(id: u32, media: Media) {
     }
 }
 
-/// Tells avalon what plays out of sight, or that nothing does any longer.
+/// Tells avalon what plays out of sight and which pages are there, or that there
+/// is nothing any longer. While the browser is seen its tabs are not, and they
+/// stand as they were left.
 fn tell_playing() {
-    let playing = playing();
+    let (playing, tabs) = (playing(), is_hidden().then(tabs));
     let told = with(|browser| {
         let news = playing.is_some() || browser.told_playing;
         browser.told_playing = playing.is_some();
-        news.then(|| browser.app.clone())
+        browser.told_tabs |= tabs.is_some();
+        (browser.app.clone(), news)
     });
-    if let Some(app) = told.flatten() {
+    let Some((app, news)) = told else { return };
+    if news {
         let _ = app.emit("browser-playing", playing);
+    }
+    if let Some(tabs) = tabs {
+        let _ = app.emit("browser-tabs", tabs);
+    }
+}
+
+/// The pages out of sight, the last one left first.
+pub fn tabs() -> Vec<Tab> {
+    let pages = with(|browser| {
+        let front = browser.front().map(|page| page.id);
+        let mut pages = browser.pages.clone();
+        pages.retain(|page| Some(page.id) != front);
+        pages
+    });
+    let pages = pages.into_iter().flatten().rev();
+    pages
+        .filter_map(|page| {
+            Some(Tab {
+                media: page.media.is_some(),
+                page: tell_of(&page, page.media.clone().unwrap_or_default())?,
+            })
+        })
+        .collect()
+}
+
+/// The user is done with one of them.
+pub fn close(tab: u32) {
+    if with(|browser| browser.front().is_none_or(|page| page.id != tab)).unwrap_or(false) {
+        close_page(tab);
     }
 }
 
@@ -1091,7 +1122,10 @@ pub fn front() -> Option<Playing> {
 }
 
 fn played_by(page: &Page) -> Option<Playing> {
-    let media = page.media.clone()?;
+    tell_of(page, page.media.clone()?)
+}
+
+fn tell_of(page: &Page, media: Media) -> Option<Playing> {
     let state = state_of(page).ok()?;
     let gone_on = if media.playing {
         page.media_at.elapsed().as_secs_f64()
@@ -1104,6 +1138,7 @@ fn played_by(page: &Page) -> Option<Playing> {
         f64::INFINITY
     };
     Some(Playing {
+        id: page.id,
         url: state.url,
         page: state.title,
         icon: state.icon,
@@ -1664,8 +1699,8 @@ fn show_pointer(shown: bool) {
 }
 
 /// The browser is left. What plays goes on out of sight, though if it is closed
-/// only what is of a site for `music`; the page in front stays too if it is to be
-/// kept, and those kept before it do. The others go.
+/// only what is of a site for `music`, or was a tab before; the page in front stays
+/// too if it is to be kept, and those kept before it do. The others go.
 pub fn leave(how: Leave, music: &[String]) {
     answer(false);
     let pages = with(|browser| (!browser.dead).then(|| browser.pages.clone()))
@@ -1674,7 +1709,8 @@ pub fn leave(how: Leave, music: &[String]) {
     let front = pages.last().map(|page| page.id);
     let stays = |page: &Page| {
         let url = address(page);
-        let kept = if Some(page.id) == front {
+        let in_front = Some(page.id) == front;
+        let kept = if in_front {
             match how {
                 Leave::Close => false,
                 Leave::Away => page.saved,
@@ -1683,11 +1719,13 @@ pub fn leave(how: Leave, music: &[String]) {
         } else {
             page.saved
         };
-        kept || (page.plays() && (how != Leave::Close || is_of(&url, music)))
+        let plays_on = how != Leave::Close || is_of(&url, music) || (page.tab && !in_front);
+        kept || (page.plays() && plays_on)
     };
     let (mut stay, mut go): (Vec<Page>, Vec<Page>) = pages.into_iter().partition(stays);
     for page in &mut stay {
         page.base = true;
+        page.tab = true;
         page.saved |= how == Leave::Keep && Some(page.id) == front;
     }
     while stay.iter().filter(|page| page.waits()).count() > MOST_KEPT {
@@ -1739,6 +1777,9 @@ pub fn end() {
     }
     if browser.told_playing {
         let _ = browser.app.emit("browser-playing", None::<Playing>);
+    }
+    if browser.told_tabs {
+        let _ = browser.app.emit("browser-tabs", Vec::<Tab>::new());
     }
 }
 

@@ -18,6 +18,12 @@ export interface PageState {
   tv: boolean;
 }
 
+/** Where the browser is opened: at an address, or at a tab again as it was left. */
+export interface Target {
+  url: string;
+  tab: number | null;
+}
+
 export interface Choice {
   label: string;
   off: boolean;
@@ -55,8 +61,8 @@ const MODIFIERS = { alt: 1, ctrl: 2, meta: 4, shift: 8 };
 
 export const page = {
   /** What avalon's window was asked to open, if it was not told yet. */
-  asked: () => invoke<string | null>("browser_asked"),
-  begin: (url: string, top: number) => invoke<boolean>("browser_begin", { url, top }),
+  asked: () => invoke<Target | null>("browser_asked"),
+  begin: (target: Target, top: number) => invoke<boolean>("browser_begin", { target, top }),
   layout: (top: number, bottom: number) => invoke<void>("browser_layout", { top, bottom }),
   visit: (url: string) => invoke<void>("browser_visit", { url }),
   /** False when there is nowhere to go. */

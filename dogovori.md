@@ -697,10 +697,13 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
   globus u traci, bilo koje mesto iz levog menija i Home sa telefona ostavljaju da svira sve, i YouTube. Gasi se iz levog menija. Kratak B sa prve
   strane i „Leave the browser" i dalje važe po pravilu iznad.
 - Kratak B i dalje ide nazad.
-- Na početnoj strani browsera, pod pretragom, je red sa onim što svira: A vraća na tu stranu kakva je ostavljena, a opcije imaju
-  **Close YouTube** (ili kako se već sajt zove). Isto to ima i levi meni.
-- Pločica istog sajta vraća na ono što svira, ne otvara ga ispočetka. Drugi sajt dođe preko njega, a prvi svira dalje dok i taj nešto ne
-  pusti: **čuje se samo ono što je poslednje krenulo**. Tako i iz trake: Spotify preko YouTube-a, i nazad.
+- **Tabovi se vide pod pretragom** (Vuk, 2026-12-28: „mogu da se čuvaju ovako tabovi ispod pretrage", po slici): sve strane koje su ostale, i one što sviraju i
+  one što čekaju, do tri u redu, poslednja ostavljena prva. Na svakoj je slika (ili znak sajta), naslov, „Paused on YouTube" ili adresa, i tanka linija dokle se
+  stiglo. Kad nema nijedne, nema ni reda. **A** vraća na tu stranu kakva je ostavljena, a opcije imaju **Close YouTube** (ili kako se već sajt zove); kursor tada
+  pređe na sledeći tab. Ono što svira ima i levi meni.
+- **Pločica otvara sajt iznova, a tab vraća gde se stalo** (Vuk, 2026-12-28); tako i sa Home i iz levog menija. Drugi sajt dođe preko onog što svira, a taj svira dalje
+  dok i novi nešto ne pusti: **čuje se samo ono što je poslednje krenulo**. Iz trake na stranici: Spotify preko YouTube-a, i nazad.
+- Tab koji svira ne gasi se kad se izađe iz neke druge strane.
 - **Y** bilo gde u avalonu pauzira sajt i pušta ga dalje. **Držan B na YouTube on TV** isto ostavlja snimak da svira, a B na njegovom prvom ekranu ga gasi. Sopstvena muzika i sajt pauziraju jedno drugo; ambijent i muzika addona ćute dok
   sajt svira.
 - Ućuti čim igra počne da se pokreće, u Steamovoj prodavnici i dok ide film, pa sam nastavi posle. Uspavljivanje ga pauzira, izlazak iz

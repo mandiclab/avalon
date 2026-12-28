@@ -8,31 +8,33 @@
   import { cue } from "../audio";
   import Address from "../browser/Address.svelte";
   import { apps, type WebApp } from "../browser/apps";
-  import { artistOf, isVideo, sawPicture, web } from "../browser/playing.svelte";
+  import { artistOf, isVideo, sawPicture, web, type Tab } from "../browser/playing.svelte";
   import SiteIcon from "../browser/SiteIcon.svelte";
   import { hostOf, kept, type Site } from "../browser/sites.svelte";
   import FallbackImage from "../components/FallbackImage.svelte";
   import Hints from "../components/Hints.svelte";
+  import Progress from "../components/Progress.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import { onAction, type Action, type Direction } from "../input";
   import { say } from "../lang";
   import { nextInDirection, placeIn } from "../navigation";
   import { Led, takeSpots } from "../pointer.svelte";
 
-  // The browser's own page: where to go. The search on top, under it what plays
-  // since it was left, the apps, then the sites the user put here. A page opens over avalon, in a window of
+  // The browser's own page: where to go. The search on top, under it the tabs that
+  // stayed as it was left, the apps, then the sites the user put here. A page opens over avalon, in a window of
   // its own (browser/Web.svelte), and B there comes back here.
   interface Props {
-    onOpen: (url: string) => void;
-    /** The options button: on a site of the user's, or on the browser itself (null). */
-    onOptions: (site: Site | null, app: WebApp | null) => void;
+    /** An address anew, or a tab again. */
+    onOpen: (url: string, tab?: number) => void;
+    /** The options button: on a tab, an app or a site of the user's, or on the browser itself (none of them). */
+    onOptions: (on: { tab?: Tab; app?: WebApp; site?: Site }) => void;
     onBack: () => void;
   }
 
   let { onOpen, onOptions, onBack }: Props = $props();
 
-  /** The search, what plays (PLAYING), an app (its id) or a site (its address). */
-  const PLAYING = "playing";
+  /** The search, a tab (keyOf), an app (its id) or a site (its address). */
+  const keyOf = (tab: Tab) => `tab:${tab.id}`;
   let chosen = $state(remembered.key);
   let writing = $state(false);
   let root = $state<HTMLElement>();
@@ -40,10 +42,14 @@
   const shown = $derived(apps());
   const app = $derived(shown.find((app) => app.id === chosen));
   const own = $derived(kept.sites.find((site) => site.url === chosen));
-  // A chosen site that was taken off leaves the cursor on the search, as does what played, closed.
-  const focus = $derived(app || own || (chosen === PLAYING && web.now) ? chosen : "search");
+  /** Where the cursor was among the tabs: one closed leaves it on the next. */
+  let tabAt = $state(0);
+  const tab = $derived(web.tabs.find((tab) => keyOf(tab) === chosen) ?? (chosen.startsWith("tab:") ? web.tabs[Math.min(tabAt, web.tabs.length - 1)] : undefined));
+  // A chosen site that was taken off leaves the cursor on the search, as does the last tab, closed.
+  const focus = $derived(tab ? keyOf(tab) : app || own ? chosen : "search");
   $effect(() => {
     remembered.key = focus;
+    if (tab) [chosen, tabAt] = [focus, web.tabs.indexOf(tab)];
   });
 
   $effect(() => {
@@ -59,8 +65,9 @@
   /** Pressed with the cursor. */
   function press(key: string) {
     chosen = key;
+    const again = web.tabs.find((tab) => keyOf(tab) === key);
     if (key === "search") write();
-    else if (key === PLAYING) open(web.now!.url);
+    else if (again) open(again.url, again.id);
     else open(shown.find((app) => app.id === key)?.url ?? key);
   }
 
@@ -75,7 +82,7 @@
         return press(focus);
       case "options":
         cue("menuOpen");
-        return onOptions(own ?? null, app ?? null);
+        return onOptions({ tab, app, site: own });
       case "back":
         return onBack();
       default:
@@ -87,7 +94,7 @@
     // From the search, which is over all of them, to the first.
     if (focus === "search" && direction === "down") {
       cue("move");
-      chosen = web.now ? PLAYING : shown[0].id;
+      chosen = web.tabs.length ? keyOf(web.tabs[0]) : shown[0].id;
       return;
     }
     const within = root;
@@ -107,25 +114,30 @@
     writing = true;
   }
 
-  function open(url: string) {
+  function open(url: string, tab?: number) {
     cue("enter");
     writing = false;
-    onOpen(url);
+    onOpen(url, tab);
   }
 
-  // The page slides up as the cursor goes down among the sites.
+  // The page slides up as the cursor goes down among the sites, and by the rows of
+  // tabs there is no room for: beside the apps two fit, beside the sites one.
   const ROW_VH = 13;
   const SITES_PER_ROW = 4;
-  const lowered = $derived(own ? 1 + Math.floor(kept.sites.indexOf(own) / SITES_PER_ROW) : 0);
+  const TAB_ROW_VH = 12;
+  const TABS_PER_ROW = 3;
+  const tabRows = $derived(Math.ceil(web.tabs.length / TABS_PER_ROW));
+  const lowerBy = (siteRows: number) => siteRows * ROW_VH + Math.max(0, tabRows - (siteRows ? 1 : 2)) * TAB_ROW_VH;
+  const lowered = $derived(own ? lowerBy(1 + Math.floor(kept.sites.indexOf(own) / SITES_PER_ROW)) : app ? lowerBy(0) : 0);
   /** Two fingers on a touchpad take it (vh). */
-  const led = new Led(() => lowered * ROW_VH, () => Math.ceil(kept.sites.length / SITES_PER_ROW) * ROW_VH);
+  const led = new Led(() => lowered, () => lowerBy(Math.ceil(kept.sites.length / SITES_PER_ROW)));
 </script>
 
 <header>
   <ScreenTitle place="browser" name={say.places.browser} />
   <Hints
     hints={[
-      { button: "confirm", label: focus === "search" ? say.browser.write : focus === PLAYING ? say.browser.goBack : say.common.open },
+      { button: "confirm", label: focus === "search" ? say.browser.write : tab ? say.browser.goBack : say.common.open },
       { button: "options", label: say.common.options },
       { button: "back", label: say.common.back },
     ]}
@@ -139,21 +151,29 @@
       {say.browser.hint}
     </button>
 
-    {#if web.now}
-      {@const { url, page: title, icon, picture } = web.now}
-      <button class="site playing framed pane" class:focused={focus === PLAYING} tabindex="-1" data-key={PLAYING} data-spot={PLAYING} onclick={() => press(PLAYING)}>
-        <span class="picture" class:wide={isVideo(web.now)}>
-          {#key picture}
-            <FallbackImage sources={picture ? [convertFileSrc(picture, "remote")] : []} alt="" onSeen={(image) => sawPicture(picture, image)}>
-              {#snippet fallback()}<span class="icon"><SiteIcon site={{ url, title, icon }} /></span>{/snippet}
-            </FallbackImage>
-          {/key}
-        </span>
-        <span class="text">
-          <span class="name">{web.now.title || title}</span>
-          <span class="host">{artistOf(web.now) ? `${artistOf(web.now)} · ` : ""}{web.now.playing ? say.browser.playing(web.now.site) : say.browser.paused(web.now.site)}</span>
-        </span>
-      </button>
+    {#if web.tabs.length > 0}
+      <div class="tabs" style:--across={Math.min(web.tabs.length, TABS_PER_ROW)}>
+        {#each web.tabs as tab (tab.id)}
+          {@const { url, page: title, icon, picture } = tab}
+          {@const key = keyOf(tab)}
+          <button class="site tab framed pane" class:focused={focus === key} tabindex="-1" data-key={key} data-spot={key} onclick={() => press(key)}>
+            <span class="picture" class:wide={isVideo(tab)}>
+              {#key picture}
+                <FallbackImage sources={picture ? [convertFileSrc(picture, "remote")] : []} alt="" onSeen={(image) => sawPicture(picture, image)}>
+                  {#snippet fallback()}<span class="icon"><SiteIcon site={{ url, title, icon }} /></span>{/snippet}
+                </FallbackImage>
+              {/key}
+            </span>
+            <span class="text">
+              <span class="name">{tab.title || title || hostOf(url)}</span>
+              <span class="host">
+                {#if tab.media}{artistOf(tab) ? `${artistOf(tab)} · ` : ""}{tab.playing ? say.browser.playing(tab.site) : say.browser.paused(tab.site)}{:else}{hostOf(url)}{/if}
+              </span>
+            </span>
+            {#if tab.media && tab.duration}<span class="line"><Progress now={tab} plain /></span>{/if}
+          </button>
+        {/each}
+      </div>
     {/if}
 
     <div class="apps" class:nine={shown.length > 8}>
@@ -246,7 +266,7 @@
   }
 
   .search.focused,
-  .playing.focused {
+  .tab.focused {
     transform: scale(1.015);
   }
 
@@ -328,10 +348,26 @@
     background: rgb(255 255 255 / 0.07);
   }
 
-  .playing {
-    height: 10vh;
+  /* As wide as the search together, up to three in a row. */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(var(--across), 1fr);
+    gap: 2vh;
     margin-top: 2vh;
+  }
+
+  .tab {
+    height: 10vh;
     padding-left: 1.2vh;
+  }
+
+  .line {
+    --dot: 0.36vh;
+    --line: 0.36vh;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
   }
 
   .picture {
@@ -341,6 +377,11 @@
     width: 7.6vh;
     height: 7.6vh;
     overflow: hidden;
+    background: rgb(255 255 255 / 0.06);
+  }
+
+  .wide {
+    width: 13.5vh;
   }
 
   .icon {

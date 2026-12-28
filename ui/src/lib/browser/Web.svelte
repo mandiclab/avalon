@@ -22,7 +22,7 @@
   import Choices from "./Choices.svelte";
   import Cursor from "./Cursor.svelte";
   import Keyboard, { KEYBOARD_VH } from "./Keyboard.svelte";
-  import { page, type Choice, type Leave, type NamedKey, type PageState, type Told } from "./page";
+  import { page, type Choice, type Leave, type NamedKey, type PageState, type Target, type Told } from "./page";
   import { askPlayer, playingOf, sharePhone } from "../phone.svelte";
   import type { Ask } from "../phoneTalk";
   import { followMusic, toldByPage, type Player } from "../players.svelte";
@@ -117,17 +117,17 @@
     if (open_) page.zoom(tv ? 1 / devicePixelRatio : (innerWidth / PAGE_WIDTH) * kept.zoom);
   });
 
-  async function open(url: string) {
+  async function open(target: Target) {
     const mine = ++opening;
     leaving = false;
     shown = null;
     close();
-    site = hostOf(url);
+    site = hostOf(target.url);
     covered = true;
     await wait(duration.screen);
     if (mine !== opening) return;
     try {
-      shield = await page.begin(url, pixels(barHeight()));
+      shield = await page.begin(target, pixels(barHeight()));
     } catch (cause) {
       note = explain(cause);
       leave();
@@ -539,8 +539,8 @@
     document.documentElement.style.background = "transparent";
     document.body.style.background = "transparent";
     const wanted = async () => {
-      const url = await page.asked();
-      if (url) open(url);
+      const target = await page.asked();
+      if (target) open(target);
     };
     const heard = [
       listen("browser-open", wanted),

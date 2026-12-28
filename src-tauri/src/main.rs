@@ -154,6 +154,8 @@ macro_rules! handler {
             browser::browser_hide,
             browser::browser_forget,
             browser::browser_playing,
+            browser::browser_tabs,
+            browser::browser_close,
             browser::browser_front,
             browser::browser_order,
             browser::browser_hush,
