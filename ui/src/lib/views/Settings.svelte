@@ -952,10 +952,13 @@
 
   .made-by {
     position: fixed;
-    left: calc(var(--edge) + 2.6vh);
-    bottom: 3.6vh;
-    /* As wide as the icons above it. */
-    font-size: 1.6vh;
+    left: var(--edge);
+    bottom: 4vh;
+    /* In the middle of the column above it. */
+    width: 30vh;
+    display: grid;
+    justify-items: center;
+    font-size: 2.4vh;
     color: var(--text-dim);
   }
 
