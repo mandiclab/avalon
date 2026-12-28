@@ -936,7 +936,7 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
 - avalon ne zna ništa o pojedinačnim addonima: nijedan addon (ni njegovo ime, folderi ni
   pravila) se ne pominje u avalonovom kodu. Svaki addon je svoj projekat
   sa svojim dogovorima (Vuk, 2026-12-10).
-- Nijedan addon ne dolazi uz avalon. Za sada postoji samo **PS Collection**, i on se ne objavljuje (Vuk, 2026-12-24).
+- Nijedan addon ne dolazi uz avalon. Za sada postoje **PS Collection** i **Bounce** (klasičan čuvar ekrana, 2026-12-28), svaki u svom folderu, i ne objavljuju se.
 
 ## Zvuk
 
