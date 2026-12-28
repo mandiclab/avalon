@@ -16,7 +16,7 @@
 <div class="warmup" aria-hidden="true">
   {#each kinds as { theme, box } (theme.id)}
     <GameCase {game} {box} />
-    <GameCase {game} {box} chosen opens />
+    <GameCase {game} {box} chosen />
     {#if theme.mark}<img src={theme.mark} alt="" />{/if}
   {/each}
 </div>

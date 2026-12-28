@@ -25,7 +25,7 @@ pub struct ShelfTheme {
 }
 
 /// A box a game stands in, with every length in millimetres, as the real one
-/// is measured. It opens like a book, on its left.
+/// is measured.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Case {
@@ -35,7 +35,7 @@ pub struct Case {
     /// Its height on the shelf, 1 being that of a plain cover.
     #[serde(default = "whole")]
     pub size: f32,
-    /// How far its corners are rounded where it opens, away from the spine.
+    /// How far its corners are rounded on the side away from the spine.
     #[serde(default)]
     pub round: f32,
     /// The colour it is moulded in, seen where no picture covers it (CSS).
@@ -50,14 +50,6 @@ pub struct Case {
     pub spine: Option<String>,
     #[serde(default)]
     pub title: Option<SpineTitle>,
-    /// Inside the lid, seen once it is open.
-    #[serde(default)]
-    pub lid: Option<String>,
-    /// The half the disc lies in.
-    #[serde(default)]
-    pub tray: Option<String>,
-    #[serde(default)]
-    pub disc: Option<Disc>,
 }
 
 /// The game's name on the spine, written from the top down.
@@ -78,29 +70,6 @@ pub struct SpineTitle {
     pub font: Option<String>,
     #[serde(default)]
     pub weight: Option<u16>,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Disc {
-    pub diameter: f32,
-    /// Its middle in the tray, from the top left.
-    pub center: [f32; 2],
-    /// What is printed on it under `face`.
-    #[serde(default)]
-    pub print: Print,
-    /// Drawn over the print: the rim, the hub, the small words.
-    #[serde(default)]
-    pub face: Option<String>,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Print {
-    /// The game's art, with its logo.
-    #[default]
-    Art,
-    /// The game's logo alone, on whatever colour `face` leaves it.
-    Logo,
 }
 
 fn whole() -> f32 {

@@ -497,9 +497,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **Pozadina teme** zameni sliku igre dok je kursor na igrama tog shelfa, a ime teme stoji desno iznad reda.
     Na strani igre je slika igre, kao i uvek. Meni, slova i sve ostalo ostaju avalonovi.
   - Strana igre otvorena sa tog shelfa ima istu kutiju umesto omota.
-  - **Otvaranje kutije:** Play na igri sa takvog shelfa: kutija dođe na sredinu, otvori se, disk
-    (nacrtan kodom od slike i loga igre, bez skenova) izađe i zavrti se, kutija nestane, pa disk legne i ode.
-    Oko 3,8 s, dok piše "starting game"; igra se za to vreme već pali, ništa je ne čeka.
+  - **Kutija se ne otvara** kad se igra pali i nema diska (Vuk, 2026-12-28: ta animacija je uklonjena, ni za jednu temu je ne vraćati).
+    Igra iz kutije se pali isto kao i svaka druga.
   - **I u Library** (Vuk, 2026-12-15), po izboru: Settings > Shelves > **Themes in the Library** (početno upaljeno, od kad postoji compact). Shelf sa
     temom i u Library stoji u svojim kutijama, sa kućicom ili štiklom u uglu kutije; pozadine teme tu nema, jer je
     na ekranu više shelfova odjednom. Dok je upaljeno, temu može da dobije i shelf koji nije pinovan.

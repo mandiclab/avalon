@@ -113,9 +113,6 @@ function themeFrom(addon: Addon, theme: ShelfTheme): ShelfTheme {
       ...box,
       front: url(box.front),
       spine: url(box.spine),
-      lid: url(box.lid),
-      tray: url(box.tray),
-      disc: box.disc && { ...box.disc, face: url(box.disc.face) },
     },
   };
 }

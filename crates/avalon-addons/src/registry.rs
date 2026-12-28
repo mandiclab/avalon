@@ -430,8 +430,7 @@ mod tests {
         };
         write(
             r#"{ "id": "box", "name": "Box", "scene": "box.html",
-                 "case": { "width": 130, "height": 190, "depth": 14, "art": [0, 20, 130, 170],
-                           "disc": { "diameter": 120, "center": [65, 95] } } }"#,
+                 "case": { "width": 130, "height": 190, "depth": 14, "art": [0, 20, 130, 170] } }"#,
         );
         let mut addons = Addons::load(&root.join("data")).unwrap();
         let addon = addons.link(&source).unwrap();

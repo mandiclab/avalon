@@ -5,27 +5,24 @@
 
 import { say } from "./lang";
 
-/** A box a game stands in, every length in millimetres. It opens like a book, on its left. */
+/** A box a game stands in, every length in millimetres. */
 export interface Case {
   width: number;
   height: number;
   depth: number;
   /** Its height on the shelf, 1 being that of a plain cover. */
   size: number;
-  /** How far its corners are rounded where it opens, away from the spine. */
+  /** How far its corners are rounded on the side away from the spine. */
   round: number;
   /** The colour it is moulded in (CSS): seen where no picture covers it. */
   plastic: string;
   /** Where the game's cover lies on the front: left, top, width, height. */
   art: readonly [number, number, number, number];
-  /** Pictures (URLs): over the cover, on the spine, inside the lid, under the disc. */
+  /** Pictures (URLs): over the cover, on the spine. */
   front: string | null;
   spine: string | null;
-  lid: string | null;
-  tray: string | null;
   /** The game's name down the spine. */
   title: SpineTitle | null;
-  disc: Disc | null;
 }
 
 export interface SpineTitle {
@@ -37,15 +34,6 @@ export interface SpineTitle {
   /** CSS; null: avalon's own. */
   font: string | null;
   weight: number | null;
-}
-
-export interface Disc {
-  diameter: number;
-  /** Its middle in the tray, from the top left. */
-  center: readonly [number, number];
-  /** Printed under `face`: the game's art with its logo, or the logo alone. */
-  print: "art" | "logo";
-  face: string | null;
 }
 
 export interface ShelfTheme {
@@ -77,10 +65,7 @@ const CASES: ShelfTheme = {
     art: [2, 2, 125, 186],
     front: null,
     spine: null,
-    lid: null,
-    tray: null,
     title: { top: 14, length: 162, ink: "#f4f4f5", size: null, font: null, weight: null },
-    disc: { diameter: 118, center: [64.5, 95], print: "art", face: null },
   },
 };
 

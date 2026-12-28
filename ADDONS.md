@@ -135,8 +135,8 @@ a sound.
 A shelf pinned on Home can wear a theme: its games stand in boxes, and a scene
 fills the screen behind them. The user picks one in the shelf's options,
 **Shelf theme**. A theme needs no code, only pictures and their places, in
-`addon.json`; avalon draws it, turns the boxes, and opens one to take the disc
-out when its game starts. Themes come and go with the addon's switch.
+`addon.json`; avalon draws it and turns the boxes. Themes come and go
+with the addon's switch.
 
 ```json
 "shelfThemes": [
@@ -153,10 +153,7 @@ out when its game starts. Themes come and go with the addon's switch.
       "art": [2.5, 20, 125.5, 167],
       "front": "cases/front.svg",
       "spine": "cases/spine.svg",
-      "title": { "top": 63, "length": 106, "ink": "#0b0b0c", "size": 7.4, "font": "Arial, sans-serif", "weight": 700 },
-      "lid": "cases/lid.svg",
-      "tray": "cases/tray.svg",
-      "disc": { "diameter": 120, "center": [65, 95], "print": "art", "face": "cases/disc.svg" }
+      "title": { "top": 63, "length": 106, "ink": "#0b0b0c", "size": 7.4, "font": "Arial, sans-serif", "weight": 700 }
     }
   }
 ]
@@ -186,20 +183,17 @@ Only `id` and `name` are needed.
   (1 unless given).
 - `case`: the box; plain covers without it. Every length is in millimetres.
   - `size`: its height on the shelf, 1 (the default) being a plain cover's.
-  - `round`: how far its corners are rounded on the side it opens (none unless
+  - `round`: how far its corners are rounded away from the spine (none unless
     given).
   - `plastic`: the colour it is moulded in (CSS), seen where no picture is.
   - `art`: where the game's cover lies on the front: left, top, width, height.
     It fills that room, cut to fit.
   - `front` is drawn over the cover (leave its place clear), `spine` down the
     left side (its left edge is the back of the box; with compact shelves it is
-    all that is seen of a game that is not chosen), `lid` inside the lid and
-    `tray` under the disc. Each fills its side.
+    all that is seen of a game that is not chosen). Each fills its side.
   - `title`: the game's name down the spine: from `top`, `length` long. A name
     too long for that is written smaller. `size`, `font` (CSS, of the computer's
     own fonts) and `weight` are avalon's own unless given.
-  - `disc`: `print` is `art` (the game's art and logo) or `logo`, and `face` is
-    drawn over it. Without a disc the box does not open.
 
 SVG suits every picture. An SVG here cannot use fonts other than the
 computer's own: draw its words as lines.

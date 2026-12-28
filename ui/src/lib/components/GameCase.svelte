@@ -3,24 +3,22 @@
   import { imageSources } from "../api";
   import type { Cursor } from "../cursors.svelte";
   import { downloads } from "../downloads.svelte";
-  import { duration, easing } from "../motion";
+  import { duration } from "../motion";
   import type { Case } from "../shelfThemes.svelte";
   import type { Game } from "../types";
   import { played } from "../versions";
   import Badge from "./Badge.svelte";
   import FallbackImage from "./FallbackImage.svelte";
-  import GameDisc from "./GameDisc.svelte";
   import PlaceIcon from "./PlaceIcon.svelte";
   import SpineName from "./SpineName.svelte";
 
   // A game in its box, a real one in space: a front with the game's cover and
   // a spine with its name. On the shelf it stands turned aside, spine showing
   // (or with nothing but the spine to you, as on a real one: `shelved`);
-  // chosen, it turns to you. `open()` opens it and takes the disc out (what is
-  // inside is only there with `opens`). Its height comes from --cover-height.
+  // chosen, it turns to you. Its height comes from --cover-height.
   //
-  // Only transforms and opacity move, and each side is one flat picture, so
-  // the box is drawn once and turned by the GPU.
+  // Only transforms move, and each side is one flat picture, so the box is
+  // drawn once and turned by the GPU.
   interface Props {
     /** None: an empty box with a + where the cover goes, for adding a game to the shelf. */
     game: Game | null;
@@ -35,14 +33,12 @@
     faced?: boolean;
     /** Steam is opening its install dialog. */
     pulsing?: boolean;
-    /** It can be opened: what is inside is drawn too. */
-    opens?: boolean;
     /** The sign in the corner of its front, and which (Badge). */
     marked?: boolean;
     mark?: "home" | "tick";
   }
 
-  let { game, box, chosen = false, frames = [], shelved = false, faced = true, pulsing = false, opens = false, marked = false, mark = "home" }: Props = $props();
+  let { game, box, chosen = false, frames = [], shelved = false, faced = true, pulsing = false, marked = false, mark = "home" }: Props = $props();
 
   /** The + of an empty box, as a share of --cover-height: as large as on a tile of the home row. */
   const PLUS_SIZE = 0.227;
@@ -60,71 +56,6 @@
     const timer = setTimeout(() => (turning = false), duration.glide);
     return () => clearTimeout(timer);
   });
-
-  let body: HTMLElement;
-  let shadow: HTMLElement;
-  let lid: HTMLElement;
-  let fold = $state<HTMLElement>();
-  let disc = $state<HTMLElement>();
-  let platter = $state<HTMLElement>();
-
-  /**
-   * The lid swings open, the disc comes out and spins up towards you, the box
-   * goes, and the disc lies down and slides away. Resolves once it is gone.
-   */
-  export async function open(): Promise<void> {
-    if (!disc || !platter || !fold || !box.disc) return;
-    const unit = body.offsetHeight / box.height;
-    const hold = { fill: "forwards" } as const;
-    const half = (box.width / 2) * unit;
-    // Open, a box is twice as wide: it moves over, so both halves are in the middle.
-    body.animate([{ transform: "rotateY(var(--turn))" }, { transform: `translateX(${half}px) rotateY(0deg)` }], {
-      duration: 900,
-      delay: 250,
-      easing: easing.descent,
-      ...hold,
-    });
-    lid.animate([{ transform: "none" }, { transform: "rotateY(-164deg)" }], {
-      duration: 950,
-      delay: 300,
-      easing: easing.descent,
-      ...hold,
-    });
-    fold.animate([{ transform: "translateZ(calc(var(--depth) / -2)) scaleX(0)" }, { transform: "translateZ(calc(var(--depth) / -2))" }], {
-      duration: 950,
-      delay: 300,
-      easing: easing.descent,
-      ...hold,
-    });
-    // Out of the tray to the middle of the screen, a little nearer, upright.
-    const [x, y] = box.disc.center;
-    const middle = `translate3d(${-half + (box.width / 2 - x) * unit}px, ${(box.height / 2 - y) * unit}px, ${75 * unit}px)`;
-    disc.animate([{ transform: "none" }, { transform: `translateZ(${40 * unit}px)`, offset: 0.35 }, { transform: middle }], {
-      duration: 1000,
-      delay: 1150,
-      easing: easing.descent,
-      ...hold,
-    });
-    platter.animate([{ transform: "none" }, { transform: "rotate(1620deg)" }], {
-      duration: 2600,
-      delay: 1250,
-      easing: "cubic-bezier(0.5, 0, 0.75, 0.75)",
-      ...hold,
-    });
-    for (const side of [shadow, ...body.querySelectorAll(".side")])
-      side.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, delay: 1650, easing: easing.leave, ...hold });
-    // Flat, as a drive takes it, and away.
-    const flat = `translate3d(${-half + (box.width / 2 - x) * unit}px, ${(box.height / 2 - y + 62) * unit}px, ${20 * unit}px) rotateX(80deg)`;
-    const leaving = disc.animate([{ transform: `${middle} rotateX(0deg)` }, { transform: flat }], {
-      duration: 850,
-      delay: 2900,
-      easing: easing.descent,
-      ...hold,
-    });
-    disc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: 3370, easing: easing.leave, ...hold });
-    // Taken off the screen midway, it is simply over.
-    await leaving.finished.catch(() => {});
-  }
 </script>
 
 <div
@@ -139,8 +70,8 @@
   style:--round={mm(box.round)}
   style:--plastic={box.plastic}
 >
-  <div class="shadow" bind:this={shadow}></div>
-  <div class="body" bind:this={body}>
+  <div class="shadow"></div>
+  <div class="body">
     <div class="side spine">
       {#if box.spine}<img src={box.spine} alt="" />{/if}
       {#if box.title && game}
@@ -151,29 +82,7 @@
       <div class="shade"></div>
     </div>
 
-    {#if opens && game}
-      <!-- The spine laid flat, once the box is open: it joins the two halves. -->
-      <div class="side fold" bind:this={fold}></div>
-      <div class="side tray">
-        {#if box.tray}<img src={box.tray} alt="" />{/if}
-      </div>
-      {#if box.disc}
-        {@const { diameter, center } = box.disc}
-        <div
-          class="disc"
-          style:width={mm(diameter)}
-          style:height={mm(diameter)}
-          style:left={mm(center[0] - diameter / 2)}
-          style:top={mm(center[1] - diameter / 2)}
-          bind:this={disc}
-        >
-          <GameDisc {game} disc={box.disc} bind:platter />
-        </div>
-      {/if}
-    {/if}
-
-    <div class="lid" bind:this={lid}>
-      {#if faced || turning}
+    {#if faced || turning}
       <div class="side front">
         <div
           class="art"
@@ -206,13 +115,7 @@
       {#each frames as { id, colour, frame }, i (id)}
         <span class="cursor-line" data-frame={frame} style:--cursor={colour} style:margin="{-0.7 * i}vh" transition:fade={{ duration: duration.micro }}></span>
       {/each}
-      {/if}
-      {#if opens}
-        <div class="side inside">
-          {#if box.lid}<img src={box.lid} alt="" />{/if}
-        </div>
-      {/if}
-    </div>
+    {/if}
   </div>
 </div>
 
@@ -221,15 +124,14 @@
     --turn: 34deg;
     position: relative;
     flex: none;
-    perspective: var(--perspective, 130vh);
+    perspective: 130vh;
   }
 
   .case.chosen {
     --turn: 18deg;
   }
 
-  .body,
-  .lid {
+  .body {
     position: absolute;
     inset: 0;
     transform-style: preserve-3d;
@@ -244,10 +146,6 @@
      would be; a hair past straight, so the front is out of sight from the middle of that place. */
   .shelved .body {
     transform: translateX(calc(var(--depth) / 2 - 50%)) translateZ(calc(var(--half) * -1)) rotateY(95deg);
-  }
-
-  .lid {
-    transform-origin: left;
   }
 
   .side {
@@ -265,12 +163,8 @@
     height: 100%;
   }
 
-  .front,
-  .tray {
-    border-radius: 0 var(--round) var(--round) 0;
-  }
-
   .front {
+    border-radius: 0 var(--round) var(--round) 0;
     transform: translateZ(calc(var(--depth) / 2));
   }
 
@@ -278,30 +172,6 @@
   .cursor-line {
     transform: translateZ(calc(var(--depth) / 2 + 1px));
     backface-visibility: hidden;
-  }
-
-  .inside {
-    border-radius: var(--round) 0 0 var(--round);
-    transform: translateZ(calc(var(--depth) / 2)) rotateY(180deg);
-  }
-
-  .tray {
-    transform: translateZ(calc(var(--depth) / -2));
-  }
-
-  .fold {
-    left: calc(var(--depth) * -1);
-    right: auto;
-    width: calc(var(--depth) + 1px);
-    background: linear-gradient(to right, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.5)) var(--plastic);
-    transform-origin: right;
-    transform: translateZ(calc(var(--depth) / -2)) scaleX(0);
-  }
-
-  .disc {
-    position: absolute;
-    /* In the tray, just above its floor. `open()` moves it from there. */
-    translate: 0 0 calc(var(--depth) / -2 + var(--mm) * 3);
   }
 
   /* From the back edge to the front one, down the left side. */
