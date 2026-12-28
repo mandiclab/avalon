@@ -202,7 +202,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     kopije, pa je tu odmah. Kad se lista brzo, teku samo boje, a izoštri se ona na kojoj se stane. Isto i kad se otvore iz feeda.
     Slika drugog oblika (4:3) ima sa strane svoje zamućene boje umesto crnih traka.
   - **Opcije na strani:** Quit game (samo dok igra radi, pita "Are you sure?", pa zatvori igru kao X na
-    prozoru), Change artwork, Manual (ili "Add a manual" ako ga igra nema), Move (na redu i na shelfu u Library), Hide game, Properties in Steam,
+    prozoru), Change artwork, Rename, Manual (ili "Add a manual" ako ga igra nema), Move (na redu i na shelfu u Library), Hide game, Properties in Steam,
     Verify files, Uninstall (poslednja tri otvaraju Steam). Za Move i Hide se strana prvo zatvori.
   - **Change artwork:** Cover, Background ili Logo. Svaki otvara mrežu slika (Vuk, 2026-12-23): prvo mesto je "From this
     computer", a ostalo su slike koje su igrači napravili, sa **SteamGridDB**-a (samo mirne, bez nsfw, u obliku koji avalon koristi).
@@ -211,6 +211,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     Bez ključa na drugom mestu stoji "From SteamGridDB, with a free key". Sa ovog računara: avalon pravi svoju kopiju
     (`artwork` u njegovom folderu), važi svuda u avalonu, a Steamove slike se ne diraju. "Use Steam's
     own" vraća Steamove.
+  - **Rename** (Vuk, 2026-12-28: imena na Steamu nisu ujednačena, „negde je Grand Theft Auto: a neki bez dvotačke"): otvara avalonovu
+    tastaturu sa imenom koje igra sada ima. Novo ime važi svuda u avalonu (Home, Library, pretraga, feed, svemir, trofeji, overlay, telefon) i po njemu
+    se igra ređa po azbuci; Steam za njega ne zna, a ulazi u backup. "Use Steam's own" (samo kad je ime promenjeno) ili prazno polje vraća
+    Steamovo. Logo je slika i ne menja se. Folder igre u Game Music ostaje po Steamovom imenu, da pesme ne nestanu.
   - **Manual** (Vuk, 2026-12-16: da se uputstvo igre čita u avalonu i lista kao sveska): knjižica sa
     omotom igre u drugom nivou; A je otvori preko zamagljene pozadine, bez sata i profila.
     - Levo/desno lista **list po list**: papir se savija kao pravi, sa senkom i debljinom listova, a

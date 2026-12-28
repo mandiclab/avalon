@@ -1,12 +1,12 @@
 use std::{
     collections::{BTreeMap, HashMap},
-    fs,
+    fs, mem,
     path::PathBuf,
 };
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Achievements, Error, Game, GameId, Result, Shelf, Version};
+use crate::{Achievements, Error, Game, GameId, Result, Shelf, Version, game::sort_by_title};
 
 /// The user's own arrangement, persisted as JSON: the games on the home screen,
 /// merged stats, hidden games, and how the sources' shelves are laid out.
@@ -19,6 +19,8 @@ pub struct Library {
     plays: BTreeMap<GameId, GameId>,
     /// Games the user hid: shown nowhere until restored in Settings.
     hidden: Vec<GameId>,
+    /// Games the user gave a name of their own.
+    names: BTreeMap<GameId, String>,
     shelves: ShelfLayout,
 }
 
@@ -85,6 +87,8 @@ struct LibraryFile {
     plays: BTreeMap<GameId, GameId>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     hidden: Vec<GameId>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    names: BTreeMap<GameId, String>,
     #[serde(default, skip_serializing_if = "ShelfLayout::is_empty")]
     shelves: ShelfLayout,
 }
@@ -103,6 +107,7 @@ impl Library {
                 merges: BTreeMap::new(),
                 plays: BTreeMap::new(),
                 hidden: Vec::new(),
+                names: BTreeMap::new(),
                 shelves: ShelfLayout::default(),
             },
             Err(e) => return Err(Error::io(&path, e)),
@@ -113,6 +118,7 @@ impl Library {
             merges: file.merges,
             plays: file.plays,
             hidden: file.hidden,
+            names: file.names,
             shelves: file.shelves,
         })
     }
@@ -138,6 +144,32 @@ impl Library {
             self.save()?;
         }
         Ok(())
+    }
+
+    /// Gives a game a name of the user's own; an empty one gives it back the
+    /// source's. The source itself is never told.
+    pub fn rename(&mut self, id: GameId, name: &str) -> Result<()> {
+        let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
+        if name.is_empty() {
+            self.names.remove(&id);
+        } else {
+            self.names.insert(id, name);
+        }
+        self.save()
+    }
+
+    /// `games` by the names the user gave them, sorted by title again.
+    pub fn with_names(&self, mut games: Vec<Game>) -> Vec<Game> {
+        if self.names.is_empty() {
+            return games;
+        }
+        for game in &mut games {
+            if let Some(name) = self.names.get(&game.id).filter(|name| **name != game.title) {
+                game.own_title = Some(mem::replace(&mut game.title, name.clone()));
+            }
+        }
+        sort_by_title(&mut games);
+        games
     }
 
     /// `games` without the hidden ones, merged stats applied.
@@ -422,6 +454,7 @@ impl Library {
             merges: self.merges.clone(),
             plays: self.plays.clone(),
             hidden: self.hidden.clone(),
+            names: self.names.clone(),
             shelves: self.shelves.clone(),
         };
         let json = serde_json::to_string_pretty(&file).expect("library is always serializable");
@@ -469,6 +502,7 @@ mod tests {
         Game {
             id: GameId::new("test", key),
             title: title.into(),
+            own_title: None,
             artwork: Artwork::default(),
             last_played,
             playtime: None,
@@ -588,6 +622,39 @@ mod tests {
         library.put_on_shelf(&y, id("a"), false).unwrap();
         library.put_on_shelf(&x, id("c"), true).unwrap();
         assert!(library.shelves.added.is_empty() && library.shelves.removed.is_empty());
+
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn games_go_by_the_names_given_to_them() {
+        let dir = std::env::temp_dir().join(format!("avalon-names-{}", std::process::id()));
+        let path = dir.join("library.json");
+        let id = |key: &str| GameId::new("test", key);
+        let available = || vec![game("a", "Alpha", None), game("b", "Beta", None)];
+        let titles = |library: &Library| -> Vec<(String, Option<String>)> {
+            library
+                .with_names(available())
+                .into_iter()
+                .map(|game| (game.title, game.own_title))
+                .collect()
+        };
+
+        let mut library = Library::load(&path).unwrap();
+        library.rename(id("a"), "  Gamma:  One ").unwrap();
+        library.rename(id("b"), "Beta").unwrap(); // as it is called anyway
+        let mut library = Library::load(&path).unwrap();
+        assert_eq!(
+            titles(&library),
+            [
+                ("Beta".into(), None),
+                ("Gamma: One".into(), Some("Alpha".into())),
+            ]
+        );
+
+        library.rename(id("a"), " ").unwrap();
+        let library = Library::load(&path).unwrap();
+        assert_eq!(titles(&library)[0], ("Alpha".into(), None));
 
         fs::remove_dir_all(dir).unwrap();
     }

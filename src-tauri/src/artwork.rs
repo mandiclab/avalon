@@ -194,6 +194,7 @@ mod tests {
         Game {
             id: GameId::new("steam", key),
             title: key.to_owned(),
+            own_title: None,
             artwork: Artwork::default(),
             last_played: None,
             playtime: None,

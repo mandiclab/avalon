@@ -237,7 +237,7 @@ export class Labels {
   }
 
   private measure(label: Label): number {
-    const key = `${label.id}:${label.line}`;
+    const key = `${label.id}:${label.title}:${label.line}`;
     let width = this.widths.get(key);
     if (width === undefined) {
       const fonts = this.fonts();
@@ -291,7 +291,7 @@ function alignOf(side: Side): CanvasTextAlign {
   return side.startsWith("right") ? "left" : side.startsWith("left") ? "right" : "center";
 }
 
-const pictureKey = (label: Label, side: Side) => `${label.id}:${alignOf(side)}:${label.line}`;
+const pictureKey = (label: Label, side: Side) => `${label.id}:${alignOf(side)}:${label.title}:${label.line}`;
 
 /** Very long names end in an ellipsis. */
 function shorten(title: string): string {

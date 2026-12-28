@@ -236,6 +236,8 @@ export const en = {
     version: "Version to play and install",
     playStarts: "Play and Install are for",
     versionAbout: (title: string) => `The cover, hours and achievements stay with ${title}`,
+    rename: "Rename",
+    renameAbout: (own: string) => `Steam calls it ${own}. The new name is only in avalon.`,
     artwork: "Change artwork",
     cover: "Cover",
     background: "Background",

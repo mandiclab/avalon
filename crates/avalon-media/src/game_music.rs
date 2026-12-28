@@ -8,7 +8,8 @@
 //! ```
 //!
 //! avalon makes the folders and brings no songs. Case, spaces and punctuation
-//! in a folder's name do not matter.
+//! in a folder's name do not matter. The name is the source's: a game renamed
+//! in avalon keeps its folder.
 
 use std::{
     collections::HashMap,
@@ -46,7 +47,7 @@ pub struct GameSongs {
 pub fn songs(root: &Path, games: &[Game]) -> Vec<GameSongs> {
     let folders = folders(root);
     let of = |game: &Game| {
-        let folder = folders.get(&simplified(&game.title))?;
+        let folder = folders.get(&simplified(game.source_title()))?;
         let songs = GameSongs {
             game: game.id.to_string(),
             folder: folder.clone(),
@@ -67,7 +68,7 @@ pub fn songs(root: &Path, games: &[Game]) -> Vec<GameSongs> {
 pub fn make_folders(root: &Path, games: &[Game]) -> io::Result<()> {
     let there = folders(root);
     for game in games.iter().filter(|game| game.installed) {
-        let simple = simplified(&game.title);
+        let simple = simplified(game.source_title());
         if simple.is_empty() {
             continue;
         }
@@ -75,7 +76,7 @@ pub fn make_folders(root: &Path, games: &[Game]) -> io::Result<()> {
             there
                 .get(&simple)
                 .cloned()
-                .unwrap_or_else(|| folder_name(&game.title)),
+                .unwrap_or_else(|| folder_name(game.source_title())),
         );
         for part in [THEME, SOUNDTRACK, USER_TRACKS] {
             fs::create_dir_all(folder.join(part))?;
@@ -137,6 +138,8 @@ fn folder_name(title: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::mem;
+
     use super::*;
 
     fn game(id: &str, title: &str, installed: bool) -> Game {
@@ -199,6 +202,9 @@ mod tests {
             game("steam:2", "Empty", true),
             game("steam:3", "None", true),
         ];
+        // Renamed by the user, it is still found by its own name.
+        let mut games = games;
+        games[0].own_title = Some(mem::replace(&mut games[0].title, "GTA 3".into()));
         let found = songs(&root, &games);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].game, "steam:1");

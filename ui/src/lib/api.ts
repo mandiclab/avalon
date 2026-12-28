@@ -42,6 +42,8 @@ export const api = {
   hideGame: (id: GameId) => invoke<Game[]>("hide_game", { id }),
   /** Returns the games still hidden. */
   unhideGame: (id: GameId) => invoke<Game[]>("unhide_game", { id }),
+  /** Another name for it, in avalon only; an empty one gives it back the source's. */
+  renameGame: (id: GameId, name: string) => invoke<void>("rename_game", { id, name }),
   shelves: () => invoke<Shelf[]>("shelves"),
   reorderShelves: (ids: string[]) => invoke<Shelf[]>("reorder_shelves", { ids }),
   setShelfHidden: (id: string, hidden: boolean) => invoke<Shelf[]>("set_shelf_hidden", { id, hidden }),

@@ -292,6 +292,9 @@ pub enum Manage {
 pub struct Game {
     pub id: GameId,
     pub title: String,
+    /// What its source calls it, where the user gave it a name of their own.
+    #[serde(default)]
+    pub own_title: Option<String>,
     pub artwork: Artwork,
     /// Unix timestamp (seconds) of the last session, if known.
     pub last_played: Option<u64>,
@@ -317,6 +320,18 @@ pub struct Game {
     /// Ready to play. Owned games that are not installed are still listed, so
     /// they can be installed from the launcher.
     pub installed: bool,
+}
+
+impl Game {
+    /// What its source calls it, whatever the user named it.
+    pub fn source_title(&self) -> &str {
+        self.own_title.as_deref().unwrap_or(&self.title)
+    }
+}
+
+/// A to Z, as every list of games is.
+pub(crate) fn sort_by_title(games: &mut [Game]) {
+    games.sort_by_cached_key(|game| game.title.to_lowercase());
 }
 
 /// One of the copies of a game merged into one (an original, its remaster).

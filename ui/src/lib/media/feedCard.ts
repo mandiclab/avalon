@@ -55,6 +55,7 @@ const ideaKey = ({ id }: Series) => `series ${id}`;
 export const seriesAsGame = (series: Series): Game => ({
   id: ideaKey(series),
   title: nameOf(series),
+  ownTitle: null,
   artwork: { cover: series.poster, hero: series.background, logo: series.about?.logo ? [{ kind: "url", value: series.about.logo }] : [], custom: false },
   lastPlayed: null,
   playtime: null,

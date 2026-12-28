@@ -66,6 +66,7 @@ macro_rules! handler {
             commands::hidden_games,
             commands::hide_game,
             commands::unhide_game,
+            commands::rename_game,
             commands::shelves,
             commands::reorder_shelves,
             commands::set_shelf_hidden,

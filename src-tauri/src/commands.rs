@@ -71,11 +71,17 @@ pub fn unhide_game(state: State<'_, AppState>, id: GameId) -> CommandResult<Vec<
     hidden_games(state)
 }
 
+/// Gives a game another name, in avalon only; an empty one gives it back the source's.
+#[tauri::command(async)]
+pub fn rename_game(state: State<'_, AppState>, id: GameId, name: String) -> CommandResult<()> {
+    Ok(lock(&state).rename(id, &name)?)
+}
+
 /// The sources' shelves as the user arranged them (hidden shelves included,
 /// marked), holding the ids of owned games that are not hidden.
 #[tauri::command(async)]
 pub fn shelves(state: State<'_, AppState>) -> CommandResult<Vec<ArrangedShelf>> {
-    let games = state.catalog.games()?;
+    let games = named_games(&state)?;
     Ok(lock(&state).arrange_shelves(state.catalog.shelves(), &games))
 }
 
@@ -319,9 +325,15 @@ fn resolved_library(state: &AppState) -> CommandResult<Vec<Game>> {
 
 /// Every owned game, in the art the user chose for it where they did.
 fn games(state: &AppState) -> CommandResult<Vec<Game>> {
-    let mut games = state.catalog.games()?;
+    let mut games = named_games(state)?;
     state.art.dress(&mut games);
     Ok(games)
+}
+
+/// Every owned game by the name the user gave it, where they did, sorted by it.
+fn named_games(state: &AppState) -> CommandResult<Vec<Game>> {
+    let games = state.catalog.games()?;
+    Ok(lock(state).with_names(games))
 }
 
 /// A panic while holding the lock cannot leave the library half-written

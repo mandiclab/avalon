@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use crate::{
     Achievement, Download, Error, Game, GameDetails, GameId, GameSource, Manage, PatchNotes,
-    Profile, Result, Shelf, Storage, StorePage, Wishlist,
+    Profile, Result, Shelf, Storage, StorePage, Wishlist, game::sort_by_title,
 };
 
 /// Every registered [`GameSource`] behind a single interface.
@@ -26,7 +26,7 @@ impl Catalog {
         for source in &self.sources {
             games.extend(source.games()?);
         }
-        games.sort_by_cached_key(|game| game.title.to_lowercase());
+        sort_by_title(&mut games);
         Ok(games)
     }
 

@@ -44,6 +44,8 @@ export interface Room {
 export interface Game {
   id: GameId;
   title: string;
+  /** What its source calls it, where the user gave it a name of their own. */
+  ownTitle: string | null;
   artwork: Artwork;
   lastPlayed: number | null;
   /** Minutes played in total, if known. */

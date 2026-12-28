@@ -893,6 +893,7 @@ mod tests {
         Game {
             id: id(key),
             title: key.to_owned(),
+            own_title: None,
             artwork: Artwork::default(),
             last_played: Some(CLOCK.now - DAY),
             playtime: Some(hours * 60),

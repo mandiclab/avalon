@@ -36,6 +36,7 @@ export async function readWishlist(): Promise<void> {
 export const asGame = ({ game, title, artwork }: Wished): Game => ({
   id: game,
   title,
+  ownTitle: null,
   artwork,
   lastPlayed: null,
   playtime: null,

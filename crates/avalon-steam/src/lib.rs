@@ -177,6 +177,7 @@ impl GameSource for SteamSource {
         let game = |app_id: u32, title: String, last_played: Option<u64>, installed| Game {
             id: GameId::new(SOURCE_NAME, &app_id.to_string()),
             title,
+            own_title: None,
             artwork: art(app_id),
             // The account's own record covers games that are not installed (any more).
             last_played: last_played.max(playtime.get(&app_id).and_then(|played| played.last)),

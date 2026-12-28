@@ -231,6 +231,8 @@ export const sr: Texts = {
     version: "Koja se pali i instalira",
     playStarts: "Koja se pali i instalira?",
     versionAbout: (title) => `Omot, sati i dostignuća ostaju na igri ${title}`,
+    rename: "Preimenuj",
+    renameAbout: (own) => `Na Steamu se zove ${own}. Novo ime važi samo u avalonu.`,
     artwork: "Promeni omot i slike",
     cover: "Omot",
     background: "Pozadina",

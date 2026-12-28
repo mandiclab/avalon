@@ -33,6 +33,7 @@
   import Menu, { type MenuOption } from "./lib/components/Menu.svelte";
   import ArtworkPicker from "./lib/components/ArtworkPicker.svelte";
   import GalleryKey from "./lib/components/GalleryKey.svelte";
+  import Rename from "./lib/components/Rename.svelte";
   import { KEY_PAGE } from "./lib/gallery.svelte";
   import MiniPlayer from "./lib/components/MiniPlayer.svelte";
   import ShelfScene from "./lib/components/ShelfScene.svelte";
@@ -143,6 +144,8 @@
   let quitting = $state(false);
   /** Another picture for a game is being chosen (Change artwork). */
   let picking = $state.raw<{ game: Game; kind: ArtworkKind } | null>(null);
+  /** The game being given another name (its page's options). */
+  let renaming = $state.raw<Game | null>(null);
   /** The key of SteamGridDB is being written. */
   let givingKey = $state(false);
   // The shelf whose options are open (Shelves: Move, Pin to home), if any.
@@ -261,7 +264,7 @@
   // going out at once.
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
-    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || languageMenu || speaking !== null || backupMenu || picking !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || languageMenu || speaking !== null || backupMenu || picking !== null || renaming !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
   const covering = $derived(!stage.journey && (menuOpen || optionsOpen || searching || dark));
   // Behind every screen but Home the scene steps back, so what is being set or
@@ -907,6 +910,7 @@
       : []),
     ...versionOption(game),
     { label: say.game.artwork, icon: ICONS.artwork, run: () => (pageMenu = "artwork") },
+    { label: say.game.rename, icon: ICONS.rename, run: () => startRename(game) },
     pageManual
       ? { label: say.common.manual, icon: ICONS.manual, run: () => (pageMenu = "manual") }
       : { label: say.game.addManual, icon: ICONS.manual, run: () => chooseManual(game) },
@@ -995,6 +999,24 @@
     run(async () => {
       await api.artworkReset(game.id);
       await refresh();
+    });
+  }
+
+  function startRename(game: Game) {
+    cue("enter");
+    pageMenu = null;
+    renaming = game;
+  }
+
+  /** Another name goes everywhere at once: its place A to Z is another one too. */
+  function rename(game: Game, name: string) {
+    renaming = null;
+    if (name === game.title || (!name && game.ownTitle === null)) return cue("menuClose");
+    cue("add");
+    run(async () => {
+      await api.renameGame(game.id, name);
+      await refresh();
+      showShelves(await api.shelves());
     });
   }
 
@@ -1102,6 +1124,8 @@
     manual: "M12 6.5L4 4.5v13l8 2 8-2v-13zM12 6.5v13",
     choose: "M3 5.5h6l2 2.5h10v11H3z",
     logo: "M4 6h16M12 6v13",
+    // A pencil.
+    rename: "M4 20l1.2-4.8L16.5 3.9l3.6 3.6L8.8 18.8zM14 6.4l3.6 3.6",
     reset: "M4 5v5h5M4.5 10a8 8 0 1 1-.5 4",
     // A box seen from its corner.
     theme: "M4 6l6-2.5v17L4 18zM10 3.5h10v17H10",
@@ -1409,7 +1433,7 @@
     menuOpen = viewMenu = searching = false;
     gameMenu = pageMenu = shelfMenu = themeMenu = versionMenu = screenMenu = null;
     outputMenu = languageMenu = backupMenu = givingKey = wishSortMenu = false;
-    picking = browserMenu = mediaMenu = null;
+    picking = renaming = browserMenu = mediaMenu = null;
   }
 
   /** The computer sleeps, avalon as it is: once the menu has gone, so waking is not into it. */
@@ -2245,6 +2269,14 @@
       cue("leave");
       picking = null;
     }}
+  />
+{/if}
+
+{#if renaming}
+  <Rename
+    game={renaming}
+    onName={(name) => renaming && rename(renaming, name)}
+    onClose={() => (renaming = null)}
   />
 {/if}
 
