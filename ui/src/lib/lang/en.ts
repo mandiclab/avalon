@@ -801,9 +801,14 @@ export const en = {
       isHigh: "High",
     },
     quiet: {
-      name: "Quiet screen",
-      about: "With nothing touched, only your space stays, and the camera flies through it",
+      name: "Screensaver",
+      about: "Comes when nothing is touched for a while. Any button brings you back",
       after: (minutes: number) => `After ${minutes} min`,
+    },
+    saver: {
+      name: "What it shows",
+      about: "Choose one and see it at once",
+      names: { space: "Your space", name: "The avalon name" },
     },
     screen: {
       name: "Screen",

@@ -2,7 +2,7 @@
   import { listen } from "@tauri-apps/api/event";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onMount, tick, untrack } from "svelte";
-  import { cubicOut } from "svelte/easing";
+  import { cubicInOut, cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { api, imageSources } from "./lib/api";
   import { backdropSources } from "./lib/images";
@@ -76,7 +76,9 @@
   import type { Programme } from "./lib/film/film";
   import Settings, { openOnUpdate } from "./lib/views/Settings.svelte";
   import { holdLamps, startLamps } from "./lib/lamplight";
-  import { watchQuiet } from "./lib/quiet.svelte";
+  import { rest, watchQuiet } from "./lib/quiet.svelte";
+  import { SAVER } from "./savers";
+  import { SAVERS } from "./savers/ids";
   import { DESIGNED_VOLUME, setSetting, settings, speak, spokeAnew } from "./lib/settings.svelte";
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { SHADE } from "./lib/sheet";
@@ -176,6 +178,7 @@
   let screenMenu = $state<"choose" | "keep" | null>(null);
   /** The menu with what sound can come out of (Settings > Audio). */
   let outputMenu = $state(false);
+  let saverMenu = $state(false);
   let languageMenu = $state(false);
   /** The language chosen: everything goes dark, and the page starts anew in it. */
   let speaking = $state<Language | null>(null);
@@ -276,7 +279,7 @@
 
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
-    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || languageMenu || speaking !== null || backupMenu || picking !== null || renaming !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || saverMenu || languageMenu || speaking !== null || backupMenu || picking !== null || renaming !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
   const covering = $derived(!stage.journey && (menuOpen || optionsOpen || searching || dark));
   // Behind every screen but Home the scene steps back, so what is being set or
@@ -284,7 +287,7 @@
   // behind lists, where only the theme's colours stay. Going away, or with a
   // game starting, it is itself again.
   const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden", "padLight", "controllers", "pairing", "phone", "downloads"];
-  const look = $derived((view === "home" && feedLevel === "closed") || goingAway || starting || stage.journey ? "clear" : LISTS.includes(view) ? "plain" : "soft");
+  const look = $derived((view === "home" && feedLevel === "closed") || goingAway || starting || stage.journey === "space" ? "clear" : LISTS.includes(view) ? "plain" : "soft");
   // It has settled once that long has passed since the look last changed, and,
   // out of focus, once the scene says it is there: gone through quickly, or with
   // a menu opened on its way, it gets there later.
@@ -324,7 +327,7 @@
   });
   $effect(() => setAside(aside));
   // Nobody sees what is chosen: its light stands still.
-  $effect(() => holdLamps(stage.away || stage.journey));
+  $effect(() => holdLamps(stage.away || stage.journey !== null));
   // What plays in the browser out of sight is silent for a game from its start.
   $effect(() => void hushWeb(starting !== null));
   $effect(() => {
@@ -435,6 +438,8 @@
     else if (asked.ask === "search" && !searching) travel("search");
   }
 
+  /** What covers the whole screen when nothing is touched; the space is there anyway. */
+  const Saver = $derived(stage.journey && SAVER[stage.journey]);
   // Not while something is being waited for: a controller, an answer, a game.
   const mayRest = $derived(power === "on" && stage.front && !stage.away && !starting && view !== "pairing" && view !== "phone" && screenMenu !== "keep");
   $effect(() => {
@@ -1151,6 +1156,8 @@
     // A speech bubble with an A in it.
     language: "M3.5 4h17v12.5H11L6.5 20.5v-4h-3zM9 13l3-7 3 7M10 10.8h4",
     // A loudspeaker.
+    // The moon.
+    saver: "M19.5 14.5A8.5 8.5 0 1 1 10 4a7 7 0 0 0 9.5 10.5z",
     output: "M4 9.5h4L13 5v14l-5-4.5H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11",
     // The orders of the wishlist: a percent sign, prices going up and down, a calendar, letters, a list.
     discount: "M18.5 5.5l-13 13M7.5 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M16.5 14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5",
@@ -1368,6 +1375,19 @@
       },
     }));
 
+  /** Chosen, it shows itself at once, until something is touched. */
+  const saverOptions = (): MenuOption[] =>
+    SAVERS.map((one) => ({
+      label: say.settings.saver.names[one],
+      icon: one === settings.saver ? ICONS.verify : ICONS.saver,
+      run: () => {
+        saverMenu = false;
+        setSetting("saver", one);
+        cue("add");
+        rest();
+      },
+    }));
+
   /** Downloads the new version, and avalon goes away for it. */
   async function update() {
     if (running) return showError(say.game.stillOn);
@@ -1456,7 +1476,7 @@
   function closeMenus() {
     menuOpen = viewMenu = searching = false;
     gameMenu = pageMenu = shelfMenu = themeMenu = versionMenu = screenMenu = null;
-    outputMenu = languageMenu = backupMenu = givingKey = wishSortMenu = false;
+    outputMenu = saverMenu = languageMenu = backupMenu = givingKey = wishSortMenu = false;
     picking = renaming = browserMenu = mediaMenu = null;
   }
 
@@ -1782,7 +1802,7 @@
 <ShelfScene scenes={pinnedScenes} />
 
 <!-- Everything there is to be seen but the scene, which is all there is with nothing touched for long. -->
-<div class="front" class:gone={stage.journey}>
+<div class="front" class:gone={stage.journey !== null}>
 <!-- A little darkness between the scene and every screen but Home. -->
 {#if look !== "clear"}
   <div class="shade" class:drawn={stage.sheet} style:background={SHADE} transition:fade={{ duration: duration.screen, easing: cubicOut }}></div>
@@ -1920,6 +1940,10 @@
             languageMenu = true;
           }}
           onOutput={openOutputs}
+          onSaver={() => {
+            cue("menuOpen");
+            saverMenu = true;
+          }}
           onGalleryKey={() => {
             cue("enter");
             givingKey = true;
@@ -2209,6 +2233,18 @@
   />
 {/if}
 
+{#if saverMenu}
+  <Menu
+    title={say.settings.saver.name}
+    options={saverOptions()}
+    start={SAVERS.indexOf(settings.saver)}
+    onClose={() => {
+      cue("menuClose");
+      saverMenu = false;
+    }}
+  />
+{/if}
+
 {#if languageMenu}
   <Menu
     title={say.asked.language}
@@ -2344,9 +2380,17 @@
   <div class="error" role="alert">{error}</div>
 {/if}
 </div>
+{#if Saver}
+  <div class="saver" in:fade={{ duration: duration.sleep, easing: cubicInOut }} out:fade={{ duration: duration.scene, easing: cubicOut }}><Saver /></div>
+{/if}
 <Pointer />
 
 <style>
+  .saver {
+    position: fixed;
+    inset: 0;
+  }
+
   .speaking {
     position: fixed;
     inset: 0;

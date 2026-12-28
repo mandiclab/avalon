@@ -19,17 +19,18 @@
   /** How much the deepest night darkens the theme. */
   const NIGHT_DEPTH = 0.45;
 
-  // A game's art, a film's or a shelf's scene covers the whole theme once it has faded in:
+  // A game's art, a film's, a shelf's scene or a saver covers the whole theme once it has faded in:
   // behind it nothing of the theme moves or is even drawn, and it is back the
   // moment that starts to leave (or a game starts, the quiet screen comes, or avalon goes away: then
   // the theme shows alone).
   let behind = $state(false);
   $effect(() => {
-    const alone = stage.starting || stage.journey || stage.power === "exit" || stage.power === "restart" || stage.power === "shutdown";
+    const alone = stage.starting || stage.journey === "space" || stage.power === "exit" || stage.power === "restart" || stage.power === "shutdown";
     const art = stage.artShows || stage.filmShows;
+    const saver = stage.journey !== null;
     behind = false;
-    if (alone || !(art || stage.sceneShows)) return;
-    const covered = setTimeout(() => (behind = true), art ? duration.scene : SCENE_READY_MS);
+    if (alone || !(saver || art || stage.sceneShows)) return;
+    const covered = setTimeout(() => (behind = true), saver ? duration.sleep : art ? duration.scene : SCENE_READY_MS);
     return () => clearTimeout(covered);
   });
   $effect(() => {

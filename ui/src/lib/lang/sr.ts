@@ -783,9 +783,14 @@ export const sr: Texts = {
       isHigh: "Visoka",
     },
     quiet: {
-      name: "Mirni ekran",
-      about: "Kad se ništa ne dira, ostaje samo tvoj svemir i kamera koja prolazi kroz njega",
+      name: "Čuvar ekrana",
+      about: "Dođe kad se neko vreme ništa ne dira. Bilo koje dugme te vraća",
       after: (minutes) => `Posle ${minutes} min`,
+    },
+    saver: {
+      name: "Šta prikazuje",
+      about: "Izaberi i odmah ga vidiš",
+      names: { space: "Tvoj svemir", name: "Ime avalon" },
     },
     screen: {
       name: "Ekran",

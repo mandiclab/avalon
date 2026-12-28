@@ -351,14 +351,18 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   traje, traka; pa "Downloaded, installing" dok Steam raspakuje, i "Waiting in Steam" dok čeka red), a ispod sve instalirane igre od
   najveće. A otvara stranicu igre, Options: Uninstall, Verify files, Properties, a kod skidanja Steamov ekran za pauzu i red
   (to radi samo Steam). Sve se čita sa diska; brzina je prosek poslednjih 30 s, jer Steam upisuje na nekoliko sekundi.
-- **Mirni ekran** (Vuk, 2026-12-23): Settings > Display > **Quiet screen**: posle 2, 5, 10 ili 20 minuta bez ijednog dodira (početno 5, može
-  i Off) sve nestane i ostane **samo svemir** (Vuk, 2026-12-27: bez sata i bez slika iz igara; „jedan prolaz, pa tranzicija, prolaz sa druge strane").
+- **Mirni ekran** (Vuk, 2026-12-23): Settings > Display > **Screensaver**: posle 2, 5, 10 ili 20 minuta bez ijednog dodira (početno 5, može
+  i Off) sve nestane i ostane ono što je izabrano u redu ispod, **What it shows** (Vuk, 2026-12-28); izbor se odmah i pokaže. Početno je **samo svemir** (Vuk, 2026-12-27: bez sata i bez slika iz igara; „jedan prolaz, pa tranzicija, prolaz sa druge strane").
   Ništa na njemu nikad ne stoji, pa čuva OLED.
   - To je film tvog svemira (`scenes/space/film.ts`): kamera nisko i polako prolazi pored planeta 75 s, u jednom potezu, bez stajanja. Ima dubinu:
     što je blizu veliko je i prolazi brže, što je daleko jedva se pomera. Poslednjih 7 s se pretapa u sledeći prolaz, sa druge strane sistema i u
     suprotnom smeru, i tako u krug. Visina, udaljenost i mesto prolaza su svaki put malo drugačiji.
   - Tema je u filmu upola tamnija, zvezde su sjajnije i bliže prolaze brže, a lutalice su i iznad i ispod ravni orbita.
-  - Počinje pretapanjem preko svemira sa Home (5 s). **Dodir samo budi**: prvi pritisak ne radi ništa drugo, film se za 0,65 s pretopi nazad, a sve je
+  - **Ime avalon** (Vuk, 2026-12-28): po ugledu na stare DVD plejere, ali sa našim imenom, jer je DVD logo zaštićen. Ime polako i pravo ide od ivice do
+    ivice po mraku i oko sebe baca malo svetla. Gde dodirne ivicu, ona na trenutak zasija, a ime dobije boju druge avalonove teme. Na svakih minut do tri
+    **stvarno** pogodi ćošak (putanja je tako izračunata, ne namešta se): odatle preko celog ekrana krene prsten svetla, a za njim se upale zvezde pa se ugase.
+    Kod: `ui/src/savers`; ono što se odbija je samo `bounce/Mark.svelte` i tu može da stoji bilo šta.
+  - Svemir počinje pretapanjem preko svemira sa Home (5 s). **Dodir samo budi**: prvi pritisak ne radi ništa drugo, film se za 0,65 s pretopi nazad, a sve je
     gde je bilo (i meni, i istraživanje svemira).
   - Ne dolazi preko igre, filma i browsera, ni dok se uparuje džojstik ili pita za ekran. Muzika i ambijent sviraju dalje.
   - Crta se kao i svemir na Home (60 na High, 30 na Low); ono ispod se ne crta uopšte. U 4K na RX 6600 od 14 do 23 % grafičke (Home je u istoj probi 13 %).
@@ -399,7 +403,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Nalazi po početku, po rečima, po početnim slovima ("gta v") i po izvođaču, bez obzira na kvačice i znakove.
   - Traži se samo u onome što avalon već zna: ništa se ne čita sa diska ni sa interneta dok se kuca.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
-  (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music i jačina plejera, dok ga nešto puni), **Game Music** (kutija sa notom; vidi **Game Music**), **Display** (ekran: Theme, Language, 24-hour clock, Quiet screen, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
+  (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music i jačina plejera, dok ga nešto puni), **Game Music** (kutija sa notom; vidi **Game Music**), **Display** (ekran: Theme, Language, 24-hour clock, Screensaver, What it shows, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
   (D-pad: Pair a controller, Vibration, Controller light, Full PlayStation controller over Bluetooth, Invert rotation), **System** (čip: Hidden games, Back up avalon, Restore a backup, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz

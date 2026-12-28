@@ -3,6 +3,7 @@
 
 import { isLanguage, language, savedLanguage, type Language } from "./lang";
 import { setPace, type Graphics } from "./pace";
+import { isSaver, type Saver } from "../savers/ids";
 import { isThemeId, type ThemeId } from "./themes";
 import { PAD_ROWS, PAD_ROW_STRENGTHS, type Dress } from "./input/pads";
 import { isOwn, type Own } from "./padLight";
@@ -72,6 +73,8 @@ export interface Settings {
   theme: ThemeId;
   /** Minutes with nothing touched until the quiet screen comes (quiet.svelte.ts); 0: never. */
   quietAfter: number;
+  /** What it shows then (savers). */
+  saver: Saver;
   /** How often avalon draws (pace.ts); null until it is found out what suits this computer (strength.ts). */
   graphics: Graphics | null;
 }
@@ -81,7 +84,7 @@ export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
 const PLAYER_VOLUME = 0.3;
 
-const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, gameMusic: true, gameMusicTheme: true, gameMusicSoundtrack: true, gameMusicUserTracks: true, gameMusicShuffle: false, gameMusicCorner: true, vibration: true, padLight: true, padOwn: false, padColour: [265, 100, 100], padRow: "nothing", padRowStrength: "medium", fullPads: false, clock24: true, invertRotation: false, addCards: true, trophiesOnHome: false, youtubeTv: false, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, feedSeries: true, mediaDetails: true, wishlistSort: "discount", language: "en", theme: "avalon", quietAfter: 5, graphics: null };
+const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, gameMusic: true, gameMusicTheme: true, gameMusicSoundtrack: true, gameMusicUserTracks: true, gameMusicShuffle: false, gameMusicCorner: true, vibration: true, padLight: true, padOwn: false, padColour: [265, 100, 100], padRow: "nothing", padRowStrength: "medium", fullPads: false, clock24: true, invertRotation: false, addCards: true, trophiesOnHome: false, youtubeTv: false, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, feedSeries: true, mediaDetails: true, wishlistSort: "discount", language: "en", theme: "avalon", quietAfter: 5, saver: "space", graphics: null };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());
@@ -136,6 +139,7 @@ function load(): Settings {
     if (!PAD_ROW_STRENGTHS.includes(loaded.padRowStrength)) loaded.padRowStrength = DEFAULTS.padRowStrength;
     if (!isLanguage(loaded.language)) loaded.language = DEFAULTS.language;
     if (typeof loaded.quietAfter !== "number") loaded.quietAfter = DEFAULTS.quietAfter;
+    if (!isSaver(loaded.saver)) loaded.saver = DEFAULTS.saver;
     if (loaded.graphics !== "high" && loaded.graphics !== "low") loaded.graphics = null;
     // A setting that was removed is forgotten for good.
     if (Object.keys(saved).some((key) => !(key in DEFAULTS))) localStorage.setItem(KEY, JSON.stringify(loaded));
