@@ -553,7 +553,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   avalon ugasi ekran, i oni onda sami odu na spavanje.
 - **Na početku je odmah avalon** (Vuk, 2026-12-28): mandiclab više ne stoji pre njega, paljenje je kakvo je i bilo. Naše oznake ne smeju
   da remete avalon, samo da ga začine.
-- **Znak mandiclab** (Vuk, 2026-12-28) je samo krunica, na jednom mestu u avalonu: na dnu Settings, po sredini ispod kolone kategorija, u prigušenoj
+- **Znak mandiclab** (Vuk, 2026-12-28) je samo krunica, na jednom mestu u avalonu: na dnu Settings, levo, uvučena koliko i ikonice kategorija iznad nje (po sredini kolone mu nije legla), u prigušenoj
   boji teksta (`MadeBy.svelte`). Uz nju nema ni imena ni verzije avalona. Predlozi sa belom krunicom na Home, u meniju, pri paljenju i pri
   pokretanju igre su odbijeni: napadno je i liči na reklamu. U instaleru (bočna slika prve i poslednje strane) i dalje piše mandiclab.
 - **Paljenje:** crn ekran, polako se pojavi **avalon** uz tihi zvuk paljenja, dok se iza

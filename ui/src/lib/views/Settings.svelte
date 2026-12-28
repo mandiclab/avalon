@@ -952,12 +952,9 @@
 
   .made-by {
     position: fixed;
-    left: var(--edge);
+    /* In line with the icons above it. */
+    left: calc(var(--edge) + 2.6vh);
     bottom: 4vh;
-    /* In the middle of the column above it. */
-    width: 30vh;
-    display: grid;
-    justify-items: center;
     font-size: 2.4vh;
     color: var(--text-dim);
   }
