@@ -103,7 +103,9 @@ img {
 }
 
 .framed::before,
+a-lamp i,
 .cursor-line {
+  --from: to bottom right;
   --rim: 0.24vh;
   --near: 80%;
   --half: 36%;
@@ -111,7 +113,7 @@ img {
   z-index: 2;
   border: var(--rim) solid;
   border-image: linear-gradient(
-      to bottom right,
+      var(--from),
       var(--cursor),
       color-mix(in srgb, var(--cursor) var(--near), transparent) 22%,
       color-mix(in srgb, var(--cursor) var(--half), transparent) 50%,
@@ -120,8 +122,49 @@ img {
     1;
 }
 
+a-lamp .right {
+  --from: to bottom left;
+}
+
+a-lamp .below {
+  --from: to top right;
+}
+
+/* Once the cursor has rested on it for a while, the lamp above it begins to sway
+   (lib/lamplight.ts): the same edge, lit from one side and then from the other. */
+.framed:is(.focused, .chosen)::before {
+  animation: rests 1ms 900ms;
+}
+
+@keyframes rests {
+}
+
+a-lamp,
+a-lamp i {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+a-lamp {
+  z-index: 2;
+  opacity: 0;
+  transition: opacity var(--motion-micro) var(--ease-out);
+}
+
+.framed:is(.focused, .chosen) > a-lamp {
+  opacity: 1;
+}
+
+/* The edge that stands still makes way for it. */
+:root:not([data-frame="glow"], [data-frame="corners"]) .framed:has(> a-lamp)::before {
+  opacity: 0;
+  transition: opacity 1600ms var(--ease-in-out);
+}
+
 /* In a player's colour there has to be more of it (lib/cursors.svelte.ts). A `.cursor-line` is another player's: the edge alone. */
 :root[data-coloured] .framed::before,
+:root[data-coloured] a-lamp i,
 .cursor-line {
   --rim: 0.4vh;
   --near: 92%;
@@ -129,7 +172,11 @@ img {
   --far: 62%;
 }
 
-/* The other two edges a controller can have. */
+/* The other two edges a controller can have; corners stand where they are. */
+:root[data-frame="corners"] a-lamp {
+  display: none;
+}
+
 :root[data-frame="glow"] .framed::before,
 .cursor-line[data-frame="glow"] {
   box-shadow:

@@ -75,6 +75,7 @@
   import type { Thing } from "./lib/search";
   import type { Programme } from "./lib/film/film";
   import Settings, { openOnUpdate } from "./lib/views/Settings.svelte";
+  import { holdLamps, startLamps } from "./lib/lamplight";
   import { watchQuiet } from "./lib/quiet.svelte";
   import { DESIGNED_VOLUME, setSetting, settings, speak, spokeAnew } from "./lib/settings.svelte";
   import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
@@ -322,6 +323,8 @@
     stage.quiet = aside || starting !== null;
   });
   $effect(() => setAside(aside));
+  // Nobody sees what is chosen: its light stands still.
+  $effect(() => holdLamps(stage.away || stage.journey));
   // What plays in the browser out of sight is silent for a game from its start.
   $effect(() => void hushWeb(starting !== null));
   $effect(() => {
@@ -486,6 +489,7 @@
     const onVisible = () => (hidden = document.hidden);
     document.addEventListener("visibilitychange", onVisible);
     const stopInput = startInput();
+    const stopLamps = startLamps();
     const stopWeb = watchWeb();
     const stopSongs = watchSongs();
     const stopGameMusic = watchGameMusic();
@@ -580,6 +584,7 @@
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("visibilitychange", onVisible);
       stopInput();
+      stopLamps();
       stopSongs();
       stopGameMusic();
       stopSharing();

@@ -1016,7 +1016,11 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
   pada odozgo levo, kao na pločicama i planetama, isto svuda u avalonu:
   - **Lice se obasja u svojoj boji**: boje zasijaju jače, crno ostaje crno. Važi za omote, slike i pločice u boji.
   - **Tanka linija po samoj ivici** (0,24vh, unutar nje, bez razmaka), najjača gore levo, a dole desno skoro nestane.
-  - **Meka senka** ga odvoji od pozadine, i malo poraste kao i do sada. Ništa se ne pomera dok stoji.
+  - **Meka senka** ga odvoji od pozadine, i malo poraste kao i do sada.
+  - **Dok kursor stoji, svetlo živi** (Vuk, 2026-12-28: „deluje kao slika i nije živo", a da ne bude „kao slot aparat"): posle 0,9 s lampa iznad
+    počne polako da se njiše, pa je linija najjača gore desno, pa opet gore levo, pa dole levo, i tako u krug za 14 s. Svetla nikad nema više
+    nego dok stoji, ništa ne trči po ivici i ništa ne prelazi preko slike. Ko prolazi brzo, ne vidi ga. Njiše se samo ono poslednje izabrano,
+    a dok avalona nema ili je mirni ekran, stoji. U kodu `lib/lamplight.ts`. Kod okvira Corners ga nema.
   - **Tamno staklo** (dugmad, redovi, kocke levog menija) obasja se iznutra bojom teme, iza teksta; na strani igre neutralno, da se
     boja teme ne meša sa slikom igre. Uninstall svetli crveno. Beli Play samo poraste i dobije mek beli sjaj.
   - Kontroler sa bojom daje liniji svoju boju i izgled (vidi **Kursor za svaki kontroler**).
@@ -1306,4 +1310,5 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
   oko 60 do 75 % na High u 1080p (feed u brzom kretanju). Na pravoj GT 1030 nije probano.
 - Svetlo na izabranom (2026-12-26, 1080p na 165 Hz, RX 6600, proba): dok miruje ne košta ništa, a u brzom kretanju kroz igre i feed oko
   3 % grafičke više nego beli okvir (red igara sa oko 9 na oko 11 %, feed sa 15 na 17 %), bez ijedne preskočene slike. Pomeranje senke i brže gašenje nisu merljivo pomogli.
+  Kad svetlo počne da se njiše (2026-12-28, 1080p na 60 Hz, RX 6600, proba): na Home i na igri nema merljive razlike, a u Settings, gde inače sve miruje, oko 1 %.
   Ako nova stvar ovo primetno podigne, nije gotova.
