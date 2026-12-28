@@ -15,6 +15,7 @@
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { cue } from "../audio";
+  import { AWAY_ICONS, STAY, sureOptions, type Away } from "../away";
   import { batteryWatch } from "../batteries.svelte";
   import SiteIcon from "../browser/SiteIcon.svelte";
   import { onAction, type Action } from "../input";
@@ -23,7 +24,7 @@
   import { duration, glide } from "../motion";
   import { openPlayers } from "../players.svelte";
   import { Led, takeSpots } from "../pointer.svelte";
-  import { EXIT, POWER, RESTART, SLEEP } from "../shapes";
+  import { RESTART } from "../shapes";
   import { readSound, setComputerVolume, sound, stepVolume } from "../sound.svelte";
   import type { GoingAway } from "../stage.svelte";
   import type { Game } from "../types";
@@ -57,20 +58,19 @@
 
   let { games, onTravel, onVisit, onPower, onSleep, front = null, onClose }: Props = $props();
 
-  type Away = GoingAway | "sleep";
   /** A cube goes by `cubeKey`. */
   type Key = "search" | "volume" | Part | Away | `${MenuCube["kind"]} ${string}`;
 
   const ACROSS = 4;
   /** From silence to all there is, as the computer's. */
   const LOUD_STEPS = 20;
-  const AWAY: { next: Away; icon: string; name: string }[] = [
-    { next: "sleep", icon: SLEEP, name: say.power.sleep },
-    { next: "restart", icon: RESTART, name: say.viewMenu.restart },
-    { next: "exit", icon: EXIT, name: say.viewMenu.exit },
-    { next: "shutdown", icon: POWER, name: say.viewMenu.shutdown },
+  const AWAY: { next: Away; name: string }[] = [
+    { next: "sleep", name: say.power.sleep },
+    { next: "restart", name: say.viewMenu.restart },
+    { next: "exit", name: say.viewMenu.exit },
+    { next: "shutdown", name: say.viewMenu.shutdown },
   ];
-  /** Where the cursor comes into the way out from the top of the menu: one press up and A leaves avalon. */
+  /** Where the cursor comes into the way out from the top of the menu: one press up is leaving avalon. */
   const EXIT_COLUMN = AWAY.findIndex(({ next }) => next === "exit");
 
   const batteries = batteryWatch();
@@ -119,6 +119,8 @@
   let carried = $state(false);
   let held = false;
   let asked = $state(false);
+  /** This way out was chosen: whether they are sure is asked first. */
+  let leaving = $state<Away | null>(null);
   /** The column the cursor keeps as it goes through the cubes. */
   let column = 0;
 
@@ -130,7 +132,7 @@
     [chosen, column] = [null, 0];
     // On what is heard, else where it was left.
     which = players.find(({ playing }) => playing)?.id ?? last;
-    [adding, carried, asked] = [null, false, false];
+    [adding, carried, asked, leaving] = [null, false, false, null];
     led.free();
     const stops = [
       onAction(handle),
@@ -199,12 +201,20 @@
       cue("remove");
       player?.close?.run();
       chosen = "play";
-    } else if (focus === "sleep") onSleep();
-    else if (focus === "exit" || focus === "restart" || focus === "shutdown") onPower(focus);
+    } else if (focus === "sleep" || focus === "exit" || focus === "restart" || focus === "shutdown") {
+      cue("menuOpen");
+      leaving = focus;
+    }
     else if (focus === "search") onTravel(focus);
     else if (cube?.kind === "place") onTravel(cube.id);
     else if (cube) onVisit(urlOf(cube));
   }
+
+  const stay = () => {
+    cue("menuClose");
+    leaving = null;
+  };
+  const goAway = (away: Away) => () => (away === "sleep" ? onSleep() : onPower(away));
 
   function carry(byTrigger: boolean) {
     if (!cube) return cue("bump");
@@ -401,9 +411,9 @@
     {/if}
 
     <ul class="out">
-      {#each AWAY as { next, icon, name } (next)}
+      {#each AWAY as { next, name } (next)}
         <li class="framed pane" class:focused={focus === next} data-spot={next}>
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={AWAY_ICONS[next]} /></svg>
           <span class="name">{name}</span>
         </li>
       {/each}
@@ -433,6 +443,9 @@
 </div>
 {#if asked}
   <div class="asked"><Menu title={cube && (cube.kind === "place" ? say.places[cube.id] : titleOf(cube))} options={cubeOptions} onClose={() => ((asked = false), cue("menuClose"))} /></div>
+{/if}
+{#if leaving}
+  <div class="asked"><Menu title={say.common.sure} options={sureOptions(leaving, goAway(leaving), stay)} start={STAY} onClose={stay} /></div>
 {/if}
 
 <style>

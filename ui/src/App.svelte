@@ -43,7 +43,8 @@
   import { APPS, type WebApp } from "./lib/browser/apps";
   import { closeWeb, hushWeb, pauseWeb, toggleWeb, watchWeb, web } from "./lib/browser/playing.svelte";
   import { forgetVisited, toggleSite, type Site } from "./lib/browser/sites.svelte";
-  import { EXIT, HIDE, OFF_HOME, POWER, RESTART, SHOW, SLEEP, TO_HOME } from "./lib/shapes";
+  import { AWAY_ICONS, STAY, sureOptions, type Away } from "./lib/away";
+  import { HIDE, OFF_HOME, RESTART, SHOW, TO_HOME } from "./lib/shapes";
   import Search from "./lib/components/Search.svelte";
   import TopBar from "./lib/components/TopBar.svelte";
   import GameGrid, { type GridSection } from "./lib/views/GameGrid.svelte";
@@ -123,6 +124,9 @@
   // The game running behind avalon (the overlay's Go to avalon leaves it there), if one is.
   let running = $state<Playing | null>(null);
   let menuOpen = $state(false);
+  /** A way out was chosen in it: it asks whether they are sure. And where its cursor starts. */
+  let asking = $state<Away | null>(null);
+  let menuStart = $state<Away>("exit");
   // The View button's menu (M), and whether it opened straight into the player.
   let viewMenu = $state(false);
   let searching = $state(false);
@@ -487,6 +491,7 @@
       if (power !== "on" || optionsOpen || starting) return;
       searching = viewMenu = false;
       cue(menuOpen ? "menuClose" : "menuOpen");
+      if (!menuOpen) [asking, menuStart] = [null, "exit"];
       menuOpen = !menuOpen;
     });
     // View opens its menu wherever you are, over whatever is open, and closes it.
@@ -1099,11 +1104,8 @@
 
   // Line icons on a 24 grid.
   const ICONS = {
-    exit: EXIT,
-    power: POWER,
     restart: RESTART,
     update: "M12 3v11M7.5 10l4.5 4.5 4.5-4.5M4 20h16",
-    sleep: SLEEP,
     merge: "M6 3v6l6 6v6M18 3v6l-6 6",
     unmerge: "M12 3v6l-6 6v6M12 9l6 6v6",
     play: "M7 4.5l11.5 7.5L7 19.5z",
@@ -1168,11 +1170,21 @@
           },
         ]
       : []),
-    { label: say.power.sleep, icon: ICONS.sleep, run: sleep },
-    { label: say.power.restart, icon: ICONS.restart, run: () => powerOff("restart") },
-    { label: say.power.exit, icon: ICONS.exit, run: () => powerOff("exit") },
-    { label: say.power.shutdown, icon: ICONS.power, run: () => powerOff("shutdown") },
+    ...(["sleep", "restart", "exit", "shutdown"] as const).map((away) => ({
+      label: say.power[away],
+      icon: AWAY_ICONS[away],
+      run: () => {
+        cue("menuOpen");
+        asking = menuStart = away;
+      },
+    })),
   ]);
+
+  /** Not sure: back to the same menu, on what was chosen. */
+  function stay() {
+    cue("menuClose");
+    asking = null;
+  }
 
   function openGameMenu(game: Game, movable = false, onShelf = false, section: string | null = null) {
     cue("menuOpen");
@@ -2095,9 +2107,11 @@
 
 {#if menuOpen}
   <Menu
-    options={systemOptions}
-    start={systemOptions.findIndex(({ icon }) => icon === ICONS.exit)}
+    title={asking ? say.common.sure : undefined}
+    options={asking ? sureOptions(asking, () => (asking === "sleep" ? sleep() : powerOff(asking as GoingAway)), stay) : systemOptions}
+    start={asking ? STAY : systemOptions.findIndex(({ icon }) => icon === AWAY_ICONS[menuStart])}
     onClose={() => {
+      if (asking) return stay();
       cue("menuClose");
       menuOpen = false;
     }}
