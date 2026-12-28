@@ -3,6 +3,7 @@
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import type { Stick } from "../input";
+  import { Stir } from "../input/stir";
   import { duration } from "../motion";
   import { page, type Mouse } from "./page";
 
@@ -150,9 +151,13 @@
     else tell();
   }
 
+  const stir = new Stir();
   /** From the touchpad: one finger moves it, two take the page with them, a tap is a click. */
   export const touch = {
-    point: (byX: number, byY: number) => go(byX * innerHeight * SLIDE, byY * innerHeight * SLIDE),
+    wake,
+    point: (byX: number, byY: number) => {
+      if (awake || stir.by(byX, byY)) go(byX * innerHeight * SLIDE, byY * innerHeight * SLIDE);
+    },
     scroll: (byX: number, byY: number) => scroll(-byX * innerHeight * SLIDE_SCROLLS, -byY * innerHeight * SLIDE_SCROLLS),
     tap: () => {
       // The pad is being pressed already.

@@ -37,6 +37,8 @@ const MOUSE: Duration = Duration::from_millis(8);
 const NONE: Duration = Duration::from_millis(500);
 /// Batteries go down slowly.
 const BATTERY: Duration = Duration::from_secs(2);
+/// With nobody following them for so long, coming back is as coming to another place.
+const AWAY: Duration = Duration::from_secs(3);
 /// Sticks alone are told of this often: more than a screen can show.
 const STICKS: Duration = Duration::from_millis(8);
 
@@ -73,6 +75,8 @@ pub fn pads_batteries() -> Vec<Charge> {
 }
 
 enum Task {
+    /// avalon shows another screen.
+    Place,
     /// A page has begun to follow: it is told how things stand.
     Tell(String),
     Rumble {
@@ -224,6 +228,12 @@ pub fn pads_follow(window: WebviewWindow, on: bool) {
     }
 }
 
+/// avalon shows another screen: the touchpads sleep there until they are pressed (see avalon-pads).
+#[tauri::command]
+pub fn pads_place() {
+    ask(Task::Place);
+}
+
 /// The window is hidden: its page follows nothing.
 pub fn leave(label: &str) {
     following(|pages| pages.retain(|page| page != label));
@@ -264,6 +274,7 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
     let mut full = false;
     let mut charged_at: Option<Instant> = None;
     let mut mouse = Mouse::new();
+    let mut place = Place::default();
     // The phones come and go here, not in what is read.
     let mut phones_changed = false;
     loop {
@@ -304,12 +315,16 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
             }
         }
 
-        // Over a launcher or a window of Steam's one of them is the mouse.
+        // Over a launcher or a window of Steam's one of them is the mouse, and
+        // avalon's own over that is a part of it.
+        let over = |page: &String| page == overlay::LABEL && mouse::is_on();
+        let mut now_in = (pages.last()).map(|page| if over(page) { "mouse" } else { page });
         let is_mouse = mouse::is_on() && !pads.all().is_empty() && {
             let home = pages.iter().any(|page| page != overlay::LABEL);
             let playing = play::playing();
             let wanted = mouse::wanted(!pages.is_empty(), home, playing.is_some());
             if wanted {
+                now_in = Some("mouse");
                 let window = playing.map_or(0, |playing| playing.window);
                 if let Some(whose) = mouse.work(pads.all(), window) {
                     overlay::keyboard(app, family(whose));
@@ -319,6 +334,9 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
         };
         if !is_mouse {
             mouse.rest();
+        }
+        if place.is_new(now_in) {
+            pads.new_place();
         }
 
         if let Some(dress) = &dress {
@@ -368,6 +386,7 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
                     pads.rumble(id, strong, weak, milliseconds);
                     phone::buzz(app, id, milliseconds);
                 }
+                Task::Place => pads.new_place(),
                 Task::Dress(wanted) => dress = Some(wanted),
                 Task::Plug { key, name, number } => {
                     let _ = number.send(pads.plug(&key, name));
@@ -382,6 +401,30 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
                 Task::Strike(key) => mouse.strike(key),
             }
         }
+    }
+}
+
+/// Which window the controllers are for.
+#[derive(Default)]
+struct Place {
+    name: String,
+    /// They are for none of avalon's, since then.
+    left: Option<Instant>,
+}
+
+impl Place {
+    /// `now`: which it is; none: something else has the front.
+    fn is_new(&mut self, now: Option<&str>) -> bool {
+        let Some(now) = now else {
+            self.left.get_or_insert_with(Instant::now);
+            return false;
+        };
+        let long = self.left.take().is_some_and(|left| left.elapsed() > AWAY);
+        if !long && self.name == now {
+            return false;
+        }
+        now.clone_into(&mut self.name);
+        true
     }
 }
 
@@ -420,7 +463,7 @@ fn tell(app: &AppHandle, page: &str, pads: &[Told]) {
 
 /// A controller as a page is told of it (ui/src/lib/input/pads.ts): its number,
 /// whose it is, the buttons held, the sticks and the triggers, and its
-/// touchpad: touched or not, how far one finger slid and how far that takes a
+/// touchpad: awake or not, touched or not, how far one finger slid and how far that takes a
 /// cursor, how far two scrolled, and how many taps, all since it came. Last, whose it is of those who play
 /// together, from 0; none while only one plays, or it only lies there.
 #[derive(Clone, PartialEq, serde::Serialize)]
@@ -430,7 +473,7 @@ struct Told(
     u32,
     [i8; 4],
     [i8; 2],
-    (bool, [i32; 2], [i32; 2], [i32; 2], u32),
+    (bool, bool, [i32; 2], [i32; 2], [i32; 2], u32),
     Option<usize>,
 );
 
@@ -451,6 +494,7 @@ impl Told {
             state.sticks,
             state.triggers,
             (
+                touch.awake,
                 touch.on,
                 touch.slid,
                 touch.moved,
@@ -486,5 +530,23 @@ fn family(family: Family) -> &'static str {
         Family::PlayStation => "playstation",
         Family::Steam => "steam",
         Family::Phone => "phone",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn another_window_is_another_place_and_so_is_one_come_back_to_after_long() {
+        let mut place = Place::default();
+        assert!(place.is_new(Some("main")));
+        assert!(!place.is_new(Some("main")));
+        // The front was lost for a moment only.
+        assert!(!place.is_new(None) && !place.is_new(Some("main")));
+        assert!(place.is_new(Some("browser")) && place.is_new(Some("main")));
+        // A game was played meanwhile.
+        place.left = Instant::now().checked_sub(AWAY * 2);
+        assert!(!place.is_new(None) && place.is_new(Some("main")));
     }
 }

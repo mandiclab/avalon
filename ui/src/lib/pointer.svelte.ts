@@ -7,6 +7,9 @@
 // `data-spot`, and a name that is told back. What wants the touchpad for
 // something of its own (a web page, a film) takes it instead (input/pad.ts).
 //
+// A touchpad sleeps until it is pressed, and again where it was not used to go
+// to (crates/avalon-pads, wake.rs); asleep, nothing of it comes here.
+//
 // Under a finger the view stays where it is: it scrolls by two fingers alone
 // (`Led`), and goes back to what is chosen once the buttons are used again.
 
@@ -14,6 +17,7 @@ import { act, comesFirst, ownPlace, reach } from "./cursors.svelte";
 import { emit, isDirection, listener, watchActions, type Action } from "./input/actions";
 import { input } from "./input/device.svelte";
 import { answerTouch } from "./input/pad";
+import { Stir } from "./input/stir";
 
 export interface Spots {
   /** All that can be pointed at is in here. */
@@ -189,6 +193,7 @@ export class Pearl {
   holds: { spot: string; track: HTMLElement } | null = null;
   #sleep = 0;
   stay = 0;
+  #stir = new Stir();
 
   constructor(id: number) {
     this.id = id;
@@ -202,6 +207,11 @@ export class Pearl {
     this.x = Math.min(Math.max(x, 0), innerWidth - 1);
     this.y = Math.min(Math.max(y, 0), innerHeight - 1);
     this.place();
+  }
+
+  /** Whether a finger means to move it. */
+  stirs(x: number, y: number): boolean {
+    return this.awake || this.#stir.by(x, y);
   }
 
   wake() {
@@ -373,6 +383,10 @@ function fire(pearl: Pearl, spots: Spots, hold: boolean) {
 const putAway = (id: number) => all.find((pearl) => pearl.id === id)?.hide();
 
 const hands = {
+  wake(id: number) {
+    const spots = spotsNow();
+    if (spots?.root && !spots.drag) summon(id, spots);
+  },
   slide(id: number, x: number, y: number) {
     const spots = spotsNow();
     if (!spots?.drag) return;
@@ -382,6 +396,7 @@ const hands = {
   point(id: number, x: number, y: number) {
     const spots = spotsNow();
     if (!spots?.root || spots.drag) return;
+    if (!pearlOf(id).stirs(x, y)) return;
     const pearl = summon(id, spots);
     // Pressing, a hand is never still.
     if (pearl.held && !pearl.holds) return;

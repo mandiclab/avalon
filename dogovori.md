@@ -128,8 +128,13 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Kad se touchpad pritisne, prst se zakotrlja: to pomeranje se poništi, a prevlači se tek kad prst zaista krene.
 - **Touchpad svuda** (Vuk, 2026-12-25: „da touchpad radi svuda po avalonu, dodaj gde nema podrške"): isti biser kao u browseru na svakom ekranu,
   u svakom meniju i u meniju preko igre. Na čemu je, to je izabrano; dodir ili pritisak je A, a van otvorenog menija ga zatvara.
-  - **Biser dođe tamo gde je izabrano**, a prvi dodir ga samo pokaže, jer ruke leže na touchpadu. Skloni se posle 3,5 sekundi ili čim
-    isti džojstik krene dugmićima. Pritisak bez bisera je A na izabranom. Prelazak prstom preko nečega nikad ne pomera ekran.
+  - **Touchpad spava dok se ne pritisne** (Vuk, 2026-12-28: da ne može „samo da se pipne i da se aktivira slučajno”): dodir ne radi ništa, a prvi
+    pritisak ga samo probudi i pokaže biser, ne klikne. Posle toga radi na dodir, i kad se u međuvremenu koriste dugmići. Zaspi kad se ode na
+    drugo mesto (drugi ekran avalona, sajt, film, igra, launcher) dugmićima; ako se tamo otišlo samim touchpadom, ostaje budan. Meniji, opcije,
+    tastatura i strana igre su isto mesto. Svaki džojstik se budi za sebe, telefon je uvek budan, a Steam kontroler ne javlja pritisak pa radi na
+    dodir (`crates/avalon-pads/src/wake.rs`).
+  - **Biser dođe tamo gde je izabrano**, a kad se skloni, prvi dodir ga samo pokaže, jer ruke leže na touchpadu. Skloni se posle 3,5 sekundi ili čim
+    isti džojstik krene dugmićima. Pritisak budnog touchpada bez bisera je A na izabranom. Prelazak prstom preko nečega nikad ne pomera ekran.
   - **Dva prsta nose ono što je pod njima**, sa mekim zaustavljanjem na kraju; kad stanu, izabere se ono pod biserom. Na Home vode red levo i desno,
     a gore i dole menjaju policu; sa pločice Home i malih pločica dole je feed, gore svemir. Na stranici igre vode do dela ispod i nazad.
   - **Klizači** (jačina, boja lampice) se hvataju: dodir postavi, pritisak drži dok prst vuče. Tabovi, boje, okviri i sezone se dodiruju pravo.
@@ -821,7 +826,7 @@ Media. Kod: `crates/avalon-media`, `src-tauri/src/media.rs` i `film`, `ui/src/li
 - A pauza, levo i desno 10 sekundi, LB i RB minut, gore i dole jačina (svoja, ne menja jačinu avalona), Y titlovi,
   Menu dugme meni (titlovi, jezik, Picture and sound, sledeća epizoda, od početka), View levi meni avalona, B izlazi.
 - **Touchpad u filmu** (Vuk, 2026-12-24): prst levo i desno vodi kroz film (ceo touchpad je dva minuta), gore i dole menja jačinu, pritisak
-  je pauza. Ruke leže na touchpadu dok se gleda, pa prvi dodir samo pokaže vremensku liniju, a tek sledeći nešto menja. Dodir dok se
+  je pauza. Dok se ne pritisne spava, kao svuda, i taj pritisak samo pokaže vremensku liniju. I budnom prvi dodir samo pokaže vremensku liniju, a tek sledeći nešto menja. Dodir dok se
   linija vidi je pauza.
 - **Picture and sound** je isti panel kao View, a promene se odmah vide na filmu: brzina (0,5 do 2, glas ostaje iste visine),
   slika (cela, preko celog ekrana, razvučena), veličina titlova, titlovi na tamnoj podlozi, titlovi i zvuk ranije ili kasnije,

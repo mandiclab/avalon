@@ -398,6 +398,7 @@ impl Phones {
                     let state = State {
                         buttons: keys,
                         touch: Touch {
+                            awake: true,
                             on,
                             slid,
                             // A phone sees to that itself (ui/src/phone/Touch.svelte).

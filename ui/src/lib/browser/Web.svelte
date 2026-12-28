@@ -398,6 +398,7 @@
               release,
               sticks: (left, right, seconds) => cursor?.steer(lean(left), lean(right), seconds),
               touch: {
+                wake: () => cursor?.touch.wake(),
                 point: (x, y) => cursor?.touch.point(x, y),
                 scroll: (x, y) => cursor?.touch.scroll(x, y),
                 tap: () => cursor?.touch.tap(),

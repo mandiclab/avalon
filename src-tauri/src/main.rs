@@ -117,6 +117,7 @@ macro_rules! handler {
             pads::pads_batteries,
             pads::pads_dress,
             pads::pads_follow,
+            pads::pads_place,
             pads::pads_rumble,
             phone::phone_state,
             phone::phone_on,

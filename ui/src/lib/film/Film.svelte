@@ -405,6 +405,9 @@
   let finger: { way: "none" | "along" | "volume" | "nothing"; x: number; y: number; level: number } | null = null;
 
   const fingers: Pointing = {
+    wake() {
+      if (!covered && !leaving && coming === null) showBar();
+    },
     slide(x, y) {
       if (covered || leaving || coming !== null) return;
       finger ??= { way: barShows ? "none" : "nothing", x: 0, y: 0, level: volume };

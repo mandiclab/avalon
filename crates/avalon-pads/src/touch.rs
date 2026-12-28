@@ -66,6 +66,8 @@ const PACED: f32 = 0.02;
 /// width of the pad.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Touch {
+    /// It answers: it was pressed (see `wake.rs`). Asleep, nothing else of this changes.
+    pub awake: bool,
     /// A finger is on it.
     pub on: bool,
     /// How far one finger went.
@@ -202,11 +204,22 @@ impl Follower {
             self.let_go(now, seconds);
         }
         Touch {
+            awake: true,
             on,
             slid: self.slid.map(|way| way.round() as i32),
             moved: self.moved.map(|way| way.round() as i32),
             scrolled: self.scrolled.map(|way| way.round() as i32),
             taps: self.taps,
+        }
+    }
+
+    /// It sleeps: whatever the fingers do is not followed.
+    pub fn sleep(&mut self) -> Touch {
+        (self.fingers, self.going, self.read_at) = ([None; 2], None, None);
+        self.speed = [0.0; 2];
+        Touch {
+            awake: false,
+            ..self.read([None; 2], false, Instant::now())
         }
     }
 
@@ -402,6 +415,23 @@ mod tests {
         // Two fingers.
         hand.is([Some([0.3, 0.5]), Some([0.6, 0.5])], false, 60);
         assert_eq!(hand.is(UP, false, 40).taps, 0);
+    }
+
+    #[test]
+    fn put_to_sleep_it_is_as_it_was() {
+        let mut hand = Hand::new();
+        let there = hand.goes([0.2, 0.2], [0.6, 0.6], false, 200);
+        hand.is(UP, false, 40);
+        // Not even a tap that was on its way counts.
+        hand.is(DOWN, false, 60);
+        let asleep = hand.0.sleep();
+        assert_eq!((asleep.awake, asleep.on), (false, false));
+        assert_eq!((asleep.taps, asleep.moved), (0, there.moved));
+        // The press that wakes it moves nothing, and let go of it is no tap.
+        hand.is([Some([0.8, 0.3]), None], true, 60);
+        hand.is([Some([0.8, 0.3]), None], false, 60);
+        let touch = hand.is(UP, false, 40);
+        assert_eq!((touch.taps, touch.moved), (0, there.moved));
     }
 
     #[test]

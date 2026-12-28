@@ -19,7 +19,7 @@
   import { noteFailure } from "./lib/failures";
   import { fresh } from "./lib/fresh";
   import { cursorOf, cursors, ownLights } from "./lib/cursors.svelte";
-  import { dressPads, input, onContinue, onMedia, onMenu, onSearch, startInput } from "./lib/input";
+  import { dressPads, input, newPlace, onContinue, onMedia, onMenu, onSearch, startInput } from "./lib/input";
   import { command, heard, media, tagsOf, type Tags } from "./lib/media.svelte";
   import type { ArtworkKind, Game, GameId, Manage, Manual, Playing, Profile, Screen, Shelf } from "./lib/types";
   import { duration, viewSwap } from "./lib/motion";
@@ -102,6 +102,10 @@
         setSetting("graphics", graphics);
         suits = true;
       });
+  $effect(() => {
+    void view;
+    newPlace();
+  });
   const goingAway = $derived(power === "exit" || power === "restart" || power === "shutdown");
   // Going away, the screen has gone black.
   let dark = $state(false);

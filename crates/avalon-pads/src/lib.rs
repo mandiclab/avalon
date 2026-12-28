@@ -9,6 +9,7 @@
 
 mod sdl;
 mod touch;
+mod wake;
 
 use std::{
     collections::{HashMap, VecDeque},
@@ -59,7 +60,7 @@ pub enum Button {
     Right,
     /// Xbox, PS, Steam.
     Main,
-    /// The touchpad pressed down.
+    /// The touchpad pressed down, but for the press that wakes it (`wake.rs`).
     Touchpad,
 }
 
@@ -80,11 +81,15 @@ impl State {
         self.buttons & (1 << button as u32) != 0
     }
 
-    /// Someone has it in their hands: a stick that does not lie quite straight says nothing.
+    /// Someone has it in their hands.
     fn in_hand(&self) -> bool {
+        self.touch.on || self.pushed()
+    }
+
+    /// Something of it is held or pushed: a stick that does not lie quite straight says nothing.
+    fn pushed(&self) -> bool {
         const PUSHED: u8 = 25;
         self.buttons != 0
-            || self.touch.on
             || (self.sticks.iter().chain(&self.triggers)).any(|way| way.unsigned_abs() > PUSHED)
     }
 }
@@ -153,6 +158,7 @@ pub struct Pad {
     /// When it was last in someone's hands, since a controller last came.
     used: Option<Instant>,
     fingers: touch::Follower,
+    wake: wake::Wake,
     from: Origin,
 }
 
@@ -248,6 +254,7 @@ impl Pads {
                     lit_again: false,
                     used: None,
                     fingers: touch::Follower::default(),
+                    wake: wake::Wake::default(),
                     from: Origin::Controller(handle),
                 });
                 came = true;
@@ -261,9 +268,21 @@ impl Pads {
             }
             match &mut pad.from {
                 Origin::Controller(handle) => {
-                    pad.state = handle.state();
-                    let pressed = pad.state.holds(Button::Touchpad);
-                    pad.state.touch = pad.fingers.read(handle.fingers(), pressed, now);
+                    let mut state = handle.state();
+                    let pressed = state.holds(Button::Touchpad);
+                    state.buttons &= !(1 << Button::Touchpad as u32);
+                    let busy = state.pushed();
+                    // Valve's do not say that theirs is pressed: they would never wake.
+                    state.touch = if pad.wake.read(pressed, busy) || pad.family == Family::Steam {
+                        pad.fingers.read(handle.fingers(), pressed, now)
+                    } else {
+                        pad.fingers.sleep()
+                    };
+                    pad.wake.touched(state.touch, busy);
+                    if pressed && pad.wake.clicks() {
+                        state.buttons |= 1 << Button::Touchpad as u32;
+                    }
+                    pad.state = state;
                     pad.battery = handle.battery();
                 }
                 Origin::Told { next, .. } => pad.state = next.pop_front().unwrap_or(pad.state),
@@ -273,6 +292,14 @@ impl Pads {
             }
         }
         changed
+    }
+
+    /// Their users have gone to another place in avalon, or to another window:
+    /// a touchpad that did not lead there sleeps until it is pressed.
+    pub fn new_place(&mut self) {
+        for pad in &mut self.pads {
+            pad.wake.new_place();
+        }
     }
 
     /// None of them has to be asked how it stands: there are none, or only ones
@@ -331,6 +358,7 @@ impl Pads {
             lit_again: false,
             used: None,
             fingers: touch::Follower::default(),
+            wake: wake::Wake::default(),
             from: Origin::Told {
                 next: VecDeque::new(),
                 plays: false,

@@ -26,6 +26,8 @@ export interface Pad {
 /** What was done on the touchpad, in totals since the controller came: two readings compared tell what is new.
     Across and down, in widths of the pad. */
 export interface Touch {
+  /** It answers: it was pressed, here or on the way here (avalon-pads, wake.rs). */
+  awake: boolean;
   /** A finger is on it. */
   on: boolean;
   /** How far one finger went. */
@@ -64,7 +66,7 @@ export const holds = (pad: Pad, button: number) => (pad.held & (1 << button)) !=
 /** Whether anything of it is held, pushed or touched. */
 export const inUse = (pad: Pad) => pad.held !== 0 || pad.touch.on || [...pad.axes, ...pad.triggers].some((way) => way !== 0);
 
-type Told = [number, PadFamily, number, Pad["axes"], Pad["triggers"], [boolean, [number, number], [number, number], [number, number], number], number | null];
+type Told = [number, PadFamily, number, Pad["axes"], Pad["triggers"], [boolean, boolean, [number, number], [number, number], [number, number], number], number | null];
 
 let all: Pad[] = [];
 let following = false;
@@ -87,13 +89,13 @@ export function onPads(then: (first: boolean) => void): () => void {
   const listening = listen<Told[]>("pads", ({ payload }) => {
     if (!following) return;
     const part = (ways: number[], of: number) => ways.map((way) => way / of);
-    all = payload.map(([id, family, held, axes, triggers, [on, slid, moved, scrolled, taps], player]) => ({
+    all = payload.map(([id, family, held, axes, triggers, [awake, on, slid, moved, scrolled, taps], player]) => ({
       id,
       family,
       held,
       axes: part(axes, 100) as Pad["axes"],
       triggers: part(triggers, 100) as Pad["triggers"],
-      touch: { on, slid: part(slid, 5000) as Touch["slid"], moved: part(moved, 5000) as Touch["moved"], scrolled: part(scrolled, 5000) as Touch["scrolled"], taps },
+      touch: { awake, on, slid: part(slid, 5000) as Touch["slid"], moved: part(moved, 5000) as Touch["moved"], scrolled: part(scrolled, 5000) as Touch["scrolled"], taps },
       player,
     }));
     const first = awaiting;
@@ -114,6 +116,11 @@ export function follow(on: boolean, anew = false): void {
   awaiting = on;
   all = [];
   invoke("pads_follow", { on }).catch(() => {});
+}
+
+/** Another screen of avalon's: a touchpad that did not lead there sleeps until it is pressed. */
+export function newPlace(): void {
+  invoke("pads_place").catch(() => {});
 }
 
 /** What the small white lights under a DualSense's touchpad show, and how bright they are. */
