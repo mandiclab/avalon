@@ -30,16 +30,20 @@
   {#key now.file}
     <div class="art" in:over out:under>
       {#if picture}
-        <FallbackImage sources={[picture]} />
+        <FallbackImage sources={[picture]} fallback={note} />
       {:else if game}
         <div class="blurred"><FallbackImage sources={imageSources(game.artwork.hero)} /></div>
         <div class="logo"><TrimmedImage sources={imageSources(game.artwork.logo)} alt={game.title} /></div>
       {:else if tags}
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l9-2v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM18 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z" /></svg>
+        {@render note()}
       {/if}
     </div>
   {/key}
 </div>
+
+{#snippet note()}
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l9-2v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM18 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z" /></svg>
+{/snippet}
 
 <style>
   .cover {
