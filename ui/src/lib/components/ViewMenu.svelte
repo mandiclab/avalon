@@ -23,6 +23,7 @@
   import { addCube, cubeKey, inMenu, isUsual, menuCubes, menuOffers, moveCube, putCube, removeCube, titleOf, urlOf, usualCubes, type MenuCube } from "../menuCubes.svelte";
   import { duration, glide } from "../motion";
   import { openPlayers } from "../players.svelte";
+  import { setSetting, settings } from "../settings.svelte";
   import { Led, takeSpots } from "../pointer.svelte";
   import { RESTART } from "../shapes";
   import { readSound, setComputerVolume, sound, stepVolume } from "../sound.svelte";
@@ -84,7 +85,7 @@
   /** Which way the card last turned. */
   let way = $state<1 | -1>(1);
   let card = $state<ReturnType<typeof PlayerCard>>();
-  const buttons = $derived<Part[]>([...(player?.close ? ["close" as const] : []), "previous", "play", "next"]);
+  const buttons = $derived<Part[]>([...(player?.close ? ["close" as const] : []), "previous", "play", "next", "pin"]);
 
   const cubes = $derived(menuCubes());
   /** All that can be among them is shown in place of the menu, those that are with a tick. What is put in goes after
@@ -197,7 +198,11 @@
     if (focus === "volume" || focus === "loud") cue("bump");
     else if (focus === "open") openPlayer();
     else if (focus === "play" || focus === "previous" || focus === "next") press(focus);
-    else if (focus === "close") {
+    else if (focus === "pin") {
+      card?.press("pin");
+      cue(settings.playerOnHome ? "toggleOff" : "toggleOn");
+      setSetting("playerOnHome", !settings.playerOnHome);
+    } else if (focus === "close") {
       cue("remove");
       player?.close?.run();
       chosen = "play";
@@ -352,9 +357,10 @@
     const edit: Hint = { button: "options", label: say.viewMenu.edit };
     if (cube) return [{ button: "confirm", label: cube.kind === "place" ? say.viewMenu.go : say.common.open }, edit, close];
     const opens = focus === "open" || focus === "search";
+    const does = focus === "pin" ? (settings.playerOnHome ? say.shelves.unpin : say.shelves.pin) : opens ? say.common.open : say.common.select;
     return [
-      focus === "volume" || focus === "loud" ? { button: "move", label: say.common.volume } : { button: "confirm", label: opens ? say.common.open : say.common.select },
-      ...(player ? [{ button: "pause" as const, label: player.playing ? say.viewMenu.pause : say.viewMenu.play }] : []),
+      focus === "volume" || focus === "loud" ? { button: "move", label: say.common.volume } : { button: "confirm", label: does },
+      ...(player && focus !== "pin" ? [{ button: "pause" as const, label: player.playing ? say.viewMenu.pause : say.viewMenu.play }] : []),
       ...(cubes.length === 0 ? [edit] : []),
       close,
     ];

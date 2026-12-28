@@ -259,6 +259,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   omot gore levo i profil gore desno vide i na svetlim slikama (Vuk, 2026-12-10). To ima svoje vreme, ne zavisi od muzike. Gore levo (Home, strana
   igre) stoji omot (12vh), bez pina, ali **samo za muziku igara i addona**: svoja pesma sa računara je samo u levom meniju (Vuk, 2026-12-27). Za muziku igara: kad muzika krene, nežno se pojavi (izbledi i spusti se); kad prestane, nestane isto tako.
   Nova pesma ga na 4 s otvori sa naslovom; theme pesma piše samo "Theme song" i ime igre.
+  **Plejer na Home po izboru** (Vuk, 2026-12-28: „da player može da se pinuje i bude na home screen kada se nešto pušta", „samo album art, ime pesme,
+  izvođač"): na istom mestu gore levo, samo na Home i samo dok nešto svira, stoje slika, ime i izvođač, i to za sve: svoju muziku, sajt u pozadini i muziku igara.
+  Ništa se na njemu ne bira i nema dugmadi. Kad se pauzira, ostane 4 s pa nestane. U početku je isključen. Kači se **kućicom u kartici plejera** u levom meniju (puna kućica: zakačen)
+  ili u Settings > Audio > **Player on Home**. Na strani igre sve ostaje kako je bilo. Kod: `MiniPlayer.svelte`.
   Levo od omota se na 4 s pojavi **Y** sa natpisom šta radi (Continue, pa Pause / Play),
   kad krene pesma i kad se pritisne Y, pa se skloni; samo izbledi i nestane na svom mestu.
   **Y** (C na tastaturi) bilo gde: muzika nastavlja gde god da odeš; Y opet pauzira, pa
@@ -267,7 +271,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   sve zajedno, možda na LB i RB da se šalta ako ima više stvari otvorenih", "da bude što univerzalniji"): svoja muzika, Game Music
   (ili addon), sajt u pozadini, i ono što je ispred (film, epizoda, stranica). Gore su njihovi znaci (sajt ima svoj, isti beli znak kao u kockicama; Vuk, 2026-12-24), izabrani sa imenom, a
   LB i RB ih menjaju; kad je otvoren samo jedan, LB i RB su prethodna i sledeća pesma. Ispod su slika, naslov, linija sa vremenima i
-  dugmad (X zatvara sajt ili film, prethodna, pusti, sledeća), pa **jačina samo onoga što je na kartici** (Vuk, 2026-12-24: „da može njen zvuk da se
+  dugmad (X zatvara sajt ili film, prethodna, pusti, sledeća, kućica za Home), pa **jačina samo onoga što je na kartici** (Vuk, 2026-12-24: „da može njen zvuk da se
   šteluje a ne ceo avalonov"): levo i desno po 5%, jedan red iznad jačine celog računara. Za sajt je to njegova sopstvena jačina, pa što se na YouTube Music
   stiša na pola, odavde se pojača do kraja, i ostane tako za sledeće pesme; za muziku je to jačina plejera iz Settings, za film jačina filma. A na slici otvara to gde se vidi celo. **Svira samo jedan:** ko krene, ostale
   pauzira, i svako posle nastavi gde je stao; svoja muzika čuva i svoj red pesama. X pušta i pauzira onog koji je na kartici, bilo
@@ -403,7 +407,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Nalazi po početku, po rečima, po početnim slovima ("gta v") i po izvođaču, bez obzira na kvačice i znakove.
   - Traži se samo u onome što avalon već zna: ništa se ne čita sa diska ni sa interneta dok se kuca.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
-  (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music i jačina plejera, dok ga nešto puni), **Game Music** (kutija sa notom; vidi **Game Music**), **Display** (ekran: Theme, Language, 24-hour clock, Screensaver, What it shows, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
+  (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music, jačina plejera, dok ga nešto puni, i Player on Home), **Game Music** (kutija sa notom; vidi **Game Music**), **Display** (ekran: Theme, Language, 24-hour clock, Screensaver, What it shows, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
   (D-pad: Pair a controller, Vibration, Controller light, Full PlayStation controller over Bluetooth, Invert rotation), **System** (čip: Hidden games, Back up avalon, Restore a backup, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz

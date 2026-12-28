@@ -792,6 +792,7 @@ export const en = {
     computer: { name: "Computer volume", about: "Everything on this computer, games too" },
     output: { name: "Sound output", about: "What it all comes out of: a TV, speakers or headphones" },
     player: { name: "Music player", about: "The music it plays. Up and down in the player change it too" },
+    playerOnHome: { name: "Player on Home", about: "While something plays, its cover, title and artist stand at the top left" },
     language: { name: "Language", about: "Of everything avalon says. What games and Steam say stays as it is" },
     theme: { name: "Theme", about: "avalon's colours, lighter by day and darker at night" },
     clock: { name: "24-hour clock", about: "Off: 12-hour clock with AM and PM" },

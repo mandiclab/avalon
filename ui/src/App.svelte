@@ -805,6 +805,8 @@
   /** How many times the games have been read: what an open page knows of its game is read again with them. */
   let reads = $state(0);
   let pageLevel = $state<PageLevel>("page");
+  /** Nothing else is where what plays is shown, top left. */
+  const cornerFree = $derived(pageLevel === "page" && feedLevel !== "glass" && feedLevel !== "pictures" && !stage.exploring && power === "on" && !starting && !viewMenu && !searching);
   /** The manual of the page's game, if it has one. */
   let pageManual = $state<Manual | null>(null);
   /** The page's game as it is now (played, installed, given other art since it opened). */
@@ -2115,7 +2117,8 @@
 <!-- What is playing, top left, where the screen has room for it. -->
 <MiniPlayer
   games={gamesById}
-  shown={(view === "home" || page !== null) && pageLevel === "page" && feedLevel !== "glass" && feedLevel !== "pictures" && media.corner && !stage.exploring && power === "on" && !starting && !viewMenu && !searching}
+  shown={cornerFree && (view === "home" || page !== null) && media.corner}
+  pinned={cornerFree && view === "home" && page === null && settings.playerOnHome}
 />
 
 {#if viewMenu}

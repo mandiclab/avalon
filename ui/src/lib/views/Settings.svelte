@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { spokeAnew } from "../settings.svelte";
+  import { HOUSE } from "../shapes";
 
   // Where Settings was left, so coming back to it (from Hidden games) lands on the same row.
   // Started anew for another language, it is back on the row that chose it: Display's second.
@@ -149,6 +150,13 @@
     description: say.settings.player.about,
     // A record.
     icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M12 6a6 6 0 0 1 6 6",
+  };
+  const playerOnHomeRow: Row = {
+    key: "playerOnHome",
+    name: say.settings.playerOnHome.name,
+    description: say.settings.playerOnHome.about,
+    // The house of the Home tile with a note in it.
+    icon: `${HOUSE}M13 15.8V9.8l2.4 1M13 15.8a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0z`,
   };
 
   const displayRows: Row[] = [
@@ -472,6 +480,7 @@
           ...(sound.outputs.length > 0 ? [outputRow] : []),
           ...audioRows,
           ...(media.source ? [playerRow] : []),
+          playerOnHomeRow,
         ];
       },
     },

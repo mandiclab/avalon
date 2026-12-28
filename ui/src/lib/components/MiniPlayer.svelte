@@ -1,29 +1,56 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { cubicOut } from "svelte/easing";
+  import { cubicInOut, cubicOut } from "svelte/easing";
+  import SiteIcon from "../browser/SiteIcon.svelte";
   import { say } from "../lang";
   import { heard, media, songName, tagsOf, type Tags } from "../media.svelte";
   import { duration } from "../motion";
+  import { openPlayers } from "../players.svelte";
+  import { settings } from "../settings.svelte";
   import type { Game } from "../types";
   import ButtonGlyph from "./ButtonGlyph.svelte";
+  import FallbackImage from "./FallbackImage.svelte";
   import SongCover from "./SongCover.svelte";
 
   // Top left, while a game's music (or an addon's) plays: the song's cover. The
   // user's own songs are only in the left menu. A new song opens it out for a
   // few seconds with its title and artist; then it is just the cover again. Left of it, Y tells for a moment what it does
   // (Continue, then Pause / Play) when a song starts and when it is pressed.
+  //
+  // Pinned to Home it is there for whatever plays, the user's songs and a site
+  // out of sight too, with its names beside it all the while, and goes when that stops.
   interface Props {
     games: Map<string, Game>;
     /** The screen has room for it (Home, a game's page). */
     shown: boolean;
+    /** Home is seen, and the player is pinned there. */
+    pinned: boolean;
   }
 
-  let { games, shown }: Props = $props();
+  let { games, shown, pinned }: Props = $props();
 
   const OPEN_MS = 4000;
   const HINT_MS = 4000;
+  /** Paused for a moment, or between two songs, it stays. */
+  const STAYS_MS = 4000;
 
-  const now = $derived(media.own ? null : media.now);
+  // What plays that is not a game's: only for who pinned the player.
+  const others = $derived(settings.playerOnHome ? openPlayers().filter(({ id }) => id !== "games") : []);
+  const playing = $derived(others.find((player) => player.playing)?.id);
+  let last = $state<string | undefined>();
+  $effect(() => {
+    if (playing) {
+      last = playing;
+      return;
+    }
+    const gone = setTimeout(() => (last = undefined), STAYS_MS);
+    return () => clearTimeout(gone);
+  });
+  const ofGames = $derived(media.own ? null : media.now);
+  const other = $derived(others.find(({ id }) => id === (playing ?? (heard(ofGames) ? undefined : last))));
+  const told = $derived(other && !("song" in other.what) ? other.what : null);
+  const now = $derived(other ? ("song" in other.what ? other.what.song : null) : ofGames);
+  const source = $derived(other && "song" in other.what ? other.what.source : media.source);
   let tags = $state<Tags | undefined>();
   let open = $state(false);
   const file = $derived(now?.file ?? null);
@@ -33,7 +60,7 @@
     tags = undefined;
     if (!file) return;
     let current = true;
-    tagsOf(file).then((read) => current && (tags = read));
+    tagsOf(file, untrack(() => source) ?? undefined).then((read) => current && (tags = read));
     // Only a song that starts where it can be seen opens it out.
     open = untrack(() => shown);
     const close = setTimeout(() => (open = false), OPEN_MS);
@@ -44,6 +71,12 @@
   });
 
   const game = $derived(now?.game ? games.get(now.game) : undefined);
+  /** Not before the song's file has said what it is called. */
+  const names = $derived.by(() => {
+    if (told) return { title: told.title, line: told.line };
+    if (!now || (other && !now.title && !tags)) return null;
+    return { title: now.title ?? songName(now.file, tags), line: (now.title ? null : tags?.artist) ?? game?.title ?? "" };
+  });
 
   // What Y does now: keeps the music playing on, then pauses and plays it.
   const yDoes = $derived(!now?.pinned ? say.viewMenu.goOn : heard(now) ? say.viewMenu.pause : say.viewMenu.play);
@@ -52,7 +85,10 @@
   $effect(() => {
     void file;
     void yDoes;
-    if (!file || !untrack(() => shown)) return;
+    if (!file || other || !untrack(() => shown)) {
+      hinting = false;
+      return;
+    }
     hinting = true;
     const hide = setTimeout(() => (hinting = false), HINT_MS);
     return () => clearTimeout(hide);
@@ -66,21 +102,40 @@
       css: (t: number, u: number) => `opacity: ${t}; transform: translateY(${u * -1.6}vh)`,
     };
   }
+
+  // The next picture comes in over the last one, as a song's does; the next names once the last have gone.
+  const over = (_node: Element) => ({ duration: duration.element, easing: cubicInOut, css: (t: number) => `opacity: ${t}; z-index: 1` });
+  const under = (_node: Element) => ({ duration: duration.element, css: () => "z-index: 0" });
+  const named = (_node: Element) => ({ duration: duration.element, easing: cubicOut, css: (t: number) => `opacity: ${t}` });
 </script>
 
-{#if now}
+{#if now || told}
   <div class="mini" in:appear out:appear={{ going: true }}>
-    <div class="frame" class:shown class:open class:paused={!heard(now)}>
+    <div class="frame" class:shown={pinned || (shown && !other)} class:open={open || pinned}>
       <div class="hint" class:hinting aria-hidden={!hinting}>
         <ButtonGlyph button="continue" />
         {#key yDoes}<span class="does">{yDoes}</span>{/key}
       </div>
-      <div class="cover">
-        <SongCover {now} {game} {tags} />
+      <div class="cover" class:wide={told?.wide}>
+        {#if told}
+          {#key told.pictures.join()}
+            <div class="picture" in:over out:under>
+              <FallbackImage sources={told.pictures} onSeen={told.onSeen}>
+                {#snippet fallback()}<span class="mark">{#if other?.site}<SiteIcon site={other.site} plain />{/if}</span>{/snippet}
+              </FallbackImage>
+            </div>
+          {/key}
+        {:else if now}
+          <SongCover {now} {game} {tags} {source} />
+        {/if}
       </div>
       <div class="about">
-        <span class="title">{now.title ?? songName(now.file, tags)}</span>
-        <span class="artist">{(now.title ? null : tags?.artist) ?? game?.title ?? ""}</span>
+        {#key `${names?.title}${names?.line}`}
+          <div class="names" in:named>
+            <span class="title">{names?.title}</span>
+            <span class="artist">{names?.line}</span>
+          </div>
+        {/key}
       </div>
     </div>
   </div>
@@ -141,12 +196,38 @@
   .cover {
     position: relative;
     --size: 12vh;
+    flex: none;
+    width: var(--size);
+    height: var(--size);
   }
 
-  .about {
+  /* A video's picture, as in the player of the left menu. */
+  .cover.wide {
+    width: calc(var(--size) * 16 / 9);
+  }
+
+  .picture {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: #0a0d18;
+  }
+
+  .mark {
+    width: 5vh;
+    height: 5vh;
+    font-size: 4vh;
+  }
+
+  .names {
     display: flex;
     flex-direction: column;
     gap: 0.4vh;
+  }
+
+  .about {
     max-width: 50vh;
     padding-top: 1vh;
     text-shadow: 0 0.2vh 1vh rgb(0 0 0 / 0.6);

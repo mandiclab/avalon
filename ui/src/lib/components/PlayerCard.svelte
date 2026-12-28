@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** What of it can be chosen. */
-  export type Part = "open" | "close" | "previous" | "play" | "next" | "loud";
+  export type Part = "open" | "close" | "previous" | "play" | "next" | "pin" | "loud";
 </script>
 
 <script lang="ts">
@@ -11,6 +11,8 @@
   import { clock, positionNow, songName, tagsOf, type Tags } from "../media.svelte";
   import { duration } from "../motion";
   import type { Player } from "../players.svelte";
+  import { settings } from "../settings.svelte";
+  import { HOUSE } from "../shapes";
   import type { Game } from "../types";
   import ButtonGlyph from "./ButtonGlyph.svelte";
   import FallbackImage from "./FallbackImage.svelte";
@@ -79,7 +81,7 @@
 {/snippet}
 
 {#snippet button(part: Part, label: string, path: string, there = true)}
-  <span class="button framed pane {part}" data-spot={part} class:focused={focus === part} class:missing={!there} aria-label={label} role="img">
+  <span class="button framed pane {part}" data-spot={part} class:focused={focus === part} class:missing={!there} class:on={part === "pin" && settings.playerOnHome} aria-label={label} role="img">
     <svg bind:this={buttons[part]} viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
   </span>
 {/snippet}
@@ -127,6 +129,7 @@
         {@render button("previous", say.viewMenu.previous, "M5 5h2.5v14H5zM19 5v14L8.5 12z", !!player.previous)}
         {@render button("play", player.playing ? say.viewMenu.pause : say.viewMenu.play, player.playing ? "M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" : "M7 4l13 8-13 8z")}
         {@render button("next", say.viewMenu.next, "M16.5 5H19v14h-2.5zM5 5v14l10.5-7z", !!player.next)}
+        {@render button("pin", settings.playerOnHome ? say.shelves.unpin : say.shelves.pin, HOUSE)}
       </div>
       <div class="loud framed pane" class:focused={focus === "loud"} data-spot="loud" aria-label={say.common.volume}>
         <Speaker level={player.volume.level} />
@@ -319,6 +322,25 @@
   .close {
     position: absolute;
     left: 0;
+  }
+
+  .pin {
+    position: absolute;
+    right: 0;
+  }
+
+  /* An empty house, and a full one while the player stands on Home. */
+  .pin svg {
+    width: 2.4vh;
+    height: 2.4vh;
+    fill: transparent;
+    stroke: var(--text);
+    stroke-width: 1.8;
+    transition: fill var(--motion-element) var(--ease-out);
+  }
+
+  .pin.on svg {
+    fill: var(--text);
   }
 
   .close svg {

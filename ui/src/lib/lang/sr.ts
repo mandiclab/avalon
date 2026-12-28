@@ -773,6 +773,7 @@ export const sr: Texts = {
     computer: { name: "Jačina računara", about: "Sve na ovom računaru, i igre" },
     output: { name: "Izlaz zvuka", about: "Odakle se sve čuje: TV, zvučnici ili slušalice" },
     player: { name: "Muzički plejer", about: "Muzika koju on pušta. Menja se i sa gore i dole u plejeru" },
+    playerOnHome: { name: "Plejer na početnoj", about: "Dok nešto svira, gore levo stoje omot, ime i izvođač" },
     language: { name: "Jezik", about: "Svega što avalon kaže. Ono što kažu igre i Steam ostaje kakvo jeste" },
     theme: { name: "Tema", about: "Boje avalona, svetlije danju i tamnije noću" },
     clock: { name: "24-časovni sat", about: "Isključeno: 12-časovni sat sa AM i PM" },
