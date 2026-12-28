@@ -215,7 +215,6 @@
 {/if}
 
 <section class="feed" bind:this={feed} class:open class:peeking class:paged class:behind={level === "glass"} aria-hidden={!open}>
-  <div class="shade"></div>
   <div class="heading">
     {#key card?.key}
       <h1 in:textRise>{item ? headlineOf(item) : ""}</h1>
@@ -298,19 +297,6 @@
     opacity: 0;
     transition-duration: var(--motion-element);
     transition-timing-function: var(--ease-leave);
-  }
-
-  /* Under the heading and the cards the art darkens, so both read on any of it. */
-  .shade {
-    position: absolute;
-    inset: 12vh 0 0;
-    background: linear-gradient(transparent, rgb(0 0 0 / 0.5) 18vh, rgb(0 0 0 / 0.6));
-    opacity: 0;
-    transition: opacity var(--motion-scene) var(--ease-scene);
-  }
-
-  .open .shade {
-    opacity: 1;
   }
 
   /* As the row's own title stands, so the two change places. */

@@ -588,7 +588,10 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 - **Slika se vidi** (Vuk, 2026-12-25: „male kartice su premale, a preko njih šta god da je, veliko je i prekriva ih"): obična kartica je za
   trećinu šira i viša nego ranije (tri u redu umesto četiri). Preko nje su samo mali natpisi gore i dole, zatamnjeno je samo iza njih, a
   planeta je manja. Umanjena slika sa belim okvirom preko iste te slike je izbačena; datum stoji u redu ispod broja.
-- Pozadina prati izabranu karticu, kao što prati igru u redu. Naslov iznad kartica je cela vest u jednoj rečenici.
+- **Iza kartica je zamućen svemir** (Vuk, 2026-12-28: „previše za oči da se menja cela pozadina jer su kartice sve druge boje"; ranije je
+  pozadina pratila izabranu karticu), isti kao iza Library. Slika igre dođe preko ekrana tek kad se iz kartice otvori njena strana, a
+  zamućena kad se čita (patch notes, nedelja). Muzika igre i svetlo na kontroleru i dalje prate karticu. Naslov iznad kartica je cela
+  vest u jednoj rečenici.
 - Najviše jedanaest kartica, i samo kad ima šta da se kaže. Ništa se ne izmišlja da bi feed bio pun: kad nema vesti, nema
   feeda, i red stoji kao i pre. Bez reklama i bez tuđih vesti. Preporučuje se samo ono što već imaš: serija iz tvojih
   foldera (Vuk, 2026-12-23).

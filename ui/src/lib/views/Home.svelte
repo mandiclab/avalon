@@ -307,15 +307,19 @@
   // Decoding starts sooner, as soon as focus rests for a moment, so the art is
   // ready by the time the swap begins; held keys (faster than this) skip it.
   const PREPARE_DELAY_MS = 60;
-  let backdropGame = $state<Game | null>(null);
+  // Behind the feed's cards the scene stays (out of focus): each has art of its
+  // own. A card's game has the screen only once its page is open.
+  let rested = $state.raw<{ game: Game | null; card: boolean }>({ game: null, card: false });
+  const backdropGame = $derived(rested.card && !paged ? null : rested.game);
   // The art of every game in the lane is fetched once up front (downloaded and cached if remote).
   $effect(() => lane.forEach(prefetchBackdrop));
   $effect(() => cards.forEach(({ game }) => prefetchBackdrop(game)));
   $effect(() => {
     // While exploring the scene the theme shows, not the game's art.
     const game = exploring ? null : chosenGame;
-    const prepare = setTimeout(() => game && prepareBackdrop(game), PREPARE_DELAY_MS);
-    const timer = setTimeout(() => (backdropGame = game), BACKDROP_DELAY_MS);
+    const card = feedItem !== null;
+    const prepare = setTimeout(() => game && !card && prepareBackdrop(game), PREPARE_DELAY_MS);
+    const timer = setTimeout(() => (rested = { game, card }), BACKDROP_DELAY_MS);
     return () => {
       clearTimeout(prepare);
       clearTimeout(timer);
@@ -324,7 +328,7 @@
 
   $effect(() => {
     // One only wished for is none of the player's games.
-    stage.game = feedItem?.own === false ? null : backdropGame;
+    stage.game = feedItem?.own === false ? null : rested.game;
     return () => (stage.game = null);
   });
 

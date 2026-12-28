@@ -262,17 +262,20 @@
   // It wakes only once a closing menu has faded away, or the scene starting up
   // again under the fade would make the menu linger; going away, it starts
   // going out at once.
+  /** What of the feed the player is in. */
+  let feedLevel = $state<FeedLevel>("closed");
+
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
     gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || languageMenu || speaking !== null || backupMenu || picking !== null || renaming !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
   const covering = $derived(!stage.journey && (menuOpen || optionsOpen || searching || dark));
   // Behind every screen but Home the scene steps back, so what is being set or
-  // looked for reads clearly: out of focus behind games and pictures, gone
+  // looked for reads clearly: out of focus behind games and pictures (the feed's too), gone
   // behind lists, where only the theme's colours stay. Going away, or with a
   // game starting, it is itself again.
   const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden", "padLight", "controllers", "pairing", "phone", "downloads"];
-  const look = $derived(view === "home" || goingAway || starting || stage.journey ? "clear" : LISTS.includes(view) ? "plain" : "soft");
+  const look = $derived((view === "home" && feedLevel === "closed") || goingAway || starting || stage.journey ? "clear" : LISTS.includes(view) ? "plain" : "soft");
   // It has settled once that long has passed since the look last changed, and,
   // out of focus, once the scene says it is there: gone through quickly, or with
   // a menu opened on its way, it gets there later.
@@ -1469,7 +1472,6 @@
 
   // The feed under the home row: shown as it was left, then made anew once
   // avalon is up, now and then while it is, and after a game.
-  let feedLevel = $state<FeedLevel>("closed");
   const feedCards = $derived(feedItems(feed.cards, gamesById, wishlist.games, feed.series));
   let feedAt = $state(0);
 
