@@ -21,7 +21,7 @@
   import { cursorOf, cursors, ownLights } from "./lib/cursors.svelte";
   import { dressPads, input, newPlace, onContinue, onMedia, onMenu, onSearch, startInput } from "./lib/input";
   import { command, heard, media, tagsOf, type Tags } from "./lib/media.svelte";
-  import type { ArtworkKind, Game, GameId, Manage, Manual, Playing, Profile, Screen, Shelf } from "./lib/types";
+  import type { ArtworkKind, Game, GameBoxes, GameId, Manage, Manual, Playing, Profile, Screen, Shelf } from "./lib/types";
   import { duration, viewSwap } from "./lib/motion";
   import { readScreens, screenName, screens } from "./lib/screens.svelte";
   import Ambient from "./lib/components/Ambient.svelte";
@@ -81,7 +81,7 @@
   import type { OwnSaver } from "./savers/ids";
   import SaverPage from "./savers/Page.svelte";
   import { DESIGNED_VOLUME, setSetting, settings, speak, spokeAnew } from "./lib/settings.svelte";
-  import { shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
+  import { boxThemes, shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { SHADE } from "./lib/sheet";
   import { themeById, tileFill } from "./lib/themes";
   import { chooseOutput, readSound, sound } from "./lib/sound.svelte";
@@ -162,6 +162,8 @@
   let shelfMenu = $state.raw<Shelf | null>(null);
   // The shelf whose theme is being chosen, if any.
   let themeMenu = $state.raw<Shelf | null>(null);
+  /** The game whose box is being chosen. */
+  let boxMenu = $state.raw<Game | null>(null);
   /** The menu with the orders of the wishlist. */
   let wishSortMenu = $state(false);
   /** The options of the browser: of a site put on its page, or (`site` null) its own. `sure`: forgetting was chosen once. */
@@ -200,6 +202,11 @@
   let gridView = $state<ReturnType<typeof GameGrid>>();
   // The Library's shelves (Steam collections) as the user arranged them.
   let shelves = $state.raw<Shelf[]>([]);
+  // The games given a box of their own.
+  let gameBoxes = $state.raw<GameBoxes>({});
+  /** What a game stands in on a shelf that wears `theme` (its id): its own box, or else the shelf's. */
+  const boxIn = (theme: string | null) => (game: Game): Case | null =>
+    shelfTheme(gameBoxes[game.id] ?? null)?.case ?? shelfTheme(theme)?.case ?? null;
   // The shelves pinned under the home row, with their games, in the shelves' order.
   const pinnedShelves = $derived(
     shelves
@@ -209,16 +216,18 @@
         name: shelf.name,
         games: shelf.games.flatMap((id) => gamesById.get(id) ?? []),
         theme: shelfTheme(shelf.theme),
+        boxOf: boxIn(shelf.theme),
       }))
       .filter((shelf) => shelf.games.length > 0),
   );
   const pinnedScenes = $derived([...new Set(pinnedShelves.flatMap((shelf) => shelf.theme?.scene ?? []))]);
-  /** The shelf themes to be seen: on Home, and in the Library if the user likes. */
+  /** The shelf themes to be seen: on Home, and in the Library if the user likes; and those of single games. */
   const wornThemes = $derived([
     ...new Set(
       shelves
         .filter((shelf) => shelf.games.length > 0 && (shelf.pinned || (settings.libraryBoxes && !shelf.hidden)))
-        .flatMap((shelf) => shelfTheme(shelf.theme) ?? []),
+        .flatMap((shelf) => shelfTheme(shelf.theme) ?? [])
+        .concat(Object.values(gameBoxes).flatMap((id) => shelfTheme(id) ?? [])),
     ),
   ]);
   let hiddenGames = $state.raw<Game[]>([]);
@@ -284,7 +293,7 @@
 
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
-    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || saverMenu || languageMenu || speaking !== null || backupMenu || picking !== null || renaming !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || boxMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || saverMenu || languageMenu || speaking !== null || backupMenu || picking !== null || renaming !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
   const covering = $derived(!stage.journey && (menuOpen || optionsOpen || searching || dark));
   // Behind every screen but Home the scene steps back, so what is being set or
@@ -485,6 +494,7 @@
     });
     // Loaded ahead, so the Library and Hidden games open without waiting.
     run(async () => showShelves(await api.shelves()));
+    run(async () => (gameBoxes = await api.gameBoxes()));
     run(async () => showHidden(await api.hiddenGames()));
     const onFocus = () => {
       stage.front = true;
@@ -624,6 +634,8 @@
     });
   }
 
+  /** The section of the games on no shelf. */
+  const OTHER = "other";
   // The Library: the shown shelves, then every other game A to Z in one run.
   const librarySections = $derived.by((): GridSection[] => {
     const shown = shelves.filter((shelf) => !shelf.hidden);
@@ -635,13 +647,14 @@
         style: "shelf" as const,
         movable: true,
         pinned: shelf.pinned,
-        box: settings.libraryBoxes ? (shelfTheme(shelf.theme)?.case ?? null) : null,
+        boxOf: settings.libraryBoxes ? boxIn(shelf.theme) : undefined,
         games: shelf.games.flatMap((id) => gamesById.get(id) ?? []),
       })),
       {
-        key: "other",
+        key: OTHER,
         heading: shown.length > 0 ? say.library.otherGames : say.library.allGames,
         style: "shelf" as const,
+        boxOf: settings.libraryBoxes ? boxIn(null) : undefined,
         games: allGames.filter((game) => !onShelf.has(game.id)),
       },
     ];
@@ -710,6 +723,43 @@
     themeMenu = null;
     shelves = shelves.map((other) => (other.id === shelf.id ? { ...other, theme } : other));
     run(async () => showShelves(await api.setShelfTheme(shelf.id, theme)));
+  }
+
+  /** The chosen game is on a shelf that boxes show on: on Home, or in the Library if the user likes (or it is on Home too). */
+  const boxShows = (game: Game) =>
+    (gameMenuSection === OTHER || shelves.some(({ id }) => id === gameMenuSection)) &&
+    (view === "home" || settings.libraryBoxes || shelves.some(({ pinned, games }) => pinned && games.includes(game.id)));
+
+  /** What this one game stands in. */
+  const boxOption = (game: Game): MenuOption => ({
+    label: say.shelves.box,
+    icon: ICONS.box,
+    run: () => {
+      gameMenu = null;
+      boxMenu = game;
+    },
+  });
+
+  /** As its shelf (a plain cover, for a game on none), then every box; the one it has is ticked. */
+  const boxChoices = (game: Game): { id: string | null; name: string; worn: boolean }[] => {
+    const worn = boxThemes().find(({ id }) => id === gameBoxes[game.id])?.id ?? null;
+    const none = gameMenuSection === OTHER ? say.shelves.cover : say.shelves.asShelf;
+    return [{ id: null, name: none }, ...boxThemes()].map(({ id, name }) => ({ id, name, worn: id === worn }));
+  };
+
+  const boxOptions = (game: Game): MenuOption[] =>
+    boxChoices(game).map(({ id, name, worn }) => ({
+      label: name,
+      icon: worn ? ICONS.verify : id === null ? ICONS.cover : ICONS.box,
+      run: () => wearBox(game, id),
+    }));
+
+  function wearBox(game: Game, theme: string | null) {
+    cue("add");
+    boxMenu = null;
+    const { [game.id]: _, ...others } = gameBoxes;
+    gameBoxes = theme === null ? others : { ...others, [game.id]: theme };
+    run(async () => (gameBoxes = await api.setGameBox(game.id, theme)));
   }
 
   function reorderShelves(order: Shelf[]) {
@@ -799,8 +849,8 @@
     row: GameId[];
     /** The Library's section it was chosen in (a shelf's id); null on Home. */
     section: string | null;
-    /** What it stands in on that shelf; null for a plain cover. */
-    box: Case | null;
+    /** What the games of that row stand in; undefined: plain covers. */
+    boxOf?: (game: Game) => Case | null;
     /** The game can be moved along that row. */
     movable: boolean;
     /** It was chosen in the feed, not in a row; `left`: to see the achievements left in it. */
@@ -820,11 +870,11 @@
   // Something to do once the page has closed and its cover is back in the row.
   let afterPage: (() => void) | null = null;
 
-  function openPage(game: Game, row: Game[], section: string | null, movable: boolean, box: Case | null = null) {
+  function openPage(game: Game, row: Game[], section: string | null, movable: boolean, boxOf?: Page["boxOf"]) {
     if (page || starting) return cue("bump");
     cue("enter");
     pageLevel = "page";
-    page = { game, row: row.map((other) => other.id), section, box, movable, feed: null, closing: false };
+    page = { game, row: row.map((other) => other.id), section, boxOf, movable, feed: null, closing: false };
   }
 
   /** A game's page from the feed: on its achievements, if what is `left` of them is the news. */
@@ -832,7 +882,7 @@
     if (page || starting) return cue("bump");
     cue("enter");
     pageLevel = left ? "more" : "page";
-    page = { game, row: [game.id], section: null, box: null, movable: false, feed: { left }, closing: false };
+    page = { game, row: [game.id], section: null, movable: false, feed: { left }, closing: false };
   }
 
   /** From the feed: where a series goes on, or the page of one not begun. */
@@ -1151,7 +1201,8 @@
     // A pencil.
     rename: "M4 20l1.2-4.8L16.5 3.9l3.6 3.6L8.8 18.8zM14 6.4l3.6 3.6",
     reset: "M4 5v5h5M4.5 10a8 8 0 1 1-.5 4",
-    // A box seen from its corner.
+    // A box seen from its corner; one alone, face on, by its spine.
+    box: "M5 3h14v18H5zM8.5 3v18M12 7h3.5",
     theme: "M4 6l6-2.5v17L4 18zM10 3.5h10v17H10",
     properties: "M4 7h9M17 7h3M15 4.5v5M4 17h3M11 17h9M9 14.5v5",
     verify: "M4 12.5l5 5L20 6.5",
@@ -1239,6 +1290,7 @@
           { label: say.game.hide, icon: ICONS.hide, run: () => hide(game) },
         ]),
     ...versionOption(game),
+    ...(boxShows(game) ? [boxOption(game)] : []),
     ...shelfOptionsFor(gameMenuSection),
     ...(view === "library" ? [{ label: say.shelves.edit, icon: ICONS.shelves, run: editShelves }] : []),
     { label: say.game.merge, icon: ICONS.merge, run: () => startMerge(game) },
@@ -1480,7 +1532,7 @@
   /** Whatever is open over the screen itself. */
   function closeMenus() {
     menuOpen = viewMenu = searching = false;
-    gameMenu = pageMenu = shelfMenu = themeMenu = versionMenu = screenMenu = null;
+    gameMenu = pageMenu = shelfMenu = themeMenu = boxMenu = versionMenu = screenMenu = null;
     outputMenu = saverMenu = languageMenu = backupMenu = givingKey = wishSortMenu = false;
     picking = renaming = browserMenu = mediaMenu = null;
   }
@@ -1829,7 +1881,7 @@
         {launchingId}
         bind:focus={homeFocus}
         bind:shelfId={homeShelf}
-        onLaunch={(game, row, shelf) => openPage(game, row, null, true, shelf?.theme?.case ?? null)}
+        onLaunch={(game, row, shelf) => openPage(game, row, null, true, shelf?.boxOf)}
         paged={page !== null && !page.closing}
         returning={page?.closing}
         onLibrary={() => openLibrary()}
@@ -1880,7 +1932,7 @@
         onConfirm={(game, section) => {
           if (addingShelf) toggleOnShelf(addingShelf, game);
           else if (adding) toggleHome(game);
-          else openPage(game, section.games, section.key, section.movable ?? false, section.box);
+          else openPage(game, section.games, section.key, section.movable ?? false, section.boxOf);
         }}
         onOptions={(game, movable, section) => openGameMenu(game, movable, false, section)}
         onMoved={(section, games) => moveOnShelf(section.key, games)}
@@ -2083,7 +2135,7 @@
     <GamePage
       game={pageGame}
       origin={pageOrigin}
-      box={page.box}
+      box={page.boxOf?.(pageGame) ?? null}
       stay={page.section === null}
       feed={page.feed}
       closing={page.closing}
@@ -2179,6 +2231,18 @@
     onClose={() => {
       cue("menuClose");
       themeMenu = null;
+    }}
+  />
+{/if}
+
+{#if boxMenu}
+  <Menu
+    title={say.shelves.boxOf(boxMenu.title)}
+    options={boxOptions(boxMenu)}
+    start={boxChoices(boxMenu).findIndex((choice) => choice.worn)}
+    onClose={() => {
+      cue("menuClose");
+      boxMenu = null;
     }}
   />
 {/if}

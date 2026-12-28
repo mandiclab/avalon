@@ -49,7 +49,7 @@ export interface ShelfTheme {
 }
 
 /** avalon's own: a plain dark box, for games from anywhere. */
-const CASES: ShelfTheme = {
+export const CASES: ShelfTheme = {
   id: "avalon/cases",
   name: say.shelves.cases,
   scene: null,
@@ -85,8 +85,14 @@ export const shelfThemes = (): ShelfTheme[] => [CASES, ...Object.values(brought)
 export const shelfTheme = (id: string | null): ShelfTheme | null =>
   id === null ? null : (shelfThemes().find((theme) => theme.id === id) ?? null);
 
+/** The themes a single game can have its box from. */
+export const boxThemes = (): ShelfTheme[] => shelfThemes().filter((theme) => theme.case !== null);
+
 /** A case's depth, what is seen of it standing spine out, as the same share. */
 export const caseDepth = (box: Case): number => (box.size * box.depth) / box.height;
+
+/** The room it takes there, as the same share: its spine's among spines, or its front's. */
+export const boxWidth = (box: Case, spine: boolean): number => (spine ? caseDepth(box) : caseWidth(box));
 
 /** A case's width on the shelf, as a share of a plain cover's height. */
 export const caseWidth = (box: Case): number => (box.size * box.width) / box.height;

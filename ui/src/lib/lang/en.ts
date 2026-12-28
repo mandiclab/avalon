@@ -210,6 +210,11 @@ export const en = {
     pin: "Pin to home",
     theme: "Shelf theme",
     themeOf: (shelf: string) => `${shelf} theme`,
+    /** What one game stands in, whatever its shelf wears. */
+    box: "Game box",
+    boxOf: (game: string) => `${game} box`,
+    asShelf: "Same as the shelf",
+    cover: "Cover",
     covers: "Covers",
     cases: "Cases",
     edit: "Edit shelves",

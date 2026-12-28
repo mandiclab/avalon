@@ -50,6 +50,22 @@
     index = untrack(() => start);
   });
 
+  // More options than there is room for: as many as fit are shown, and the list
+  // slides once the cursor is at the last of them. That there are more, the faint ones at the end say.
+  const ROOM = 8;
+  const long = $derived(options.length > ROOM);
+  let past = $state(0);
+  $effect.pre(() => {
+    const most = Math.max(options.length - ROOM, 0);
+    past = Math.min(Math.max(untrack(() => past), index - ROOM + 2, 0), Math.max(index - 1, 0), most);
+  });
+  /** How much of an option is seen. */
+  function seen(i: number): number {
+    const last = past + ROOM - 1;
+    if (i < past || i > last) return 0;
+    return (i === past && past > 0) || (i === last && last < options.length - 1) ? 0.35 : 1;
+  }
+
   // Subscribed last, so the view underneath gets nothing while the menu is open.
   let root: HTMLElement;
   $effect(() => {
@@ -99,9 +115,9 @@
               {#each lines as line, i (i)}<p>{line}</p>{/each}
             </div>
           {/if}
-          <ul class="options">
+          <ul class="options" class:long style:--room={ROOM} style:--past={past}>
             {#each options as option, i (i)}
-              <li class="framed pane" class:focused={i === index} data-spot={i} transition:fade|global={quick}>
+              <li class="framed pane" class:focused={i === index} data-spot={long && seen(i) === 0 ? undefined : i} style:opacity={long ? seen(i) : undefined} transition:fade|global={quick}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d={option.icon} /></svg>
                 {option.label}
               </li>
@@ -198,6 +214,21 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  /* Its place is that of the options seen; the others go out above and below it. */
+  .long {
+    --row: 7vh;
+    height: calc(var(--room) * (var(--row) + 2.4vh) - 2.4vh);
+  }
+
+  .long li {
+    box-sizing: border-box;
+    flex: none;
+    height: var(--row);
+    padding-block: 0;
+    translate: 0 calc(var(--past) * (var(--row) + 2.4vh) * -1);
+    transition-property: transform, translate, opacity;
   }
 
   /* The chosen one is a little larger, in the light (.framed). */

@@ -72,6 +72,8 @@ macro_rules! handler {
             commands::set_shelf_hidden,
             commands::set_shelf_pinned,
             commands::set_shelf_theme,
+            commands::game_boxes,
+            commands::set_game_box,
             commands::reorder_shelf,
             commands::put_on_shelf,
             commands::profile,

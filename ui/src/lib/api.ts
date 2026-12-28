@@ -19,6 +19,7 @@ import type {
   Profile,
   Room,
   Screen,
+  GameBoxes,
   Shelf,
   Sound,
   StorePage,
@@ -50,6 +51,10 @@ export const api = {
   setShelfPinned: (id: string, pinned: boolean) => invoke<Shelf[]>("set_shelf_pinned", { id, pinned }),
   /** null: plain covers. */
   setShelfTheme: (id: string, theme: string | null) => invoke<Shelf[]>("set_shelf_theme", { id, theme }),
+  /** The games with a box of their own, each with the shelf theme it is from. */
+  gameBoxes: () => invoke<GameBoxes>("game_boxes"),
+  /** null: what its shelf wears. */
+  setGameBox: (id: GameId, theme: string | null) => invoke<GameBoxes>("set_game_box", { id, theme }),
   reorderShelf: (id: string, games: GameId[]) => invoke<Shelf[]>("reorder_shelf", { id, games }),
   /** Puts a game on a shelf, or takes it off, in avalon only: Steam's collection stays as it is. */
   putOnShelf: (shelf: string, game: GameId, on: boolean) => invoke<Shelf[]>("put_on_shelf", { shelf, game, on }),

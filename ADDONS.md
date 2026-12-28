@@ -134,7 +134,10 @@ a sound.
 
 A shelf pinned on Home can wear a theme: its games stand in boxes, and a scene
 fills the screen behind them. The user picks one in the shelf's options,
-**Shelf theme**. A theme needs no code, only pictures and their places, in
+**Shelf theme**. A theme with a `case` is also offered for single games, in a
+game's options under **Game box**: that game then stands in it on any shelf,
+among boxes of other themes (the scene and the mark are the shelf's alone).
+A theme needs no code, only pictures and their places, in
 `addon.json`; avalon draws it and turns the boxes. Themes come and go
 with the addon's switch.
 

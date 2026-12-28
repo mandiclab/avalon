@@ -3,7 +3,7 @@
 
 use std::{
     cmp::Reverse,
-    collections::HashSet,
+    collections::{BTreeMap, HashSet},
     iter,
     sync::{MutexGuard, PoisonError},
     thread,
@@ -123,6 +123,23 @@ pub fn set_shelf_theme(
 ) -> CommandResult<Vec<ArrangedShelf>> {
     lock(&state).set_shelf_theme(&id, theme)?;
     shelves(state)
+}
+
+/// The games with a box of their own: game -> the shelf theme it is from.
+#[tauri::command(async)]
+pub fn game_boxes(state: State<'_, AppState>) -> CommandResult<BTreeMap<GameId, String>> {
+    Ok(lock(&state).boxes().clone())
+}
+
+/// Gives a game the box of a shelf theme (`None`: what its shelf wears); returns them all.
+#[tauri::command(async)]
+pub fn set_game_box(
+    state: State<'_, AppState>,
+    id: GameId,
+    theme: Option<String>,
+) -> CommandResult<BTreeMap<GameId, String>> {
+    lock(&state).set_box(id, theme)?;
+    game_boxes(state)
 }
 
 /// Puts a game on a shelf, or takes it off, in avalon only (the source keeps its own).

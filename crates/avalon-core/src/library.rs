@@ -21,6 +21,8 @@ pub struct Library {
     hidden: Vec<GameId>,
     /// Games the user gave a name of their own.
     names: BTreeMap<GameId, String>,
+    /// Game -> the shelf theme whose box it stands in, whatever its shelf wears.
+    boxes: BTreeMap<GameId, String>,
     shelves: ShelfLayout,
 }
 
@@ -89,6 +91,8 @@ struct LibraryFile {
     hidden: Vec<GameId>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     names: BTreeMap<GameId, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    boxes: BTreeMap<GameId, String>,
     #[serde(default, skip_serializing_if = "ShelfLayout::is_empty")]
     shelves: ShelfLayout,
 }
@@ -108,6 +112,7 @@ impl Library {
                 plays: BTreeMap::new(),
                 hidden: Vec::new(),
                 names: BTreeMap::new(),
+                boxes: BTreeMap::new(),
                 shelves: ShelfLayout::default(),
             },
             Err(e) => return Err(Error::io(&path, e)),
@@ -119,6 +124,7 @@ impl Library {
             plays: file.plays,
             hidden: file.hidden,
             names: file.names,
+            boxes: file.boxes,
             shelves: file.shelves,
         })
     }
@@ -268,6 +274,21 @@ impl Library {
         match theme {
             Some(theme) => self.shelves.themes.insert(id.to_owned(), theme),
             None => self.shelves.themes.remove(id),
+        };
+        self.save()
+    }
+
+    /// The games with a box of their own, and the theme it is from. As with a
+    /// shelf's theme, one that is gone is kept for when its addon comes back.
+    pub fn boxes(&self) -> &BTreeMap<GameId, String> {
+        &self.boxes
+    }
+
+    /// Gives a game the box of `theme`; with `None`, what its shelf wears.
+    pub fn set_box(&mut self, id: GameId, theme: Option<String>) -> Result<()> {
+        match theme {
+            Some(theme) => self.boxes.insert(id, theme),
+            None => self.boxes.remove(&id),
         };
         self.save()
     }
@@ -455,6 +476,7 @@ impl Library {
             plays: self.plays.clone(),
             hidden: self.hidden.clone(),
             names: self.names.clone(),
+            boxes: self.boxes.clone(),
             shelves: self.shelves.clone(),
         };
         let json = serde_json::to_string_pretty(&file).expect("library is always serializable");
@@ -598,9 +620,13 @@ mod tests {
         library.set_shelf_theme("test:x", Some("pack/one".into())).unwrap();
         library.set_shelf_theme("test:y", Some("pack/two".into())).unwrap();
         library.set_shelf_theme("test:y", None).unwrap();
+        library.set_box(id("a"), Some("pack/two".into())).unwrap();
+        library.set_box(id("b"), Some("pack/two".into())).unwrap();
+        library.set_box(id("b"), None).unwrap();
         library.unhide(&id("b")).unwrap();
 
         let library = Library::load(&path).unwrap();
+        assert_eq!(library.boxes(), &BTreeMap::from([(id("a"), "pack/two".into())]));
         let arranged = library.arrange_shelves(shelves(), &games);
         assert_eq!(arranged[0].id, "test:y");
         assert_eq!(arranged[1].games, [id("c"), id("a")]);

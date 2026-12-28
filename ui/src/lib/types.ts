@@ -218,6 +218,9 @@ export interface Achievement {
 }
 
 /** A shelf from the source (a Steam collection) as the user arranged it. */
+/** The games with a box of their own: which shelf theme's it is. */
+export type GameBoxes = Record<GameId, string>;
+
 export interface Shelf {
   id: string;
   name: string;

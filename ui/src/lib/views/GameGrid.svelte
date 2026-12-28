@@ -14,8 +14,8 @@
     movable?: boolean;
     /** A shelf pinned to Home: a house beside its name. */
     pinned?: boolean;
-    /** What its games stand in (the shelf's theme); plain covers without one. */
-    box?: Case | null;
+    /** What each of its games stands in (its own box, or the shelf's theme); plain covers without one. */
+    boxOf?: (game: Game) => Case | null;
   }
 </script>
 
@@ -38,7 +38,7 @@
   import { Led, takeSpots } from "../pointer.svelte";
   import { glide as glideSheet, type Glider } from "../scroll";
   import { settings } from "../settings.svelte";
-  import { caseDepth, caseWidth } from "../shelfThemes.svelte";
+  import { boxWidth, caseDepth, caseWidth } from "../shelfThemes.svelte";
   import { stage } from "../stage.svelte";
 
   // Games as a grid of covers: A to Z under big letters (Hidden games, Merge
@@ -182,17 +182,35 @@
   const FACED_NEAR = 3;
   const order = $derived(new Map(entries.map(({ key }, i) => [key, i])));
   const faced = (key: string) => [index, ...visited.map((key) => order.get(key) ?? 0)].some((at) => Math.abs((order.get(key) ?? 0) - at) <= FACED_NEAR);
-  /** The boxes that face someone now. */
-  const open = $derived(hurry.on ? [] : entries.filter(({ key, section }) => section.box && (key === entry?.key || visited.includes(key))).flatMap(({ key }) => places.get(key) ?? []));
+  const boxIn = ({ section, game }: Entry) => section.boxOf?.(game) ?? null;
+  /** What a section's games stand in, whether they can stand spines out (only where no plain cover is among them), and the height every one of them has the room of. */
+  function standsIn({ games, boxOf }: GridSection) {
+    const boxes = games.map((game) => boxOf?.(game) ?? null);
+    const widest = Math.max(0, ...boxes.map((box) => (box ? openedBy(box) : 0)));
+    return { boxes, some: boxes.some((box) => box !== null), compact: settings.compactShelves && boxes.every((box) => box !== null), widest, tallest: Math.max(...boxes.map((box) => box?.size ?? 1)) };
+  }
+  /** How much more a box takes once it faces you, as a share of a cover's height. */
+  const openedBy = (box: Case) => caseWidth(box) - caseDepth(box);
+  /** The boxes that face someone now, and how much more each takes. */
+  const open = $derived(
+    hurry.on
+      ? []
+      : entries.flatMap((one) => {
+          const [box, place] = one.key === entry?.key || visited.includes(one.key) ? [boxIn(one), places.get(one.key)] : [];
+          return box && place ? [{ ...place, more: openedBy(box) }] : [];
+        }),
+  );
+  /** Room for boxes that face you: what they take, and as much air after each. */
+  const roomFor = (boxes: { more: number }[]) => `(var(--cover-height) * ${boxes.reduce((sum, { more }) => sum + more, 0)} + var(--room) * ${boxes.length})`;
   function aside(key: string): string {
     const at = places.get(key);
     const beside = at ? open.filter(({ y }) => Math.abs(y - at.y) < 1) : [];
     if (!at || beside.length === 0) return "none";
-    const [before, itself] = [beside.filter(({ x }) => x < at.x).length, beside.some((one) => one.key === key)];
+    const [before, itself] = [beside.filter(({ x }) => x < at.x), beside.some((one) => one.key === key)];
     // There is room at the end of a full row for one; for more, all of it moves over by half of what they lack.
     const end = Math.max(...spots.filter(({ y }) => Math.abs(y - at.y) < 1).map(({ x, width }) => x + width / 2));
-    const back = beside.length > 1 ? ` - max(0px, ${end - screenWidth * 0.95}px + var(--opening) * ${beside.length}) / 2` : "";
-    return `translateX(calc(var(--opening) * ${before} + var(--room) * ${itself ? 1 : 0}${back}))`;
+    const back = beside.length > 1 ? ` - max(0px, ${end - screenWidth * 0.95}px + ${roomFor(beside)}) / 2` : "";
+    return `translateX(calc(${roomFor(before)} + var(--room) * ${itself ? 1 : 0}${back}))`;
   }
 
   // The other players' cursors (cursors.svelte.ts) go about on their own among
@@ -372,6 +390,7 @@
 <main class="grid-view" class:masked={!stage.sheet} style:--from="{FADE.from}vh" style:--gone="{FADE.gone}vh">
   <div class="sheet" bind:this={sheet}>
     {#each sections as section (section.key)}
+      {@const stands = standsIn(section)}
       <section>
         <h2 class={section.style}>
           {section.heading}
@@ -380,28 +399,30 @@
             <span class="pinned" aria-label={say.library.pinned}><PlaceIcon place="home" /></span>
           {/if}
         </h2>
-        <div class="grid" class:boxes={section.box} class:compact={section.box && settings.compactShelves} style:--box-width={section.box && caseWidth(section.box)} style:--box-depth={section.box && caseDepth(section.box)} style:--box-height={section.box?.size}>
-          {#each section.games as game (game.id)}
+        <div class="grid" class:boxes={stands.some} class:compact={stands.compact} style:--widest={stands.widest} style:--tallest={stands.tallest}>
+          {#each section.games as game, i (game.id)}
+            {@const box = stands.boxes[i]}
             {@const key = `${section.key}/${game.id}`}
             {@const focused = entry?.key === key}
             {@const held = carrying !== null && focused}
             <div
               class="slot"
-              class:boxed={section.box}
+              class:boxed={box}
+              style:--box-width={box && boxWidth(box, stands.compact)}
               class:carried={held}
               data-key={key}
               data-spot={key}
               animate:flip={glide}
             >
               {#if drawn.has(key)}
-                {#if !section.box}
+                {#if !box}
                   <Cover {game} {focused} guests={guestsOn(key)} {held} marked={marked(game)} {mark} tag={tag(game)} />
-                {:else if settings.compactShelves}
+                {:else if stands.compact}
                   <div class="stand" style:transform={aside(key)}>
-                    <BoxTile {game} box={section.box} focused={focused && !hurry.on} guests={hurry.on ? [] : guestsOn(key)} shelved faced={faced(key)} {held} marked={marked(game)} {mark} />
+                    <BoxTile {game} {box} focused={focused && !hurry.on} guests={hurry.on ? [] : guestsOn(key)} shelved faced={faced(key)} {held} marked={marked(game)} {mark} />
                   </div>
                 {:else}
-                  <BoxTile {game} box={section.box} {focused} guests={guestsOn(key)} {held} marked={marked(game)} {mark} />
+                  <BoxTile {game} {box} {focused} guests={guestsOn(key)} {held} marked={marked(game)} {mark} />
                 {/if}
               {/if}
             </div>
@@ -514,22 +535,22 @@
     height: var(--cover-height);
   }
 
+  /* Whatever their heights, they stand on the same shelf. */
+  .boxes .slot {
+    align-items: flex-end;
+    height: calc(var(--cover-height) * var(--tallest));
+  }
+
   .boxed {
     width: calc(var(--cover-height) * var(--box-width));
-    height: calc(var(--cover-height) * var(--box-height));
   }
 
   /* Spines side by side, with room at the end of each row for the one that faces you. */
   .grid.compact {
     --cover-height: 28vh;
     --room: 1.6vh;
-    --opening: calc(var(--cover-height) * (var(--box-width) - var(--box-depth)) + var(--room));
     column-gap: 0.2vh;
-    padding-right: var(--opening);
-  }
-
-  .compact .boxed {
-    width: calc(var(--cover-height) * var(--box-depth));
+    padding-right: calc(var(--cover-height) * var(--widest) + var(--room));
   }
 
   .stand {

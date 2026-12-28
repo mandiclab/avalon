@@ -497,6 +497,14 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **Pozadina teme** zameni sliku igre dok je kursor na igrama tog shelfa, a ime teme stoji desno iznad reda.
     Na strani igre je slika igre, kao i uvek. Meni, slova i sve ostalo ostaju avalonovi.
   - Strana igre otvorena sa tog shelfa ima istu kutiju umesto omota.
+  - **Kutija za svaku igru posebno** (Vuk, 2026-12-28): u Library, u opcijama igre, **Game box**, pa spisak svih kutija. Može i
+    na igri pinovanog shelfa na Home. Kutija igre je jača od teme shelfa i ide sa njom na svaki shelf; "Same as the shelf" je
+    vraća na ono što nosi shelf. Čuva se u `library.json`. Tako na istom shelfu stoje igre raznih konzola. Glavni red na Home
+    ostaje sa običnim omotima.
+    - Kad svaka igra na shelfu ima kutiju, stoje kao hrptovi (Compact shelves). Ako je makar jedna običan omot, sve se
+      vide spreda. Sve stoje na istoj polici, svaka svoje visine.
+    - Pozadinu i ime i dalje daje samo tema celog shelfa. Bez nje je slika igre. **Vuk još nije odlučio** šta treba da bude iza
+      mešanog shelfa: avalonova pozadina ili slika igre.
   - **Kutija se ne otvara** kad se igra pali i nema diska (Vuk, 2026-12-28: ta animacija je uklonjena, ni za jednu temu je ne vraćati).
     Igra iz kutije se pali isto kao i svaka druga.
   - **I u Library** (Vuk, 2026-12-15), po izboru: Settings > Shelves > **Themes in the Library** (početno upaljeno, od kad postoji compact). Shelf sa
@@ -505,6 +513,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Pozadine tema pinovanih shelfova se naprave jednom, jedna po jedna dok se avalon pali, i ostaju spremne (miruju dok
     se ne vide), da prelazak na shelf ne zasekne.
   - Na ekranu se crtaju samo kutije koje se vide. Prva kutija svake teme se pripremi dok se avalon pali, da prvi ulazak na shelf ne zasekne.
+- **Dugačak meni** (više od 8 opcija) pokaže ih 8, a spisak klizi za kursorom; bleda opcija na kraju znači da ih ima još.
 - Kad igra nestane ispod kursora (Remove from home na redu, Hide u Library), kursor ide na
   sledeću igru, a ako je bila poslednja, na prethodnu (ne na prvu).
 - **Hide game:** u opcijama igre u Library. Sakrivena igra nestaje svuda (Library,

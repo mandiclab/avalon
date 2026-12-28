@@ -25,7 +25,8 @@
   import { duration, glide, textRise } from "../motion";
   import { Led, Steps, takeSpots } from "../pointer.svelte";
   import { settings } from "../settings.svelte";
-  import { caseDepth, caseWidth, type Case, type ShelfTheme } from "../shelfThemes.svelte";
+  import { columnAt, COVER_VH, FACING_ROOM, firstSeen, frontWidth, lengthOf, opening, shelfRow, SPINE_GAP, type ShelfRow } from "../shelfRow";
+  import { boxWidth, CASES, type Case, type ShelfTheme } from "../shelfThemes.svelte";
   import { stage } from "../stage.svelte";
   import { isPerfect } from "../stats";
   import type { Game, GameId } from "../types";
@@ -86,6 +87,8 @@
     games: Game[];
     /** How it looks; plain covers without one. */
     theme: ShelfTheme | null;
+    /** What a game of it stands in: its own box, or the theme's; null: a plain cover. */
+    boxOf: (game: Game) => Case | null;
   }
 
   const LIBRARY = "library";
@@ -223,7 +226,7 @@
   /** The first tile shown while a game is carried at `at`, moving on from `from`: Home at the furthest. */
   function follow(at: number, from: number): number {
     // By the widest of what stands there: the 2:3 tiles, or this shelf's boxes.
-    const step = ((Math.max(gameWidth * COVER_VH, HOME_WIDTH) + GAP) * screenHeight) / 100;
+    const step = ((Math.max(...row.boxes.map(frontWidth), HOME_WIDTH) + GAP) * screenHeight) / 100;
     const fit = Math.max(1, Math.floor((section.clientWidth - track.offsetLeft) / step));
     const room = Math.min(CARRY_ROOM, Math.floor((fit - 1) / 2));
     const first = Math.min(Math.max(from, at + room - (fit - 1)), at - room);
@@ -235,8 +238,7 @@
   // All of it stands still while the cursor is on the cubes or on Home: both are whole on the screen.
   const cubes = $derived(homeCubes(settings.trophiesOnHome, pinnedCubes()));
   const HOME_AT = $derived(cubes.length);
-  /** The height of a cover, and the width of the Home tile (vh). */
-  const COVER_VH = 30;
+  /** The width of the Home tile (vh). */
   const HOME_WIDTH = (COVER_VH * 2) / 3;
   /** How far into the row (vh) what stands at `at` begins, up to the first game. */
   const lead = (at: number) => (at < HOME_AT ? 0 : blockWidth(cubes) + GAP + (at === HOME_AT ? 0 : HOME_WIDTH + GAP));
@@ -336,66 +338,61 @@
   // first game does, stays for the + at its end, and goes with the cursor. The game's page is the game's
   // own: there its art shows whole.
   const theme = $derived(pinnedShelf?.theme ?? null);
-  /** The width of what a game stands in here, as a share of a plain cover's height. */
-  const gameWidth = $derived(theme?.case ? caseWidth(theme.case) : 2 / 3);
   let screenWidth = $state(window.innerWidth);
   let screenHeight = $state(window.innerHeight);
   /** The room for the row between the edges of the screen (vh). */
   const roomAcross = $derived(((screenWidth * 0.9) / screenHeight) * 100);
 
+  // What every lane's games stand in, and the + after them, and where. A +
+  // among boxes is an empty one: the theme's, or avalon's own where each game has its own.
   // Compact (a setting): the boxes of a shelf stand side by side, spines out, and
   // the chosen one turns to you, the ones after it making room. The cursor goes
   // along the shelf, and the shelf only slides to keep it near the middle. All
   // lengths in vh, as transforms: a step moves one box aside, nothing else.
-  const SPINE_GAP = 0.2;
-  /** Room before the box that faces you; turned, it leaves as much after itself. */
-  const FACING_ROOM = 1.6;
-  const shelved = (box: Case | null | undefined): box is Case => settings.compactShelves && !!box;
-  const spineStep = (box: Case) => caseDepth(box) * COVER_VH + SPINE_GAP;
-  /** How far the boxes after the chosen one stand aside. */
-  const opening = (box: Case) => (caseWidth(box) - caseDepth(box)) * COVER_VH + FACING_ROOM;
-  /** How many spines there is room for beside the box that faces you, and how many have slid off to the left. */
-  function shelfView(box: Case, count: number, at = position): { fit: number; first: number } {
-    const open = 1 + facing.filter((column) => column !== at - FIRST_GAME).length;
-    const fit = Math.max(1, Math.floor((roomAcross - opening(box) * open) / spineStep(box)));
-    const column = Math.max(at - FIRST_GAME, 0);
-    return { fit, first: Math.max(0, Math.min(column - Math.floor(fit / 2), count - fit)) };
-  }
+  const rows = $derived([
+    shelfRow([...inLane(0, games), null].map(() => null), false),
+    ...pinned.map((pin, k) => {
+      const boxes = inLane(k + 1, pin.games).map(pin.boxOf);
+      const empty = pin.theme?.case ?? (boxes.every((box) => box !== null) ? CASES.case : null);
+      return shelfRow(settings.addCards ? [...boxes, empty] : boxes, settings.compactShelves);
+    }),
+  ]);
+  /** The shown lane's. */
+  const row = $derived(rows[level] ?? rows[0]);
+  /** Which of a compact shelf's is the first at the left, with the cursor at `at`. */
+  const firstShown = (row: ShelfRow, at = position) =>
+    firstSeen(row, at - FIRST_GAME, roomAcross, 1 + facing.filter((column) => column !== at - FIRST_GAME).length);
   // The cubes are one step however many, and Home one; among the games it is
   // the width of what the shown shelf's games stand in, plus the gap. Written as a transform,
   // not as variables the CSS adds up: a variable changing here would have every
   // game in the row worked out again on every step.
   const placeAcross = (by: number) => `translateX(${-by.toFixed(3)}vh)`;
   /** How far to the left the row has slid (vh). */
-  function chosenAcross(box: Case | null | undefined, count: number, at: number, shown: number): number {
-    if (at >= FIRST_GAME && shelved(box)) return lead(FIRST_GAME) + shelfView(box, count, at).first * spineStep(box);
-    return anchor(shown) + Math.max(shown - FIRST_GAME, 0) * wideStep(box);
+  function chosenAcross(row: ShelfRow, at: number, shown: number): number {
+    if (at >= FIRST_GAME && row.compact) return lead(FIRST_GAME) + row.starts[firstShown(row, at)];
+    return anchor(shown) + (row.starts[Math.max(shown - FIRST_GAME, 0)] ?? 0);
   }
-  /** From one game to the next, where they show their fronts. */
-  const wideStep = (box: Case | null | undefined) => (box ? caseWidth(box) : 2 / 3) * COVER_VH + GAP;
-  /** How far two fingers take the row: until its last one is at the right edge. */
-  const mostAcross = (box: Case | null | undefined, count: number, opened: number) =>
-    lead(FIRST_GAME) + (shelved(box) ? count * spineStep(box) + opened * opening(box) : count * wideStep(box) - GAP) - roomAcross;
+  /** How far two fingers take the row: until its last one is at the right edge, with `open` of its boxes facing someone. */
+  const mostAcross = (row: ShelfRow, open: number[]) => lead(FIRST_GAME) + lengthOf(row, open) - roomAcross;
   /** The row while fingers lead it (vh). */
   const led = new Led(
-    () => chosenAcross(theme?.case, slots.length - FIRST_GAME, position, shown),
-    () => mostAcross(theme?.case, slots.length - FIRST_GAME, open.length),
+    () => chosenAcross(row, position, shown),
+    () => mostAcross(row, open),
   );
   const isLed = $derived(led.at !== null);
   /** By it, how many of its games have gone out to the left; null: it follows what is chosen. */
-  const ledPast = $derived(led.at === null ? null : Math.max(Math.floor((led.now - lead(FIRST_GAME)) / (shelved(theme?.case) ? spineStep(theme.case) : wideStep(theme?.case))), 0));
+  const ledPast = $derived(led.at === null ? null : columnAt(row, led.now - lead(FIRST_GAME)));
   /** The row has left the cubes: only an edge of them looks in. */
   const cubesAside = $derived(led.at === null ? position > HOME_AT : led.now > SIDE);
   /** Where the shown lane is, and the cubes and Home with it. */
   const across = $derived(placeAcross(led.now));
   /** Any other lane is already where it will be once the cursor steps to it: it only ever goes straight up or down. */
-  function acrossOf(at: number, own: Game[], box?: Case | null): string {
+  function acrossOf(at: number, own: Game[]): string {
     if (at === level) return across;
-    const count = own.length + (settings.addCards ? 1 : 0);
-    if (led.at !== null) return placeAcross(Math.max(Math.min(led.now, mostAcross(box, count, 0)), 0));
+    if (led.at !== null) return placeAcross(Math.max(Math.min(led.now, mostAcross(rows[at], [])), 0));
     const column = kept?.focus === focus ? kept.column : Math.max(position - FIRST_GAME, 0);
     const there = FIRST_GAME + Math.max(Math.min(column, own.length - 1), 0);
-    return placeAcross(chosenAcross(box, count, there, there));
+    return placeAcross(chosenAcross(rows[at], there, there));
   }
   /** The shelf whose scene is behind: the shown one, but for the moment after a step to another. */
   let sceneShelf = $state<string | null>(null);
@@ -441,7 +438,7 @@
   /** Whose are on it. */
   const guestsOn = (slot: string) => standing(FLOOR, placeOf(slot));
   /** The columns of the shown shelf whose boxes face the others: those after them stand aside for these too. */
-  const facing = $derived(shelved(theme?.case) ? slots.slice(FIRST_GAME).flatMap((slot, column) => (guestsOn(slot).length > 0 ? [column] : [])) : []);
+  const facing = $derived(row.compact ? slots.slice(FIRST_GAME).flatMap((slot, column) => (guestsOn(slot).length > 0 ? [column] : [])) : []);
   const slotOf = (place: string) => slots.findIndex((slot) => placeOf(slot) === place);
   /** The cursor is among the games: only then are the pinned shelves after the shown one there, waiting under the screen. */
   const amongGames = $derived(position >= FIRST_GAME);
@@ -449,16 +446,15 @@
   const open = $derived([...new Set([...(amongGames ? [position - FIRST_GAME] : []), ...facing])]);
   /** Whether what stands at `at` is whole on the screen; for one that comes there `from` another. */
   function inSight(at: number, from = at): boolean {
-    const box = theme?.case;
-    const compact = shelved(box);
     const column = at - FIRST_GAME;
-    const aside = compact ? open.filter((one) => one < column && one !== from - FIRST_GAME).length * opening(box) : 0;
+    const facingBefore = row.compact ? open.filter((one) => one < column && one !== from - FIRST_GAME) : [];
+    const aside = facingBefore.reduce((sum, one) => sum + opening(row.boxes[one] ?? null), 0);
     const [begins, width] =
       at < HOME_AT
         ? [cubes[at].col * (SIDE + GAP), cubeWidth(cubes[at])]
         : at === HOME_AT
           ? [blockWidth(cubes) + GAP, HOME_WIDTH]
-          : [lead(FIRST_GAME) + column * (compact ? spineStep(box) : wideStep(box)), box ? caseWidth(box) * COVER_VH : HOME_WIDTH];
+          : [lead(FIRST_GAME) + row.starts[column], frontWidth(row.boxes[column] ?? null)];
     const left = begins + aside - led.now;
     return left > -0.1 && left + width < roomAcross + 0.1;
   }
@@ -488,22 +484,22 @@
 
   // Boxes are several pictures each, so only those on screen (and a few to
   // come) are drawn, on the shelf shown and the ones next to it.
-  function boxDrawn(at: number, i: number, box: Case, count: number): boolean {
+  function boxDrawn(at: number, i: number): boolean {
     if (at < Math.min(level, passing[0]) - 1 || at > Math.max(level, passing[1]) + 1) return false;
-    if (shelved(box)) {
-      const view = shelfView(box, count);
-      const { fit, first } = { ...view, first: ledPast ?? view.first };
-      return i >= first - 4 && i <= first + fit + 4;
-    }
-    const width = caseWidth(box);
-    const column = ledPast ?? Math.max(shown - FIRST_GAME, 0);
-    const fit = Math.ceil(screenWidth / ((screenHeight * COVER_VH * width) / 100));
-    return i >= column - 2 && i <= column + fit + 1;
+    return i >= inView[at][0] && i <= inView[at][1];
   }
+  /** Of every lane, the first and the last on the screen, with a few spines more at either end, or a whole box. */
+  const inView = $derived(
+    rows.map((row) => {
+      const first = ledPast ?? (row.compact ? firstShown(row) : Math.max(shown - FIRST_GAME, 0));
+      const last = columnAt(row, (row.starts[first] ?? 0) + (screenWidth / screenHeight) * 100);
+      return row.compact ? [first - 4, last + 4] : [first - 2, last + 1];
+    }),
+  );
 
   /** Its front is drawn: it may be the next to turn. */
   const FACED_NEAR = 3;
-  const boxFaced = (box: Case, i: number) => !shelved(box) || [Math.max(position - FIRST_GAME, 0), ...facing].some((column) => Math.abs(i - column) <= FACED_NEAR);
+  const boxFaced = (row: ShelfRow, i: number) => !row.compact || [Math.max(position - FIRST_GAME, 0), ...facing].some((column) => Math.abs(i - column) <= FACED_NEAR);
 
   // Where the row will rest (its moves are still under way), told to the theme
   // so its lights spread over all the free room. Layout offsets ignore
@@ -865,29 +861,28 @@
             </Tile>
           </div>
           {#each pinned as pin, k (pin.id)}
-            {@const box = pin.theme?.case}
-            {@const compact = shelved(box)}
+            {@const { boxes, compact } = rows[k + 1]}
             {@const shownLane = level === k + 1}
-            {@const count = pin.games.length + (settings.addCards ? 1 : 0)}
             <!-- How far a box stands aside for the one before it that faces you. -->
-            {@const aside = (i: number) => (!box || !compact || !shownLane || hurry.on ? 0 : open.reduce((sum, column) => sum + (i > column ? opening(box) : i === column && i > 0 ? FACING_ROOM : 0), 0))}
+            {@const aside = (i: number) => (!compact || !shownLane || hurry.on ? 0 : open.reduce((sum, column) => sum + (i > column ? opening(boxes[column] ?? null) : i === column && i > 0 ? FACING_ROOM : 0), 0))}
             <div class="pinned" class:dimmed={level !== k + 1 && (editing || !amongGames)} style:--at={k + 1}>
-            <div class="lane" class:across={shownLane} class:led={isLed && shownLane} class:compact style:--spine-gap="{SPINE_GAP}vh" data-lane={k + 1} style:transform={acrossOf(k + 1, pin.games, box)}>
+            <div class="lane" class:across={shownLane} class:led={isLed && shownLane} class:compact style:--spine-gap="{SPINE_GAP}vh" data-lane={k + 1} style:transform={acrossOf(k + 1, pin.games)}>
               {#each inLane(k + 1, pin.games) as game, i (game.id)}
                 {@const focused = level === k + 1 && i + FIRST_GAME === position}
+                {@const box = boxes[i]}
                 <div
                   class="slot"
                   data-spot={shownLane ? placeOf(game.id) : undefined}
                   class:boxed={box}
                   class:carried={editing && focused}
-                  style:--box-width={box && (compact ? caseDepth(box) : caseWidth(box))}
+                  style:--box-width={box && boxWidth(box, compact)}
                   animate:flip={glide}
                 >
                   {#if !box}
                     <Cover {game} {focused} guests={shownLane ? guestsOn(game.id) : []} held={editing && focused} pulsing={game.id === launchingId} />
-                  {:else if boxDrawn(k + 1, i, box, count)}
+                  {:else if boxDrawn(k + 1, i)}
                     <div class="stand" style:transform="translateX({aside(i)}vh)">
-                      <BoxTile {game} {box} focused={focused && !hurry.on} guests={shownLane && !hurry.on ? guestsOn(game.id) : []} shelved={compact} faced={boxFaced(box, i)} held={editing && focused} pulsing={game.id === launchingId} />
+                      <BoxTile {game} {box} focused={focused && !hurry.on} guests={shownLane && !hurry.on ? guestsOn(game.id) : []} shelved={compact} faced={boxFaced(rows[k + 1], i)} held={editing && focused} pulsing={game.id === launchingId} />
                     </div>
                   {/if}
                 </div>
@@ -895,13 +890,14 @@
               <!-- The + of this shelf, in what its games stand in. -->
               {#if settings.addCards}
                 {@const focused = level === k + 1 && slots[position] === ADD}
+                {@const box = boxes[pin.games.length]}
                 {#if !box}
                   <Tile place spot={shownLane ? placeOf(ADD) : undefined} {focused} guests={shownLane ? guestsOn(ADD) : []} dimmed={editing} label={say.shelves.addTo(pin.name)}>
                     <span class="icon"><PlaceIcon place="add" active={focused} /></span>
                   </Tile>
                 {:else}
-                  <div class="slot boxed" data-spot={shownLane ? placeOf(ADD) : undefined} style:--box-width={compact ? caseDepth(box) : caseWidth(box)}>
-                    {#if boxDrawn(k + 1, pin.games.length, box, count)}
+                  <div class="slot boxed" data-spot={shownLane ? placeOf(ADD) : undefined} style:--box-width={boxWidth(box, compact)}>
+                    {#if boxDrawn(k + 1, pin.games.length)}
                       <div class="stand" style:transform="translateX({aside(pin.games.length)}vh)">
                         <BoxTile game={null} {box} focused={focused && !hurry.on} guests={shownLane && !hurry.on ? guestsOn(ADD) : []} shelved={compact} label={say.shelves.addTo(pin.name)} />
                       </div>
