@@ -547,12 +547,12 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   **Sleep** nema oproštaj: meni se skloni, muzika se pauzira i računar zaspi, a kad se probudi avalon (i igra iza njega) je kako je i ostavljen.
   **Restart** ima isti oproštaj kao gašenje, sa natpisom "restarting". Na laptopovima koji nemaju pravi sleep (Modern Standby)
   avalon ugasi ekran, i oni onda sami odu na spavanje.
-- **mandiclab na početku** (Vuk, 2026-12-25): na crnom ekranu stoji sam znak **mandiclab**, oko jedne sekunde (izroni za 0,45 s, ode za
-  0,35 s), bez zvuka, pa se tek onda crno digne u svemir i dođe avalon. Igre se za to vreme već učitavaju. Kad se avalon vraća posle igre, znaka
-  nema. Isti znak stoji i na dnu Settings, levo ispod kategorija, uz verziju avalona, i u instaleru (bočna slika prve i poslednje strane).
+- **Na početku je odmah avalon** (Vuk, 2026-12-28): mandiclab više ne stoji pre njega, paljenje je kakvo je i bilo. Naše oznake ne smeju
+  da remete avalon, samo da ga začine.
+- **Znak mandiclab** stoji na dnu Settings, levo ispod kategorija, uz verziju avalona, i u instaleru (bočna slika prve i poslednje strane).
   Dok Vuk ne pošalje logo, znak je ime ispisano Montserratom (polupodebljano); menja se na samo dva mesta: `MadeBy.svelte` i
   `scripts/installer-art.mjs`, koji nacrta slike instalera.
-- **Paljenje:** posle toga crn ekran, polako se pojavi **avalon** uz tihi zvuk paljenja, dok se iza
+- **Paljenje:** crn ekran, polako se pojavi **avalon** uz tihi zvuk paljenja, dok se iza
   učitavaju igre i pozadine; onda se upale svetla teme i ekran se pretopi u početni.
   Traje najmanje 2,5 s (duže ako učitavanje traje duže).
 - **Pozdrav pri paljenju:** uvod traje oko 4,3 s do početnog ekrana: crno se digne za
