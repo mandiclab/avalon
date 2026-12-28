@@ -549,6 +549,7 @@ export const sr: Texts = {
     usualSize: "Uobičajena veličina",
     leave: "Izađi iz browsera",
     leavePlaying: "Izađi, neka svira",
+    keepOpen: "Izađi, neka ostane otvoreno",
     home: "Početna browsera",
     holdToLeave: "Drži za izlaz",
     noDownload: "Ovde se fajlovi ne preuzimaju",

@@ -674,14 +674,21 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
   ni u jednom browseru na Chromiumu, a Lite je od istog autora i čisti i reklame na YouTube-u.
 - Dva prozora: dole stranice, preko njih providan prozor avalona sa trakom, kursorom, tastaturom i menijem. Stranica
   nije deo avalona i ne može da dohvati ništa njegovo.
-- Dok je stranica otvorena avalon iza nje miruje, kao iza igre. Kad se izađe, stranice se gase cele, osim one koja pušta zvuk.
+- Dok je stranica otvorena avalon iza nje miruje, kao iza igre. Kad se izađe, stranice se gase cele, osim one koja pušta zvuk i onih koje su sačuvane (dole).
 - Profil (prijave, kolačići) je svoj, u podacima avalona (`browser/profile`). Lozinke se ne pamte.
 
 **Svira i kad se izađe** (Vuk, 2026-12-24: „da YouTube i YouTube Music i šta god već radi i u pozadini kada se izađe iz browsera")
 - **Šta svira dalje** (Vuk, 2026-12-24: TikTok je svirao i posle izlaska; „one koje puštaju samo muziku one da, a ove druge da se drži B"):
   **muzički sajtovi** (YouTube Music, Spotify, pa Apple Music, SoundCloud, Deezer, Tidal, Bandcamp...; spisak `MUSIC_HOSTS` u `apps.ts`) sviraju dalje
   kako god da se izađe. **Svi ostali** (YouTube, TikTok, Twitch, Netflix...) se ugase, osim ako se izađe **držanjem B** pola sekunde; to radi odakle
-  god, a u meniju na stranici je isto što i „Leave it playing". Pauzirano ili bez zvuka se gasi uvek.
+  god, a u meniju na stranici je isto što i „Leave it playing".
+- **Držan B čuva stranu kakva je, svirala ona ili ne** (Vuk, 2026-12-28: „da kada se u browseru drži B tab ostane upaljen", „tipa pauziran klip za
+  kasnije"): pauziran klip ostaje na istoj sekundi, a strana na istom mestu. U meniju je to **Keep it open**. Kratak B gasi samo stranu na kojoj si;
+  ranije sačuvane ostaju.
+- **Sačuvana strana spava**: dok je niko ne gleda i ne svira ne radi ništa, a Windows sme da joj uzme memoriju. Probudi se kad se na nju vrati ili kad se pusti iz
+  avalona. Ona koja je svirala pa stala zaspi posle 30 s, da između dva klipa ne propusti sledeći.
+- Čuva se najviše **pet** strana koje ne sviraju; za šestu ode najstarija. Sve se gase kad se izađe iz avalona.
+- Sačuvana se ne odvodi na drugo mesto: drugi klip sa istog sajta (na primer iz pretrage) otvori se pored nje, a drugi sajt iz trake dođe preko nje, pa B vraća na nju.
 - **Ko ode negde drugde u avalonu, nije ugasio** (Vuk, 2026-12-25: „kada se ide na home avalona nemoj da prestane sa reprodukcijom"): kućica i
   globus u traci, bilo koje mesto iz levog menija i Home sa telefona ostavljaju da svira sve, i YouTube. Gasi se iz levog menija. Kratak B sa prve
   strane i „Leave the browser" i dalje važe po pravilu iznad.

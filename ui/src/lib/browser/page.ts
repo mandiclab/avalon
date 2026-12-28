@@ -42,6 +42,9 @@ export interface Mouse {
   scrollY?: number;
 }
 
+/** How the pages are left: the one in front done with (only music plays on), gone away from (what plays, plays on), or kept for later as it is. */
+export type Leave = "close" | "away" | "keep";
+
 type Task = { task: "pick"; index: number } | { task: "seek"; by: number } | { task: "volume"; level: number } | { task: "search" | "unfocus" | "reveal" | "toggle" | "pause" | "next" | "previous" | "fill" | "shrink" };
 
 /** The keys that are pressed for what they do, with their codes. */
@@ -62,8 +65,8 @@ export const page = {
   tell: (task: Task) => invoke<void>("browser_tell", { task }),
   zoom: (factor: number) => invoke<void>("browser_zoom", { factor }),
   answer: (yes: boolean) => invoke<void>("browser_answer", { yes }),
-  /** What plays goes on out of sight, if it is of one of the sites in `only`; without it, whatever it is. */
-  end: (only: string[] | null) => invoke<void>("browser_end", { only }),
+  /** `music`: the sites that play on however they are left. */
+  end: (how: Leave, music: string[]) => invoke<void>("browser_end", { how, music }),
   hide: () => invoke<void>("browser_hide"),
 
   key(key: NamedKey, down: boolean): void {

@@ -22,7 +22,7 @@
   import Choices from "./Choices.svelte";
   import Cursor from "./Cursor.svelte";
   import Keyboard, { KEYBOARD_VH } from "./Keyboard.svelte";
-  import { page, type Choice, type NamedKey, type PageState, type Told } from "./page";
+  import { page, type Choice, type Leave, type NamedKey, type PageState, type Told } from "./page";
   import { askPlayer, playingOf, sharePhone } from "../phone.svelte";
   import type { Ask } from "../phoneTalk";
   import { followMusic, toldByPage, type Player } from "../players.svelte";
@@ -141,11 +141,8 @@
     addressing = typing = list = question = null;
   }
 
-  /**
-   * Music plays on once it is left, anything else only if it was left to
-   * (`playsOn`). `errand`: what avalon does then, still unseen.
-   */
-  async function leave({ errand, playsOn = false }: { errand?: Errand; playsOn?: boolean } = {}) {
+  /** `errand`: what avalon does then, still unseen. */
+  async function leave({ errand, how = "close" }: { errand?: Errand; how?: Leave } = {}) {
     if (leaving) return;
     leaving = true;
     const mine = ++opening;
@@ -153,7 +150,7 @@
     close();
     covered = true;
     await wait(duration.screen);
-    await page.end(playsOn ? null : MUSIC_HOSTS);
+    await page.end(how, MUSIC_HOSTS);
     if (errand) sendErrand(errand);
     shown = null;
     covered = false;
@@ -163,7 +160,7 @@
   }
 
   /** To another place in avalon, while whatever plays here plays on: it is gone away from, not closed. */
-  const goAway = (to: Destination) => leave({ errand: { to }, playsOn: true });
+  const goAway = (to: Destination) => leave({ errand: { to }, how: "away" });
 
   async function forward() {
     cue((await page.go("forward")) ? "enter" : "bump");
@@ -291,7 +288,7 @@
     if (!tv) page.tell({ task: "unfocus" });
   }
 
-  // B goes back; held it leaves at once, from however deep, and what plays there plays on, whatever it is.
+  // B goes back; held it leaves at once, from however deep, and the page stays as it is, playing or not.
   const LEAVES_MS = 500;
   let away: number | undefined;
 
@@ -314,7 +311,7 @@
       case "b":
         away = window.setTimeout(() => {
           away = undefined;
-          leave({ playsOn: true });
+          leave({ how: "keep" });
         }, LEAVES_MS);
         return;
       case "x":
@@ -370,7 +367,7 @@
     if (event.key === "Home") return false;
     const chord = event.ctrlKey || event.altKey;
     if (tv && event.key === "Escape") {
-      if (down && event.repeat) leave({ playsOn: true });
+      if (down && event.repeat) leave({ how: "keep" });
       else if (!down && !leaving) page.tap("Escape");
     } else if (down && event.key === "Escape") back();
     else if (down && event.key === "Tab") openMenu();
@@ -392,7 +389,7 @@
       onAction(() => {}),
       takePad(
         tv
-          ? { ...remote({ leave: () => leave({ playsOn: true }), menu: openMenu, search: write, seek }), key }
+          ? { ...remote({ leave: () => leave({ how: "keep" }), menu: openMenu, search: write, seek }), key }
           : {
               press,
               release,
@@ -442,6 +439,8 @@
     full: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
     size: "M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6",
     leave: "M5 5l14 14M19 5L5 19",
+    // A page behind another.
+    keepOpen: "M3.5 8.5h13v11h-13zM7.5 8.5v-4h13v11h-4",
     playsOn: "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11",
     yes: "M4 12.5l5 5L20 6.5",
   };
@@ -501,6 +500,11 @@
     if (left || menu) void readFront().then((now) => (plays = now));
   });
 
+  /** Out of the browser, with the page kept: the same as B held. */
+  const keeping = $derived<MenuOption>({
+    ...(plays?.playing ? { label: say.browser.leavePlaying, icon: ICONS.playsOn } : { label: say.browser.keepOpen, icon: ICONS.keepOpen }),
+    run: then(() => leave({ how: "keep" })),
+  });
   const options = $derived.by((): MenuOption[] => {
     const mine = shown !== null && isKept(shown.url);
     return [
@@ -511,7 +515,7 @@
       ...(shown?.canGoForward ? [{ label: say.browser.forward, icon: ICONS.forward, run: then(forward) }] : []),
       ...(shown && !tv ? [{ label: mine ? say.browser.removeSite : say.browser.addSite, icon: mine ? ICONS.drop : ICONS.keep, run: then(keep) }] : []),
       ...(kept.zoom !== 1 && !tv ? [{ label: say.browser.usualSize, icon: ICONS.size, run: then(() => setZoom(1)) }] : []),
-      ...(plays?.playing && !isMusic(hostOf(plays.url)) ? [{ label: say.browser.leavePlaying, icon: ICONS.playsOn, run: then(() => leave({ playsOn: true })) }] : []),
+      ...(shown && !shown.failed && !(plays?.playing && isMusic(hostOf(plays.url))) ? [keeping] : []),
       { label: say.browser.leave, icon: ICONS.leave, run: then(() => leave()) },
     ];
   });

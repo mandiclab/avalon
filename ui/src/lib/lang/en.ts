@@ -560,6 +560,8 @@ export const en = {
     leave: "Leave the browser",
     /** What plays there goes on out of sight. */
     leavePlaying: "Leave it playing",
+    /** The page stays as it is, for later. */
+    keepOpen: "Keep it open",
     /** Its own page, with the search and the apps. */
     home: "Browser home",
     holdToLeave: "Hold to leave",

@@ -3,8 +3,10 @@
 //! of the page they were on, and go when they are left.
 //!
 //! What plays is not lost: a page that plays stays under another site opened
-//! from it, and when the browser is left it goes on alone, its window hidden.
-//! Of all the pages only the last to begin is heard.
+//! from it, and when the browser is left it goes on, its window hidden. So does
+//! any page the user keeps for later; it sleeps until it is gone back to, and
+//! costs only the memory it stands in. Of all the pages only the last to begin
+//! is heard.
 //!
 //! The pages never have the focus of the system: what is pressed and typed
 //! reaches them through the engine's own protocol for it (DevTools' `Input`),
@@ -41,7 +43,8 @@ use windows::{
 };
 
 use super::{
-    Go, Hush, Key, LABEL, Mouse, MouseKind, Order, PageState, Playing, stage::Stage, ublock::Ublock,
+    Go, Hush, Key, LABEL, Leave, Mouse, MouseKind, Order, PageState, Playing, stage::Stage,
+    ublock::Ublock,
 };
 use crate::{
     commands::{CommandError, CommandResult},
@@ -73,6 +76,11 @@ const SHIELD_UP: &str = "new Promise((done) => {
 })";
 /// Windows opened over one another; from then on links open in the one on top.
 const MOST_PAGES: usize = 8;
+/// Pages kept for later; for one more, the one kept the longest goes.
+const MOST_KEPT: usize = 5;
+/// A page out of sight sleeps once it has been silent this long: between two
+/// films of a row, or before the next begins by itself, there is less.
+const SLEEPS_AFTER: Duration = Duration::from_secs(30);
 const BLACK: COREWEBVIEW2_COLOR = COREWEBVIEW2_COLOR {
     A: 255,
     R: 0,
@@ -98,7 +106,7 @@ struct Browser {
     last_id: u32,
     /// uBlock Origin came up.
     shielded: bool,
-    /// It was left with a page that plays: nothing of it is seen.
+    /// It was left with pages that stay: nothing of it is seen.
     hidden: bool,
     /// The engine has fallen over: there is nothing to keep.
     dead: bool,
@@ -110,19 +118,17 @@ struct Browser {
 }
 
 impl Browser {
-    /// The page that plays, or was paused, while it is not the one in front.
-    fn kept(&self) -> Option<&Page> {
-        let front = self
-            .pages
-            .last()
-            .filter(|_| !self.hidden)
-            .map(|page| page.id);
-        let mut out_of_sight = self
-            .pages
+    fn front(&self) -> Option<&Page> {
+        self.pages.last().filter(|_| !self.hidden)
+    }
+
+    /// The page that plays, or was the last to, while it is not the one in front.
+    fn heard(&self) -> Option<&Page> {
+        let front = self.front().map(|page| page.id);
+        self.pages
             .iter()
-            .rev()
-            .filter(|page| Some(page.id) != front);
-        out_of_sight.find(|page| page.media.is_some())
+            .filter(|page| Some(page.id) != front && page.media.is_some())
+            .max_by_key(|page| (page.plays(), page.began_at))
     }
 }
 
@@ -141,16 +147,27 @@ struct Page {
     tv: bool,
     /// What it says it is anywhere else.
     agent: String,
-    /// It was opened from avalon while another played: going back from it leaves the browser.
+    /// It was opened from avalon while others stayed: going back from it leaves the browser.
     base: bool,
-    /// What it plays, and when it said so.
+    /// The user keeps it for later, whether it plays or not.
+    saved: bool,
+    asleep: bool,
+    /// When it was last heard of, or asked for something.
+    stirred_at: Instant,
+    /// What it plays, when it said so, and when it last began.
     media: Option<Media>,
     media_at: Instant,
+    began_at: Option<Instant>,
 }
 
 impl Page {
     fn plays(&self) -> bool {
         self.media.as_ref().is_some_and(|media| media.playing)
+    }
+
+    /// Kept for later as it is.
+    fn waits(&self) -> bool {
+        self.saved && !self.plays()
     }
 }
 
@@ -237,7 +254,7 @@ pub fn shield(dir: &Path) -> Result<PathBuf, String> {
 }
 
 /// Puts the window of the pages right behind avalon's and opens `url` in it. If
-/// something plays out of sight, it is that window again.
+/// pages stayed out of sight, it is that window again.
 pub fn begin(
     app: &AppHandle,
     dir: &Path,
@@ -257,16 +274,12 @@ pub fn begin(
     opened.map_err(|e| CommandError::from(e.message()))
 }
 
-/// The browser is seen again: with the page that played, if that is where `url`
+/// The browser is seen again: with the page that stayed, if that is where `url`
 /// leads, or else with a new one over it.
 fn come_back(app: &AppHandle, url: &str, top: i32) -> Com {
-    let Some((frame, page, shielded)) = with(|browser| {
-        (
-            browser.frame,
-            browser.pages.last().cloned(),
-            browser.shielded,
-        )
-    }) else {
+    let Some((frame, pages, shielded)) =
+        with(|browser| (browser.frame, browser.pages.clone(), browser.shielded))
+    else {
         return Ok(());
     };
     let height = show_under(app, LABEL, frame)?;
@@ -278,24 +291,41 @@ fn come_back(app: &AppHandle, url: &str, top: i32) -> Com {
     });
     show_pointer(false);
     emit("browser-shield", shielded);
-    let to = url.to_owned();
-    match page {
-        Some(page) if same_site(&address(&page), url) => {
-            unsafe { page.controller.SetIsVisible(true)? };
-            place();
-            come_forward(&page);
-            tell_state()?;
-            if leads_on(url, &address(&page)) {
+    match there(&pages, url) {
+        Some(page) => {
+            raise(page.id);
+            if leads_on(url, &address(page)) {
                 visit_in(page.id, url);
             }
         }
-        _ => open_page(None, true, move |page| {
-            visit_in(page.id, &to);
-            Ok(())
-        })?,
+        None => {
+            let to = url.to_owned();
+            open_page(None, true, move |page| {
+                visit_in(page.id, &to);
+                Ok(())
+            })?;
+        }
     }
     tell_playing();
     Ok(())
+}
+
+/// Which of these pages `url` leads to: the very one, or else the last one of
+/// its site. A page that waits for later is not taken elsewhere.
+fn there<'a>(pages: &'a [Page], url: &str) -> Option<&'a Page> {
+    let mut latest = pages
+        .iter()
+        .rev()
+        .filter(|page| page.saved || page.media.is_some());
+    latest
+        .clone()
+        .find(|page| address(page) == url)
+        .or_else(|| {
+            latest.find(|page| {
+                let now = address(page);
+                same_site(&now, url) && !(page.waits() && leads_on(url, &now))
+            })
+        })
 }
 
 fn start(app: &AppHandle, dir: &Path, shield: Option<PathBuf>, url: &str, top: i32) -> Com {
@@ -548,8 +578,12 @@ fn add_page(
         tv: false,
         agent,
         base,
+        saved: false,
+        asleep: false,
+        stirred_at: Instant::now(),
         media: None,
         media_at: Instant::now(),
+        began_at: None,
     };
     set_up(&page)?;
     unsafe {
@@ -583,6 +617,15 @@ fn come_forward(page: &Page) {
     protocol(&page.view, "Page.bringToFront", &json!({}));
 }
 
+/// To the page itself it is the one in front, seen or not, or some would stop playing.
+fn seem_in_front(view: &ICoreWebView2, so: bool) {
+    protocol(
+        view,
+        "Emulation.setFocusEmulationEnabled",
+        &json!({ "enabled": so }),
+    );
+}
+
 fn set_up(page: &Page) -> Com {
     unsafe {
         let settings: ICoreWebView2Settings4 = page.view.Settings()?.cast()?;
@@ -600,11 +643,7 @@ fn set_up(page: &Page) -> Com {
             &HSTRING::from(PAGE_SCRIPT),
             &AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(|_, _| Ok(()))),
         )?;
-        protocol(
-            &page.view,
-            "Emulation.setFocusEmulationEnabled",
-            &json!({ "enabled": true }),
-        );
+        seem_in_front(&page.view, true);
         // Pages that can be dark are, like avalon.
         page.view
             .cast::<ICoreWebView2_13>()?
@@ -775,7 +814,11 @@ unsafe fn guard(page: &Page) -> Com {
         )?;
         view.add_WindowCloseRequested(
             &WindowCloseRequestedEventHandler::create(Box::new(move |_, _| {
-                close_page(id);
+                if is_hidden() {
+                    soon(move || close_page(id));
+                } else {
+                    close_page(id);
+                }
                 Ok(())
             })),
             &mut token,
@@ -809,7 +852,7 @@ unsafe fn guard(page: &Page) -> Com {
                 &mut token,
             )?;
         view.add_ProcessFailed(
-            &ProcessFailedEventHandler::create(Box::new(|_, args| {
+            &ProcessFailedEventHandler::create(Box::new(move |_, args| {
                 let Some(args) = args else { return Ok(()) };
                 let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
                 args.ProcessFailedKind(&mut kind)?;
@@ -817,9 +860,11 @@ unsafe fn guard(page: &Page) -> Com {
                     with(|browser| browser.dead = true);
                     gone();
                 } else if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED
-                    && is_hidden()
+                    && with(|browser| browser.front().is_none_or(|page| page.id != id))
+                        .unwrap_or(false)
                 {
-                    gone();
+                    // Nobody sees it, and there is nothing left of it to go back to.
+                    soon(move || close_page(id));
                 }
                 Ok(())
             })),
@@ -988,6 +1033,10 @@ fn plays(id: u32, media: Media) {
         let began = media.playing && !page.plays();
         page.media = Some(media);
         page.media_at = Instant::now();
+        page.stirred_at = page.media_at;
+        if began {
+            page.began_at = Some(page.media_at);
+        }
         // Only one is heard: the last to begin.
         let others = browser
             .pages
@@ -1008,7 +1057,7 @@ fn plays(id: u32, media: Media) {
     }
     tell_playing();
     if is_hidden() {
-        return;
+        return rest_later();
     }
     if began && let Some(app) = with(|browser| browser.app.clone()) {
         // avalon's own music makes way, as it does for what plays out of sight.
@@ -1033,7 +1082,7 @@ fn tell_playing() {
 }
 
 pub fn playing() -> Option<Playing> {
-    played_by(&with(|browser| browser.kept().cloned()).flatten()?)
+    played_by(&with(|browser| browser.heard().cloned()).flatten()?)
 }
 
 /// What the page in front plays.
@@ -1076,11 +1125,14 @@ pub fn order(order: Order) {
         if !matches!(order, Order::Volume(_)) {
             browser.resumes = None;
         }
-        browser.kept().cloned()
+        browser.heard().cloned()
     })
     .flatten() else {
         return;
     };
+    if matches!(order, Order::Close) {
+        return close_page(page.id);
+    }
     let task = match order {
         Order::Play => json!({ "task": "play" }),
         Order::Pause => json!({ "task": "pause" }),
@@ -1088,10 +1140,11 @@ pub fn order(order: Order) {
         Order::Previous => json!({ "task": "previous" }),
         Order::Seek(position) => json!({ "task": "seekTo", "position": position }),
         Order::Volume(level) => json!({ "task": "volume", "level": level.clamp(0.0, 1.0) }),
-        Order::Close if is_hidden() => return end(),
-        Order::Close => return close_page(page.id),
+        Order::Close => return,
     };
+    wake(page.id);
     send(&page, &task);
+    rest_later();
 }
 
 pub fn hush(why: Hush, on: bool) {
@@ -1106,7 +1159,7 @@ pub fn hush(why: Hush, on: bool) {
             return None;
         }
         if is {
-            let page = browser.kept().filter(|page| page.plays()).cloned()?;
+            let page = browser.heard().filter(|page| page.plays()).cloned()?;
             browser.resumes = Some(page.id);
             return Some((page, "pause"));
         }
@@ -1115,8 +1168,88 @@ pub fn hush(why: Hush, on: bool) {
         Some((page, "play"))
     });
     if let Some((page, task)) = told.flatten() {
+        wake(page.id);
         send(&page, &json!({ "task": task }));
     }
+}
+
+/// Out of sight and silent, a page is stopped where it is: it runs nothing, and
+/// Windows may have its memory. In a while, or it would miss what comes next.
+fn rest_later() {
+    let Some(app) = with(|browser| browser.app.clone()) else {
+        return;
+    };
+    thread::spawn(move || {
+        thread::sleep(SLEEPS_AFTER);
+        app.run_on_main_thread(|| rest(SLEEPS_AFTER))
+    });
+}
+
+/// The pages silent for that long go to sleep. While the browser is seen none
+/// does: one may wait for what was opened over it, as for a sign-in.
+fn rest(silent_for: Duration) {
+    let tired = with(|browser| {
+        let hidden = browser.hidden;
+        let tired = browser.pages.iter_mut().filter(|page| {
+            hidden && !page.asleep && !page.plays() && page.stirred_at.elapsed() >= silent_for
+        });
+        tired
+            .map(|page| {
+                page.asleep = true;
+                page.clone()
+            })
+            .collect::<Vec<_>>()
+    });
+    for page in tired.into_iter().flatten() {
+        if put_to_sleep(&page).is_err() {
+            change_quietly(page.id, |page| page.asleep = false);
+        }
+    }
+}
+
+fn put_to_sleep(page: &Page) -> Com {
+    let id = page.id;
+    // The engine does not stop what it holds for seen.
+    seem_in_front(&page.view, false);
+    unsafe {
+        page.view
+            .cast::<ICoreWebView2_19>()?
+            .SetMemoryUsageTargetLevel(COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW)?;
+        page.view
+            .cast::<ICoreWebView2_3>()?
+            .TrySuspend(&TrySuspendCompletedHandler::create(Box::new(
+                move |tried, sleeps| {
+                    if (tried.is_err() || !sleeps)
+                        && let Some(page) = page_of(id)
+                    {
+                        change_quietly(id, |page| page.asleep = false);
+                        seem_in_front(&page.view, true);
+                    }
+                    Ok(())
+                },
+            )))
+    }
+}
+
+fn wake(id: u32) {
+    let woken = with(|browser| {
+        let zoom = browser.zoom;
+        let page = browser.pages.iter_mut().find(|page| page.id == id)?;
+        page.stirred_at = Instant::now();
+        std::mem::take(&mut page.asleep).then(|| (page.clone(), zoom))
+    });
+    let Some((page, zoom)) = woken.flatten() else {
+        return;
+    };
+    let up = || unsafe {
+        page.view.cast::<ICoreWebView2_3>()?.Resume()?;
+        page.view
+            .cast::<ICoreWebView2_19>()?
+            .SetMemoryUsageTargetLevel(COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL)?;
+        page.controller.SetZoomFactor(zoom)
+    };
+    let _: Com = up();
+    seem_in_front(&page.view, true);
 }
 
 fn ask(args: ICoreWebView2ScriptDialogOpeningEventArgs) -> Com {
@@ -1183,24 +1316,23 @@ fn place() {
     let _ = stage.show(&page.spot, rect.top);
 }
 
-/// Where the user goes from the page in front. One that plays is not left for
-/// another site: that comes on top of it, or back up if it is there already.
+/// Where the user goes from the page in front. One that plays, or is kept, is not
+/// left for another site: that comes on top of it, or back up if it is there already.
 pub fn visit(url: &str) {
     let Some(page) = top_page().filter(|_| is_web(url)) else {
         return;
     };
     let pages = with(|browser| browser.pages.clone()).unwrap_or_default();
-    let mut under = pages.iter().rev().skip(1);
     if same_site(&address(&page), url) {
         visit_in(page.id, url);
-    } else if let Some(other) =
-        under.find(|page| page.media.is_some() && same_site(&address(page), url))
-    {
+    } else if let Some(other) = there(&pages[..pages.len().saturating_sub(1)], url) {
+        // Back from there is here again.
+        change_quietly(other.id, |page| page.base = false);
         raise(other.id);
         if leads_on(url, &address(other)) {
             visit_in(other.id, url);
         }
-    } else if page.plays() && pages.len() < MOST_PAGES {
+    } else if (page.plays() || page.saved) && pages.len() < MOST_PAGES {
         let to = url.to_owned();
         let _ = open_page(None, false, move |page| {
             visit_in(page.id, &to);
@@ -1221,7 +1353,7 @@ fn raise(id: u32) {
         }
         was
     });
-    if let Some(was) = was.flatten() {
+    if let Some(was) = was.flatten().filter(|was| was.id != id) {
         let _ = unsafe { was.controller.SetIsVisible(false) };
     }
     show_top();
@@ -1230,6 +1362,7 @@ fn raise(id: u32) {
 /// The page that is on top now is the one seen.
 fn show_top() {
     if let Some(page) = top_page() {
+        wake(page.id);
         let _ = unsafe { page.controller.SetIsVisible(true) };
         place();
         come_forward(&page);
@@ -1267,8 +1400,8 @@ pub fn go(to: Go) -> bool {
                 let under = with(|browser| browser.pages.iter().rev().nth(1).map(|page| page.id));
                 match under.flatten().filter(|_| !page.base) {
                     None => return false,
-                    // It plays on, under the one it was opened over.
-                    Some(_) if page.plays() => {
+                    // It stays, under the one it was opened over.
+                    Some(_) if page.plays() || page.saved => {
                         with(|browser| browser.pages.rotate_right(1));
                         let _ = page.controller.SetIsVisible(false);
                         show_top();
@@ -1281,15 +1414,24 @@ pub fn go(to: Go) -> bool {
     }
 }
 
-/// A window opened by a page goes; what was under it is on top again. The last one stays.
+/// A page goes; what was under it is on top again. The last one stays while it is seen.
 fn close_page(id: u32) {
     let closed = with(|browser| {
         let at = browser.pages.iter().position(|page| page.id == id)?;
         (browser.pages.len() > 1).then(|| browser.pages.remove(at))
     })
     .flatten();
-    let Some(closed) = closed else { return };
-    show_top();
+    let Some(closed) = closed else {
+        if is_hidden() && page_of(id).is_some() {
+            end();
+        }
+        return;
+    };
+    if is_hidden() {
+        tell_playing();
+    } else {
+        show_top();
+    }
     unsafe {
         let _ = closed.controller.Close();
     }
@@ -1487,7 +1629,8 @@ pub fn zoom(factor: f64) {
         browser.zoom = factor;
         browser.pages.clone()
     });
-    for page in pages.into_iter().flatten() {
+    // One that sleeps is given it as it wakes.
+    for page in pages.into_iter().flatten().filter(|page| !page.asleep) {
         unsafe {
             let _ = page.controller.SetZoomFactor(factor);
         }
@@ -1520,34 +1663,59 @@ fn show_pointer(shown: bool) {
     unsafe { ShowCursor(shown) };
 }
 
-/// The browser is left. A page that plays goes on, out of sight, if it is of
-/// one of the sites in `only` (without it, any); the others go.
-pub fn leave(only: Option<&[String]>) {
+/// The browser is left. What plays goes on out of sight, though if it is closed
+/// only what is of a site for `music`; the page in front stays too if it is to be
+/// kept, and those kept before it do. The others go.
+pub fn leave(how: Leave, music: &[String]) {
     answer(false);
-    let left = with(|browser| {
-        let stays =
-            |page: &Page| page.plays() && only.is_none_or(|only| is_of(&address(page), only));
-        let at = browser.pages.iter().rposition(stays)?;
-        if browser.dead {
-            return None;
-        }
-        let page = browser.pages.remove(at);
-        let others = std::mem::replace(&mut browser.pages, vec![page.clone()]);
-        browser.hidden = true;
-        Some((browser.frame, page, others))
-    });
-    let Some((frame, page, others)) = left.flatten() else {
+    let pages = with(|browser| (!browser.dead).then(|| browser.pages.clone()))
+        .flatten()
+        .unwrap_or_default();
+    let front = pages.last().map(|page| page.id);
+    let stays = |page: &Page| {
+        let url = address(page);
+        let kept = if Some(page.id) == front {
+            match how {
+                Leave::Close => false,
+                Leave::Away => page.saved,
+                Leave::Keep => !page.failed && is_web(&url),
+            }
+        } else {
+            page.saved
+        };
+        kept || (page.plays() && (how != Leave::Close || is_of(&url, music)))
+    };
+    let (mut stay, mut go): (Vec<Page>, Vec<Page>) = pages.into_iter().partition(stays);
+    for page in &mut stay {
+        page.base = true;
+        page.saved |= how == Leave::Keep && Some(page.id) == front;
+    }
+    while stay.iter().filter(|page| page.waits()).count() > MOST_KEPT {
+        let oldest = stay.iter().position(Page::waits).unwrap_or_default();
+        go.push(stay.remove(oldest));
+    }
+    if stay.is_empty() {
         return end();
+    }
+    let Some(frame) = with(|browser| {
+        browser.pages = stay.clone();
+        browser.hidden = true;
+        browser.frame
+    }) else {
+        return;
     };
     hide_under(frame);
     unsafe {
-        // Its picture is not drawn; to the page itself it is still in front, or some would stop.
-        let _ = page.controller.SetIsVisible(false);
-        for other in others.iter().rev() {
-            let _ = other.controller.Close();
+        // Their picture is not drawn; to a page itself it is still in front, or some would stop.
+        for page in &stay {
+            let _ = page.controller.SetIsVisible(false);
+        }
+        for page in go.iter().rev() {
+            let _ = page.controller.Close();
         }
     }
     show_pointer(true);
+    rest(Duration::ZERO);
     tell_playing();
 }
 

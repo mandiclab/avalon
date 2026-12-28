@@ -8,10 +8,10 @@
 //! cursor and the keyboard. It has the focus all the while, hears the
 //! controller, and passes on what the pages are to feel.
 //!
-//! A page that plays something can go on when the browser is left, out of sight:
-//! a site for music by itself, any other when it is left to play on.
-//! avalon is told what it is (`browser-playing`), and has it paused, brought
-//! back and closed from there.
+//! A page can stay when the browser is left, out of sight: a site for music by
+//! itself while it plays, any other when it is kept, playing or not. avalon is
+//! told what plays (`browser-playing`), and has it paused, brought back and
+//! closed from there.
 //!
 //! On other systems there is no such engine to build on: a page opens in the
 //! user's own browser.
@@ -153,6 +153,18 @@ pub enum Order {
     Close,
 }
 
+/// How the browser is left.
+#[derive(Clone, Copy, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum Leave {
+    /// The page in front is done with. Only music plays on.
+    Close,
+    /// For another place in avalon: what plays, plays on.
+    Away,
+    /// The page in front stays as it is, for later.
+    Keep,
+}
+
 /// Why it is silent for a while: it goes on by itself once no reason is left.
 #[derive(Clone, Copy, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -235,7 +247,7 @@ pub fn browser_layout(top: i32, bottom: i32) {
     pages::lay_out(top, bottom);
 }
 
-/// Another site; one that plays is not left for it, but stays under it.
+/// Another site; one that plays or is kept is not left for it, but stays under it.
 #[tauri::command]
 pub fn browser_visit(url: String) {
     pages::visit(&url);
@@ -274,11 +286,11 @@ pub fn browser_answer(yes: bool) {
     pages::answer(yes);
 }
 
-/// The window covers the pages again: they go, but for one that plays and may
-/// play on, and avalon wakes behind it. `only`: the sites that may; any without it.
+/// The window covers the pages again: they go, but for those that stay, and
+/// avalon wakes behind it. `music`: the sites that play on however they are left.
 #[tauri::command(async)]
-pub fn browser_end(app: AppHandle, only: Option<Vec<String>>) -> CommandResult<()> {
-    layers::on_main(&app, move || pages::leave(only.as_deref()))?;
+pub fn browser_end(app: AppHandle, how: Leave, music: Vec<String>) -> CommandResult<()> {
+    layers::on_main(&app, move || pages::leave(how, &music))?;
     layers::wake(&app);
     Ok(())
 }

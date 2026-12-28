@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 use tauri::AppHandle;
 
-use super::{Go, Hush, Key, Mouse, Order, Playing};
+use super::{Go, Hush, Key, Leave, Mouse, Order, Playing};
 use crate::commands::{CommandError, CommandResult};
 
 /// Opens it outside of avalon; true: there is nothing more to do.
@@ -55,5 +55,5 @@ pub fn front() -> Option<Playing> {
 }
 pub fn order(_order: Order) {}
 pub fn hush(_why: Hush, _on: bool) {}
-pub fn leave(_only: Option<&[String]>) {}
+pub fn leave(_how: Leave, _music: &[String]) {}
 pub fn end() {}
