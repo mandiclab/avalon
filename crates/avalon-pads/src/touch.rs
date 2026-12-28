@@ -51,6 +51,15 @@ const STANDS: f32 = 0.06 * ACROSS;
 const RECENT: f32 = 0.035;
 /// A reading that came late carries nothing far.
 const LONGEST_STEP: f32 = 0.05;
+/// The cursor goes less far than the finger that moves slowly, to be exact, and
+/// further the faster it goes: a finger's way counts so many times over...
+const FINE: f32 = 0.35;
+const FAR: f32 = 2.6;
+/// ...at these speeds, in widths of the pad a second, and evenly between them.
+const SLOW: f32 = 0.15;
+const FAST: f32 = 4.0;
+/// How fast it goes is of about this last time, in seconds.
+const PACED: f32 = 0.02;
 
 /// Two-finger scrolling and the rest, since the controller came. Down and
 /// right are positive; both ways in the same measure, [`ACROSS`] being the
@@ -61,6 +70,8 @@ pub struct Touch {
     pub on: bool,
     /// How far one finger went.
     pub slid: [i32; 2],
+    /// How far it takes a cursor: slowly less, quickly more.
+    pub moved: [i32; 2],
     /// How far two went together, and what they scrolled went on by itself.
     pub scrolled: [i32; 2],
     pub taps: u32,
@@ -112,8 +123,10 @@ struct Going {
     settling: Option<Instant>,
     /// Whether it may still be a tap.
     still: bool,
-    /// How far the finger is from where it came down, or where it was as the pad was.
+    /// How far the finger is from where it came down, or where it was as the pad was...
     gone: [f32; 2],
+    /// ...and the cursor.
+    led: [f32; 2],
 }
 
 impl Going {
@@ -127,6 +140,7 @@ impl Going {
             settling: Some(now),
             still: true,
             gone: [0.0; 2],
+            led: [0.0; 2],
         }
     }
 
@@ -162,8 +176,11 @@ pub struct Follower {
     going: Option<Going>,
     read_at: Option<Instant>,
     slid: [f32; 2],
-    /// The last of it, for when the pad is pushed down.
-    slid_lately: VecDeque<(Instant, [f32; 2])>,
+    moved: [f32; 2],
+    /// The last of both, for when the pad is pushed down.
+    slid_lately: VecDeque<(Instant, [f32; 2], [f32; 2])>,
+    /// How fast the one finger goes, in widths of the pad a second.
+    pace: f32,
     scrolled: [f32; 2],
     taps: u32,
     /// How fast it scrolls, in a second.
@@ -187,6 +204,7 @@ impl Follower {
         Touch {
             on,
             slid: self.slid.map(|way| way.round() as i32),
+            moved: self.moved.map(|way| way.round() as i32),
             scrolled: self.scrolled.map(|way| way.round() as i32),
             taps: self.taps,
         }
@@ -196,6 +214,7 @@ impl Follower {
         if self.going.is_none() {
             // What still went on is stopped, as a hand on a wheel does.
             self.speed = [0.0; 2];
+            self.pace = 0.0;
             self.slid_lately.clear();
         }
         let going = self.going.get_or_insert_with(|| Going::new(now));
@@ -227,12 +246,14 @@ impl Follower {
         if pressed != going.pressed {
             if pressed {
                 let since = |at: &Instant| now - *at <= ROLLS;
-                let mut rolled = [0.0; 2];
-                for (_, step) in self.slid_lately.iter().filter(|(at, _)| since(at)) {
+                let (mut rolled, mut led) = ([0.0; 2], [0.0; 2]);
+                for (_, step, by) in self.slid_lately.iter().filter(|(at, ..)| since(at)) {
                     add(&mut rolled, *step);
+                    add(&mut led, *by);
                 }
                 if length(rolled) <= ROLLED {
                     add(&mut self.slid, rolled.map(|way| -way));
+                    add(&mut self.moved, led.map(|way| -way));
                 }
             }
             self.slid_lately.clear();
@@ -240,6 +261,10 @@ impl Follower {
             going.pressed = pressed;
             going.settling = Some(now);
             going.gone = [0.0; 2];
+        }
+        if seconds > 0.0 {
+            let fresh = 1.0 - (-seconds / PACED).exp();
+            self.pace += (length(step) / ACROSS / seconds - self.pace) * fresh;
         }
         add(&mut going.gone, step);
         let gone = length(going.gone);
@@ -254,12 +279,15 @@ impl Follower {
             Some(_) => return,
         };
         going.settling = None;
+        let led = moves.map(|way| way * reach(self.pace));
         add(&mut self.slid, moves);
-        self.slid_lately.push_back((now, moves));
+        add(&mut self.moved, led);
+        add(&mut going.led, led);
+        self.slid_lately.push_back((now, moves, led));
         while self
             .slid_lately
             .front()
-            .is_some_and(|(at, _)| now - *at > ROLLS)
+            .is_some_and(|(at, ..)| now - *at > ROLLS)
         {
             self.slid_lately.pop_front();
         }
@@ -273,6 +301,7 @@ impl Follower {
             if going.settling.is_none() {
                 // Back to what it was on as the finger came down.
                 add(&mut self.slid, going.gone.map(|way| -way));
+                add(&mut self.moved, going.led.map(|way| -way));
             }
             self.taps += 1;
         }
@@ -288,6 +317,12 @@ impl Follower {
         let left = (-seconds / GLIDES).exp();
         self.speed = self.speed.map(|way| way * left);
     }
+}
+
+/// How many times over a finger's way counts for a cursor, going this fast.
+fn reach(pace: f32) -> f32 {
+    let part = ((pace - SLOW) / (FAST - SLOW)).clamp(0.0, 1.0);
+    FINE + (FAR - FINE) * part
 }
 
 /// How far from upright, in degrees: 0 is up or down, 90 across.
@@ -376,6 +411,37 @@ mod tests {
         assert_eq!(touch.slid, [2000, 900]);
         assert_eq!(hand.is(UP, false, 400).slid, [2000, 900]);
         assert_eq!(hand.2.scrolled, [0, 0]);
+    }
+
+    #[test]
+    fn slowly_the_cursor_is_exact_and_quickly_it_goes_far() {
+        // How far it goes for each part of the finger's way.
+        let gain = |to: f32, milliseconds| {
+            let mut hand = Hand::new();
+            let touch = hand.goes([0.1, 0.5], [to, 0.5], false, milliseconds);
+            touch.moved[0] as f32 / touch.slid[0] as f32
+        };
+        let (slow, usual, quick) = (gain(0.2, 1000), gain(0.5, 400), gain(0.8, 160));
+        assert!(slow < 0.4, "{slow}");
+        assert!((0.75..1.1).contains(&usual), "{usual}");
+        assert!(quick > 2.0, "{quick}");
+        // One quick go across most of the pad is more than a wide screen's 1.78
+        // heights, a whole pad being 1.5 of them.
+        assert!(quick * 0.7 * 1.5 > 1.78, "{quick}");
+    }
+
+    #[test]
+    fn a_tap_and_a_press_leave_the_cursor_where_it_was() {
+        let mut hand = Hand::new();
+        hand.goes([0.5, 0.5], [0.515, 0.51], false, 160);
+        assert_ne!(hand.2.moved, [0, 0]);
+        assert_eq!(hand.is(UP, false, 40).moved, [0, 0]);
+        let mut hand = Hand::new();
+        hand.goes([0.2, 0.2], [0.5, 0.5], false, 200);
+        let there = hand.is([Some([0.5, 0.5]), None], false, 200);
+        hand.goes([0.5, 0.5], [0.51, 0.51], false, 40);
+        hand.is([Some([0.52, 0.52]), None], true, 100);
+        assert_eq!(hand.2.moved, there.moved);
     }
 
     #[test]

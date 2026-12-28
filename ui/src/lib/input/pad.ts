@@ -31,8 +31,10 @@ export interface Stick {
 }
 
 export interface Fingers {
-  /** A finger went this far (1: across all of it)... */
-  slide: (x: number, y: number) => void;
+  /** A finger went this far (1: across all of it), for what is taken along by it... */
+  slide?: (x: number, y: number) => void;
+  /** ...and takes a cursor this far: slowly less, quickly further... */
+  point?: (x: number, y: number) => void;
   /** ...two did, and what is under them goes with them... */
   scroll: (x: number, y: number) => void;
   /** ...and one only touched it. */
@@ -51,6 +53,7 @@ export interface Pointing extends Fingers {
 /** The touchpads wherever nobody has taken them: each tells whose it is, by its controller's number. */
 export interface Everywhere {
   slide: (id: number, x: number, y: number) => void;
+  point: (id: number, x: number, y: number) => void;
   scroll: (id: number, x: number, y: number) => void;
   tap: (id: number) => void;
   press: (id: number) => void;
@@ -143,8 +146,10 @@ function readTouches(pads: readonly Pad[], first: boolean): Done[] {
 function move(fingers: Fingers, done: Done[]): void {
   for (const { now, was } of done) {
     const slid = [now.slid[0] - was.slid[0], now.slid[1] - was.slid[1]] as const;
+    const moved = [now.moved[0] - was.moved[0], now.moved[1] - was.moved[1]] as const;
     const scrolled = [now.scrolled[0] - was.scrolled[0], now.scrolled[1] - was.scrolled[1]] as const;
-    if (slid[0] || slid[1]) fingers.slide(...slid);
+    if (slid[0] || slid[1]) fingers.slide?.(...slid);
+    if (moved[0] || moved[1]) fingers.point?.(...moved);
     if (scrolled[0] || scrolled[1]) fingers.scroll(...scrolled);
   }
 }
@@ -206,7 +211,7 @@ function readEverywhere(pads: readonly Pad[], done: Done[], first: boolean): Pad
   if (anew) for (const pad of pads) if (holds(pad, BUTTON.touchpad) && done.length > 0) pressed.set(pad.id, false);
   for (const one of done) {
     const { id } = one;
-    move({ slide: (x, y) => hands.slide(id, x, y), scroll: (x, y) => hands.scroll(id, x, y), tap: () => {} }, [one]);
+    move({ slide: (x, y) => hands.slide(id, x, y), point: (x, y) => hands.point(id, x, y), scroll: (x, y) => hands.scroll(id, x, y), tap: () => {} }, [one]);
     const pad = pads.find((pad) => pad.id === id)!;
     if (holds(pad, BUTTON.touchpad) && !pressed.has(id)) {
       pressed.set(id, true);

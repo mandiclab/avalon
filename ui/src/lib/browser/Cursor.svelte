@@ -26,7 +26,7 @@
   /** Screen heights a second, the stick pushed all the way. */
   const SPEED = 1.15;
   const SCROLL_SPEED = 2.4;
-  /** A finger across the whole touchpad, in screen heights; and two of them, scrolling. */
+  /** A finger across the whole touchpad, neither slow nor quick, in screen heights; and two of them, scrolling. */
   const SLIDE = 1.5;
   const SLIDE_SCROLLS = 1.7;
   /** How long a tap is seen pressing. */
@@ -152,7 +152,7 @@
 
   /** From the touchpad: one finger moves it, two take the page with them, a tap is a click. */
   export const touch = {
-    slide: (byX: number, byY: number) => go(byX * innerHeight * SLIDE, byY * innerHeight * SLIDE),
+    point: (byX: number, byY: number) => go(byX * innerHeight * SLIDE, byY * innerHeight * SLIDE),
     scroll: (byX: number, byY: number) => scroll(-byX * innerHeight * SLIDE_SCROLLS, -byY * innerHeight * SLIDE_SCROLLS),
     tap: () => {
       // The pad is being pressed already.

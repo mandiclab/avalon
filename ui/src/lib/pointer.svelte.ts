@@ -157,7 +157,7 @@ const spotsOf = (by: ReturnType<typeof listener>) => taken.findLast((entry) => e
 const spotsNow = () => spotsOf(listener());
 const ledOf = ({ led }: Spots) => (Array.isArray(led) ? led : led ? [led] : []);
 
-/** A finger across the whole touchpad, in screen heights; and two of them, scrolling. As over the web pages. */
+/** A finger across the whole touchpad, neither slow nor quick, in screen heights; and two of them, scrolling. As over the web pages. */
 const SLIDE = 1.5;
 const SLIDE_SCROLLS = 1.7;
 /** Left alone this long it goes, but a tap still counts. */
@@ -375,12 +375,13 @@ const putAway = (id: number) => all.find((pearl) => pearl.id === id)?.hide();
 const hands = {
   slide(id: number, x: number, y: number) {
     const spots = spotsNow();
-    if (!spots) return;
-    if (spots.drag) {
-      putAway(id);
-      return spots.drag(x * SLIDE * innerHeight, y * SLIDE * innerHeight);
-    }
-    if (!spots.root) return;
+    if (!spots?.drag) return;
+    putAway(id);
+    spots.drag(x * SLIDE * innerHeight, y * SLIDE * innerHeight);
+  },
+  point(id: number, x: number, y: number) {
+    const spots = spotsNow();
+    if (!spots?.root || spots.drag) return;
     const pearl = summon(id, spots);
     // Pressing, a hand is never still.
     if (pearl.held && !pearl.holds) return;

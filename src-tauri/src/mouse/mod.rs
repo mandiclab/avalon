@@ -34,7 +34,7 @@ use avalon_pads::{ACROSS, Button, Family, Pad, Touch};
 const SPEED: f32 = 1.15;
 /// Notches of a wheel a second.
 const SCROLL_SPEED: f32 = 22.0;
-/// Across the whole touchpad the mouse goes this many screen heights.
+/// Across the whole touchpad the mouse goes this many screen heights: less slowly, further quickly (avalon-pads).
 const SLIDE: f32 = 1.5;
 /// And two fingers going as far turn the wheel this many notches.
 const SLIDE_SCROLLS: f32 = 18.0;
@@ -350,7 +350,7 @@ impl Mouse {
             };
             for way in 0..2 {
                 let part = |now: i32, was: i32| (now - was) as f32 / ACROSS;
-                done.slid[way] += part(touch.slid[way], was.slid[way]) * SLIDE;
+                done.slid[way] += part(touch.moved[way], was.moved[way]) * SLIDE;
                 done.scrolled[way] += part(touch.scrolled[way], was.scrolled[way]) * SLIDE_SCROLLS;
             }
             done.tapped |= touch.taps != was.taps;

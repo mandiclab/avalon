@@ -119,6 +119,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Touchpad kao na laptopu** (Vuk, 2026-12-23), u browseru i svuda gde je džojstik miš: kratak dodir je klik, a dva prsta
   skroluju (ono što je pod prstima ide sa njima, i nastavi malo kad se puste; prst ga zaustavi). Prst koji se samo spusti ne
   pomera kursor dok ne krene, da klik ne sklizne sa onog na čemu je. Pritisnut touchpad i dalje je klik i prevlačenje.
+- **Kursor ubrzava kao na Windowsu** (Vuk, 2026-12-28): sporo pomeren prst vodi ga oko tri puta manje nego ranije, da se pogodi i sitno, a što
+  brže ide, to dalje nosi, pa jedan brz potez pređe ceo ekran. Isto u celom avalonu, u browseru i preko launchera. Važi samo za kursor: slika
+  koja se vuče, svemir i traka filma idu za prstom tačno koliko i on (`touch.rs`: FINE, FAR, SLOW, FAST).
 - **Dva prsta prepoznaju kuda se hoće** (Vuk, 2026-12-24: bilo je „previse agresivno", a prsti idu dijagonalno zbog načina držanja):
   posle milimetar i po puta avalon odluči da li se ide gore i dole (sve do 46° od uspravnog), levo i desno (od 64°) ili na obe strane
   (između), i drži se toga dok ruka jasno ne skrene. Skroluje više nego dvaput sporije, a pušteno klizi kraće i ima gornju granicu brzine.

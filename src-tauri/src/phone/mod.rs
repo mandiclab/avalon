@@ -400,6 +400,8 @@ impl Phones {
                         touch: Touch {
                             on,
                             slid,
+                            // A phone sees to that itself (ui/src/phone/Touch.svelte).
+                            moved: slid,
                             scrolled,
                             taps,
                         },
