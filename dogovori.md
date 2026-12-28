@@ -588,6 +588,9 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 - **Slika se vidi** (Vuk, 2026-12-25: „male kartice su premale, a preko njih šta god da je, veliko je i prekriva ih"): obična kartica je za
   trećinu šira i viša nego ranije (tri u redu umesto četiri). Preko nje su samo mali natpisi gore i dole, zatamnjeno je samo iza njih, a
   planeta je manja. Umanjena slika sa belim okvirom preko iste te slike je izbačena; datum stoji u redu ispod broja.
+- **Slova za TV** (Vuk, 2026-12-28: „pojedini tekstovi na feed karticama previše mali za TV"): ništa na kartici nije sitnije od 2,45vh (26
+  piksela na 1080p, koliko traži Xbox; Apple za TV traži 23), na velikoj 2,9vh; bilo je 1,6. Brojevi su krupniji i malo deblji. Red kartica
+  je viši (32vh umesto 28,4) i počinje više, jer gore više nema slike, pa veća slova ne pokrivaju sliku na kartici.
 - **Iza kartica je zamućen svemir** (Vuk, 2026-12-28: „previše za oči da se menja cela pozadina jer su kartice sve druge boje"; ranije je
   pozadina pratila izabranu karticu), isti kao iza Library. Slika igre dođe preko ekrana tek kad se iz kartice otvori njena strana, a
   zamućena kad se čita (patch notes, nedelja). Muzika igre i svetlo na kontroleru i dalje prate karticu. Naslov iznad kartica je cela

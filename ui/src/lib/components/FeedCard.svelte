@@ -106,7 +106,7 @@
             {#if shots > 0}
               {say.counted.screenshots(shots)} · {dayOf(new Date(`${card.date}T12:00`))}
             {:else if card.kind === "memory"}
-              {say.feed.andMore(card.achievements[0]?.name ?? "", card.achievements.length - 1)} · {dayOf(new Date(`${card.date}T12:00`))}
+              {size === "small" ? say.counted.achievements(card.achievements.length) : say.feed.andMore(card.achievements[0]?.name ?? "", card.achievements.length - 1)} · {dayOf(new Date(`${card.date}T12:00`))}
             {/if}
           </p>
         </div>
@@ -131,7 +131,7 @@
         </div>
         <div>
           <b class="long">{lasting(sum(card.bars) * 60)}</b>
-          <p>{say.feed.mostly(game.title)}</p>
+          <p class="lines two">{say.feed.mostly(game.title)}</p>
         </div>
       {:else if card.kind === "series"}
         {@const { series, season, episode, seen } = card}
@@ -169,17 +169,25 @@
     transition: transform var(--motion-element) var(--ease-out);
   }
 
-  /* What everything in it is measured in. */
+  /* What its room and its drawings are measured in; its writing: the smallest
+     there is, never too small to read from a sofa (2.45vh are the 26 px of a
+     1080p TV that Xbox asks for, Apple 23), and its one number. */
   .small {
-    --u: 0.82vh;
+    --u: 0.86vh;
+    --least: 2.45vh;
+    --number: 4.9vh;
   }
 
   .wide {
     --u: 0.95vh;
+    --least: 2.55vh;
+    --number: 5.4vh;
   }
 
   .large {
     --u: 1.45vh;
+    --least: 2.9vh;
+    --number: 7.2vh;
   }
 
   /* Chosen as a tile is (Tile.svelte): a little larger, in the light. */
@@ -220,8 +228,8 @@
   /* Only behind what is written, as high as that is: between them the art is as it is. */
   .shade {
     background:
-      linear-gradient(to bottom, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.25) calc(5 * var(--u)), transparent calc(10 * var(--u))),
-      linear-gradient(to top, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.55) calc(8 * var(--u)), transparent calc(18 * var(--u)));
+      linear-gradient(to bottom, rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.28) calc(2.6 * var(--least)), transparent calc(4.6 * var(--least))),
+      linear-gradient(to top, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.6) calc(1.9 * var(--number)), transparent calc(3.6 * var(--number)));
   }
 
   /* On bright art too. */
@@ -248,13 +256,13 @@
     right: calc(2.2 * var(--u));
     display: flex;
     justify-content: space-between;
-    /* Never too small to read from a sofa. */
-    font-size: max(1.6vh, calc(1.6 * var(--u)));
+    font-size: var(--least);
     font-weight: 600;
   }
 
   .logo {
     position: relative;
+    flex: none;
     width: calc(17 * var(--u));
     height: calc(5.2 * var(--u));
     text-align: right;
@@ -271,7 +279,7 @@
     bottom: calc(2 * var(--u));
     display: flex;
     align-items: flex-end;
-    gap: calc(1.8 * var(--u));
+    gap: calc(1.6 * var(--u));
     font-variant-numeric: tabular-nums;
   }
 
@@ -282,8 +290,8 @@
 
   b {
     display: block;
-    font-size: calc(4.6 * var(--u));
-    font-weight: 300;
+    font-size: var(--number);
+    font-weight: 450;
     line-height: 1;
     white-space: nowrap;
   }
@@ -291,8 +299,8 @@
   /* A title, not a number. */
   .words {
     overflow: hidden;
-    font-size: calc(2.5 * var(--u));
-    font-weight: 600;
+    font-size: calc(1.12 * var(--least));
+    font-weight: 650;
     line-height: 1.25;
     text-overflow: ellipsis;
   }
@@ -300,9 +308,9 @@
   em,
   s {
     margin-left: calc(0.8 * var(--u));
-    font-size: calc(2.2 * var(--u));
+    font-size: calc(1.06 * var(--least));
     font-style: normal;
-    font-weight: 500;
+    font-weight: 550;
   }
 
   em.before {
@@ -310,16 +318,16 @@
   }
 
   s {
-    color: rgb(244 244 245 / 0.6);
+    color: rgb(244 244 245 / 0.72);
   }
 
   p {
     overflow: hidden;
     margin: calc(0.9 * var(--u)) 0 0;
-    font-size: max(1.65vh, calc(1.6 * var(--u)));
-    font-weight: 500;
-    line-height: 1.3;
-    color: rgb(244 244 245 / 0.75);
+    font-size: var(--least);
+    font-weight: 550;
+    line-height: 1.25;
+    color: rgb(244 244 245 / 0.88);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -333,6 +341,7 @@
     white-space: normal;
   }
 
+  .two,
   .wide .lines {
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -344,7 +353,7 @@
   }
 
   .long {
-    font-size: calc(3.4 * var(--u));
+    font-size: calc(0.85 * var(--number));
   }
 
   .covers {
@@ -364,7 +373,7 @@
     display: grid;
     place-items: center;
     padding: 0 calc(1.4 * var(--u));
-    font-size: calc(3 * var(--u));
+    font-size: calc(0.62 * var(--number));
     font-weight: 700;
     color: #08090b;
     text-shadow: none;
@@ -436,7 +445,7 @@
   }
 
   .bars i {
-    width: calc(1.5 * var(--u));
+    width: calc(1.2 * var(--u));
     background: var(--accent);
   }
 

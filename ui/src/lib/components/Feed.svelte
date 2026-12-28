@@ -134,7 +134,7 @@
   });
   let feed: HTMLElement;
   /** A row and the gap after it. */
-  const ROW_VH = 30;
+  const ROW_VH = 33.6;
   /** Up from the top, it closes. */
   const out = new Steps((by) => by < 0 && go("back"), true);
 
@@ -256,9 +256,9 @@
 <style>
   .feed {
     /* One row of the grid, and where its first stands while the feed is open:
-       two rows and the top of a third fit under it, the art has the rest. */
-    --row: 28.4vh;
-    --top: 36vh;
+       two rows and the top of a third, what it says of itself whole, fit under it. */
+    --row: 32vh;
+    --top: 27.6vh;
     /* How much of the cards looks in from under the row: plain tiles, their art and what they say come as they open. */
     --peek: 2.8vh;
     position: absolute;
