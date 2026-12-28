@@ -86,6 +86,8 @@
   const tv = $derived(shown?.tv ?? false);
   /** The page has all of the screen. */
   const whole = $derived(full || tv);
+  /** There is a page to point at: neither before the first one, nor once it is being left. */
+  const pointing = $derived(open_ && !leaving && !tv);
   const over = $derived(menu || left || addressing !== null || list !== null || question !== null || covered);
 
   const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -626,7 +628,7 @@
   </div>
 {/if}
 
-<Cursor bind:this={cursor} bar={whole ? 0 : BAR_VH} bind:pointed hidden={over || tv || typing !== null} rest={CURSOR_REST_MS} />
+<Cursor bind:this={cursor} bar={whole ? 0 : BAR_VH} bind:pointed hidden={over || !pointing || typing !== null} rest={CURSOR_REST_MS} />
 
 {#if typing}
   <Keyboard

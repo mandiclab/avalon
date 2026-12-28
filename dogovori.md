@@ -720,6 +720,7 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - **Y je pretraga sajta na kom si** (Vuk, 2026-12-24): na YouTube-u YouTube-ova, na Spotify Spotify-eva, u njihovom polju i sa njihovim
   predlozima. Ako sajt svoje polje krije iza dugmeta, avalon ga otvori; ako pretragu nema, avalonovo polje traži samo na tom sajtu (preko
   Google-a). Za drugi sajt se ide kroz meni, Search or address, ili kroz traku.
+- **Kursor se pojavi jednom, kad je sajt tu** (Vuk, 2026-12-28: „pojavi se pa se ugasi i tako par puta”): dok se sajt otvara i dok se iz njega izlazi, kursora nema.
 - **B u pretrazi zatvara samo pretragu** (Vuk, 2026-12-24): i tastaturu i predloge sajta. Tek sledeći B ide nazad.
 - Menu dugme meni, View levi meni avalona. B izlazi iz celog ekrana, pa ide nazad, pa sa prve strane u browser avalona. Držan izlazi odmah.
 - Stranica je široka kao na 1440 tačaka, da se čita sa kauča. Kursor se skloni kad miruje.
