@@ -610,6 +610,13 @@
           icon: "M9 18h6M10 21h4M12 6.5a5 5 0 0 0-3 9V18h6v-2.5a5 5 0 0 0-3-9zM12 1.5v2M4.2 4.7l1.4 1.4M19.8 4.7l-1.4 1.4M1.5 11.5h2M20.5 11.5h2",
         },
         {
+          key: "padPercent",
+          name: say.settings.padPercent.name,
+          description: say.settings.padPercent.about,
+          // A percent sign.
+          icon: "M19 5L5 19M7.5 4.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM16.5 13.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+        },
+        {
           key: "fullPads",
           name: say.settings.fullPads.name,
           description: say.settings.fullPads.about,

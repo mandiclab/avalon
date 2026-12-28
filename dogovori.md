@@ -410,7 +410,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Traži se samo u onome što avalon već zna: ništa se ne čita sa diska ni sa interneta dok se kuca.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
   (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music, jačina plejera, dok ga nešto puni, i Player on Home), **Game Music** (kutija sa notom; vidi **Game Music**), **Display** (ekran: Theme, Language, 24-hour clock, Screensaver, What it shows, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
-  (D-pad: Pair a controller, Vibration, Controller light, Full PlayStation controller over Bluetooth, Invert rotation), **System** (čip: Hidden games, Back up avalon, Restore a backup, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
+  (D-pad: Pair a controller, Vibration, Controller light, Battery percentage, Full PlayStation controller over Bluetooth, Invert rotation), **System** (čip: Hidden games, Back up avalon, Restore a backup, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz
   kolone nazad na Home. Podešavanja nove kategorije se blago podignu na mesto. **Theme**: sedam
@@ -1014,11 +1014,12 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
     (krstić, A, B, Options, Leave). Dok to ne uradi, telefon pomera isti kursor kao i kontroler u ruci. Za same igre telefon nije kontroler.
   - **Bezbednost:** avalon sluša samo na kućnoj mreži (port od 47800 do 47809), a bez ključa iz koda strana ne radi ništa.
     Veza nije šifrovana, pa lozinke ne treba kucati preko telefona na tuđoj mreži. Dok je ugašeno, ne sluša ništa.
-- **Baterija džojstika** (Vuk, 2026-12-23): uvek piše u uglu View menija, kao i u overlayu, a na Home (gore desno, ispred sata) samo
-  kad padne na 20% ili manje i ne puni se; tada je i ostatak u njoj crven. **Uz bateriju je nacrtan džojstik** (PlayStation ili Xbox oblik), da
-  se zna čija je, i pišu **svi koji su povezani**, jedan do drugog (Vuk, 2026-12-24); četiri i više idu bez crteža baterije, samo džojstik
-  i procenat. Džojstik koji bateriju ne javlja ima utikač kad je na kablu, inače upitnik. Pita se na pola minuta, i to samo dok je avalon napred.
-  DualSense preko Bluetooth-a je javlja samo u punom režimu.
+- **Baterija džojstika** (Vuk, 2026-12-28): svaki džojstik je sam svoja baterija. Nacrtan je kakav jeste spreda (DualSense sa PS5 ili Xbox
+  Series, po merama pravih, bez znakova proizvođača), linijom, a ispunjen sleva onoliko koliko je pun; dugmići su u punom delu izrezani, a u praznom nacrtani. U boji je svog kursora
+  (bela ako je nema), na 20% i manje ceo crven, a dok se puni na njemu je munja. Koji bateriju ne javlja ostaje samo linija. **Procenti** pored
+  njega su izbor u Settings > Controls (Battery percentage), početno isključeni. Stoji uvek u uglu View menija i u overlayu, svi povezani jedan do
+  drugog, a na Home (ispred sata) samo onaj koji je pri kraju. Pita se na pola minuta, i to samo dok je avalon napred. DualSense preko
+  Bluetooth-a je javlja samo u punom režimu. Isti crtež, sa više detalja, je na uparivanju i u Controller light: `padShapes.ts`.
 - **Vibracije:** uz svaki zvuk kontroler koji je poslednji korišćen diskretno zavibrira,
   kratko i lagano, različito za svaku radnju (najjače pri pokretanju igre). Prekidač
   zavibrira kad kuglica stigne. Nema vibracija dok se koristi tastatura ili avalon nije

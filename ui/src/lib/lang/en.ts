@@ -864,6 +864,7 @@ export const en = {
     boxes: { name: "Themes in the Library", about: "Shelves with a theme stand in its boxes in the Library too" },
     pairing: { name: "Pair a controller", about: "Over Bluetooth, with nothing but its own buttons", pair: "Pair" },
     vibration: { name: "Vibration", about: "Light controller vibration as you move and choose" },
+    padPercent: { name: "Battery percentage", about: "In numbers beside each controller" },
     controllers: { name: "Controllers", about: "The name, colour and frame of each" },
     phone: { name: "Phone as a remote", about: "Its camera reads a code from this screen, and that is all" },
     light: { name: "Controller light", about: "Its colour, and the white lights under the touchpad" },

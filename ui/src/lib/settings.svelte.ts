@@ -31,6 +31,8 @@ export interface Settings {
   playerOnHome: boolean;
   /** Light controller vibration with the interface sounds. */
   vibration: boolean;
+  /** How full each controller is, also in numbers beside its picture. */
+  padPercent: boolean;
   /** The light of the controllers that have one: the theme's colour, the game's, or each player's own. */
   padLight: boolean;
   /** ...in the user's own colour, not in that of the theme or the game. */
@@ -86,7 +88,7 @@ export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
 const PLAYER_VOLUME = 0.3;
 
-const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, gameMusic: true, gameMusicTheme: true, gameMusicSoundtrack: true, gameMusicUserTracks: true, gameMusicShuffle: false, gameMusicCorner: true, playerOnHome: false, vibration: true, padLight: true, padOwn: false, padColour: [265, 100, 100], padRow: "nothing", padRowStrength: "medium", fullPads: false, clock24: true, invertRotation: false, addCards: true, trophiesOnHome: false, youtubeTv: false, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, feedSeries: true, mediaDetails: true, wishlistSort: "discount", language: "en", theme: "avalon", quietAfter: 5, saver: "space", graphics: null };
+const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, gameMusic: true, gameMusicTheme: true, gameMusicSoundtrack: true, gameMusicUserTracks: true, gameMusicShuffle: false, gameMusicCorner: true, playerOnHome: false, vibration: true, padPercent: false, padLight: true, padOwn: false, padColour: [265, 100, 100], padRow: "nothing", padRowStrength: "medium", fullPads: false, clock24: true, invertRotation: false, addCards: true, trophiesOnHome: false, youtubeTv: false, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, feedSeries: true, mediaDetails: true, wishlistSort: "discount", language: "en", theme: "avalon", quietAfter: 5, saver: "space", graphics: null };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());

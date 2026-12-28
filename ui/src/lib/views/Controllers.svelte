@@ -153,7 +153,7 @@
       {#each pads as one (one.id)}
         {@const { name, colour } = cursorOf(one.id)}
         <li class:chosen={one === pad} {@attach does(() => (picked = one.id))} style:--own={colour}>
-          <span class="sign"><PadSign kind={one.family} /></span>
+          <span class="sign"><PadSign kind={one.family} percent={one.percent} charging={one.charging} /></span>
           <div>
             <b>{name}</b>
             <small>{one.name}{one.percent === null ? "" : ` · ${one.percent}%`}</small>
@@ -300,6 +300,7 @@
   }
 
   .sign {
+    --pad: 4.4vh;
     display: flex;
     color: var(--own);
   }

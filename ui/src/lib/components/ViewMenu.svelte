@@ -493,7 +493,7 @@
 
   .batteries {
     position: absolute;
-    top: 2.8vh;
+    top: 2vh;
     right: var(--around);
   }
 

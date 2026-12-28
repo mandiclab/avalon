@@ -1,106 +1,57 @@
 <script lang="ts">
   import { isLow, realPads } from "../batteries.svelte";
+  import { tint } from "../cursors.svelte";
   import type { Charge } from "../input";
   import { say } from "../lang";
+  import { settings } from "../settings.svelte";
   import PadSign from "./PadSign.svelte";
 
-  // How full the controllers are: each one drawn, beside it its battery and the
-  // percent. One that does not tell has a plug when it is on a cable, else a
-  // question mark. More of them than fit go without the battery's own picture.
+  // How full the controllers are: each is its own battery, in the colour its
+  // cursor has, and red when it is time to plug it in. The percent stands beside
+  // it for whoever wants it (Settings > Controls).
   let { batteries: all }: { batteries: Charge[] } = $props();
   const batteries = $derived(realPads(all));
-
-  const MANY = 4;
 </script>
 
-<ul class:many={batteries.length >= MANY}>
-  {#each batteries as { id, name, family, percent, charging, wired } (id)}
-    <li class:low={isLow({ percent, charging })} aria-label={percent === null ? say.controllers.batteryUnknown(name) : say.controllers.battery(name, percent, charging)}>
-      <PadSign kind={family} />
-      {#if percent !== null}
-        <svg class="battery" viewBox="0 0 28 14" aria-hidden="true">
-          <path d="M1 1h23v12H1zM24.5 5h2.5v4h-2.5" />
-          <rect x="3" y="3" width={(19 * percent) / 100} height="8" />
-        </svg>
-        {#if charging}<svg class="bolt" viewBox="0 0 8 14" aria-hidden="true"><path d="M5 0L0.5 8H4L3 14l4.5-8H4z" /></svg>{/if}
-        {percent}%
-      {:else if wired}
-        <svg class="plug" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v6M16 2v6M5 8h14v3l-3.5 5h-7L5 11zM12 16v6" /></svg>
-      {:else}
-        ?
-      {/if}
+<ul>
+  {#each batteries as { id, name, family, percent, charging } (id)}
+    {@const low = isLow({ percent, charging })}
+    <li class:low aria-label={percent === null ? say.controllers.batteryUnknown(name) : say.controllers.battery(name, percent, charging)}>
+      <span style:color={low ? null : tint(id)}><PadSign kind={family} {percent} {charging} /></span>
+      {#if settings.padPercent && percent !== null}<small>{percent}%</small>{/if}
     </li>
   {/each}
 </ul>
 
 <style>
-  /* Beside the clock over a game there is not room for all in one row. */
   ul {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 1vh 2vh;
+    gap: 1vh 1.4vh;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   li {
+    --pad: 5vh;
     display: flex;
     align-items: center;
-    gap: 0.8vh;
+    gap: 0.7vh;
+  }
+
+  span {
+    display: flex;
+  }
+
+  small {
     font-size: 1.8vh;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
 
-  svg {
-    flex: none;
-    fill: none;
-    stroke: currentColor;
-    stroke-linejoin: round;
-  }
-
-  .battery {
-    width: 3vh;
-    height: 1.5vh;
-    stroke-width: 1.7;
-    stroke-linejoin: miter;
-  }
-
-  .many {
-    column-gap: 1.6vh;
-  }
-
-  .many .battery {
-    display: none;
-  }
-
-  rect {
-    fill: currentColor;
-    stroke: none;
-  }
-
-  .low rect {
-    fill: #ff5c4d;
-  }
-
-  /* With no battery drawn, the percent is what turns red. */
-  .many .low {
-    color: #ff8a7d;
-  }
-
-  .bolt {
-    width: 1vh;
-    height: 1.8vh;
-    margin: 0 -0.3vh;
-    fill: currentColor;
-    stroke: none;
-  }
-
-  .plug {
-    width: 2vh;
-    height: 2vh;
-    stroke-width: 2;
+  .low {
+    color: #ff5c4d;
   }
 </style>

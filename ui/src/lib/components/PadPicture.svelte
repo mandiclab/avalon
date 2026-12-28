@@ -1,16 +1,8 @@
-<script lang="ts" module>
-  export type PadKind = "playstation" | "xbox";
-
-  /** What each looks like from above, on a grid of 160 by 104. */
-  export const PAD_BODY: Record<PadKind, string> = {
-    playstation: "M36 9c8-2 15-3 20-3l3 3h42l3-3c5 0 12 1 20 3 7 2 11 6 14 14l12 46c3 14 2 27-8 29-7 1-12-4-16-12l-8-16c-2-4-5-6-9-6H51c-4 0-7 2-9 6l-8 16c-4 8-9 13-16 12-10-2-11-15-8-29l12-46c3-8 7-12 14-14z",
-    xbox: "M50 10c6-2 12-2.500 17-2.500h26c5 0 11 .5 17 2.500 8 2.500 12 6 15 14l13 40c5 16 3 31-7 34-7 2-13-3-20-11l-8-9c-3-3.500-6-5-11-5H68c-5 0-8 1.500-11 5l-8 9c-7 8-13 13-20 11-10-3-12-18-7-34l13-40c3-8 7-11.500 15-14z",
-  };
-</script>
-
 <script lang="ts">
-  // A controller from above, in thin lines: a DualSense, its light on both sides
-  // of the touchpad, or an Xbox one, whose light is the X. As wide as what it is
+  import { PADS, type PadKind } from "./padShapes";
+
+  // A controller from the front, in thin lines: a DualSense, its light on both sides
+  // of the touchpad, or an Xbox one, whose light is round its main button. As wide as what it is
   // put in. What comes and goes on it has a picture of its own over the rest, so
   // only opacity ever moves.
   interface Props {
@@ -26,40 +18,56 @@
   }
 
   let { kind, light, colour, row = [], asks = false }: Props = $props();
+  const shape = $derived(PADS[kind]);
 </script>
 
 <div class="pad {light}" style:--light={colour}>
   <i></i>
-  <svg viewBox="0 0 160 104" aria-hidden="true">
-    <path class="body" d={PAD_BODY[kind]} />
+  <svg viewBox="-1 2 162 114" aria-hidden="true">
+    <path class="body" d={shape.bumpers} /><path class="body" d={shape.body} />
     {#if kind === "playstation"}
-      <path class="part" d="M55 11h50l-3 25c-.4 2.5-1.5 3.5-4 3.5H62c-2.5 0-3.600-1-4-3.5z" />
-      <circle class="part" cx="59" cy="54" r="8.5" /><circle class="part" cx="101" cy="54" r="8.5" />
-      <path class="part" d="M34 22h5v6h6v5h-6v6h-5v-6h-6v-5h6z" />
-      <circle class="part" cx="123" cy="21.5" r="3.200" /><circle class="part" cx="123" cy="39.5" r="3.200" /><circle class="part" cx="114" cy="30.5" r="3.200" /><circle class="part" cx="132" cy="30.5" r="3.200" />
+      <!-- Also the speaker and the microphone's button. -->
+      <path class="seam" d="{shape.seams}M76.5 67.4h7" />
+      <path class="holes" d="M71 48.4h18.1M72.8 51.4h14.5" />
+      <path class="part" d={shape.touchpad} />
+      {#each [-1, 1] as side (side)}
+        <rect class="part" x="-2" y="-3.8" width="4" height="7.6" rx="2" transform="translate({80 + side * 36.8} 19.2) rotate({side * 11})" />
+      {/each}
+      {#each [0, 90, 180, 270] as turn (turn)}
+        <path class="part" transform="translate({shape.cross.join()}) rotate({turn})" d="M-4.6-11.2q.2-2.4 2.6-2.6a22 22 0 0 1 4 0q2.4.2 2.6 2.6l.2 3.4q0 1.6-1 2.7l-2.8 2.4q-1 .9-2 0l-2.8-2.4q-1-1.1-1-2.7z" />
+      {/each}
     {:else}
-      <circle class="part" cx="80" cy="19" r="5" />
-      <circle class="part" cx="50" cy="31" r="8.5" /><circle class="part" cx="97" cy="54" r="8.5" />
-      <path class="part" d="M60.500 45.500h5v6h6v5h-6v6h-5v-6h-6v-5h6z" />
-      <circle class="part" cx="110" cy="22" r="3.200" /><circle class="part" cx="110" cy="40" r="3.200" /><circle class="part" cx="101" cy="31" r="3.200" /><circle class="part" cx="119" cy="31" r="3.200" />
+      <!-- One disc: the cross goes to its edge, and four lower facets fill the corners between the arms. -->
+      <g transform="translate({shape.cross.join()})">
+        <path
+          class="part"
+          d="M-3.9-10.5q0-.7 1.1-.8a11.6 11.6 0 0 1 5.6 0q1.1.1 1.1.8a11.2 11.2 0 0 1 6.6 6.6q.7 0 .8 1.1a11.6 11.6 0 0 1 0 5.6q-.1 1.1-.8 1.1a11.2 11.2 0 0 1-6.6 6.6q0 .7-1.1.8a11.6 11.6 0 0 1-5.6 0q-1.1-.1-1.1-.8a11.2 11.2 0 0 1-6.6-6.6q-.7 0-.8-1.1a11.6 11.6 0 0 1 0-5.6q.1-1.1.8-1.1a11.2 11.2 0 0 1 6.6-6.6zv6.6h-6.6M3.9-10.5v6.6h6.6M10.5 3.9h-6.6v6.6M-3.9 10.5v-6.6h-6.6"
+        />
+        <path class="seam" d="M-3.2-3.9h6.4M3.9-3.2v6.4M3.2 3.9h-6.4M-3.9 3.2v-6.4" />
+      </g>
+      <circle class="part" cx="69.2" cy="36.4" r="2.9" /><circle class="part" cx="90.8" cy="36.4" r="2.9" />
+      <rect class="part" x="76" y="41.4" width="8" height="4.4" rx="2.2" />
     {/if}
+    {#each shape.sticks as [cx, cy], i (i)}<circle class="part" {cx} {cy} r="10.3" /><circle class="part" {cx} {cy} r="7.1" />{/each}
+    {#each shape.face as [cx, cy], i (i)}<circle class="part" {cx} {cy} r="5" />{/each}
+    <circle class="part" cx={shape.main[0]} cy={shape.main[1]} r={kind === "xbox" ? 6.4 : 3.8} />
   </svg>
-  <svg class="light" viewBox="0 0 160 104" aria-hidden="true">
-    <path d={kind === "playstation" ? "M51.5 11.5l3.200 26.5M108.5 11.5l-3.200 26.5" : "M77.500 16.500l5 5M82.500 16.500l-5 5"} />
+  <svg class="light" viewBox="-1 2 162 114" aria-hidden="true">
+    <path d={kind === "playstation" ? "M48.5 11L52 33.6c.7 4.6 2.4 7 5.2 8.1M111.5 11L108 33.6c-.7 4.6-2.4 7-5.2 8.1" : "M73.6 23a6.4 6.4 0 1 0 12.8 0 6.4 6.4 0 1 0-12.8 0"} />
   </svg>
   {#if row.length}
-    <svg viewBox="0 0 160 104" aria-hidden="true">
+    <svg viewBox="-1 2 162 114" aria-hidden="true">
       {#each row as shines, i (i)}
-        <g class="white" style:opacity={0.14 + shines * 0.86}><path d="M{71.2 + i * 4.4} 43h.01" /></g>
+        <g class="white" style:opacity={0.14 + shines * 0.86}><path d="M{71.2 + i * 4.4} 45h.01" /></g>
       {/each}
     </svg>
   {/if}
-  <svg class="asks" class:asking={asks} viewBox="0 0 160 104" aria-hidden="true">
+  <svg class="asks" class:asking={asks} viewBox="-1 2 162 114" aria-hidden="true">
     <!-- Create and PS; the small one on the top edge, by the left bumper. -->
     {#if kind === "playstation"}
-      <path d="M46.500 12.500l.6 5" /><circle cx="80" cy="54" r="3.400" />
+      <rect x="-2" y="-3.8" width="4" height="7.6" rx="2" transform="translate(43.2 19.2) rotate(-11)" /><circle cx="80" cy="58.8" r="3.8" />
     {:else}
-      <path d="M61 5h6" />
+      <path d="M58 10.7h5" />
     {/if}
   </svg>
 </div>
@@ -67,7 +75,7 @@
 <style>
   .pad {
     position: relative;
-    aspect-ratio: 160 / 104;
+    aspect-ratio: 162 / 114;
   }
 
   /* What the light throws around it. */
@@ -100,8 +108,19 @@
   }
 
   .part {
-    stroke: rgb(244 244 245 / 0.4);
+    stroke: rgb(244 244 245 / 0.5);
     stroke-width: 0.8;
+  }
+
+  .seam,
+  .holes {
+    stroke: rgb(244 244 245 / 0.22);
+    stroke-width: 0.8;
+  }
+
+  .holes {
+    stroke-width: 1.1;
+    stroke-dasharray: 0.01 3.6;
   }
 
   .light,

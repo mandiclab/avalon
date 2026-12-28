@@ -1,7 +1,8 @@
 <script lang="ts">
   import { cue } from "../audio";
   import Hints from "../components/Hints.svelte";
-  import PadPicture, { type PadKind } from "../components/PadPicture.svelte";
+  import PadPicture from "../components/PadPicture.svelte";
+  import type { PadKind } from "../components/padShapes";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
