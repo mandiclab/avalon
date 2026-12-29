@@ -725,6 +725,8 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
   ni u jednom browseru na Chromiumu, a Lite je od istog autora i čisti i reklame na YouTube-u.
 - Dva prozora: dole stranice, preko njih providan prozor avalona sa trakom, kursorom, tastaturom i menijem. Stranica
   nije deo avalona i ne može da dohvati ništa njegovo.
+- **Windowsov kursor se ne vidi** ni na trenutak (Vuk, 2026-12-29): skloni se pre nego što se prozor browsera ili filma pokaže, a vrati se
+  tek kad se taj prozor zatvori (`layers.rs`).
 - Dok je stranica otvorena avalon iza nje miruje, kao iza igre. Kad se izađe, stranice se gase cele, osim one koja pušta zvuk i onih koje su sačuvane (dole).
 - Profil (prijave, kolačići) je svoj, u podacima avalona (`browser/profile`). Lozinke se ne pamte.
 

@@ -35,7 +35,7 @@ use windows::{
         Graphics::DirectComposition::IDCompositionVisual,
         UI::WindowsAndMessaging::{
             DestroyWindow, GetClientRect, SPI_GETWHEELSCROLLCHARS, SPI_GETWHEELSCROLLLINES,
-            SYSTEM_PARAMETERS_INFO_ACTION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, ShowCursor,
+            SYSTEM_PARAMETERS_INFO_ACTION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
             SystemParametersInfoW,
         },
     },
@@ -290,7 +290,6 @@ fn come_back(app: &AppHandle, target: &Target, top: i32) -> Com {
         browser.hushed.clear();
         browser.resumes = None;
     });
-    show_pointer(false);
     emit("browser-shield", shielded);
     match target.tab.and_then(page_of) {
         Some(page) => raise(page.id),
@@ -348,7 +347,6 @@ fn start(app: &AppHandle, dir: &Path, shield: Option<PathBuf>, url: &str, top: i
         told_playing: false,
         told_tabs: false,
     }));
-    show_pointer(false);
 
     let options = CoreWebView2EnvironmentOptions::default();
     let url = url.to_owned();
@@ -1690,14 +1688,6 @@ fn protocol(view: &ICoreWebView2, method: &str, params: &Value) {
     }
 }
 
-/// The system's own pointer. A page draws it anew, an arrow or a hand, for
-/// whatever avalon's cursor comes over, and avalon's window has no say in it:
-/// so it is put away for as long as there are pages. Windows counts these, so
-/// each time it is put away it is shown again once.
-fn show_pointer(shown: bool) {
-    unsafe { ShowCursor(shown) };
-}
-
 /// The browser is left. What plays goes on out of sight, though if it is closed
 /// only what is of a site for `music`, or was a tab before; the page in front stays
 /// too if it is to be kept, and those kept before it do. The others go.
@@ -1752,7 +1742,6 @@ pub fn leave(how: Leave, music: &[String]) {
             let _ = page.controller.Close();
         }
     }
-    show_pointer(true);
     rest(Duration::ZERO);
     tell_playing();
 }
@@ -1771,9 +1760,6 @@ pub fn end() {
             let _ = page.controller.Close();
         }
         let _ = DestroyWindow(browser.frame);
-    }
-    if !browser.hidden {
-        show_pointer(true);
     }
     if browser.told_playing {
         let _ = browser.app.emit("browser-playing", None::<Playing>);

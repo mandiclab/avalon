@@ -24,6 +24,7 @@ pub fn bring(app: &AppHandle, label: &str) -> tauri::Result<WebviewWindow> {
     };
     window.set_position(main.outer_position()?)?;
     window.set_size(main.outer_size()?)?;
+    show_pointer(app, false);
     front::show(&window);
     window.set_focus()?;
     Ok(window)
@@ -78,6 +79,18 @@ pub fn leave(app: &AppHandle, label: &str) {
     if let Some(window) = over(app, label) {
         front::hide(&window);
     }
+    show_pointer(app, true);
+}
+
+/// The system's own pointer. A window only just shown draws an arrow until its
+/// page is there, and what is under it (a web page) one of its own, or a hand,
+/// for whatever avalon's cursor comes over: so it is put away before the window
+/// is seen, for as long as it is.
+fn show_pointer(app: &AppHandle, shown: bool) {
+    #[cfg(windows)]
+    let _ = app.run_on_main_thread(move || under::show_pointer(shown));
+    #[cfg(not(windows))]
+    let _ = (app, shown);
 }
 
 fn main(app: &AppHandle) -> tauri::Result<WebviewWindow> {
@@ -109,7 +122,7 @@ pub use under::{Under, hide_under, make_under, show_under};
 
 #[cfg(windows)]
 mod under {
-    use std::sync::OnceLock;
+    use std::{cell::Cell, sync::OnceLock};
 
     use tauri::AppHandle;
     use windows::{
@@ -119,7 +132,8 @@ mod under {
             System::LibraryLoader::GetModuleHandleW,
             UI::WindowsAndMessaging::{
                 CreateWindowExW, DefWindowProcW, GetWindowRect, RegisterClassW, SW_HIDE,
-                SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowPos, ShowWindow, WNDCLASSW,
+                SWP_NOACTIVATE, SWP_SHOWWINDOW, SetCursor, SetWindowPos, ShowCursor, ShowWindow,
+                WNDCLASSW,
                 WS_CLIPCHILDREN, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
             },
         },
@@ -166,6 +180,22 @@ mod under {
     pub fn hide_under(window: HWND) {
         // SAFETY: a window that is not there is only not hidden.
         let _ = unsafe { ShowWindow(window, SW_HIDE) };
+    }
+
+    /// On the main thread: Windows counts these for the thread the windows live on,
+    /// so it is put away once, however often that is asked, and shown again once.
+    pub fn show_pointer(shown: bool) {
+        thread_local!(static SHOWN: Cell<bool> = const { Cell::new(true) });
+        if SHOWN.replace(shown) == shown {
+            return;
+        }
+        // SAFETY: nothing is pointed at. What it was last drawn as is gone before it comes back.
+        unsafe {
+            if shown {
+                SetCursor(None);
+            }
+            ShowCursor(shown);
+        }
     }
 
     unsafe fn make_frame() -> Result<HWND> {
