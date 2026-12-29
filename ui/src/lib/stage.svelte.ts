@@ -45,6 +45,8 @@ export const stage = $state<{
   find: string | null;
   /** The game chosen on the home row, once its art shows; null otherwise. */
   game: Game | null;
+  /** The one whose card is chosen in the feed: it has no more of avalon than the controllers' light. */
+  card: Game | null;
   /** That art is whole on the screen and hides all that is behind it. */
   artShows: boolean;
   /** What the cursor is on in the home row right now (a game id or a tile id); null elsewhere. */
@@ -85,4 +87,4 @@ export const stage = $state<{
   journey: Shown | null;
   /** The scene lights up as avalon wakes and goes out as it goes away. */
   power: Power;
-}>({ shelf: null, exploring: false, find: null, game: null, artShows: false, focus: null, page: null, starting: null, quiet: false, away: false, covered: false, front: true, look: "clear", softened: false, settled: false, sheet: null, filmShows: false, scene: null, sceneGames: null, sceneShows: false, resting: false, journey: null, power: "booting" });
+}>({ shelf: null, exploring: false, find: null, game: null, card: null, artShows: false, focus: null, page: null, starting: null, quiet: false, away: false, covered: false, front: true, look: "clear", softened: false, settled: false, sheet: null, filmShows: false, scene: null, sceneGames: null, sceneShows: false, resting: false, journey: null, power: "booting" });

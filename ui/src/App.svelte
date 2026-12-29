@@ -363,7 +363,7 @@
   const LAMP_SETTLE_MS = 300;
   /** Being mixed it is seen at once, but not told of every step of a bar that runs. */
   const LAMP_MIX_MS = 30;
-  const lampGame = $derived(starting ?? stage.game ?? (stage.page ? (gamesById.get(stage.page) ?? null) : null));
+  const lampGame = $derived(starting ?? stage.game ?? stage.card ?? (stage.page ? (gamesById.get(stage.page) ?? null) : null));
   $effect(() => {
     if (aside) return;
     const { padLight, fullPads: full, padRow: row, padRowStrength: strength } = settings;

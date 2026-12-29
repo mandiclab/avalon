@@ -328,10 +328,12 @@
     };
   });
 
+  // Nor does its music play as the feed is gone through. The controllers' light
+  // goes with the card, but one only wished for is none of the player's games.
   $effect(() => {
-    // One only wished for is none of the player's games.
-    stage.game = feedItem?.own === false ? null : rested.game;
-    return () => (stage.game = null);
+    stage.game = backdropGame;
+    stage.card = rested.card && feedItem?.own !== false ? rested.game : null;
+    return () => (stage.game = stage.card = null);
   });
 
   // A pinned shelf's theme: its scene comes behind the shelf as the art of its
