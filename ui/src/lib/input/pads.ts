@@ -26,7 +26,7 @@ export interface Pad {
 /** What was done on the touchpad, in totals since the controller came: two readings compared tell what is new.
     Across and down, in widths of the pad. */
 export interface Touch {
-  /** It answers: it was pressed, here or on the way here (avalon-pads, wake.rs). */
+  /** It answers: it was pressed, here or on the way here, or needs no press here (avalon-pads, wake.rs). */
   awake: boolean;
   /** A finger is on it. */
   on: boolean;
@@ -118,14 +118,18 @@ export function follow(on: boolean, anew = false): void {
   invoke("pads_follow", { on }).catch(() => {});
 }
 
-/** Another screen of avalon's: a touchpad that did not lead there sleeps until it is pressed. */
-export function newPlace(): void {
-  invoke("pads_place").catch(() => {});
+/** Another screen of avalon's: a touchpad that did not lead there sleeps until it is pressed, unless it never does there. */
+export function newPlace(browser: boolean): void {
+  invoke("pads_place", { browser }).catch(() => {});
 }
 
 /** What the small white lights under a DualSense's touchpad show, and how bright they are. */
 export const PAD_ROWS = ["nothing", "player", "battery", "all"] as const;
 export const PAD_ROW_STRENGTHS = ["low", "medium", "high"] as const;
+
+/** Where a touchpad can be had to answer with no press before it: avalon's screens, the browser, films, and where the controller is a mouse. */
+export const TOUCH_PLACES = ["avalon", "browser", "films", "mouse"] as const;
+export type TouchPlace = (typeof TOUCH_PLACES)[number];
 
 export interface Dress {
   /** Their light when only one is there; null: none. */
@@ -136,6 +140,8 @@ export interface Dress {
   full: boolean;
   row: (typeof PAD_ROWS)[number];
   strength: (typeof PAD_ROW_STRENGTHS)[number];
+  /** Whether the touchpads need no press, by place. */
+  touchpad: Record<TouchPlace, boolean>;
 }
 
 export function dressPads(dress: Dress): void {

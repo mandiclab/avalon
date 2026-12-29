@@ -148,7 +148,8 @@ function readTouches(pads: readonly Pad[], first: boolean): Done[] {
 
 function move(fingers: Fingers, done: Done[]): void {
   for (const { now, was } of done) {
-    if (now.awake && !was.awake) fingers.wake?.();
+    // By a press; where it never sleeps nobody has touched it yet.
+    if (now.awake && !was.awake && now.on) fingers.wake?.();
     const slid = [now.slid[0] - was.slid[0], now.slid[1] - was.slid[1]] as const;
     const moved = [now.moved[0] - was.moved[0], now.moved[1] - was.moved[1]] as const;
     const scrolled = [now.scrolled[0] - was.scrolled[0], now.scrolled[1] - was.scrolled[1]] as const;

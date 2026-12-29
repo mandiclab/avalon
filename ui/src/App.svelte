@@ -19,7 +19,7 @@
   import { noteFailure } from "./lib/failures";
   import { fresh } from "./lib/fresh";
   import { cursorOf, cursors, ownLights } from "./lib/cursors.svelte";
-  import { dressPads, input, newPlace, onContinue, onMedia, onMenu, onSearch, startInput } from "./lib/input";
+  import { dressPads, input, newPlace, onContinue, onMedia, onMenu, onSearch, startInput, TOUCH_PLACES } from "./lib/input";
   import { command, heard, media, tagsOf, type Tags } from "./lib/media.svelte";
   import type { ArtworkKind, Game, GameBoxes, GameId, Manage, Manual, Playing, Profile, Screen, Shelf } from "./lib/types";
   import { duration, viewSwap } from "./lib/motion";
@@ -108,8 +108,9 @@
         suits = true;
       });
   $effect(() => {
+    const browser = view === "browser";
     void view;
-    newPlace();
+    newPlace(browser);
   });
   const goingAway = $derived(power === "exit" || power === "restart" || power === "shutdown");
   // Going away, the screen has gone black.
@@ -188,6 +189,7 @@
   let outputMenu = $state(false);
   let saverMenu = $state(false);
   let songPictureMenu = $state(false);
+  let touchpadMenu = $state(false);
   let languageMenu = $state(false);
   /** The language chosen: everything goes dark, and the page starts anew in it. */
   let speaking = $state<Language | null>(null);
@@ -295,7 +297,7 @@
 
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
-    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || boxMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || saverMenu || songPictureMenu || languageMenu || speaking !== null || backupMenu || picking !== null || renaming !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || boxMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || saverMenu || songPictureMenu || touchpadMenu || languageMenu || speaking !== null || backupMenu || picking !== null || renaming !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
   const covering = $derived(!stage.journey && (menuOpen || optionsOpen || searching || dark));
   // Behind every screen but Home the scene steps back, so what is being set or
@@ -366,14 +368,15 @@
   const lampGame = $derived(starting ?? stage.game ?? stage.card ?? (stage.page ? (gamesById.get(stage.page) ?? null) : null));
   $effect(() => {
     if (aside) return;
-    const { padLight, fullPads: full, padRow: row, padRowStrength: strength } = settings;
+    const { padLight, fullPads: full, padRow: row, padRowStrength: strength, touchpad: awake } = settings;
+    const touchpad = { avalon: awake.includes("avalon"), browser: awake.includes("browser"), films: awake.includes("films"), mouse: awake.includes("mouse") };
     const lights = ownLights();
     const own = padLight && settings.padOwn ? ownLamp(settings.padColour) : null;
     const [game, theme] = [lampGame, themeById(settings.theme)];
     let old = false;
     const settle = setTimeout(async () => {
       const lamp = !padLight ? null : own ? own : game ? await gameLamp(game) : themeLamp(theme);
-      if (!old) dressPads({ light: lamp, own: lights, full, row, strength });
+      if (!old) dressPads({ light: lamp, own: lights, full, row, strength, touchpad });
     }, own ? LAMP_MIX_MS : LAMP_SETTLE_MS);
     return () => {
       old = true;
@@ -1229,6 +1232,8 @@
     // A loudspeaker.
     // The moon.
     saver: "M19.5 14.5A8.5 8.5 0 1 1 10 4a7 7 0 0 0 9.5 10.5z",
+    // A touchpad, with its two buttons.
+    touchpad: "M3 5h18v14H3zM3 15h18M12 15v4",
     songPicture: "M3 9.5c3-5 6-5 9 0s6 5 9 0M3 15.5c3-5 6-5 9 0s6 5 9 0",
     output: "M4 9.5h4L13 5v14l-5-4.5H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11",
     // The orders of the wishlist: a percent sign, prices going up and down, a calendar, letters, a list.
@@ -1474,6 +1479,20 @@
       },
     }));
 
+  /** Where the touchpads need no press: any of them, so it stays open. */
+  const touchpadOptions = (): MenuOption[] =>
+    TOUCH_PLACES.map((place) => {
+      const on = settings.touchpad.includes(place);
+      return {
+        label: say.settings.touchpad.places[place],
+        icon: on ? ICONS.verify : ICONS.touchpad,
+        run: () => {
+          setSetting("touchpad", TOUCH_PLACES.filter((one) => (one === place ? !on : settings.touchpad.includes(one))));
+          cue(on ? "toggleOff" : "toggleOn");
+        },
+      };
+    });
+
   /** Downloads the new version, and avalon goes away for it. */
   async function update() {
     if (running) return showError(say.game.stillOn);
@@ -1562,7 +1581,7 @@
   function closeMenus() {
     menuOpen = viewMenu = searching = false;
     gameMenu = pageMenu = shelfMenu = themeMenu = boxMenu = versionMenu = screenMenu = null;
-    outputMenu = saverMenu = songPictureMenu = languageMenu = backupMenu = givingKey = wishSortMenu = false;
+    outputMenu = saverMenu = songPictureMenu = touchpadMenu = languageMenu = backupMenu = givingKey = wishSortMenu = false;
     picking = renaming = browserMenu = mediaMenu = null;
   }
 
@@ -2038,6 +2057,10 @@
             cue("menuOpen");
             songPictureMenu = true;
           }}
+          onTouchpad={() => {
+            cue("menuOpen");
+            touchpadMenu = true;
+          }}
           onGalleryKey={() => {
             cue("enter");
             givingKey = true;
@@ -2361,6 +2384,19 @@
     onClose={() => {
       cue("menuClose");
       songPictureMenu = false;
+    }}
+  />
+{/if}
+
+{#if touchpadMenu}
+  <Menu
+    title={say.settings.touchpad.name}
+    lines={[say.settings.touchpad.lead]}
+    options={touchpadOptions()}
+    start={TOUCH_PLACES.indexOf("browser")}
+    onClose={() => {
+      cue("menuClose");
+      touchpadMenu = false;
     }}
   />
 {/if}

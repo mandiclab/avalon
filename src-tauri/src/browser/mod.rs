@@ -40,7 +40,7 @@ use crate::{
 };
 
 /// The window over the pages.
-const LABEL: &str = "browser";
+pub const LABEL: &str = "browser";
 
 /// What was asked to be opened last: a window only just made was not there to hear it.
 #[derive(Default)]

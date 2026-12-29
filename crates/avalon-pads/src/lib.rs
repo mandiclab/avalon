@@ -205,6 +205,8 @@ pub struct Pads {
     pads: Vec<Pad>,
     known: HashMap<String, u32>,
     full: bool,
+    /// Where their users are the touchpads need no press (see wake.rs).
+    awake: bool,
     /// SDL is spoken to from one thread only.
     _here: PhantomData<*const ()>,
 }
@@ -217,6 +219,7 @@ impl Pads {
             pads: Vec::new(),
             known: HashMap::new(),
             full: false,
+            awake: false,
             _here: PhantomData,
         })
     }
@@ -273,7 +276,9 @@ impl Pads {
                     state.buttons &= !(1 << Button::Touchpad as u32);
                     let busy = state.pushed();
                     // Valve's do not say that theirs is pressed: they would never wake.
-                    state.touch = if pad.wake.read(pressed, busy) || pad.family == Family::Steam {
+                    state.touch = if pad.wake.read(pressed, busy, self.awake)
+                        || pad.family == Family::Steam
+                    {
                         pad.fingers.read(handle.fingers(), pressed, now)
                     } else {
                         pad.fingers.sleep()
@@ -300,6 +305,11 @@ impl Pads {
         for pad in &mut self.pads {
             pad.wake.new_place();
         }
+    }
+
+    /// Whether the touchpads answer the lightest touch here, with no press before it.
+    pub fn set_awake(&mut self, awake: bool) {
+        self.awake = awake;
     }
 
     /// None of them has to be asked how it stands: there are none, or only ones
@@ -510,6 +520,7 @@ mod tests {
             pads: Vec::new(),
             known: HashMap::new(),
             full: false,
+            awake: false,
             _here: PhantomData,
         };
         let id = pads.plug("phone", "Phone".to_owned());

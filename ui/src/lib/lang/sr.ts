@@ -854,6 +854,13 @@ export const sr: Texts = {
     boxes: { name: "Teme u Biblioteci", about: "Police sa temom i u Biblioteci stoje u svojim kutijama" },
     pairing: { name: "Upari kontroler", about: "Preko Bluetootha, samo njegovim dugmićima", pair: "Upari" },
     vibration: { name: "Vibracija", about: "Blaga vibracija kontrolera pri kretanju i biranju" },
+    touchpad: {
+      name: "Touchpad uvek aktivan",
+      about: "Gde je dovoljan dodir. Na ostalim mestima se budi pritiskom",
+      lead: "Na ostalim mestima se budi pritiskom",
+      places: { avalon: "avalon", browser: "Browser", films: "Filmovi", mouse: "Launcheri" },
+      nowhere: "Nigde",
+    },
     padPercent: { name: "Procenat baterije", about: "Brojka pored svakog kontrolera" },
     controllers: { name: "Kontroleri", about: "Ime, boja i okvir svakog" },
     phone: { name: "Telefon kao daljinski", about: "Kamerom pročita kod sa ovog ekrana, i to je sve" },

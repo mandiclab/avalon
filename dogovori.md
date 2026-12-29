@@ -133,6 +133,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     drugo mesto (drugi ekran avalona, sajt, film, igra, launcher) dugmićima; ako se tamo otišlo samim touchpadom, ostaje budan. Meniji, opcije,
     tastatura i strana igre su isto mesto. Svaki džojstik se budi za sebe, telefon je uvek budan, a Steam kontroler ne javlja pritisak pa radi na
     dodir (`crates/avalon-pads/src/wake.rs`).
+  - **Gde je uvek aktivan, bira se** (Vuk, 2026-12-29: „u browser da bude uvek aktivan ili posebno u podešavanjima za touchpad da se bira gde je uvek
+    aktivan a gde posebno”): Settings > Controls > **Touchpad always on** otvara spisak mesta, i svako se pali i gasi: avalon (svi ekrani, meniji i meni
+    preko igre), Browser (stranice i ekran browsera), Films (filmovi i serije) i Launchers (gde je džojstik miš). U početku je upaljen samo Browser. Gde je
+    uvek aktivan radi od prvog dodira i pritisak je odmah klik, a biser se ne pojavi dok se ne dodirne; na ostalim mestima se budi pritiskom, kao gore.
   - **Biser dođe tamo gde je izabrano**, a kad se skloni, prvi dodir ga samo pokaže, jer ruke leže na touchpadu. Skloni se posle 3,5 sekundi ili čim
     isti džojstik krene dugmićima. Pritisak budnog touchpada bez bisera je A na izabranom. Prelazak prstom preko nečega nikad ne pomera ekran.
   - **Dva prsta nose ono što je pod njima**, sa mekim zaustavljanjem na kraju; kad stanu, izabere se ono pod biserom. Na Home vode red levo i desno,

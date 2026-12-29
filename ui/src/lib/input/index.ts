@@ -8,7 +8,7 @@ export { isDirection, onAction, onceReleased, onContinue, onMedia, onMenu, onSea
 export { input, type Device } from "./device.svelte";
 export { idleFor, sleepUntilTouched, touch } from "./idle";
 export { answerTouch, takePad, takeTouch, type Hands, type PadButton, type Pointing, type Stick } from "./pad";
-export { dressPads, newPlace, padBatteries, type Charge } from "./pads";
+export { dressPads, newPlace, TOUCH_PLACES, padBatteries, type Charge } from "./pads";
 export { curve, dragged, holdPage, markSteered, pulled, steer, STICK_DEAD_ZONE, takeSteering, touchSteer, type Steer } from "./steer";
 
 /** Starts every input device; returns a function that stops them. */

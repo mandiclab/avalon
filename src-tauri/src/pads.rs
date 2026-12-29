@@ -20,7 +20,7 @@ use avalon_pads::{Battery, Button, Family, Pad, Pads, Row, State, Strength};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::{
-    front, log,
+    browser, film, front, log,
     mouse::{self, Mouse},
     overlay, phone, play,
 };
@@ -75,8 +75,10 @@ pub fn pads_batteries() -> Vec<Charge> {
 }
 
 enum Task {
-    /// avalon shows another screen.
-    Place,
+    /// avalon shows another screen; `browser`: the browser's.
+    Place {
+        browser: bool,
+    },
     /// A page has begun to follow: it is told how things stand.
     Tell(String),
     Rumble {
@@ -115,6 +117,29 @@ pub struct Dress {
     /// What the white row of a DualSense shows, and how bright.
     row: Shows,
     strength: Bright,
+    /// Where the touchpads need no press before they answer.
+    touchpad: Touchpad,
+}
+
+#[derive(serde::Deserialize)]
+struct Touchpad {
+    avalon: bool,
+    browser: bool,
+    films: bool,
+    mouse: bool,
+}
+
+impl Touchpad {
+    /// `place`: as in [`Place`]; `browser`: avalon's own page shows the browser.
+    fn stays_awake(&self, place: &str, browser: bool) -> bool {
+        match place {
+            browser::LABEL => self.browser,
+            film::LABEL => self.films,
+            MOUSE_PLACE => self.mouse,
+            _ if browser => self.browser,
+            _ => self.avalon,
+        }
+    }
 }
 
 /// The light one of them has of its own: when it is the only one, and when two
@@ -230,8 +255,8 @@ pub fn pads_follow(window: WebviewWindow, on: bool) {
 
 /// avalon shows another screen: the touchpads sleep there until they are pressed (see avalon-pads).
 #[tauri::command]
-pub fn pads_place() {
-    ask(Task::Place);
+pub fn pads_place(browser: bool) {
+    ask(Task::Place { browser });
 }
 
 /// The window is hidden: its page follows nothing.
@@ -275,9 +300,14 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
     let mut charged_at: Option<Instant> = None;
     let mut mouse = Mouse::new();
     let mut place = Place::default();
+    let mut browsing = false;
     // The phones come and go here, not in what is read.
     let mut phones_changed = false;
     loop {
+        // Known before they are read: gone from where it never sleeps, one must not be woken once more.
+        pads.set_awake(
+            (dress.as_ref()).is_some_and(|dress| dress.touchpad.stays_awake(&place.name, browsing)),
+        );
         let changed = pads.read() | std::mem::take(&mut phones_changed);
         if changed {
             let names: Vec<&str> = pads.all().iter().map(|pad| pad.name.as_str()).collect();
@@ -318,13 +348,13 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
         // Over a launcher or a window of Steam's one of them is the mouse, and
         // avalon's own over that is a part of it.
         let over = |page: &String| page == overlay::LABEL && mouse::is_on();
-        let mut now_in = (pages.last()).map(|page| if over(page) { "mouse" } else { page });
+        let mut now_in = (pages.last()).map(|page| if over(page) { MOUSE_PLACE } else { page });
         let is_mouse = mouse::is_on() && !pads.all().is_empty() && {
             let home = pages.iter().any(|page| page != overlay::LABEL);
             let playing = play::playing();
             let wanted = mouse::wanted(!pages.is_empty(), home, playing.is_some());
             if wanted {
-                now_in = Some("mouse");
+                now_in = Some(MOUSE_PLACE);
                 let window = playing.map_or(0, |playing| playing.window);
                 if let Some(whose) = mouse.work(pads.all(), window) {
                     overlay::keyboard(app, family(whose));
@@ -386,7 +416,10 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
                     pads.rumble(id, strong, weak, milliseconds);
                     phone::buzz(app, id, milliseconds);
                 }
-                Task::Place => pads.new_place(),
+                Task::Place { browser: now } => {
+                    browsing = now;
+                    pads.new_place();
+                }
                 Task::Dress(wanted) => dress = Some(wanted),
                 Task::Plug { key, name, number } => {
                     let _ = number.send(pads.plug(&key, name));
@@ -403,6 +436,9 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
         }
     }
 }
+
+/// Over a launcher or a window of Steam's.
+const MOUSE_PLACE: &str = "mouse";
 
 /// Which window the controllers are for.
 #[derive(Default)]

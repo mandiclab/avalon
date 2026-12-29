@@ -2,7 +2,7 @@
 //! without meaning to. That press only wakes it. Awake it answers the lightest
 //! touch, also after the buttons were used for a while, for as long as its user
 //! stays where they are. Elsewhere it sleeps again, unless it was the touchpad
-//! itself that led there.
+//! itself that led there. Where its user wants it so it needs no press at all.
 
 use crate::touch::Touch;
 
@@ -17,10 +17,11 @@ pub struct Wake {
 }
 
 impl Wake {
-    /// `pressed`: the pad is held down; `busy`: a button or a stick is.
-    /// Returns whether it is awake.
-    pub fn read(&mut self, pressed: bool, busy: bool) -> bool {
+    /// `pressed`: the pad is held down; `busy`: a button or a stick is;
+    /// `always`: here it never sleeps. Returns whether it is awake.
+    pub fn read(&mut self, pressed: bool, busy: bool, always: bool) -> bool {
         self.waking &= pressed;
+        self.awake |= always;
         if pressed && !self.awake {
             (self.awake, self.waking) = (true, true);
         }
@@ -66,29 +67,46 @@ mod tests {
     #[test]
     fn only_a_press_wakes_it_and_that_press_is_no_click() {
         let mut wake = Wake::default();
-        assert!(!wake.read(false, false));
-        assert!(wake.read(true, false) && !wake.clicks());
+        assert!(!wake.read(false, false, false));
+        assert!(wake.read(true, false, false) && !wake.clicks());
         // Held on, it is still the same press.
-        assert!(wake.read(true, false) && !wake.clicks());
-        assert!(wake.read(false, false));
-        assert!(wake.read(true, false) && wake.clicks());
+        assert!(wake.read(true, false, false) && !wake.clicks());
+        assert!(wake.read(false, false, false));
+        assert!(wake.read(true, false, false) && wake.clicks());
+    }
+
+    #[test]
+    fn where_it_never_sleeps_a_press_is_a_click_and_past_it_it_sleeps() {
+        let mut wake = Wake::default();
+        assert!(wake.read(false, false, true));
+        assert!(wake.read(true, false, true) && wake.clicks());
+        // A button led away from there.
+        wake.read(false, true, true);
+        wake.new_place();
+        assert!(!wake.read(false, false, false));
+        // It wakes there by itself, and the finger on it leads on.
+        wake.new_place();
+        assert!(wake.read(false, false, true));
+        wake.touched(moved(5), false);
+        wake.new_place();
+        assert!(wake.read(false, false, false));
     }
 
     #[test]
     fn the_buttons_leave_it_awake_until_they_lead_elsewhere() {
         let mut wake = Wake::default();
-        wake.read(true, false);
-        wake.read(false, false);
+        wake.read(true, false, false);
+        wake.read(false, false, false);
         // The touchpad itself led there.
         wake.touched(moved(5), false);
         wake.new_place();
-        assert!(wake.read(false, false));
+        assert!(wake.read(false, false, false));
         // A button in between, in the same place.
-        assert!(wake.read(false, true));
-        assert!(wake.read(false, false));
+        assert!(wake.read(false, true, false));
+        assert!(wake.read(false, false, false));
         // A finger that only lies there changes nothing.
         wake.touched(moved(5), false);
         wake.new_place();
-        assert!(!wake.read(false, false));
+        assert!(!wake.read(false, false, false));
     }
 }

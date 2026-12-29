@@ -32,7 +32,7 @@
   import { feed } from "../feed.svelte";
   import { openSongsFolder } from "../gameMusic/index.svelte";
   import { gallery, giveKey, readGallery } from "../gallery.svelte";
-  import { onAction, type Action } from "../input";
+  import { onAction, TOUCH_PLACES, type Action } from "../input";
   import { language, LANGUAGES, say } from "../lang";
   import { phones } from "../phone.svelte";
   import { media, setTotalVolume, setVolume } from "../media.svelte";
@@ -77,6 +77,8 @@
     onSaver: () => void;
     /** Opens the list of what it can show while the user's own songs play. */
     onSongPicture: () => void;
+    /** Opens the list of where the touchpads need no press. */
+    onTouchpad: () => void;
     /** Asks for the key of SteamGridDB. */
     onGalleryKey: () => void;
     /** Lets the user pick a backup, and asks before it is put back. */
@@ -88,7 +90,7 @@
     onBack: () => void;
   }
 
-  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onPair, onPhone, onPadLight, onControllers, onLanguage, onOutput, onSaver, onSongPicture, onGalleryKey, onRestore, onUpdate, run, onBack }: Props = $props();
+  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onPair, onPhone, onPadLight, onControllers, onLanguage, onOutput, onSaver, onSongPicture, onTouchpad, onGalleryKey, onRestore, onUpdate, run, onBack }: Props = $props();
 
   type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
   // A row flips a setting with its switch, sets a volume, picks the theme or opens a screen of its own.
@@ -619,6 +621,15 @@
           description: say.settings.vibration.about,
           // A controller as it is (two grips, a pad and two buttons), shaking: an arc each side.
           icon: "M9 8h6c1.8 0 3 1.2 3.3 3l.8 4.6c.2 1.3-.7 2.4-2 2.4-.8 0-1.5-.5-1.8-1.2l-.7-.8H9.4l-.7.8c-.3.7-1 1.2-1.8 1.2-1.3 0-2.2-1.1-2-2.4l.8-4.6C6 9.2 7.2 8 9 8zM8.6 10.9v2.6M7.3 12.2h2.6M15.3 11.3h1v1h-1zM16.8 12.8h1v1h-1zM3.1 10.8q-.8 1.6 0 3.2M20.9 10.8q.8 1.6 0 3.2M1.6 9.6q-1.4 2.8 0 5.6M22.4 9.6q1.4 2.8 0 5.6",
+        },
+        {
+          act: () => onTouchpad(),
+          label: say.common.choose,
+          name: say.settings.touchpad.name,
+          description: say.settings.touchpad.about,
+          value: () => TOUCH_PLACES.filter((place) => settings.touchpad.includes(place)).map((place) => say.settings.touchpad.places[place]).join(", ") || say.settings.touchpad.nowhere,
+          // A touchpad, with its two buttons.
+          icon: "M3 5h18v14H3zM3 15h18M12 15v4",
         },
         {
           open: () => onPadLight(),

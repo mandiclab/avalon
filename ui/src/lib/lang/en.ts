@@ -874,6 +874,13 @@ export const en = {
     boxes: { name: "Themes in the Library", about: "Shelves with a theme stand in its boxes in the Library too" },
     pairing: { name: "Pair a controller", about: "Over Bluetooth, with nothing but its own buttons", pair: "Pair" },
     vibration: { name: "Vibration", about: "Light controller vibration as you move and choose" },
+    touchpad: {
+      name: "Touchpad always on",
+      about: "Where a touch is enough. Elsewhere it wakes when you press it",
+      lead: "Elsewhere it wakes when you press it",
+      places: { avalon: "avalon", browser: "Browser", films: "Films", mouse: "Launchers" },
+      nowhere: "Nowhere",
+    },
     padPercent: { name: "Battery percentage", about: "In numbers beside each controller" },
     controllers: { name: "Controllers", about: "The name, colour and frame of each" },
     phone: { name: "Phone as a remote", about: "Its camera reads a code from this screen, and that is all" },

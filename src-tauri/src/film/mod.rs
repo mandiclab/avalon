@@ -31,7 +31,7 @@ use crate::{
 };
 
 /// The window over the film.
-const LABEL: &str = "film";
+pub const LABEL: &str = "film";
 const VLC_PAGE: &str = "https://www.videolan.org/vlc/";
 
 /// One film, or one episode, as the window over it calls it.
