@@ -23,6 +23,7 @@
   import { addCube, cubeKey, inMenu, isUsual, menuCubes, menuOffers, moveCube, putCube, removeCube, titleOf, urlOf, usualCubes, type MenuCube } from "../menuCubes.svelte";
   import { duration, glide } from "../motion";
   import { homePin, openPlayers } from "../players.svelte";
+  import { seekBy, seekTo } from "../seeking.svelte";
   import { setSetting, settings } from "../settings.svelte";
   import { Led, takeSpots } from "../pointer.svelte";
   import { RESTART } from "../shapes";
@@ -38,7 +39,7 @@
 
   // The View button's menu, from the left: the search as the bar it opens; one
   // player for all that is open to be heard (players.svelte.ts), the bumpers
-  // changing which of them it shows, with how loud that one is by itself; how loud the computer is, chosen as the menu opens, so
+  // changing which of them it shows, how far that one is, and how loud it is by itself; how loud the computer is, chosen as the menu opens, so
   // left and right are the volume at once, as on a remote; the cubes, avalon's
   // places at first, and whatever of those, the browser's apps and the user's sites
   // they put there and in what order (the options button, or the right trigger held to carry one); and apart from those the way out: the computer asleep or
@@ -94,7 +95,7 @@
   let offers = $state.raw<MenuCube[]>([]);
   const inRows = (cubes: MenuCube[]) => Array.from({ length: Math.ceil(cubes.length / ACROSS) }, (_, row) => cubes.slice(row * ACROSS, (row + 1) * ACROSS).map((cube) => cubeKey(cube) as Key));
 
-  const rows = $derived<Key[][]>(adding ? inRows(offers) : [["search"], ...(player ? [["open" as const], buttons, ["loud" as const]] : []), ...(silent ? [] : [["volume" as const]]), ...inRows(cubes), AWAY.map(({ next }) => next)]);
+  const rows = $derived<Key[][]>(adding ? inRows(offers) : [["search"], ...(player ? [["open" as const], ...(player.seek ? [["seek" as const]] : []), buttons, ["loud" as const]] : []), ...(silent ? [] : [["volume" as const]]), ...inRows(cubes), AWAY.map(({ next }) => next)]);
   let chosen = $state<Key | null>(null);
   /** What is chosen; at first, and when what was has gone meanwhile, the volume. */
   const focus = $derived(chosen !== null && rows.some((row) => row.includes(chosen!)) ? chosen : adding ? rows[0]?.[0] : silent ? "search" : "volume");
@@ -149,6 +150,7 @@
           if (at !== -1) column = at % ACROSS;
         },
         slide: (spot, part) => {
+          if (spot === "seek") return void (player && seekTo(player, part));
           const level = Math.round(part * LOUD_STEPS) / LOUD_STEPS;
           if (spot === "loud") player?.volume.set(level);
           else if (level !== sound.volume) setComputerVolume(level).catch(() => {});
@@ -177,6 +179,7 @@
   function aside(by: 1 | -1) {
     if (focus === "volume") return cue(stepVolume(by) ? "move" : "bump");
     if (focus === "loud") return turnPlayer(by);
+    if (focus === "seek") return cue(seekBy(player, by) ? "move" : "bump");
     const row = rows.find((row) => row.includes(focus))!;
     const next = row[row.indexOf(focus) + by];
     if (!next) return cue("bump");
@@ -195,7 +198,7 @@
   }
 
   function choose() {
-    if (focus === "volume" || focus === "loud") cue("bump");
+    if (focus === "volume" || focus === "loud" || focus === "seek") cue("bump");
     else if (focus === "open") openPlayer();
     else if (focus === "play" || focus === "previous" || focus === "next") press(focus);
     else if (focus === "pin") {
@@ -360,7 +363,7 @@
     const opens = focus === "open" || focus === "search";
     const does = focus === "pin" ? (settings[homePin(player.id)] ? say.shelves.unpin : say.shelves.pin) : opens ? say.common.open : say.common.select;
     return [
-      focus === "volume" || focus === "loud" ? { button: "move", label: say.common.volume } : { button: "confirm", label: does },
+      focus === "seek" ? { button: "move", label: say.film.seek } : focus === "volume" || focus === "loud" ? { button: "move", label: say.common.volume } : { button: "confirm", label: does },
       ...(player && focus !== "pin" ? [{ button: "pause" as const, label: player.playing ? say.viewMenu.pause : say.viewMenu.play }] : []),
       ...(cubes.length === 0 ? [edit] : []),
       close,
@@ -396,7 +399,7 @@
   </div>
   <div class="rest" class:away={adding}>
     {#if player}
-      <div class="player"><PlayerCard bind:this={card} {players} {player} {way} {games} focus={focus === "open" || focus === "loud" || buttons.includes(focus as Part) ? (focus as Part) : null} /></div>
+      <div class="player"><PlayerCard bind:this={card} {players} {player} {way} {games} focus={focus === "open" || focus === "seek" || focus === "loud" || buttons.includes(focus as Part) ? (focus as Part) : null} /></div>
     {/if}
     {#if !silent}
       {@const level = sound.volume ?? 0}

@@ -47,7 +47,7 @@ export interface Tab extends WebPlaying {
   media: boolean;
 }
 
-type Order = { kind: "play" | "pause" | "next" | "previous" | "close" } | { kind: "volume"; value: number };
+type Order = { kind: "play" | "pause" | "next" | "previous" | "close" } | { kind: "volume" | "seek"; value: number };
 
 /** `now` is null when nothing plays out of sight; `tabs` are all that are there, the last one left first. */
 export const web = $state<{ now: WebPlaying | null; tabs: Tab[] }>({ now: null, tabs: [] });
@@ -63,6 +63,11 @@ export const previousWeb = () => order({ kind: "previous" });
 export const setWebVolume = (level: number) => {
   if (web.now) web.now = turned(web.now, level);
   return order({ kind: "volume", value: level });
+};
+/** To this second of it. */
+export const seekWeb = (to: number) => {
+  if (web.now) web.now = { ...web.now, position: to, at: performance.now() };
+  return order({ kind: "seek", value: to });
 };
 /** Ends it, its page too. */
 export const closeWeb = () => order({ kind: "close" });

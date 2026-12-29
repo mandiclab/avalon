@@ -462,6 +462,13 @@
       toggle: () => page.tell({ task: "toggle" }),
       previous: plays.canPrevious ? () => page.tell({ task: "previous" }) : undefined,
       next: plays.canNext ? () => page.tell({ task: "next" }) : undefined,
+      seek: plays.duration
+        ? (to) => {
+            if (!plays) return;
+            page.tell({ task: "seek", by: to - positionNow(plays) });
+            plays = { ...plays, position: to, at: performance.now() };
+          }
+        : undefined,
       volume: {
         level: plays.volume,
         set: (level) => {
@@ -475,7 +482,6 @@
   /** Asked by a phone. */
   function asked(asks: Ask) {
     if (covered || leaving) return;
-    if (asks.ask === "seek" && plays && front) return page.tell({ task: "seek", by: asks.to - positionNow(front.moment) });
     if (askPlayer(front, asks)) return;
     switch (asks.ask) {
       case "home":
@@ -575,7 +581,7 @@
             forward: shown.canGoForward,
             tv: shown.tv,
           },
-          playing: front && playingOf(front, plays!.duration > 0),
+          playing: front && playingOf(front),
         }),
         asked,
       ),

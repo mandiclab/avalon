@@ -406,8 +406,6 @@
     tagsOf(phoneFile, source).then((tags) => current && (phoneTags = tags), () => {});
     return () => (current = false);
   });
-  /** Only what has the player's desk can be gone along. */
-  const phoneSeeks = $derived(phoneSong !== null && (forPhone?.id === "music") === media.own);
   /** The pictures of the film last put on: its own window does not know them. */
   let filmPictures = $state.raw<string[]>([]);
   /** The last game started, or the one that runs behind avalon. */
@@ -429,7 +427,7 @@
     const focus = view === "home" ? homeFocus : view === "library" ? libraryFocus : view === "trophies" ? trophyFocus : view === "downloads" ? downloadsFocus : null;
     const chosen = pageGame ?? gamesById.get(focus ?? "");
     return {
-      playing: forPhone && playingOf(forPhone, phoneSeeks, phoneTags, gamesById.get(phoneSong?.song.game ?? "")),
+      playing: forPhone && playingOf(forPhone, phoneTags, gamesById.get(phoneSong?.song.game ?? "")),
       title: chosen?.title ?? PLACE_NAMES[view] ?? (view === "home" ? (focus === "add" ? say.places.addGames : ((say.places as Record<string, string>)[focus ?? ""] ?? say.places.home)) : say.places.settings),
       line: chosen?.playtime ? hoursOf(chosen.playtime) : "",
       cover: chosen ? { pictures: imageSources(chosen.artwork.cover) } : null,
@@ -453,7 +451,7 @@
 
   function askedByPhone(asked: Ask) {
     if (power !== "on") return;
-    if (askPlayer(forPhone, asked, (position) => command({ action: "seek", position }))) return;
+    if (askPlayer(forPhone, asked)) return;
     if (starting || speaking) return;
     if (asked.ask === "home") travel("home");
     else if (asked.ask === "search" && !searching) travel("search");

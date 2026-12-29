@@ -273,12 +273,14 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   **View** (M) otvara levi meni, a u njemu je **jedna kartica plejera** za sve što je otvoreno (Vuk, 2026-12-24: "to treba da bude
   sve zajedno, možda na LB i RB da se šalta ako ima više stvari otvorenih", "da bude što univerzalniji"): svoja muzika, Game Music
   (ili addon), sajt u pozadini, i ono što je ispred (film, epizoda, stranica). Gore su njihovi znaci (sajt ima svoj, isti beli znak kao u kockicama; Vuk, 2026-12-24), izabrani sa imenom, a
-  LB i RB ih menjaju; kad je otvoren samo jedan, LB i RB su prethodna i sledeća pesma. Ispod su slika, naslov, linija sa vremenima i
+  LB i RB ih menjaju; kad je otvoren samo jedan, LB i RB su prethodna i sledeća pesma. Ispod su slika, naslov, linija sa vremenima (**po njoj se premotava**, vidi ispod) i
   dugmad (X zatvara sajt ili film, prethodna, pusti, sledeća, kućica za Home), pa **jačina samo onoga što je na kartici** (Vuk, 2026-12-24: „da može njen zvuk da se
   šteluje a ne ceo avalonov"): levo i desno po 5%, jedan red iznad jačine celog računara. Za sajt je to njegova sopstvena jačina, pa što se na YouTube Music
   stiša na pola, odavde se pojača do kraja, i ostane tako za sledeće pesme; za muziku je to jačina plejera iz Settings, za film jačina filma. A na slici otvara to gde se vidi celo. **Svira samo jedan:** ko krene, ostale
   pauzira, i svako posle nastavi gde je stao; svoja muzika čuva i svoj red pesama. X pušta i pauzira onog koji je na kartici, bilo
-  gde u meniju; Y ostaje Continue. Meni se otvara na onome što se čuje. **Slika** (Vuk, 2026-12-24): video ima
+  gde u meniju; Y ostaje Continue. **Premotavanje** (Vuk, 2026-12-29: „ne može da se seekuje na seek baru”): na liniji levo i desno idu po 5 s, a
+  po 10 s kad je duže od 15 minuta; kad se drži, koraci porastu, pa se i film pređe za nekoliko sekundi. Prst na touchpadu je vuče. Linija ide odmah, a
+  zvuk skoči kad se stane, da sajt ne secka. Važi za sve na kartici: svoju muziku, muziku igara, sajt i film; prenos uživo nema dužinu, pa ni to. Kod: `seeking.svelte.ts`. Meni se otvara na onome što se čuje. **Slika** (Vuk, 2026-12-24): video ima
   pravougaonik kao thumbnail, a pesma kvadrat kao omot albuma. avalon to vidi po samoj slici (YouTube Music za pesmu da kvadratnu, za spot
   široku); dok slika ne stigne, muzički sajtovi su kvadrat, ostali pravougaonik. Pesma sa YouTube kanala „Topic" je kvadrat i na YouTube-u. Jačina plejera je u Settings > Audio (početno 30%, da muzika iz igara bude
   diskretna; Vuk, 2026-12-15). Kod: `players.svelte.ts`, `PlayerCard.svelte`.

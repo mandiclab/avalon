@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** What of it can be chosen. */
-  export type Part = "open" | "close" | "previous" | "play" | "next" | "pin" | "loud";
+  export type Part = "open" | "seek" | "close" | "previous" | "play" | "next" | "pin" | "loud";
 </script>
 
 <script lang="ts">
@@ -11,6 +11,7 @@
   import { clock, positionNow, songName, tagsOf, type Tags } from "../media.svelte";
   import { duration } from "../motion";
   import { homePin, type Player } from "../players.svelte";
+  import { shownMoment } from "../seeking.svelte";
   import { settings } from "../settings.svelte";
   import { HOUSE } from "../shapes";
   import type { Game } from "../types";
@@ -23,7 +24,7 @@
   // The one player in the View menu, for whatever is open to be heard. On top
   // the signs of all that is, the shown one with its name, between the bumpers
   // that go through them; under it that one: its picture and names, how far it
-  // is, its buttons, and how loud it is itself.
+  // is and where it is to go on from, its buttons, and how loud it is itself.
   interface Props {
     players: Player[];
     player: Player;
@@ -52,16 +53,17 @@
   const title = $derived(song ? (song.song.title ?? songName(song.song.file, tags)) : told!.title);
   const line = $derived(song ? ((song.song.title ? null : tags?.artist) ?? game?.title ?? "") : told!.line);
 
+  const moment = $derived(shownMoment(player));
   // The times under the line tick each second while it plays.
   let tick = $state(0);
   $effect(() => {
-    if (!player.moment.playing) return;
+    if (!moment.playing) return;
     const timer = setInterval(() => tick++, 1000);
     return () => clearInterval(timer);
   });
   const elapsed = $derived.by(() => {
     void tick;
-    return positionNow(player.moment);
+    return positionNow(moment);
   });
 
   const buttons: Partial<Record<Part, Element>> = $state({});
@@ -118,11 +120,11 @@
           <span class="line">{line}</span>
         </span>
       </div>
-      <div class="timeline">
-        <Progress now={player.moment} />
+      <div class="timeline framed pane" class:focused={focus === "seek"} data-spot={player.seek && "seek"} aria-label={say.film.seek}>
+        <div data-slide><Progress now={moment} /></div>
         <div class="times">
           <span>{clock(elapsed)}</span>
-          {#if player.moment.duration}<span>{clock(player.moment.duration)}</span>{/if}
+          {#if moment.duration}<span>{clock(moment.duration)}</span>{/if}
         </div>
       </div>
       <div class="buttons">
@@ -273,9 +275,12 @@
 
   .timeline {
     position: absolute;
-    top: 10.7vh;
-    left: 1.6vh;
-    right: 1.6vh;
+    top: 10vh;
+    left: 0.9vh;
+    right: 0.9vh;
+    height: 4.6vh;
+    padding: 0.8vh 0.9vh 0;
+    box-sizing: border-box;
     --dot: 1vh;
     --line: 0.36vh;
   }
@@ -288,6 +293,11 @@
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     opacity: 0.65;
+    transition: opacity var(--motion-element) var(--ease-out);
+  }
+
+  .focused .times {
+    opacity: 1;
   }
 
   .buttons {

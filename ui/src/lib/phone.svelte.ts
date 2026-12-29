@@ -116,7 +116,7 @@ function answer(asked: Ask, hear: (asked: Ask) => void): void {
 }
 
 /** A player as a phone shows it. `tags`: of the song, if it is one. */
-export function playingOf(player: Player, seeks: boolean, tags?: Tags, game?: Game): Playing {
+export function playingOf(player: Player, tags?: Tags, game?: Game): Playing {
   const { what, moment } = player;
   const song = "song" in what ? what : null;
   const told = "song" in what ? null : what;
@@ -130,19 +130,19 @@ export function playingOf(player: Player, seeks: boolean, tags?: Tags, game?: Ga
     duration: moment.duration,
     playing: player.playing,
     at: Math.round(Date.now() - performance.now() + moment.at),
-    seeks,
+    seeks: player.seek !== undefined,
     previous: player.previous !== undefined,
     next: player.next !== undefined,
   };
 }
 
 /** What a phone asks of what plays; false: it asked for something else. */
-export function askPlayer(player: Player | null | undefined, asked: Ask, seek?: (to: number) => void): boolean {
+export function askPlayer(player: Player | null | undefined, asked: Ask): boolean {
   if (!player) return false;
   if (asked.ask === "toggle") player.toggle();
   else if (asked.ask === "previous") player.previous?.();
   else if (asked.ask === "next") player.next?.();
-  else if (asked.ask === "seek") seek?.(asked.to);
+  else if (asked.ask === "seek") player.seek?.(asked.to);
   else return false;
   return true;
 }

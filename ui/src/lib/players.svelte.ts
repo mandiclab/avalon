@@ -4,7 +4,7 @@
 
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { emitTo, listen } from "@tauri-apps/api/event";
-import { artistOf, closeWeb, isVideo, nextWeb, openWeb, pauseWeb, previousWeb, sawPicture, setWebVolume, toggleWeb, web, type WebPlaying } from "./browser/playing.svelte";
+import { artistOf, closeWeb, isVideo, nextWeb, openWeb, pauseWeb, previousWeb, sawPicture, seekWeb, setWebVolume, toggleWeb, web, type WebPlaying } from "./browser/playing.svelte";
 import type { Site } from "./browser/sites.svelte";
 import { say } from "./lang";
 import { command, heard, media, positionNow, setVolume, songName, tagsOf, waiting, type Moment, type NowPlaying, type Source } from "./media.svelte";
@@ -39,6 +39,8 @@ export interface Player {
   /** Not there: there is nothing to go to. */
   previous?: () => void;
   next?: () => void;
+  /** To this second of it. Not there: how long it is is not known. */
+  seek?: (to: number) => void;
   /** Its own, 0 to 1, apart from the computer's. */
   volume: { level: number; set: (level: number) => void };
   /** To where it is seen whole; not there: to the player. */
@@ -79,6 +81,8 @@ function music(): Player | null {
     toggle: () => (playing ? command({ action: "pause" }) : resumeSongs()),
     previous: go("previous"),
     next: go("next"),
+    // Whoever has the player: they are gone along where they wait, too.
+    seek: song.duration ? (position) => songSource.send({ action: "seek", position }) : undefined,
     volume: ownVolume(),
     open: songsShow() ? () => void rest("music") : undefined,
   };
@@ -113,6 +117,7 @@ function games(): Player | null {
     },
     previous: go("previous"),
     next: go("next"),
+    seek: now.duration ? (position) => source.send({ action: "seek", position }) : undefined,
     volume: ownVolume(),
   };
 }
@@ -144,6 +149,7 @@ function site(): Player | null {
     toggle: () => void toggleWeb(),
     previous: now.canPrevious ? () => void previousWeb() : undefined,
     next: now.canNext ? () => void nextWeb() : undefined,
+    seek: now.duration ? (to) => void seekWeb(to) : undefined,
     volume: { level: now.volume, set: (level) => void setWebVolume(level) },
     open: () => void openWeb(),
     close: { label: say.browser.close(now.site), run: () => void closeWeb() },
@@ -189,6 +195,7 @@ export function shareMusic(): () => void {
   const heard = [
     listen("music-asked", () => void send().catch(() => {})),
     listen<Pressed>("music-pressed", ({ payload }) => music()?.[payload]?.()),
+    listen<number>("music-seek", ({ payload }) => music()?.seek?.(payload)),
     listen<number>("music-volume", ({ payload }) => setVolume(payload)),
   ];
   return () => {
@@ -214,6 +221,7 @@ export function followMusic(quiet: () => void): () => void {
       toggle: press("toggle"),
       previous: press("previous"),
       next: press("next"),
+      seek: payload.duration ? (to) => void emitTo("main", "music-seek", to) : undefined,
     };
   });
   void listening.then(() => emitTo("main", "music-asked"));

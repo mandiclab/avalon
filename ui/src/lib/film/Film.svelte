@@ -483,6 +483,7 @@
       toggle,
       previous: at > 0 ? () => jump(at - 1) : undefined,
       next: next ? () => jump(at + 1) : undefined,
+      seek: length ? (to) => seek(to - position) : undefined,
       open: () => {},
       volume: { level: volume, set: setLoudness },
       close: { label: say.film.leave, run: () => void leave() },
@@ -494,7 +495,7 @@
     if (covered || leaving) return;
     if (asked.ask === "home") return void leave({ to: "home" });
     if (asked.ask === "next" && coming !== null) return void goTo(at + 1);
-    if (coming !== null || askPlayer(front, asked, (to) => seek(to - position))) return;
+    if (coming !== null || askPlayer(front, asked)) return;
     if (asked.ask === "subtitles") chooseSubtitles(asked.id);
     else if (asked.ask === "audio") chooseAudio(asked.id);
     else if (asked.ask === "skip") skip();
@@ -502,7 +503,7 @@
 
   const named = ({ chosen, all }: Tracks) => ({ chosen, all: all.map(({ id, name }) => ({ id, name: trackName(name) })) });
   const forPhone = $derived(
-    front && told && { ...playingOf(front, length > 0), subtitles: named(told.subtitles), audio: named(told.audio), skips: inTitles },
+    front && told && { ...playingOf(front), subtitles: named(told.subtitles), audio: named(told.audio), skips: inTitles },
   );
 
   /** From the left menu, to another episode. */
