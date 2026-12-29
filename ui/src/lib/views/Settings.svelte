@@ -69,9 +69,9 @@
   const LINE = 6.6;
   const BETWEEN = 0.6;
   const APART = 2;
-  const INNER = { line: 6.2, apart: 1, end: 1.2 };
+  const INNER = { line: 6.2, apart: 1, start: 0.8, end: 1.2 };
   /** Names on one line, and what is under them. */
-  const STRIP = 5.4;
+  const STRIP = 5.6;
   /** As much of all of it is seen at once. */
   const SEEN = 72;
 
@@ -106,22 +106,24 @@
     const rows = groups.flat();
     const inner = parent.length > 0;
     const picks = inner && rows.every((row) => "pick" in row);
-    const room = (innerWidth / innerHeight) * 90 - 54;
+    const room = (innerWidth / innerHeight) * 90 - 58;
     const strip = picks && rows.reduce((sum, { name }) => sum + wideAs(name), 4) <= room;
     const line = strip ? STRIP : inner ? INNER.line : LINE;
+    // A little air under the title of a card.
+    const lead = parent.length === 1 ? INNER.start : 0;
     let y = 0;
     const cells = groups.filter((group) => group.length > 0).flatMap((group, g) => {
       if (g > 0) y += inner ? INNER.apart : APART;
       return group.map((row): Cell => {
         const at = [...parent, row.id];
         const opened = "page" in row && at.length <= open.length && within(at, open);
-        const inside = "page" in row ? lay(row.page.rows(), at, top + y + line) : undefined;
-        const cell = { path: at, key: at.join("/"), row, y, top: top + y, line, tall: line + (opened ? inside!.tall : 0), open: opened, inside };
+        const inside = "page" in row ? lay(row.page.rows(), at, top + lead + y + line) : undefined;
+        const cell = { path: at, key: at.join("/"), row, y, top: top + lead + y, line, tall: line + (opened ? inside!.tall : 0), open: opened, inside };
         if (!strip) y += cell.tall + (inner ? 0 : BETWEEN);
         return cell;
       });
     });
-    return { cells, tall: (strip ? STRIP : y) + (inner ? INNER.end : 0), strip, wide: picks && !strip ? Math.max(...rows.map(({ name }) => wideAs(name))) + 8 : undefined };
+    return { cells, tall: lead + (strip ? STRIP : y) + (inner ? INNER.end : 0), strip, wide: picks && !strip ? Math.max(...rows.map(({ name }) => wideAs(name))) + 8 : undefined };
   }
 
   const block = $derived(lay(categories[category].rows(), [], 0));
@@ -385,7 +387,7 @@
      full height behind a door: the door slides down as the rows under it do, and
      what is in the card stands still. Only transforms move. -->
 {#snippet rowsOf(block: Block)}
-  <ul class="block" class:strip={block.strip} class:narrow={block.wide} style:--wide="{block.wide}vh">
+  <ul class="block" class:strip={block.strip} class:narrow={block.wide} style:--wide="{block.wide}vh" style:--long="{block.cells.length * INNER.line}vh">
     {#each block.cells as cell (cell.key)}
       {@const focused = inRows && cell.key === path.join("/")}
       {#if block.strip}
@@ -405,7 +407,7 @@
             </div>
           {/if}
           <div class="line" style:height="{cell.line}vh" data-spot={seen(cell)}>
-            <SettingRow row={cell.row} {focused} open={cell.open} bare={cell.inside !== undefined || cell.path.length > 1} />
+            <SettingRow row={cell.row} {focused} open={cell.open} bare={cell.inside !== undefined || cell.path.length > 1} inner={cell.path.length > 1} />
           </div>
         </li>
       {/if}
@@ -614,10 +616,13 @@
     background: none;
   }
 
-  /* Its rows in line with its own name and value. */
+  /* Under its title the card is darker. Its rows are in line with its own name and value. */
   .inside {
     --row-end: 1.8vh;
-    margin: 0 1.2vh 0 5.8vh;
+    box-sizing: border-box;
+    height: 100%;
+    padding: 0.8vh 1.2vh 0 5.8vh;
+    background: rgb(0 0 0 / 0.22);
     opacity: 0;
     visibility: hidden;
     transition:
@@ -626,7 +631,8 @@
   }
 
   .card.bare .inside {
-    margin: 0;
+    padding: 0;
+    background: none;
   }
 
   .opened > .card > .inside {
@@ -636,27 +642,36 @@
     pointer-events: auto;
   }
 
+  /* What there is to choose from lies in a tray, further in than the name it is for. */
+  .strip,
   .narrow {
-    max-width: 100%;
-    width: var(--wide);
+    width: fit-content;
+    margin-left: 3vh;
+    background: rgb(255 255 255 / 0.07);
   }
 
-  /* Short names on one line, the first in line with the name over them. */
+  .narrow {
+    max-width: calc(100% - 3vh);
+    width: var(--wide);
+    height: var(--long);
+  }
+
+  /* Short names on one line. */
   .strip {
     display: flex;
-    gap: 0.8vh;
-    padding-left: 0.6vh;
+    gap: 0.4vh;
+    padding: 0.4vh;
   }
 
   .pick {
     display: flex;
     align-items: center;
     gap: 1.2vh;
-    height: 5.4vh;
-    padding: 0 2.4vh;
-    font-size: 2.2vh;
-    font-weight: 600;
-    color: rgb(244 244 245 / 0.72);
+    height: 4.8vh;
+    padding: 0 2.2vh;
+    font-size: 2.1vh;
+    font-weight: 500;
+    color: rgb(244 244 245 / 0.66);
     white-space: nowrap;
     transition: color var(--motion-micro) var(--ease-out);
   }

@@ -348,6 +348,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **Ono što važi samo zbog drugog podešavanja stoji u njemu, nikad ispod njega.** Red sa strelicom na dole se **otvara na svom mestu** (Vuk, 2026-12-29: „da
     se stvarno expanduje i dok se expanduje da pomeri ovo dole”): njegova ploča raste na dole i gura ono ispod sebe, a ono u njoj stoji mirno i otkriva se.
     Otvoren je jedan red; kad se otvori drugi, prvi se zatvori istim pokretom. Strelica udesno znači da se ide na drugi ekran.
+  - **Tri nivoa se razlikuju na prvi pogled** (Vuk, 2026-12-29: „tekstovi su previše isti, ne zna se šta je naslov, šta je podešavanje”): naslov je
+    najveći i podebljan (2.5vh, 700) na svetlijoj ploči; podešavanja u njemu su manja i tiša (2.2vh, 600) na tamnijem delu ispod; ono što se bira je najtiše
+    (2.1vh, 500), uvučeno, na svojoj svetloj podlozi, a izabrano je belo sa štiklom. Vrednosti desno su tihe kao i ono što se bira.
   - **Kratka imena stoje u jednoj liniji** (Vuk, 2026-12-29: „imena jezika su kratka i onda ne zauzimaju pola ekrana”): Language, Graphics, Screen, Start after...
     levo/desno bira, **A** potvrdi i zatvori, gore/dole zatvori bez promene. Duža imena (zvučnici) idu jedno ispod drugog, a spisak je širok samo koliko i ona.
     Šta staje u liniju računa se samo; izabrano ima štiklu.

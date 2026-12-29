@@ -16,12 +16,14 @@
     open?: boolean;
     /** It stands in a card that is there already: another row's, or its own that opens. */
     bare?: boolean;
+    /** It is inside another row: a setting of its own, or one of a list. */
+    inner?: boolean;
   }
 
-  let { row, focused, open = false, bare = false }: Props = $props();
+  let { row, focused, open = false, bare = false, inner = false }: Props = $props();
 </script>
 
-<div class="row framed pane" class:focused class:bare class:open>
+<div class="row framed pane" class:focused class:bare class:open class:inner class:pick={"pick" in row} class:picked={"pick" in row && row.picked}>
   {#if row.icon}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={row.icon} /></svg>{/if}
   <span class="name">{row.name}</span>
 
@@ -110,17 +112,36 @@
   .name {
     flex: 1;
     min-width: 0;
-    font-size: 2.4vh;
-    font-weight: 600;
+    font-size: 2.5vh;
+    font-weight: 700;
     white-space: nowrap;
+  }
+
+  /* What is inside is a step quieter than its title, and what there is to choose from one more. */
+  .inner .name {
+    font-size: 2.2vh;
+    font-weight: 600;
+    color: rgb(244 244 245 / 0.86);
+  }
+
+  .pick .name {
+    font-size: 2.1vh;
+    font-weight: 500;
+    color: rgb(244 244 245 / 0.66);
+  }
+
+  .focused .name,
+  .open .name,
+  .picked .name {
+    color: var(--text);
   }
 
   .value {
     overflow: hidden;
     max-width: 60vh;
-    font-size: 2.2vh;
+    font-size: 2.1vh;
     font-weight: 500;
-    color: rgb(244 244 245 / 0.72);
+    color: rgb(244 244 245 / 0.66);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     text-overflow: ellipsis;
