@@ -14,8 +14,6 @@ import { onPace, pace } from "./pace";
 
 /** From one side to the other and back (ms). */
 const SWAY_MS = 14_000;
-/** It comes in this slowly (ms). */
-const COMES_MS = 1600;
 /** The animation in app.css that says the cursor rests. */
 const RESTS = "rests";
 const LIT = ".framed:is(.focused, .chosen)";
@@ -51,7 +49,6 @@ class Lamp extends HTMLElement {
       );
     });
     this.unpaced = onPace(() => this.swaying.forEach(({ effect }) => effect?.updateTiming({ easing: this.steps() })));
-    this.animate([{ opacity: 0 }, { opacity: 1 }], { duration: COMES_MS, easing: "ease-in-out" });
     // The cursor has gone on, and the light with it (app.css).
     this.addEventListener("transitionend", ({ target }) => {
       if (target === this && !this.parentElement?.matches(LIT)) this.remove();

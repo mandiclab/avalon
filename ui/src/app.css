@@ -152,8 +152,14 @@ a-lamp {
   transition: opacity var(--motion-micro) var(--ease-out);
 }
 
+/* It comes slowly, as the edge that stands still makes way for it, and goes at once with the cursor. */
 .framed:is(.focused, .chosen) > a-lamp {
   opacity: 1;
+  transition: opacity 1600ms var(--ease-in-out);
+
+  @starting-style {
+    opacity: 0;
+  }
 }
 
 /* The edge that stands still makes way for it. */
