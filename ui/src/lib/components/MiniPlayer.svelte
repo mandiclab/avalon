@@ -12,7 +12,6 @@
   import { homePin, openPlayers, type Player } from "../players.svelte";
   import { land, seekBy, shownMoment } from "../seeking.svelte";
   import { settings } from "../settings.svelte";
-  import { NEXT, PAUSE, PLAY, PREVIOUS } from "../shapes";
   import type { Game } from "../types";
   import ButtonGlyph from "./ButtonGlyph.svelte";
   import FallbackImage from "./FallbackImage.svelte";
@@ -26,10 +25,9 @@
   //
   // Pinned to Home it stands there with its names beside it all the while, and
   // goes when that stops: for the user's songs and a site out of sight, and
-  // apart from those for the music of the games. Under its names are the buttons
-  // that are its own there: the bumpers go to the song before and the next, and
-  // held they go along this one; Y pauses and plays. Under them is how far it is.
-  // All of it is as high as the cover.
+  // apart from those for the music of the games. At the foot of the cover is how
+  // far it is. Its buttons are not shown: the bumpers go to the song before and
+  // the next, and held they go along this one; Y pauses and plays.
   interface Props {
     games: Map<string, Game>;
     /** The screen has room for it (Home, a game's page). */
@@ -103,7 +101,7 @@
   $effect(() => {
     void file;
     void yDoes;
-    // Pinned, its buttons say so all the while.
+    // Pinned, it shows no buttons.
     if (!file || other || silenced || pinned || !untrack(() => shown)) {
       hinting = false;
       return;
@@ -134,7 +132,6 @@
   const STEP_MS = 110;
   let letGo = () => {};
   onDestroy(() => letGo());
-  const signs: Partial<Record<"previous" | "next", Element>> = $state({});
 
   /** A bumper on Home: pressed it is another song, held it goes along this one. */
   export function bumper(part: "previous" | "next"): void {
@@ -161,7 +158,6 @@
       if (along) return land();
       const run = there?.[part];
       cue(run ? "move" : "bump");
-      if (run) signs[part]?.animate([{ transform: "scale(1)" }, { transform: "scale(0.8)", offset: 0.3 }, { transform: "scale(1)" }], { duration: 240, easing: "ease-out" });
       run?.();
     });
   }
@@ -180,13 +176,6 @@
   const under = (_node: Element) => ({ duration: duration.element, css: () => "z-index: 0" });
   const named = (_node: Element) => ({ duration: duration.element, easing: cubicOut, css: (t: number) => `opacity: ${t}` });
 </script>
-
-{#snippet does(part: "previous" | "next", path: string, can: boolean)}
-  <span class="does" class:missing={!can}>
-    <ButtonGlyph button={part} />
-    <svg bind:this={signs[part]} viewBox="0 0 24 24" aria-label={say.viewMenu[part]}><path d={path} /></svg>
-  </span>
-{/snippet}
 
 {#if now || told}
   <div class="mini" in:appear out:appear={{ going: true }}>
@@ -215,23 +204,11 @@
             <span class="artist">{names?.line}</span>
           </div>
         {/key}
-        {#if there && moment}
-          <div class="own" transition:fade={{ duration: duration.element, easing: cubicOut }}>
-            <div class="buttons">
-              {@render does("previous", PREVIOUS, !!there.previous)}
-              <span class="does">
-                <ButtonGlyph button="continue" />
-                {#if !other && !now?.pinned}<span class="goes-on">{say.viewMenu.goOn}</span>{:else}<svg viewBox="0 0 24 24" aria-label={there.playing ? say.viewMenu.pause : say.viewMenu.play}><path d={there.playing ? PAUSE : PLAY} /></svg>{/if}
-              </span>
-              {@render does("next", NEXT, !!there.next)}
-            </div>
-            {#if moment.duration}
-              <div class="along">
-                <span>{clock(elapsed)}</span>
-                <div class="line"><Progress now={moment} /></div>
-                <span>{clock(moment.duration)}</span>
-              </div>
-            {/if}
+        {#if moment?.duration}
+          <div class="along" transition:fade={{ duration: duration.element, easing: cubicOut }}>
+            <span>{clock(elapsed)}</span>
+            <div class="line"><Progress now={moment} /></div>
+            <span>{clock(moment.duration)}</span>
           </div>
         {/if}
       </div>
@@ -302,7 +279,7 @@
       height var(--motion-scene) var(--ease-scene);
   }
 
-  /* Its line and its buttons need the room beside it. */
+  /* Its line needs the room beside it. */
   .cover.pinned {
     --size: 14vh;
   }
@@ -346,7 +323,7 @@
       transform var(--motion-element) var(--ease-out);
   }
 
-  /* Its buttons end with the cover. */
+  /* Its line ends with the cover. */
   .about.pinned {
     width: 44vh;
     margin-top: -0.4vh;
@@ -359,29 +336,14 @@
     transform: none;
   }
 
-  /* Under the names, down to the foot of the cover. */
-  .own {
+  /* At the foot of the cover. */
+  .along {
     position: absolute;
-    top: 6vh;
+    top: 12.4vh;
     left: 0;
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    width: 40vh;
-    height: 8vh;
-  }
-
-  .buttons {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 4vh;
-    font-size: 2.2vh;
-  }
-
-  .along {
-    display: flex;
     align-items: center;
+    width: 40vh;
     gap: 1.2vh;
     font-size: 1.8vh;
     font-weight: 600;
@@ -392,32 +354,6 @@
 
   .line {
     flex: 1;
-  }
-
-  /* What it does, and under it, smaller, the button that does it. */
-  .does {
-    display: flex;
-    flex-direction: column-reverse;
-    align-items: center;
-    gap: 0.3vh;
-    min-width: 4vh;
-  }
-
-  .does > svg {
-    width: 2.9vh;
-    height: 2.9vh;
-    fill: var(--text);
-    filter: drop-shadow(0 0.2vh 0.6vh rgb(0 0 0 / 0.5));
-  }
-
-  .goes-on {
-    font-size: 2vh;
-    font-weight: 600;
-    line-height: 2.9vh;
-  }
-
-  .missing > svg {
-    opacity: 0.35;
   }
 
   .title,
