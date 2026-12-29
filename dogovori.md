@@ -748,7 +748,10 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
   ranije sačuvane ostaju.
 - **Sačuvana strana spava**: dok je niko ne gleda i ne svira ne radi ništa, a Windows sme da joj uzme memoriju. Probudi se kad se na nju vrati ili kad se pusti iz
   avalona. Ona koja je svirala pa stala zaspi posle 30 s, da između dva klipa ne propusti sledeći.
-- Čuva se najviše **pet** strana koje ne sviraju; za šestu ode najstarija. Sve se gase kad se izađe iz avalona.
+- Čuva se najviše **pet** strana koje ne sviraju; za šestu ode najstarija.
+- **Tabovi ostaju i kad se avalon ugasi** (Vuk, 2026-12-29: „kako bi bili tu i kada se avalon ponovo upali"; ranije su se tad svi gasili): pamte se samo adresa, naslov, slika i dokle se
+  stiglo, pa avalon kreće jednako brzo i ništa ne svira samo. Strana se učita tek kad se tab otvori, a YouTube snimak nastavi od iste sekunde. Ko avalon ugasi iz levog menija preko
+  stranice, i ta stranica ostaje kao tab. „Forget history and sign-ins" briše i njih. Kod: `tabs.ts`.
 - Sačuvana se ne odvodi na drugo mesto: drugi klip sa istog sajta (na primer iz pretrage) otvori se pored nje, a drugi sajt iz trake dođe preko nje, pa B vraća na nju.
 - **Ko ode negde drugde u avalonu, nije ugasio** (Vuk, 2026-12-25: „kada se ide na home avalona nemoj da prestane sa reprodukcijom"): kućica i
   globus u traci, bilo koje mesto iz levog menija i Home sa telefona ostavljaju da svira sve, i YouTube. Gasi se iz levog menija. Kratak B sa prve

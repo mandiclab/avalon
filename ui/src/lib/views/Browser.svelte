@@ -25,7 +25,7 @@
   // its own (browser/Web.svelte), and B there comes back here.
   interface Props {
     /** An address anew, or a tab again. */
-    onOpen: (url: string, tab?: number) => void;
+    onOpen: (where: string | Tab) => void;
     /** The options button: on a tab, an app or a site of the user's, or on the browser itself (none of them). */
     onOptions: (on: { tab?: Tab; app?: WebApp; site?: Site }) => void;
     onBack: () => void;
@@ -67,7 +67,7 @@
     chosen = key;
     const again = web.tabs.find((tab) => keyOf(tab) === key);
     if (key === "search") write();
-    else if (again) open(again.url, again.id);
+    else if (again) open(again);
     else open(shown.find((app) => app.id === key)?.url ?? key);
   }
 
@@ -114,10 +114,10 @@
     writing = true;
   }
 
-  function open(url: string, tab?: number) {
+  function open(where: string | Tab) {
     cue("enter");
     writing = false;
-    onOpen(url, tab);
+    onOpen(where);
   }
 
   // The page slides up as the cursor goes down among the sites, and by the rows of

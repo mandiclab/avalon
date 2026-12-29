@@ -9,6 +9,7 @@ import { api } from "../api";
 import { APPS, isMusic } from "./apps";
 import { gainOf, levelOf } from "../loudness";
 import { hostOf } from "./sites.svelte";
+import { keepTabs, tabsBefore } from "./tabs";
 
 /** As the page last said. */
 interface Told {
@@ -42,7 +43,7 @@ export interface WebPlaying extends Told {
   at: number;
 }
 
-/** A page out of sight. */
+/** A page out of sight. One from before avalon was closed has a number below 0: only its address is there until it is opened. */
 export interface Tab extends WebPlaying {
   /** It has something to play; else only its page is known. */
   media: boolean;
@@ -73,10 +74,30 @@ export const seekWeb = (to: number) => {
 /** Ends it, its page too. */
 export const closeWeb = () => order({ kind: "close" });
 /** Back to its page, as it was left. */
-export const openWeb = async () => {
+export const openWeb = async (): Promise<void> => {
   if (web.now) await api.browserOpen(web.now.url, web.now.id);
 };
-export const closeTab = (tab: Tab) => invoke<void>("browser_close", { tab: tab.id }).catch(() => {});
+export function closeTab(tab: Tab): void {
+  if (tab.id >= 0) return void invoke<void>("browser_close", { tab: tab.id }).catch(() => {});
+  before = before.filter(({ id }) => id !== tab.id);
+  showTabs();
+}
+
+/** Back to a tab, as it was left. One from before comes anew: where in it one was, only YouTube takes. */
+export function openTab({ id, url, position }: Tab): Promise<void> {
+  if (id >= 0) return api.browserOpen(url, id);
+  opened = id;
+  const at = new URL(url);
+  if (position >= 1 && isTimed(at)) at.searchParams.set("t", `${Math.floor(position)}s`);
+  return api.browserOpen(at.href);
+}
+const isTimed = ({ hostname, pathname }: URL) => hostname === "www.youtube.com" && pathname === "/watch";
+
+/** The browser's data was forgotten, and these with it. */
+export function forgetTabs(): void {
+  before = [];
+  showTabs();
+}
 /** Silent while a game is starting; avalon's stepping aside and a film are seen to in Rust. */
 export const hushWeb = (on: boolean) => invoke<void>("browser_hush", { on }).catch(() => {});
 
@@ -122,7 +143,28 @@ function received(told: Told | null): WebPlaying | null {
   return { ...told, volume, site: siteOf(told), at: performance.now() };
 }
 const take = (told: Told | null) => (web.now = received(told));
-const takeTabs = (tabs: (Told & { media: boolean })[]) => (web.tabs = tabs.map((tab) => ({ ...tab, site: siteOf(tab), at: performance.now() })));
+const told = <T extends Told>(tab: T) => ({ ...tab, site: siteOf(tab), at: performance.now() });
+
+/** Those there are, and those from before avalon was closed that were not opened since. */
+let live: Tab[] = [];
+let before: Tab[] = [];
+/** The one of those that was opened last: it is a page now, for as long as that stays. */
+let opened: number | null = null;
+/** As many as are kept (src-tauri/src/browser/pages.rs). */
+const MOST = 5;
+
+function showTabs(): void {
+  before = before.slice(0, Math.max(0, MOST - live.length));
+  web.tabs = [...live, ...before];
+  keepTabs(web.tabs);
+}
+
+function takeTabs(tabs: (Told & { media: boolean })[]): void {
+  live = tabs.map(told);
+  before = before.filter(({ id, url }) => id !== opened && !live.some((tab) => tab.url === url));
+  opened = null;
+  showTabs();
+}
 
 /** For the window over the pages: what the one in front plays. Returns what ends it. */
 export function watchFront(told: (now: WebPlaying | null) => void): () => void {
@@ -134,6 +176,8 @@ export const readFront = async () => received(await invoke<Told | null>("browser
 
 /** For as long as avalon runs; returns what ends it. */
 export function watchWeb(): () => void {
+  before = tabsBefore().map((tab, i) => told({ ...tab, id: -1 - i, playing: false, volume: 1, canNext: false, canPrevious: false, media: isTimed(new URL(tab.url)) && tab.duration > 0 }));
+  web.tabs = before;
   const stops = [
     listen<Told | null>("browser-playing", ({ payload }) => take(payload)),
     listen<Tab[]>("browser-tabs", ({ payload }) => takeTabs(payload)),
@@ -143,7 +187,7 @@ export function watchWeb(): () => void {
     .then((told) => told && !web.now && take(told))
     .catch(() => {});
   invoke<Tab[]>("browser_tabs")
-    .then((tabs) => web.tabs.length === 0 && takeTabs(tabs))
+    .then((tabs) => live.length === 0 && tabs.length > 0 && takeTabs(tabs))
     .catch(() => {});
   return () => stops.forEach((stop) => void stop.then((unlisten) => unlisten()));
 }

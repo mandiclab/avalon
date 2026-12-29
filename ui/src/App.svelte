@@ -40,7 +40,7 @@
   import ViewMenu, { type Destination } from "./lib/components/ViewMenu.svelte";
   import { openBackup, restoreBackup } from "./lib/backup";
   import { APPS, type WebApp } from "./lib/browser/apps";
-  import { closeTab, closeWeb, hushWeb, pauseWeb, toggleWeb, watchWeb, web, type Tab } from "./lib/browser/playing.svelte";
+  import { closeTab, closeWeb, forgetTabs, hushWeb, openTab, pauseWeb, toggleWeb, watchWeb, web, type Tab } from "./lib/browser/playing.svelte";
   import { forgetVisited, toggleSite, type Site } from "./lib/browser/sites.svelte";
   import { AWAY_ICONS, STAY, sureOptions, type Away } from "./lib/away";
   import { HIDE, OFF_HOME, RESTART, SHOW, TO_HOME } from "./lib/shapes";
@@ -1666,6 +1666,7 @@
     run(async () => {
       await api.browserForget();
       forgetVisited();
+      forgetTabs();
     });
   }
 
@@ -1955,7 +1956,7 @@
   {:else if view === "browser"}
     <div class="view" in:viewSwap={{ leaving: false }} out:viewSwap={{ leaving: true }}>
       <Browser
-        onOpen={(url, tab) => run(() => api.browserOpen(url, tab))}
+        onOpen={(where) => run(() => (typeof where === "string" ? api.browserOpen(where) : openTab(where)))}
         onOptions={(on) => (browserMenu = on)}
         onBack={() => go("home")}
       />

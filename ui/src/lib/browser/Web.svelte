@@ -726,7 +726,7 @@
       left = false;
       goTo(url);
     }}
-    onPower={(next) => leave({ errand: { next } })}
+    onPower={(next) => leave({ errand: { next }, how: "keep" })}
     onSleep={sleep}
     {front}
     onClose={() => (left = false)}
