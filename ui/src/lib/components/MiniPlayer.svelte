@@ -12,6 +12,7 @@
   import { homePin, openPlayers, type Player } from "../players.svelte";
   import { land, seekBy, shownMoment } from "../seeking.svelte";
   import { settings } from "../settings.svelte";
+  import { NEXT, PAUSE, PLAY, PREVIOUS } from "../shapes";
   import type { Game } from "../types";
   import ButtonGlyph from "./ButtonGlyph.svelte";
   import FallbackImage from "./FallbackImage.svelte";
@@ -26,8 +27,9 @@
   // Pinned to Home it stands there with its names beside it all the while, and
   // goes when that stops: for the user's songs and a site out of sight, and
   // apart from those for the music of the games. At the foot of the cover is how
-  // far it is. Its buttons are not shown: the bumpers go to the song before and
-  // the next, and held they go along this one; Y pauses and plays.
+  // far it is. Over it are signs only, no buttons: the bumpers go to the song
+  // before and the next, and held they go along this one; Y pauses and plays.
+  // Each sign answers when its button is pressed.
   interface Props {
     games: Map<string, Game>;
     /** The screen has room for it (Home, a game's page). */
@@ -101,7 +103,7 @@
   $effect(() => {
     void file;
     void yDoes;
-    // Pinned, it shows no buttons.
+    // Pinned, its signs say so all the while.
     if (!file || other || silenced || pinned || !untrack(() => shown)) {
       hinting = false;
       return;
@@ -132,32 +134,44 @@
   const STEP_MS = 110;
   let letGo = () => {};
   onDestroy(() => letGo());
+  const signs: Partial<Record<"previous" | "next", Element>> = $state({});
+  /** The bumper that takes the song along now. */
+  let along = $state<"previous" | "next" | null>(null);
+
+  /** The sign goes a little its own way and comes back. */
+  function push(part: "previous" | "next"): void {
+    const far = part === "next" ? "0.9vh" : "-0.9vh";
+    signs[part]?.animate([{ transform: "none" }, { transform: `translateX(${far}) scale(0.88)`, offset: 0.35 }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+  }
 
   /** A bumper on Home: pressed it is another song, held it goes along this one. */
   export function bumper(part: "previous" | "next"): void {
     letGo();
     if (!there) return;
     const way = part === "next" ? 1 : -1;
-    let along = 0;
+    let steps = 0;
     const go = () => {
-      if (!there || !seekBy(there, way)) clearInterval(along);
+      if (!there || !seekBy(there, way)) clearInterval(steps);
     };
     const begin = setTimeout(() => {
-      along = window.setInterval(go, STEP_MS);
+      steps = window.setInterval(go, STEP_MS);
+      along = part;
       cue("move");
       go();
     }, HELD_MS);
     let giveUp = () => {};
     letGo = () => {
       clearTimeout(begin);
-      clearInterval(along);
+      clearInterval(steps);
+      along = null;
       giveUp();
     };
     giveUp = onceReleased(part, () => {
       letGo();
-      if (along) return land();
+      if (steps) return land();
       const run = there?.[part];
       cue(run ? "move" : "bump");
+      if (run) push(part);
       run?.();
     });
   }
@@ -174,8 +188,16 @@
   // The next picture comes in over the last one, as a song's does; the next names once the last have gone.
   const over = (_node: Element) => ({ duration: duration.element, easing: cubicInOut, css: (t: number) => `opacity: ${t}; z-index: 1` });
   const under = (_node: Element) => ({ duration: duration.element, css: () => "z-index: 0" });
+  // Pause turns into play: the one shrinks away as the other grows in its place.
+  const turned = (_node: Element) => ({ duration: duration.element, easing: cubicOut, css: (t: number) => `opacity: ${t}; transform: scale(${0.5 + t / 2})` });
   const named = (_node: Element) => ({ duration: duration.element, easing: cubicOut, css: (t: number) => `opacity: ${t}` });
 </script>
+
+{#snippet way(part: "previous" | "next", path: string, can: boolean)}
+  <span class="sign" class:missing={!can} class:held={along === part}>
+    <svg bind:this={signs[part]} viewBox="0 0 24 24" aria-label={say.viewMenu[part]}><path d={path} /></svg>
+  </span>
+{/snippet}
 
 {#if now || told}
   <div class="mini" in:appear out:appear={{ going: true }}>
@@ -204,6 +226,21 @@
             <span class="artist">{names?.line}</span>
           </div>
         {/key}
+        {#if there && moment}
+          <div class="signs" transition:fade={{ duration: duration.element, easing: cubicOut }}>
+            {@render way("previous", PREVIOUS, !!there.previous)}
+            {#if !other && !now?.pinned}
+              <span class="goes-on">{say.viewMenu.goOn}</span>
+            {:else}
+              <span class="sign">
+                {#key there.playing}
+                  <svg in:turned out:turned viewBox="0 0 24 24" aria-label={there.playing ? say.viewMenu.pause : say.viewMenu.play}><path d={there.playing ? PAUSE : PLAY} /></svg>
+                {/key}
+              </span>
+            {/if}
+            {@render way("next", NEXT, !!there.next)}
+          </div>
+        {/if}
         {#if moment?.duration}
           <div class="along" transition:fade={{ duration: duration.element, easing: cubicOut }}>
             <span>{clock(elapsed)}</span>
@@ -279,7 +316,7 @@
       height var(--motion-scene) var(--ease-scene);
   }
 
-  /* Its line needs the room beside it. */
+  /* Its line and its signs need the room beside it. */
   .cover.pinned {
     --size: 14vh;
   }
@@ -334,6 +371,50 @@
   .open .about {
     opacity: 1;
     transform: none;
+  }
+
+  /* Between the names and the line. */
+  .signs {
+    position: absolute;
+    top: 6.8vh;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4vh;
+    width: 40vh;
+    height: 4vh;
+  }
+
+  .sign {
+    display: grid;
+    width: 3.6vh;
+    height: 3.6vh;
+    transition:
+      opacity var(--motion-element) var(--ease-out),
+      transform var(--motion-element) var(--ease-out);
+  }
+
+  .sign > svg {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    fill: var(--text);
+    filter: drop-shadow(0 0.2vh 0.6vh rgb(0 0 0 / 0.5));
+  }
+
+  .sign.missing {
+    opacity: 0.35;
+  }
+
+  /* As long as it takes the song along. */
+  .sign.held {
+    transform: scale(1.25);
+  }
+
+  .goes-on {
+    font-size: 2vh;
+    font-weight: 600;
   }
 
   /* At the foot of the cover. */

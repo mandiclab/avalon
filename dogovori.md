@@ -272,8 +272,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   se drži onda se premotava trenutna pesma”): zakačen, pod imenom ima jedan red po sredini, a ispod njega, u dnu omota, tanku liniju sa vremenima (Vuk, 2026-12-29: „da im zameniš mesta samo”): **LB** prethodna, **Y** pauza i pusti, **RB** sledeća. Gore je znak šta
   radi, a **dugme je ispod njega** (Vuk, 2026-12-29: „ne sviđa mi se da ikonica bude pored, bolje ispod”); **sve je pored omota i u njegovoj visini** (Vuk, 2026-12-29: „nisam mislio seek bar skroz
   ispod nego ispod naslova i album naziva, u visini slike sve da bude”). Znakovi su veći („sitni su ovi simboli”), pa je zakačen omot malo viši, 14vh.
-  **Dugmad se od 2026-12-29 ne vide** (Vuk: „možda da se ove kontrole ni ne pokazuju, ili možda samo kada se koristi kontroler, hajde za sada da ih nema”): ostaju
-  naslov, album i traka u dnu omota, a LB, Y i RB rade isto. Ako ih vrati, kako su izgledala piše gore.
+  **Od 2026-12-29 se vide samo znakovi, bez dugmadi gamepada** (Vuk: „da ima simboli play, pause i ostalo, samo da nemaju ikonice za kontrole na gamepadu, i onda
+  normalne animacije kada se klikne, i da je to iznad seek bara”): naslov, album, znakovi, traka u dnu omota. Na pritisak prethodna / sledeća krene malo na svoju
+  stranu i vrati se, pauza se pretopi u play i nazad, a dok se LB ili RB drži, njegov znak je veći. Bez prethodne ili sledeće znak je bleđi.
   LB ili RB držan (preko 0,35 s) premotava pesmu, a kad se pusti, odatle svira. Važi na celom Home i na karticama
   feeda, gde LB i RB ranije nisu radili ništa; u igri, meniju i ostalim ekranima rade što i pre. Y zakačenog plejera se odnosi na ono što piše na njemu.
   Ništa se na njemu ne bira kursorom. Kad se pauzira, ostane 30 s (da može opet da se pusti) pa nestane. Kači se **kućicom u kartici plejera** u levom meniju (puna kućica: zakačen)
