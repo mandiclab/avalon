@@ -41,8 +41,9 @@
   // chosen. A row with more in it opens where it stands: its card grows down and
   // carries what is under it along. One is open at a time. Up/down choose; right
   // or A opens, left or B closes, and then goes back to the categories;
-  // left/right set a volume and the theme, and go along a list of short names,
-  // which stand on one line. The Addons tab holds the addon manager itself.
+  // left/right set a volume and the theme. Short names to choose from do not open
+  // anything: they stand in the row itself, where its value was, and left/right
+  // go along them. The Addons tab holds the addon manager itself.
   interface Props extends Does {
     onBack: () => void;
   }
@@ -69,9 +70,9 @@
   const LINE = 6.6;
   const BETWEEN = 0.6;
   const APART = 2;
-  const INNER = { line: 6.2, apart: 1, start: 0.8, end: 1.2 };
-  /** Names on one line, and what is under them. */
-  const STRIP = 5.6;
+  const INNER = { line: 5.6, apart: 0.8, end: 1.2 };
+  /** A name and what it is set to are never far apart. */
+  const WIDE = 100;
   /** As much of all of it is seen at once. */
   const SEEN = 72;
 
@@ -88,49 +89,51 @@
     tall: number;
     open: boolean;
     inside?: Block;
+    /** What is in it are short names, that have room in the row itself. */
+    inline: boolean;
   }
   interface Block {
     cells: Cell[];
     tall: number;
     /** Short names to choose from: side by side. */
     strip: boolean;
-    /** Longer ones, under each other: only as wide as they are (vh). */
+    /** How wide they are, side by side or under each other (vh). */
     wide?: number;
   }
 
   const within = (outer: string[], inner: string[]) => outer.every((id, i) => id === inner[i]);
-  const WIDTH = 1.35;
-  const wideAs = (name: string) => name.length * WIDTH + 5.6;
+  const WIDTH = 1.25;
+  const wideAs = (name: string) => name.length * WIDTH + 3.6;
 
   function lay(groups: Row[][], parent: string[], top: number): Block {
     const rows = groups.flat();
     const inner = parent.length > 0;
     const picks = inner && rows.every((row) => "pick" in row);
-    const room = (innerWidth / innerHeight) * 90 - 58;
-    const strip = picks && rows.reduce((sum, { name }) => sum + wideAs(name), 4) <= room;
-    const line = strip ? STRIP : inner ? INNER.line : LINE;
-    // A little air under the title of a card.
-    const lead = parent.length === 1 ? INNER.start : 0;
+    const room = Math.min(WIDE, (innerWidth / innerHeight) * 90 - 42) - 12;
+    const side = picks ? rows.reduce((sum, { name }) => sum + wideAs(name), 3) : 0;
+    const strip = picks && side <= room;
+    const line = inner ? INNER.line : LINE;
     let y = 0;
     const cells = groups.filter((group) => group.length > 0).flatMap((group, g) => {
       if (g > 0) y += inner ? INNER.apart : APART;
       return group.map((row): Cell => {
         const at = [...parent, row.id];
         const opened = "page" in row && at.length <= open.length && within(at, open);
-        const inside = "page" in row ? lay(row.page.rows(), at, top + lead + y + line) : undefined;
-        const cell = { path: at, key: at.join("/"), row, y, top: top + lead + y, line, tall: line + (opened ? inside!.tall : 0), open: opened, inside };
+        const inside = "page" in row ? lay(row.page.rows(), at, top + y + line) : undefined;
+        const inline = !!inside?.strip && inside.wide! + row.name.length * 1.4 + 2 <= room;
+        const cell = { path: at, key: at.join("/"), row, y, top: top + y, line, tall: line + (opened && !inline ? inside!.tall : 0), open: opened, inside, inline };
         if (!strip) y += cell.tall + (inner ? 0 : BETWEEN);
         return cell;
       });
     });
-    return { cells, tall: lead + (strip ? STRIP : y) + (inner ? INNER.end : 0), strip, wide: picks && !strip ? Math.max(...rows.map(({ name }) => wideAs(name))) + 8 : undefined };
+    return { cells, tall: (strip ? line : y) + (inner ? INNER.end : 0), strip, wide: strip ? side : picks ? Math.max(...rows.map(({ name }) => wideAs(name))) + 8 : undefined };
   }
 
   const block = $derived(lay(categories[category].rows(), [], 0));
   /** All that can be chosen now, from the top; a line of names is one of them, by what is chosen in it. */
   type Stop = Cell | Cell[];
   const stopsOf = ({ cells, strip }: Block): Stop[] =>
-    strip ? [cells] : cells.flatMap((cell) => [cell, ...(cell.open ? stopsOf(cell.inside!) : [])]);
+    strip ? [cells] : cells.flatMap((cell) => [...(cell.open && cell.inline ? [] : [cell]), ...(cell.open ? stopsOf(cell.inside!) : [])]);
   const stops = $derived(stopsOf(block));
   const index = $derived(
     Math.max(
@@ -146,7 +149,8 @@
   const cell = $derived(line ? (line.find(({ key }) => key === path.join("/")) ?? line[0]) : (stops[index] as Cell | undefined));
   const row = $derived(cell?.row);
   /** What is open around the chosen row, the innermost last. */
-  const around = $derived(stops.flat().filter((one) => one.open && one.path.length < path.length && within(one.path, path)));
+  const opened = ({ cells }: Block): Cell[] => cells.filter((cell) => cell.open).flatMap((cell) => [cell, ...opened(cell.inside!)]);
+  const around = $derived(opened(block).filter((one) => one.path.length < path.length && within(one.path, path)));
   const about = $derived(row?.about ?? (row && "pick" in row ? around.at(-1)?.row.about : undefined));
 
   // They may have changed elsewhere since the last time.
@@ -332,7 +336,7 @@
   }
 
   /** What a finger finds it by, while it is there to be found. */
-  const seen = ({ path, key }: Cell) => (path.length === 1 || within(path.slice(0, -1), open) ? key : undefined);
+  const seen = ({ path, key, open: opened, inline }: Cell) => ((path.length === 1 || within(path.slice(0, -1), open)) && !(opened && inline) ? key : undefined);
 
   type Level = Extract<Row, { level: number }>;
 
@@ -366,7 +370,7 @@
     if (!inRows || !row) return [{ button: "confirm", label: say.common.open }, back];
     if ("level" in row) return [{ button: "move", label: say.common.volume }, back];
     if ("theme" in row) return [{ button: "move", label: row.name }, back];
-    const label = "act" in row ? row.label : "toggle" in row || "flip" in row ? say.settings.toggle : "pick" in row ? say.common.choose : cell?.open ? say.common.close : say.common.open;
+    const label = "act" in row ? row.label : "toggle" in row || "flip" in row ? say.settings.toggle : "pick" in row || cell?.inline ? say.common.choose : cell?.open ? say.common.close : say.common.open;
     return label ? [{ button: "confirm", label }, back] : [back];
   });
 
@@ -385,9 +389,10 @@
 
 <!-- Rows, each where it stands. One that opens has a card behind it, drawn at its
      full height behind a door: the door slides down as the rows under it do, and
-     what is in the card stands still. Only transforms move. -->
+     what is in the card stands still. Only transforms move. Short names have no
+     card: they come in at the end of their row, in place of its value. -->
 {#snippet rowsOf(block: Block)}
-  <ul class="block" class:strip={block.strip} class:narrow={block.wide} style:--wide="{block.wide}vh" style:--long="{block.cells.length * INNER.line}vh">
+  <ul class="block" class:strip={block.strip} class:narrow={block.wide && !block.strip} style:--wide="{block.wide}vh">
     {#each block.cells as cell (cell.key)}
       {@const focused = inRows && cell.key === path.join("/")}
       {#if block.strip}
@@ -399,7 +404,7 @@
         </li>
       {:else}
         <li class="cell" style:transform="translateY({cell.y}vh)" in:fade={{ duration: duration.element }} out:fade={{ duration: duration.micro }}>
-          {#if cell.inside}
+          {#if cell.inside && !cell.inline}
             <div class="door" class:opened={cell.open} style:transform="translateY(calc({cell.tall}vh - var(--card)))">
               <div class="card" class:bare={cell.path.length > 1} style:transform="translateY(calc(var(--card) - {cell.tall}vh))" style:padding-top="{cell.line}vh">
                 <div class="inside">{@render rowsOf(cell.inside)}</div>
@@ -407,8 +412,11 @@
             </div>
           {/if}
           <div class="line" style:height="{cell.line}vh" data-spot={seen(cell)}>
-            <SettingRow row={cell.row} {focused} open={cell.open} bare={cell.inside !== undefined || cell.path.length > 1} inner={cell.path.length > 1} />
+            <SettingRow row={cell.row} {focused} open={cell.open} bare={(cell.inside && !cell.inline) || cell.path.length > 1} inner={cell.path.length > 1} inline={cell.inline} />
           </div>
+          {#if cell.inside && cell.inline}
+            <div class="choices" class:opened={cell.open} style:height="{cell.line}vh">{@render rowsOf(cell.inside)}</div>
+          {/if}
         </li>
       {/if}
     {/each}
@@ -564,6 +572,7 @@
   }
 
   .page {
+    max-width: 100vh;
     padding-top: 1vh;
     transition: transform var(--motion-element) var(--ease-out);
   }
@@ -616,13 +625,10 @@
     background: none;
   }
 
-  /* Under its title the card is darker. Its rows are in line with its own name and value. */
+  /* Its rows in line with its own name and value. */
   .inside {
     --row-end: 1.8vh;
-    box-sizing: border-box;
-    height: 100%;
-    padding: 0.8vh 1.2vh 0 5.8vh;
-    background: rgb(0 0 0 / 0.22);
+    margin: 0 1.2vh 0 5.8vh;
     opacity: 0;
     visibility: hidden;
     transition:
@@ -631,8 +637,7 @@
   }
 
   .card.bare .inside {
-    padding: 0;
-    background: none;
+    margin: 0;
   }
 
   .opened > .card > .inside {
@@ -642,33 +647,41 @@
     pointer-events: auto;
   }
 
-  /* What there is to choose from lies in a tray, further in than the name it is for. */
-  .strip,
   .narrow {
-    width: fit-content;
-    margin-left: 3vh;
-    background: rgb(255 255 255 / 0.07);
-  }
-
-  .narrow {
-    max-width: calc(100% - 3vh);
+    max-width: 100%;
     width: var(--wide);
-    height: var(--long);
   }
 
-  /* Short names on one line. */
+  /* Short names at the end of their row, the last one ending where its value did. */
+  .choices {
+    position: absolute;
+    top: 0;
+    right: calc(var(--row-end, 3vh) - 1.8vh);
+    display: flex;
+    align-items: center;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--motion-element) var(--ease-out),
+      visibility 0s var(--motion-element);
+  }
+
+  .choices.opened {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
   .strip {
     display: flex;
-    gap: 0.4vh;
-    padding: 0.4vh;
   }
 
   .pick {
     display: flex;
     align-items: center;
-    gap: 1.2vh;
-    height: 4.8vh;
-    padding: 0 2.2vh;
+    gap: 1vh;
+    height: 4.4vh;
+    padding: 0 1.8vh;
     font-size: 2.1vh;
     font-weight: 500;
     color: rgb(244 244 245 / 0.66);

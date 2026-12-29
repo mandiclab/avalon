@@ -18,12 +18,14 @@
     bare?: boolean;
     /** It is inside another row: a setting of its own, or one of a list. */
     inner?: boolean;
+    /** What there is to choose comes in the row itself: nothing opens. */
+    inline?: boolean;
   }
 
-  let { row, focused, open = false, bare = false, inner = false }: Props = $props();
+  let { row, focused, open = false, bare = false, inner = false, inline = false }: Props = $props();
 </script>
 
-<div class="row framed pane" class:focused class:bare class:open class:inner class:pick={"pick" in row} class:picked={"pick" in row && row.picked}>
+<div class="row framed pane" class:focused class:bare class:open class:inner class:inline class:pick={"pick" in row} class:picked={"pick" in row && row.picked}>
   {#if row.icon}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={row.icon} /></svg>{/if}
   <span class="name">{row.name}</span>
 
@@ -58,7 +60,7 @@
     </div>
   {:else}
     {#if row.value}<span class="value">{row.value}</span>{/if}
-    {#if "page" in row}
+    {#if "page" in row && !inline}
       <svg class="sign opens" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
     {:else if "open" in row}
       <svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>

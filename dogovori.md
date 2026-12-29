@@ -350,12 +350,14 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **Ono što važi samo zbog drugog podešavanja stoji u njemu, nikad ispod njega.** Red sa strelicom na dole se **otvara na svom mestu** (Vuk, 2026-12-29: „da
     se stvarno expanduje i dok se expanduje da pomeri ovo dole”): njegova ploča raste na dole i gura ono ispod sebe, a ono u njoj stoji mirno i otkriva se.
     Otvoren je jedan red; kad se otvori drugi, prvi se zatvori istim pokretom. Strelica udesno znači da se ide na drugi ekran.
-  - **Tri nivoa se razlikuju na prvi pogled** (Vuk, 2026-12-29: „tekstovi su previše isti, ne zna se šta je naslov, šta je podešavanje”): naslov je
-    najveći i podebljan (2.5vh, 700) na svetlijoj ploči; podešavanja u njemu su manja i tiša (2.2vh, 600) na tamnijem delu ispod; ono što se bira je najtiše
-    (2.1vh, 500), uvučeno, na svojoj svetloj podlozi, a izabrano je belo sa štiklom. Vrednosti desno su tihe kao i ono što se bira.
-  - **Kratka imena stoje u jednoj liniji** (Vuk, 2026-12-29: „imena jezika su kratka i onda ne zauzimaju pola ekrana”): Language, Graphics, Screen, Start after...
-    levo/desno bira, **A** potvrdi i zatvori, gore/dole zatvori bez promene. Duža imena (zvučnici) idu jedno ispod drugog, a spisak je širok samo koliko i ona.
-    Šta staje u liniju računa se samo; izabrano ima štiklu.
+  - **Naslov se razlikuje od podešavanja na prvi pogled** (Vuk, 2026-12-29: „tekstovi su previše isti, ne zna se šta je naslov, šta je podešavanje”): naslov je
+    najveći i podebljan (2.5vh, 700), podešavanja u njemu manja i tiša (2.2vh, 600), vrednosti i ono što se bira najtiši (2.1vh, 500).
+    Sve stoji na **istoj ploči**, otvoreno nije tamnije (Vuk, 2026-12-29: „ovo što se otvori je tamnije pa bežimo malo od dizajna”).
+  - **Kratka imena se biraju u samom redu** (Vuk, 2026-12-29: „previše ima informacija, nije jednostavno”; pre toga: „imena jezika su kratka i onda ne zauzimaju pola
+    ekrana”): Language, Graphics, Start after, What it shows... **A** na mestu vrednosti pokaže sve što može, ništa se ne otvara i ne pomera; levo/desno bira, **A** potvrdi,
+    **B** ili gore/dole ostavi kako je bilo. Taj red nema strelicu: strelica na dole je samo na redu koji se stvarno otvara. Šta staje u red računa se samo; duža imena
+    (zvučnici) idu jedno ispod drugog.
+  - **Redovi su široki najviše 100vh** (Vuk, 2026-12-29: „previše prostora ima između”), da ime i vrednost ne budu daleko.
   - **Jedan red, jedna linija:** ime levo, desno vrednost, prekidač (**A**), traka (levo/desno) ili strelica. Dok je red otvoren, vrednost se skloni. Objašnjenje stoji samo u dnu ekrana, samo za
     izabrani red, i samo kad ime ne kaže dovoljno. Ikonice imaju samo redovi kategorije; u otvorenom redu su samo reči, u liniji sa imenom iznad.
   - Redovi su u grupama, malo razmaknuti, bez naslova grupa. Kategorija treba da stane na ekran bez skrolovanja (do 9 redova).
