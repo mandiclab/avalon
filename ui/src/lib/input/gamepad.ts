@@ -2,7 +2,7 @@ import type { Input } from "./actions";
 import { act, seePads } from "../cursors.svelte";
 import { buttoned } from "../pointer.svelte";
 import { stage } from "../stage.svelte";
-import { emit, isDirection } from "./actions";
+import { emit, isDirection, pressed, released } from "./actions";
 import { padDevice, usedDevice } from "./device.svelte";
 import { usedPad } from "./haptics";
 import { touch } from "./idle";
@@ -93,6 +93,7 @@ export function startGamepad(): () => void {
       usedPad(inHand.id);
     }
 
+    const freed = new Set<Input>();
     for (const [id, actions] of held) {
       const nextFire = holding.get(id) ?? new Map<Input, number>();
       holding.set(id, nextFire);
@@ -106,6 +107,7 @@ export function startGamepad(): () => void {
             grabbed = grabbing = id;
           }
           buttoned(id, action);
+          pressed(action);
           act(id, action);
           // While steering a held direction never repeats: one press is one step.
           nextFire.set(action, isDirection(action) && !steering() ? now + REPEAT_DELAY_MS : Infinity);
@@ -116,9 +118,19 @@ export function startGamepad(): () => void {
           nextFire.set(action, now + REPEAT_INTERVAL_MS);
         }
       }
-      for (const action of nextFire.keys()) if (!actions.has(action)) nextFire.delete(action);
+      for (const action of nextFire.keys()) {
+        if (actions.has(action)) continue;
+        nextFire.delete(action);
+        freed.add(action);
+      }
     }
-    for (const id of holding.keys()) if (!held.has(id)) holding.delete(id);
+    for (const [id, actions] of holding) {
+      if (held.has(id)) continue;
+      holding.delete(id);
+      for (const action of actions.keys()) freed.add(action);
+    }
+    // Another may still hold the same.
+    for (const action of freed) if (![...holding.values()].some((actions) => actions.has(action))) released(action);
     if (grabbed !== null && !held.get(grabbed)?.has("grab")) {
       grabbed = grabbing = null;
       emit("drop");

@@ -67,6 +67,8 @@
     onFeedSeries?: (card: SeriesCard) => void;
     /** To the whole wishlist, from the feed's last card or with X on the Store cube. */
     onWishlist?: () => void;
+    /** LB or RB: they are the pinned player's here. */
+    onBumper?: (part: "previous" | "next") => void;
     /** The options button on a game. */
     onOptions: (game: Game) => void;
     /** The chosen game's page is open: the row steps down out of sight, its cover stays on the page. */
@@ -128,6 +130,7 @@
     onFeedGame,
     onFeedSeries,
     onWishlist,
+    onBumper,
   }: Props = $props();
 
   // The pinned shelves: lanes of games right of the Home tile, one at a time.
@@ -716,6 +719,10 @@
         if (slots[position] === STORE) onWishlist?.();
         else if (slots[position] === LIBRARY) onTrophies();
         break;
+      case "previous":
+      case "next":
+        onBumper?.(action);
+        break;
       case "grab":
         if (!focusedGame) return cue("bump");
         move(focusedGame.id);
@@ -930,6 +937,7 @@
       onLeft={(game) => onFeedGame?.(game, true)}
       onFind={find}
       onWishlist={() => onWishlist?.()}
+      {onBumper}
       onSeries={(card) => onFeedSeries?.(card)}
     />
   {/if}

@@ -13,7 +13,7 @@
   import { homePin, type Player } from "../players.svelte";
   import { shownMoment } from "../seeking.svelte";
   import { settings } from "../settings.svelte";
-  import { HOUSE } from "../shapes";
+  import { HOUSE, NEXT, PAUSE, PLAY, PREVIOUS } from "../shapes";
   import type { Game } from "../types";
   import ButtonGlyph from "./ButtonGlyph.svelte";
   import FallbackImage from "./FallbackImage.svelte";
@@ -129,9 +129,9 @@
       </div>
       <div class="buttons">
         {#if player.close}{@render button("close", player.close.label, "M5.5 5.5l13 13M18.5 5.5l-13 13")}{/if}
-        {@render button("previous", say.viewMenu.previous, "M5 5h2.5v14H5zM19 5v14L8.5 12z", !!player.previous)}
-        {@render button("play", player.playing ? say.viewMenu.pause : say.viewMenu.play, player.playing ? "M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" : "M7 4l13 8-13 8z")}
-        {@render button("next", say.viewMenu.next, "M16.5 5H19v14h-2.5zM5 5v14l10.5-7z", !!player.next)}
+        {@render button("previous", say.viewMenu.previous, PREVIOUS, !!player.previous)}
+        {@render button("play", player.playing ? say.viewMenu.pause : say.viewMenu.play, player.playing ? PAUSE : PLAY)}
+        {@render button("next", say.viewMenu.next, NEXT, !!player.next)}
         {@render button("pin", pinned ? say.shelves.unpin : say.shelves.pin, HOUSE)}
       </div>
       <div class="loud framed pane" class:focused={focus === "loud"} data-spot="loud" aria-label={say.common.volume}>

@@ -549,12 +549,19 @@
     // again it carries on.
     const stopContinue = onContinue(() => {
       const now = media.now;
+      // What stands pinned on Home says what this does to it.
+      const there = corner?.player();
       // What plays in the browser is what is heard, whatever else waits.
       const goesOn = webStilled && !(media.own && heard(now));
-      if (power === "on" && !starting && web.now && (web.now.playing || !now || goesOn)) {
+      if (power === "on" && !starting && web.now && (there ? there.id === "web" : web.now.playing || !now || goesOn)) {
         webStilled = web.now.playing;
         cue(webStilled ? "toggleOff" : "toggleOn");
         return void toggleWeb();
+      }
+      if (there?.id === "music") {
+        webStilled = false;
+        cue(there.playing ? "toggleOff" : "toggleOn");
+        return there.toggle();
       }
       if (power !== "on" || starting || !now) return cue("bump");
       if (!now.pinned) {
@@ -864,6 +871,8 @@
     closing: boolean;
   }
   let page = $state<Page | null>(null);
+  /** What plays, top left. */
+  let corner = $state<ReturnType<typeof MiniPlayer>>();
   /** How many times the games have been read: what an open page knows of its game is read again with them. */
   let reads = $state(0);
   let pageLevel = $state<PageLevel>("page");
@@ -1920,6 +1929,7 @@
         bind:feedLevel
         bind:cardAt={feedAt}
         onWishlist={openWishlist}
+        onBumper={(part) => corner?.bumper(part)}
         owned={gamesById}
         onFeedGame={openFeedGame}
         onFeedSeries={openFeedSeries}
@@ -2198,6 +2208,7 @@
 
 <!-- What is playing, top left, where the screen has room for it. -->
 <MiniPlayer
+  bind:this={corner}
   games={gamesById}
   shown={cornerFree && (view === "home" || page !== null) && media.corner}
   home={cornerFree && view === "home" && page === null}

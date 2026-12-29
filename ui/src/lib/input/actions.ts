@@ -43,6 +43,30 @@ export function onAction(handler: Handler): () => void {
   };
 }
 
+// What is held down, for the few actions that are one thing pressed and another held.
+const held = new Set<Input>();
+const waiting = new Map<Input, Set<() => void>>();
+
+/** From the devices: it went down; and it was let go of. */
+export const pressed = (action: Input): void => void held.add(action);
+export function released(action: Input): void {
+  if (!held.delete(action)) return;
+  const then = waiting.get(action);
+  waiting.delete(action);
+  then?.forEach((run) => run());
+}
+
+/** Runs `then` once it is let go of: at once, if it no longer is held. Returns what gives that up. */
+export function onceReleased(action: Input, then: () => void): () => void {
+  if (!held.has(action)) {
+    then();
+    return () => {};
+  }
+  const all = waiting.get(action) ?? new Set();
+  waiting.set(action, all.add(then));
+  return () => void all.delete(then);
+}
+
 // The main button and View are not for the views: they always reach the
 // system menu and the music player, which open or close themselves.
 const globals: Partial<Record<Global, () => void>> = {};

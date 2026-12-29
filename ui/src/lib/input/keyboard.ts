@@ -1,5 +1,5 @@
 import type { Input } from "./actions";
-import { emit, isDirection } from "./actions";
+import { emit, isDirection, pressed, released } from "./actions";
 import { usedDevice } from "./device.svelte";
 import { padOwner } from "./pad";
 import { holdingPage, keySteer, releaseKeys, steering } from "./steer";
@@ -58,17 +58,21 @@ export function startKeyboard(): () => void {
     usedDevice("keyboard");
     // Holding a key repeats movement, but never a launch or a "back".
     if (event.repeat && !isDirection(action)) return;
+    pressed(action);
     emit(action);
   };
   const onKeyUp = (event: KeyboardEvent) => {
     padOwner()?.key?.(event, false);
     if (event.key === "Shift") letGo();
     else keySteer(event, false);
+    const action = KEY_ACTIONS[event.key];
+    if (action) released(action);
   };
   // Keys let go while avalon is away never come back up.
   const onBlur = () => {
     releaseKeys();
     letGo();
+    for (const action of Object.values(KEY_ACTIONS)) released(action);
   };
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);

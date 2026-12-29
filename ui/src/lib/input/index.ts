@@ -4,7 +4,7 @@ import { startKeyboard } from "./keyboard";
 import { startSteamKeys } from "./steam-keys";
 
 export type { Action, Direction } from "./actions";
-export { isDirection, onAction, onContinue, onMedia, onMenu, onSearch, watchActions } from "./actions";
+export { isDirection, onAction, onceReleased, onContinue, onMedia, onMenu, onSearch, watchActions } from "./actions";
 export { input, type Device } from "./device.svelte";
 export { idleFor, sleepUntilTouched, touch } from "./idle";
 export { answerTouch, takePad, takeTouch, type Hands, type PadButton, type Pointing, type Stick } from "./pad";

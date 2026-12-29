@@ -51,6 +51,8 @@
     onWishlist: () => void;
     /** Its next episode plays, or its page opens. */
     onSeries: (card: SeriesCard) => void;
+    /** LB or RB: they are the pinned player's here. */
+    onBumper?: (part: "previous" | "next") => void;
   }
 
   let {
@@ -66,6 +68,7 @@
     onFind,
     onWishlist,
     onSeries,
+    onBumper,
   }: Props = $props();
 
   const open = $derived(level !== "closed");
@@ -164,6 +167,10 @@
         break;
       case "confirm":
         if (item) enter(item);
+        break;
+      case "previous":
+      case "next":
+        onBumper?.(action);
         break;
       default:
         cue("bump");

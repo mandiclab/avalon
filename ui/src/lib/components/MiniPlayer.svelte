@@ -1,15 +1,21 @@
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { cubicInOut, cubicOut } from "svelte/easing";
+  import { fade } from "svelte/transition";
   import SiteIcon from "../browser/SiteIcon.svelte";
+  import { cue } from "../audio";
+  import { onceReleased } from "../input";
   import { say } from "../lang";
-  import { heard, media, songName, tagsOf, type Tags } from "../media.svelte";
+  import { clock, heard, media, positionNow, songName, tagsOf, type Tags } from "../media.svelte";
   import { duration } from "../motion";
-  import { homePin, openPlayers } from "../players.svelte";
+  import { homePin, openPlayers, type Player } from "../players.svelte";
+  import { land, seekBy, shownMoment } from "../seeking.svelte";
   import { settings } from "../settings.svelte";
+  import { NEXT, PAUSE, PLAY, PREVIOUS } from "../shapes";
   import type { Game } from "../types";
   import ButtonGlyph from "./ButtonGlyph.svelte";
   import FallbackImage from "./FallbackImage.svelte";
+  import Progress from "./Progress.svelte";
   import SongCover from "./SongCover.svelte";
 
   // Top left, while a game's music (or an addon's) plays: the song's cover. The
@@ -19,7 +25,9 @@
   //
   // Pinned to Home it stands there with its names beside it all the while, and
   // goes when that stops: for the user's songs and a site out of sight, and
-  // apart from those for the music of the games.
+  // apart from those for the music of the games. How far it is stands under its
+  // names, and the buttons that are its own there: the bumpers go to the song
+  // before and the next, and held they go along this one; Y pauses and plays.
   interface Props {
     games: Map<string, Game>;
     /** The screen has room for it (Home, a game's page). */
@@ -32,8 +40,8 @@
 
   const OPEN_MS = 4000;
   const HINT_MS = 4000;
-  /** Paused for a moment, or between two songs, it stays. */
-  const STAYS_MS = 4000;
+  /** Paused for a while, or between two songs, it stays: its button plays it again. */
+  const STAYS_MS = 30_000;
 
   // What plays that is not a game's: only for who pinned the player.
   const others = $derived(settings.playerOnHome ? openPlayers().filter(({ id }) => id !== "games") : []);
@@ -50,6 +58,8 @@
   const ofGames = $derived(media.own ? null : media.now);
   const other = $derived(others.find(({ id }) => id === (playing ?? (heard(ofGames) ? undefined : last))));
   const pinned = $derived(home && settings[homePin(other?.id ?? "games")]);
+  /** The one that stands there, if one does. */
+  const there = $derived<Player | null>(!pinned ? null : (other ?? (ofGames && openPlayers().find(({ id }) => id === "games")) ?? null));
   const told = $derived(other && !("song" in other.what) ? other.what : null);
   const now = $derived(other ? ("song" in other.what ? other.what.song : null) : ofGames);
   const source = $derived(other && "song" in other.what ? other.what.source : media.source);
@@ -87,7 +97,8 @@
   $effect(() => {
     void file;
     void yDoes;
-    if (!file || other || !untrack(() => shown)) {
+    // Pinned, its buttons say so all the while.
+    if (!file || other || pinned || !untrack(() => shown)) {
       hinting = false;
       return;
     }
@@ -95,6 +106,59 @@
     const hide = setTimeout(() => (hinting = false), HINT_MS);
     return () => clearTimeout(hide);
   });
+
+  /** What stands pinned on Home. */
+  export const player = () => there;
+
+  const moment = $derived(there && shownMoment(there));
+  // The time beside its line ticks each second while it plays.
+  let tick = $state(0);
+  $effect(() => {
+    if (!moment?.playing) return;
+    const timer = setInterval(() => tick++, 1000);
+    return () => clearInterval(timer);
+  });
+  const elapsed = $derived.by(() => {
+    void tick;
+    return moment ? positionNow(moment) : 0;
+  });
+
+  /** A bumper down for this long is held. */
+  const HELD_MS = 350;
+  const STEP_MS = 110;
+  let letGo = () => {};
+  onDestroy(() => letGo());
+  const signs: Partial<Record<"previous" | "next", Element>> = $state({});
+
+  /** A bumper on Home: pressed it is another song, held it goes along this one. */
+  export function bumper(part: "previous" | "next"): void {
+    letGo();
+    if (!there) return;
+    const way = part === "next" ? 1 : -1;
+    let along = 0;
+    const go = () => {
+      if (!there || !seekBy(there, way)) clearInterval(along);
+    };
+    const begin = setTimeout(() => {
+      along = window.setInterval(go, STEP_MS);
+      cue("move");
+      go();
+    }, HELD_MS);
+    let giveUp = () => {};
+    letGo = () => {
+      clearTimeout(begin);
+      clearInterval(along);
+      giveUp();
+    };
+    giveUp = onceReleased(part, () => {
+      letGo();
+      if (along) return land();
+      const run = there?.[part];
+      cue(run ? "move" : "bump");
+      if (run) signs[part]?.animate([{ transform: "scale(1)" }, { transform: "scale(0.8)", offset: 0.3 }, { transform: "scale(1)" }], { duration: 240, easing: "ease-out" });
+      run?.();
+    });
+  }
 
   // The player comes in softly, settling down from just above; it goes the same way.
   function appear(_node: Element, { going = false } = {}) {
@@ -111,12 +175,19 @@
   const named = (_node: Element) => ({ duration: duration.element, easing: cubicOut, css: (t: number) => `opacity: ${t}` });
 </script>
 
+{#snippet does(part: "previous" | "next", path: string, can: boolean)}
+  <span class="does" class:missing={!can}>
+    <ButtonGlyph button={part} />
+    <svg bind:this={signs[part]} viewBox="0 0 24 24" aria-label={say.viewMenu[part]}><path d={path} /></svg>
+  </span>
+{/snippet}
+
 {#if now || told}
   <div class="mini" in:appear out:appear={{ going: true }}>
     <div class="frame" class:shown={pinned || (shown && !other)} class:open={open || pinned}>
       <div class="hint" class:hinting aria-hidden={!hinting}>
         <ButtonGlyph button="continue" />
-        {#key yDoes}<span class="does">{yDoes}</span>{/key}
+        {#key yDoes}<span class="says">{yDoes}</span>{/key}
       </div>
       <div class="cover" class:wide={told?.wide}>
         {#if told}
@@ -131,13 +202,32 @@
           <SongCover {now} {game} {tags} {source} />
         {/if}
       </div>
-      <div class="about">
+      <div class="about" class:pinned>
         {#key `${names?.title}${names?.line}`}
           <div class="names" in:named>
             <span class="title">{names?.title}</span>
             <span class="artist">{names?.line}</span>
           </div>
         {/key}
+        {#if there && moment}
+          <div class="own" transition:fade={{ duration: duration.element, easing: cubicOut }}>
+            {#if moment.duration}
+              <div class="along">
+                <span>{clock(elapsed)}</span>
+                <div class="line"><Progress now={moment} /></div>
+                <span>{clock(moment.duration)}</span>
+              </div>
+            {/if}
+            <div class="buttons">
+              {@render does("previous", PREVIOUS, !!there.previous)}
+              <span class="does">
+                <ButtonGlyph button="continue" />
+                {#if !other && !now?.pinned}<span class="goes-on">{say.viewMenu.goOn}</span>{:else}<svg viewBox="0 0 24 24" aria-label={there.playing ? say.viewMenu.pause : say.viewMenu.play}><path d={there.playing ? PAUSE : PLAY} /></svg>{/if}
+              </span>
+              {@render does("next", NEXT, !!there.next)}
+            </div>
+          </div>
+        {/if}
       </div>
     </div>
   </div>
@@ -189,7 +279,7 @@
     opacity: 1;
   }
 
-  .does {
+  .says {
     font-size: 1.35vh;
     font-weight: 600;
     white-space: nowrap;
@@ -230,6 +320,8 @@
   }
 
   .about {
+    position: relative;
+    min-width: 40vh;
     max-width: 50vh;
     padding-top: 1vh;
     text-shadow: 0 0.2vh 1vh rgb(0 0 0 / 0.6);
@@ -240,9 +332,67 @@
       transform var(--motion-element) var(--ease-out);
   }
 
+  /* Its line and buttons end with the cover. */
+  .about.pinned {
+    padding-top: 0;
+  }
+
   .open .about {
     opacity: 1;
     transform: none;
+  }
+
+  /* Under the names, down to the foot of the cover. */
+  .own {
+    position: absolute;
+    top: 6.9vh;
+    left: 0;
+    width: 40vh;
+  }
+
+  .along {
+    display: flex;
+    align-items: center;
+    gap: 1.2vh;
+    font-size: 1.8vh;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    --dot: 0.9vh;
+    --line: 0.3vh;
+  }
+
+  .line {
+    flex: 1;
+  }
+
+  .buttons {
+    display: flex;
+    align-items: center;
+    gap: 2.6vh;
+    margin-top: 0.6vh;
+    font-size: 2.1vh;
+  }
+
+  .does {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7vh;
+  }
+
+  .does > svg {
+    width: 2.1vh;
+    height: 2.1vh;
+    fill: var(--text);
+    filter: drop-shadow(0 0.2vh 0.6vh rgb(0 0 0 / 0.5));
+  }
+
+  .goes-on {
+    font-size: 1.8vh;
+    font-weight: 600;
+  }
+
+  .missing > svg {
+    opacity: 0.35;
   }
 
   .title,

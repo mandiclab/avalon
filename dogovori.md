@@ -264,9 +264,13 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   **Muzika igara se kači posebno** (Vuk, 2026-12-29: „da mi bude pinovan kada pušta YouTube i muziku sa kompa, a neću kada pušta muziku iz igre”):
   svoja muzika i sajtovi u Settings > Audio > **Player on Home**, a muzika igara (i addona) u Settings > Game Music > **Stay on Home**; oba su u početku
   isključena. Kućica u levom meniju kači ono što je na kartici. Dok muzika igre nije zakačena, omot se ponaša kao pre (Corner player).
-  Ništa se na njemu ne bira i nema dugmadi. Kad se pauzira, ostane 4 s pa nestane. Kači se **kućicom u kartici plejera** u levom meniju (puna kućica: zakačen)
+  **Traka i dugmad** (Vuk, 2026-12-29: „seek bar da se vidi koliko pesma traje i play/pause back i forward i dugmići koji to rade, tipa LB i RB, ali ako
+  se drži onda se premotava trenutna pesma”): zakačen, pod imenom ima tanku liniju sa vremenima i jedan red: **LB** prethodna, **Y** pauza i pusti, **RB** sledeća.
+  LB ili RB držan (preko 0,35 s) premotava pesmu, a kad se pusti, odatle svira. Ako nema prethodne ili sledeće, znak je bleđi. Važi na celom Home i na karticama
+  feeda, gde LB i RB ranije nisu radili ništa; u igri, meniju i ostalim ekranima rade što i pre. Y zakačenog plejera se odnosi na ono što piše na njemu.
+  Ništa se na njemu ne bira kursorom. Kad se pauzira, ostane 30 s (da može opet da se pusti) pa nestane. Kači se **kućicom u kartici plejera** u levom meniju (puna kućica: zakačen)
   ili u Settings. Na strani igre sve ostaje kako je bilo. Kod: `MiniPlayer.svelte`.
-  Levo od omota se na 4 s pojavi **Y** sa natpisom šta radi (Continue, pa Pause / Play),
+  Kad nije zakačen, levo od omota se na 4 s pojavi **Y** sa natpisom šta radi (Continue, pa Pause / Play),
   kad krene pesma i kad se pritisne Y, pa se skloni; samo izbledi i nestane na svom mestu.
   **Y** (C na tastaturi) bilo gde: muzika nastavlja gde god da odeš; Y opet pauzira, pa
   opet nastavlja. Zakačena muzika se pušta tek kad je pauzirana i izabere se druga igra.
