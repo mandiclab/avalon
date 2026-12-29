@@ -1,5 +1,6 @@
 // What avalon has the page do (src-tauri/src/browser/mod.rs), and what it hears of it.
 
+import type { Way } from "./swipe";
 import { invoke } from "@tauri-apps/api/core";
 
 /** The page on top. */
@@ -36,6 +37,7 @@ export type Told =
   | { kind: "noSearch" }
   | { kind: "list"; options: Choice[]; chosen: number }
   | { kind: "cursor"; shape: string }
+  | { kind: "across"; way: Way; free: boolean }
   | { kind: "close" };
 
 export interface Mouse {

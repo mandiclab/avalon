@@ -29,13 +29,15 @@
   import { readFront, turned, watchFront, watchWeb, type WebPlaying } from "./playing.svelte";
   import { remote } from "./remote";
   import { hostOf, isKept, kept, setZoom, toggleSite, visited } from "./sites.svelte";
+  import { Swipe } from "./swipe";
 
   // avalon's window over the web pages (src-tauri/src/browser): the bar on top,
   // the cursor, the keyboard, the menu; everything between is seen through, down
   // to the page. It has the focus, and the page feels only what it is sent.
   //
   // The left stick (or a finger on the touchpad) moves the cursor and A, that
-  // stick pressed or a tap clicks (held, it drags); the right stick (or two fingers) scrolls; the D-pad is the arrow keys, which go through films and
+  // stick pressed or a tap clicks (held, it drags); the right stick (or two fingers) scrolls, and
+  // two fingers across go back and forward (swipe.ts); the D-pad is the arrow keys, which go through films and
   // volumes by themselves. X pauses a film, the bumpers go ten seconds back and
   // on, the triggers make the page smaller and larger while Y is held. Y: the search of the site itself. B: back,
   // and from the first page out, to the browser's own. Pressing the right stick
@@ -166,6 +168,13 @@
     cue((await page.go("forward")) ? "enter" : "bump");
   }
 
+  /** Two fingers across: never out of the browser, nor out of a film that has the screen. */
+  const swipe = new Swipe(async (way) => {
+    if (full) return;
+    if (way > 0) return forward();
+    cue((await page.go("back")) ? "back" : "bump");
+  });
+
   /** From the bar: to another site, without going out for it. */
   function goTo(url: string) {
     cue("enter");
@@ -226,6 +235,7 @@
 
   function hear(told: Told) {
     if (told.kind === "cursor") return cursor?.look(told.shape);
+    if (told.kind === "across") return swipe.told(told.way, told.free);
     if (told.kind === "close") return void (tv && leave());
     if (told.kind === "field" || told.kind === "noField") inField = told.kind === "field";
     if (told.kind === "field" || told.kind === "noSearch") clearTimeout(searching);
@@ -397,7 +407,10 @@
               touch: {
                 wake: () => cursor?.touch.wake(),
                 point: (x, y) => cursor?.touch.point(x, y),
-                scroll: (x, y) => cursor?.touch.scroll(x, y),
+                scroll: (x, y) => {
+                  cursor?.touch.scroll(x, y);
+                  swipe.by(x, y);
+                },
                 tap: () => cursor?.touch.tap(),
               },
               key,

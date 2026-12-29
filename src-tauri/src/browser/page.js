@@ -98,6 +98,29 @@
   const SLIDERS = "input[type=range], [role=slider], tp-yt-paper-slider, .volume, [class*='volume-slider'], [class*='volume-bar']";
   addEventListener("wheel", (event) => event.composedPath().some((node) => node.matches?.(SLIDERS)) && event.stopImmediatePropagation(), { capture: true, passive: true });
 
+  // Two fingers across go to another page where nothing goes across under them: said as each go of theirs begins.
+  const PAUSES_MS = 120;
+  let acrossAt = -Infinity;
+  const goesAcross = (node, way) => {
+    if (!(node instanceof Element) || node.scrollWidth <= node.clientWidth + 1) return false;
+    const { overflowX, direction } = getComputedStyle(node);
+    if (!(overflowX === "auto" || overflowX === "scroll" || (node === document.scrollingElement && overflowX === "visible"))) return false;
+    const most = node.scrollWidth - node.clientWidth;
+    const at = direction === "rtl" ? most + node.scrollLeft : node.scrollLeft;
+    return way > 0 ? at < most - 1 : at > 1;
+  };
+  addEventListener(
+    "wheel",
+    (event) => {
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+      const begins = event.timeStamp - acrossAt > PAUSES_MS;
+      acrossAt = event.timeStamp;
+      const way = Math.sign(event.deltaX);
+      if (begins) say({ kind: "across", way, free: !event.defaultPrevented && !event.composedPath().some((node) => goesAcross(node, way)) });
+    },
+    { passive: true },
+  );
+
   // What plays. Some pages play what is nowhere in them (Spotify), so each is
   // known by its having been played.
   const known = new Set();

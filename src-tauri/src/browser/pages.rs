@@ -213,6 +213,11 @@ enum Told {
     Cursor {
         shape: String,
     },
+    /// It is scrolled across, that way; `free`: nothing there goes so.
+    Across {
+        way: i8,
+        free: bool,
+    },
     Media(Media),
     /// A television's page is done with: it was gone back from on its first screen.
     Close,

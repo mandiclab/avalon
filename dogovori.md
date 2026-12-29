@@ -727,6 +727,9 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
   nije deo avalona i ne može da dohvati ništa njegovo.
 - **Windowsov kursor se ne vidi** ni na trenutak (Vuk, 2026-12-29): skloni se pre nego što se prozor browsera ili filma pokaže, a vrati se
   tek kad se taj prozor zatvori (`layers.rs`).
+- **Dva prsta levo i desno na touchpadu** (Vuk, 2026-12-29) idu kroz stranice kao na laptopu: prsti udesno nazad, ulevo napred, jednom po
+  potezu, i nikad van browsera. Ako pod prstima nešto samo ide levo i desno (red filmova), pomera se ono, a stranica se menja tek novim
+  potezom kad je to već na kraju. Preko celog ekrana (film) ne radi ništa (`swipe.ts`, `page.js`).
 - Dok je stranica otvorena avalon iza nje miruje, kao iza igre. Kad se izađe, stranice se gase cele, osim one koja pušta zvuk i onih koje su sačuvane (dole).
 - Profil (prijave, kolačići) je svoj, u podacima avalona (`browser/profile`). Lozinke se ne pamte.
 
