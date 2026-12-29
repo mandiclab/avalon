@@ -5,6 +5,7 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { untrack } from "svelte";
+import { hearFrom } from "../../savers/music/sound";
 import { pauseWeb, web } from "../browser/playing.svelte";
 import { say } from "../lang";
 import { command, hold, media, OWN, release, report, type Command, type NowPlaying, type Source } from "../media.svelte";
@@ -187,6 +188,9 @@ function over(): void {
 function player(): HTMLAudioElement {
   if (audio) return audio;
   audio = new Audio();
+  // Without it their picture could not hear them (savers/music/sound.ts).
+  audio.crossOrigin = "anonymous";
+  hearFrom(audio);
   audio.addEventListener("playing", () => {
     broken = 0;
     tell();

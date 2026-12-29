@@ -75,12 +75,13 @@
   import type { Programme } from "./lib/film/film";
   import Settings, { openOnUpdate } from "./lib/views/Settings.svelte";
   import { holdLamps, startLamps } from "./lib/lamplight";
-  import { rest, watchQuiet } from "./lib/quiet.svelte";
+  import { rest, songsShow, watchQuiet, watchSongPicture } from "./lib/quiet.svelte";
   import { SAVER } from "./savers";
   import { broughtSaver, saverName, savers, saverThere } from "./savers/brought.svelte";
   import type { OwnSaver } from "./savers/ids";
+  import Music from "./savers/music/Music.svelte";
   import SaverPage from "./savers/Page.svelte";
-  import { DESIGNED_VOLUME, setSetting, settings, speak, spokeAnew } from "./lib/settings.svelte";
+  import { DESIGNED_VOLUME, setSetting, settings, SONG_PICTURES, speak, spokeAnew } from "./lib/settings.svelte";
   import { boxThemes, shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { SHADE } from "./lib/sheet";
   import { themeById, tileFill } from "./lib/themes";
@@ -186,6 +187,7 @@
   /** The menu with what sound can come out of (Settings > Audio). */
   let outputMenu = $state(false);
   let saverMenu = $state(false);
+  let songPictureMenu = $state(false);
   let languageMenu = $state(false);
   /** The language chosen: everything goes dark, and the page starts anew in it. */
   let speaking = $state<Language | null>(null);
@@ -293,7 +295,7 @@
 
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
-    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || boxMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || saverMenu || languageMenu || speaking !== null || backupMenu || picking !== null || renaming !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || boxMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || saverMenu || songPictureMenu || languageMenu || speaking !== null || backupMenu || picking !== null || renaming !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
   const covering = $derived(!stage.journey && (menuOpen || optionsOpen || searching || dark));
   // Behind every screen but Home the scene steps back, so what is being set or
@@ -301,7 +303,12 @@
   // behind lists, where only the theme's colours stay. Going away, or with a
   // game starting, it is itself again.
   const LISTS: View[] = ["shelves", "settings", "mediaFolders", "mediaHidden", "padLight", "controllers", "pairing", "phone", "downloads"];
-  const look = $derived((view === "home" && feedLevel === "closed") || goingAway || starting || stage.journey === "space" ? "clear" : LISTS.includes(view) ? "plain" : "soft");
+  const look = $derived.by(() => {
+    if (goingAway || starting || stage.journey === "space") return "clear";
+    // The user's songs are seen over the theme's colours alone.
+    if (stage.journey === "music") return "plain";
+    return view === "home" && feedLevel === "closed" ? "clear" : LISTS.includes(view) ? "plain" : "soft";
+  });
   // It has settled once that long has passed since the look last changed, and,
   // out of focus, once the scene says it is there: gone through quickly, or with
   // a menu opened on its way, it gets there later.
@@ -460,6 +467,7 @@
   $effect(() => {
     if (mayRest) return watchQuiet();
   });
+  $effect(watchSongPicture);
   $effect(() => {
     if (mayRest && !running && !playing) return watchIntros();
   });
@@ -1214,6 +1222,7 @@
     // A loudspeaker.
     // The moon.
     saver: "M19.5 14.5A8.5 8.5 0 1 1 10 4a7 7 0 0 0 9.5 10.5z",
+    songPicture: "M3 9.5c3-5 6-5 9 0s6 5 9 0M3 15.5c3-5 6-5 9 0s6 5 9 0",
     output: "M4 9.5h4L13 5v14l-5-4.5H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11",
     // The orders of the wishlist: a percent sign, prices going up and down, a calendar, letters, a list.
     discount: "M18.5 5.5l-13 13M7.5 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M16.5 14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5",
@@ -1441,7 +1450,20 @@
         saverMenu = false;
         setSetting("saver", one);
         cue("add");
-        rest();
+        rest(saverThere(one));
+      },
+    }));
+
+  /** Chosen while the user's songs play, it shows itself at once too. */
+  const songPictureOptions = (): MenuOption[] =>
+    SONG_PICTURES.map((one) => ({
+      label: say.settings.songPicture.names[one],
+      icon: one === settings.songPicture ? ICONS.verify : ICONS.songPicture,
+      run: () => {
+        songPictureMenu = false;
+        setSetting("songPicture", one);
+        cue("add");
+        if (songsShow()) rest("music");
       },
     }));
 
@@ -1533,7 +1555,7 @@
   function closeMenus() {
     menuOpen = viewMenu = searching = false;
     gameMenu = pageMenu = shelfMenu = themeMenu = boxMenu = versionMenu = screenMenu = null;
-    outputMenu = saverMenu = languageMenu = backupMenu = givingKey = wishSortMenu = false;
+    outputMenu = saverMenu = songPictureMenu = languageMenu = backupMenu = givingKey = wishSortMenu = false;
     picking = renaming = browserMenu = mediaMenu = null;
   }
 
@@ -2004,6 +2026,10 @@
             cue("menuOpen");
             saverMenu = true;
           }}
+          onSongPicture={() => {
+            cue("menuOpen");
+            songPictureMenu = true;
+          }}
           onGalleryKey={() => {
             cue("enter");
             givingKey = true;
@@ -2318,6 +2344,18 @@
   />
 {/if}
 
+{#if songPictureMenu}
+  <Menu
+    title={say.settings.songPicture.name}
+    options={songPictureOptions()}
+    start={SONG_PICTURES.indexOf(settings.songPicture)}
+    onClose={() => {
+      cue("menuClose");
+      songPictureMenu = false;
+    }}
+  />
+{/if}
+
 {#if languageMenu}
   <Menu
     title={say.asked.language}
@@ -2450,6 +2488,10 @@
   <div class="error" role="alert">{error}</div>
 {/if}
 </div>
+<!-- It draws itself in, over the theme's sky. -->
+{#if stage.journey === "music"}
+  <div class="saver" out:fade={{ duration: duration.scene, easing: cubicOut }}><Music /></div>
+{/if}
 {#if Saver || saverPage}
   <div class="saver" in:fade={{ duration: duration.sleep, easing: cubicInOut }} out:fade={{ duration: duration.scene, easing: cubicOut }}>
     {#if saverPage}<SaverPage page={saverPage} />{:else}<Saver />{/if}

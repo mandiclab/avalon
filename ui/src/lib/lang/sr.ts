@@ -798,6 +798,11 @@ export const sr: Texts = {
       about: "Izaberi i odmah ga vidiš",
       names: { space: "Tvoj svemir", name: "Ime avalon" },
     },
+    songPicture: {
+      name: "Uz tvoju muziku",
+      about: "Dođe umesto toga dok sviraju tvoje pesme",
+      names: { silk: "Svila", ridges: "Planine", turns: "Smenjuju se", none: "Isključeno" },
+    },
     screen: {
       name: "Ekran",
       none: "Izaberi TV i samo on je uključen dok avalon radi. I igre se otvaraju na njemu",

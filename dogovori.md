@@ -370,6 +370,15 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     avalonovih samo dok je addon upaljen; kad se ugasi, prikazuje se svemir, a izbor se vrati sa addonom. Tuđi zaštićeni znaci nikad ne ulaze u avalon.
   - Svemir počinje pretapanjem preko svemira sa Home (5 s). **Dodir samo budi**: prvi pritisak ne radi ništa drugo, film se za 0,65 s pretopi nazad, a sve je
     gde je bilo (i meni, i istraživanje svemira).
+  - **Vizualizer** (Vuk, 2026-12-28: „da može da se bira stil a ne da se smenjuje sam, a možda i opcija da se smenjuje”, „samo iz media playera, tj. ne muzika za igre”):
+    dok sviraju tvoje pesme iz Medije, umesto izabranog dolazi slika same muzike. Bira se u redu ispod, **With your music**: **Silk** (početno), **Mountains**,
+    **Take turns** (druga slika sa svakom pesmom) ili **Off**. **Muzika igara ga nikad ne pokreće**, ni sajt. Boje su iz teme, preko njenog neba, bez planeta.
+    - Kad počne nova pesma, slika, ime i izvođač stoje 6 s gore levo. Na pauzi se linije smire, a posle 30 s dođe ono iz What it shows.
+    - Otvara se i odmah, i kad je Screensaver na Off: A na slici pesme koja svira, u levom meniju. Izbor u Settings se odmah vidi ako pesma svira.
+    - Dugme kojim je pozvan (i on i svaki čuvar iz Settings) ne gasi ga dok se drži; gasi ga tek sledeći pritisak.
+    - Zvuk se kopira iz plejera (`captureStream`), pa jačina ne menja sliku. Linux i macOS to nemaju: tamo se red ne vidi.
+    - Rezolucija ekrana, 60 na High i 30 na Low. Na RX 6600 u 4K: Silk 21 % grafičke, Mountains 13 %, Home 12 %; u 1080p 6, 5 i 4 %, na Low oko 3 %.
+      Kod: `ui/src/savers/music`.
   - Ne dolazi preko igre, filma i browsera, ni dok se uparuje džojstik ili pita za ekran. Muzika i ambijent sviraju dalje.
   - Crta se kao i svemir na Home (60 na High, 30 na Low); ono ispod se ne crta uopšte. U 4K na RX 6600 od 14 do 23 % grafičke (Home je u istoj probi 13 %).
 - **Zvuk računara** (Vuk, 2026-12-22): prva dva reda u Settings > Audio. **Computer volume** je jačina celog računara, i igara
@@ -409,7 +418,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Nalazi po početku, po rečima, po početnim slovima ("gta v") i po izvođaču, bez obzira na kvačice i znakove.
   - Traži se samo u onome što avalon već zna: ništa se ne čita sa diska ni sa interneta dok se kuca.
 - **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
-  (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music, jačina plejera, dok ga nešto puni, i Player on Home), **Game Music** (kutija sa notom; vidi **Game Music**), **Display** (ekran: Theme, Language, 24-hour clock, Screensaver, What it shows, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
+  (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music, jačina plejera, dok ga nešto puni, i Player on Home), **Game Music** (kutija sa notom; vidi **Game Music**), **Display** (ekran: Theme, Language, 24-hour clock, Screensaver, What it shows, With your music, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
   (D-pad: Pair a controller, Vibration, Controller light, Battery percentage, Full PlayStation controller over Bluetooth, Invert rotation), **System** (čip: Hidden games, Back up avalon, Restore a backup, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
   stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
   levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz

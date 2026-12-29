@@ -10,6 +10,7 @@ import { say } from "./lang";
 import { command, heard, media, positionNow, setVolume, songName, tagsOf, waiting, type Moment, type NowPlaying, type Source } from "./media.svelte";
 import { parkSongs, resumeSongs, songs, songSource } from "./media/songs.svelte";
 import { KIND } from "./media/kinds";
+import { rest, songsShow } from "./quiet.svelte";
 import { setSetting, settings } from "./settings.svelte";
 
 /** Something a song is not: it says itself what it is. */
@@ -76,6 +77,7 @@ function music(): Player | null {
     previous: go("previous"),
     next: go("next"),
     volume: ownVolume(),
+    open: songsShow() ? () => void rest("music") : undefined,
   };
 }
 

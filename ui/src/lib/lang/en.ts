@@ -818,6 +818,11 @@ export const en = {
       about: "Choose one and see it at once",
       names: { space: "Your space", name: "The avalon name" },
     },
+    songPicture: {
+      name: "With your music",
+      about: "Comes instead while your own songs play",
+      names: { silk: "Silk", ridges: "Mountains", turns: "Take turns", none: "Off" },
+    },
     screen: {
       name: "Screen",
       none: "Choose a TV and only it is on while avalon runs. Games open on it too",

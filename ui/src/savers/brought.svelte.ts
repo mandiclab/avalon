@@ -1,7 +1,7 @@
 // The savers addons bring (src/addons), and which of all there are is shown.
 
 import { say } from "../lib/lang";
-import { SAVERS, type OwnSaver, type Saver } from "./ids";
+import { SAVERS, type OwnSaver, type Saver, type Shown } from "./ids";
 
 export interface BroughtSaver {
   id: Saver;
@@ -20,7 +20,7 @@ export function bringSavers(source: string, savers: BroughtSaver[]): void {
 }
 
 /** The one with this id, if an addon brings it now. */
-export const broughtSaver = (id: Saver | null): BroughtSaver | undefined =>
+export const broughtSaver = (id: Shown | null): BroughtSaver | undefined =>
   Object.values(brought)
     .flat()
     .find((saver) => saver.id === id);

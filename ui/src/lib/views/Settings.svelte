@@ -28,6 +28,7 @@
   import { saveBackup } from "../backup";
   import { saveReport } from "../failures";
   import { saverName, saverThere } from "../../savers/brought.svelte";
+  import { canHear } from "../../savers/music/sound";
   import { feed } from "../feed.svelte";
   import { openSongsFolder } from "../gameMusic/index.svelte";
   import { gallery, giveKey, readGallery } from "../gallery.svelte";
@@ -74,6 +75,8 @@
     onOutput: () => void;
     /** Opens the list of what the quiet screen can show. */
     onSaver: () => void;
+    /** Opens the list of what it can show while the user's own songs play. */
+    onSongPicture: () => void;
     /** Asks for the key of SteamGridDB. */
     onGalleryKey: () => void;
     /** Lets the user pick a backup, and asks before it is put back. */
@@ -85,7 +88,7 @@
     onBack: () => void;
   }
 
-  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onPair, onPhone, onPadLight, onControllers, onLanguage, onOutput, onSaver, onGalleryKey, onRestore, onUpdate, run, onBack }: Props = $props();
+  let { onHiddenGames, onMediaFolders, onHiddenMedia, onScreen, onPair, onPhone, onPadLight, onControllers, onLanguage, onOutput, onSaver, onSongPicture, onGalleryKey, onRestore, onUpdate, run, onBack }: Props = $props();
 
   type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
   // A row flips a setting with its switch, sets a volume, picks the theme or opens a screen of its own.
@@ -220,6 +223,15 @@
     value: () => saverName(saverThere(settings.saver)),
     // A screen, and something on its way across it.
     icon: "M3 5h18v13H3zM7 14.5l3-3M12.5 8h4v3h-4z",
+  };
+  const songPictureRow: Row = {
+    act: () => onSongPicture(),
+    label: say.common.choose,
+    name: say.settings.songPicture.name,
+    description: say.settings.songPicture.about,
+    value: () => say.settings.songPicture.names[settings.songPicture],
+    // Two waves, one over the other.
+    icon: "M3 9.5c3-5 6-5 9 0s6 5 9 0M3 15.5c3-5 6-5 9 0s6 5 9 0",
   };
   const screenRow: Row = {
     act: () => onScreen(),
@@ -500,7 +512,7 @@
       icon: "M3 4.5h18v12H3zM8 20.5h8M12 16.5v4",
       // The screen only where there is another to choose.
       get rows() {
-        return [...displayRows, quietRow, saverRow, graphicsRow, ...(canChooseScreen() ? [screenRow] : [])];
+        return [...displayRows, quietRow, saverRow, ...(canHear ? [songPictureRow] : []), graphicsRow, ...(canChooseScreen() ? [screenRow] : [])];
       },
     },
     {
