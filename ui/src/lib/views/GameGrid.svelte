@@ -25,7 +25,7 @@
   import BoxTile from "../components/BoxTile.svelte";
   import Cover, { type CoverTag } from "../components/Cover.svelte";
   import Hints, { type Hint } from "../components/Hints.svelte";
-  import PlaceIcon from "../components/PlaceIcon.svelte";
+  import HomeMark from "../components/HomeMark.svelte";
   import TopVeil from "../components/TopVeil.svelte";
   import { standing, takeFloor, type Floor } from "../cursors.svelte";
   import { byFirstLetter } from "../grouping";
@@ -395,8 +395,8 @@
         <h2 class={section.style}>
           {section.heading}
           {#if section.pinned}
-            <!-- Pinned to Home: the Home tile's house, as a line, beside the name. -->
-            <span class="pinned" aria-label={say.library.pinned}><PlaceIcon place="home" /></span>
+            <!-- Pinned to Home: the house its games there carry, beside the name. -->
+            <span class="pinned" aria-label={say.library.pinned}><HomeMark /></span>
           {/if}
         </h2>
         <div class="grid" class:boxes={stands.some} class:compact={stands.compact} style:--widest={stands.widest} style:--tallest={stands.tallest}>
@@ -509,7 +509,6 @@
   }
 
   .pinned {
-    --stroke: 1.8;
     width: 2.8vh;
     height: 2.8vh;
   }

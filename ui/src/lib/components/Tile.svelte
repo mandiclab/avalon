@@ -11,7 +11,7 @@
     /** On the home row (in the Library): a house in the corner. Changing it
         presses the art in softly, like a button, as the house comes or goes. */
     marked?: boolean;
-    /** What the corner says: the Home tile's house, or a tick (on the shelf games are being put on). */
+    /** What the corner says: the house, or a tick (on the shelf games are being put on). */
     mark?: "home" | "tick";
     /** Darker than the rest (e.g. not installed, or not usable right now). */
     dimmed?: boolean;

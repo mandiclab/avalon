@@ -52,11 +52,11 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Pločica **+** na kraju reda (desno od igara) otvara Library u **Add modu** (naslov "Add
   games"): **A** stavlja igru na red ili je skida (Add / Remove), umesto da otvori njenu stranu.
   Olovka (Edit library) je izbačena (Vuk, 2026-12-09).
-- U Library igre koje su na početnom redu imaju beli kvadrat u gornjem desnom uglu iz kog je
-  **izrezana kućica sa Home pločice** (ista tanka linija, providna, kroz nju se vidi omot),
-  bez uvećanja. Kad se igra stavi na red, kvadrat se pojavi i kućica izraste iz
-  svog poda; kad se skloni, kućica utone pa kvadrat nestane, a omot se nežno utisne i
-  vrati, kao pritisnuto dugme.
+- U Library igre koje su na početnom redu imaju u gornjem desnom uglu **punu kućicu iz dve strane** (Vuk, 2026-12-29:
+  stara, izrezana iz belog kvadrata, bila je „zastarela"): leva strana je bela, desna u senci, kao na avalonovoj ikonici.
+  Nema kvadrata, stoji pravo na omotu, sa mekom senkom iza sebe da se vidi i na belom. Kad se igra stavi na red, kućica se
+  podigne na svoje mesto i rasklopi desnu stranu; kad se skloni, ta strana se sklopi dok kućica nestaje, a omot se nežno
+  utisne i vrati, kao pritisnuto dugme. Štikla (igra je na shelfu koji se puni) je puna, bela, na istom mestu i u istoj senci.
 - Library prikazuje sve igre koje poseduješ na Steamu, i neinstalirane. Spisak se čita sa
   diska (Steam keš i `appinfo`, stari i novi oblik), bez prijave i bez API ključa.
   Steam neke igre vodi duplo pod istim imenom (GTA III, Vice City, San Andreas): kopija koja
@@ -494,9 +494,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   gore/dole ga nosi, **A** spusti; isto i držanje RT) i **Pin to home** / **Unpin from home**.
   Nov shelf sa Steama ide na kraj.
 - **Pin this shelf** (Vuk, 2026-12-14): u Library, opcije bilo koje igre na shelfu imaju **Pin this
-  shelf** / **Unpin this shelf**: shelf se odmah pinuje na Home. Oznaka u uglu omota (kućica, štikla) ima meku
-  senku oko sebe i tamniju podlogu ispod linije, da se vidi i na belom omotu (Vuk, 2026-12-21). Pinovan shelf ima pored imena
-  kućicu sa pločice Home, samo linija, bez pozadine.
+  shelf** / **Unpin this shelf**: shelf se odmah pinuje na Home. Pinovan shelf ima pored imena
+  istu kućicu koju nose i igre na početnom redu, samo bez senke (Vuk, 2026-12-29).
 - **Shelfovi na Home** (Vuk, 2026-12-14): pinovani shelfovi su "trake" igara desno od pločice
   Home, istim redom kao u Shelves (prazni se ne prikazuju). Red je zaključan: kocke
   i Home se nikad ne pomeraju gore-dole. Sa igre (ili +) **D-pad dole**: igre koje su bile
