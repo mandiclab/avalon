@@ -797,7 +797,7 @@ export const en = {
     computer: { name: "Computer volume", about: "Everything on this computer, games too" },
     output: { name: "Sound output", about: "What it all comes out of: a TV, speakers or headphones" },
     player: { name: "Music player", about: "The music it plays. Up and down in the player change it too" },
-    playerOnHome: { name: "Player on Home", about: "While something plays, its cover, title and artist stand at the top left" },
+    playerOnHome: { name: "Player on Home", about: "Your music and sites stay at the top left while they play. Music from games has its own, in Game Music" },
     language: { name: "Language", about: "Of everything avalon says. What games and Steam say stays as it is" },
     theme: { name: "Theme", about: "avalon's colours, lighter by day and darker at night" },
     clock: { name: "24-hour clock", about: "Off: 12-hour clock with AM and PM" },
@@ -896,6 +896,7 @@ export const en = {
     userTracks: { name: "User tracks", about: "Your own songs for a game, from its user tracks folder" },
     shuffle: { name: "Shuffle", about: "All of them mixed, each time in another order" },
     corner: { name: "Corner player", about: "The song's cover at the top left. The player in the View menu always stays" },
+    onHome: { name: "Stay on Home", about: "While music from a game plays, the player stays at the top left of Home, with its title and buttons" },
   },
 
   addons: {

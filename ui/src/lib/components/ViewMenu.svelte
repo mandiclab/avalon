@@ -22,7 +22,7 @@
   import { say } from "../lang";
   import { addCube, cubeKey, inMenu, isUsual, menuCubes, menuOffers, moveCube, putCube, removeCube, titleOf, urlOf, usualCubes, type MenuCube } from "../menuCubes.svelte";
   import { duration, glide } from "../motion";
-  import { openPlayers } from "../players.svelte";
+  import { homePin, openPlayers } from "../players.svelte";
   import { setSetting, settings } from "../settings.svelte";
   import { Led, takeSpots } from "../pointer.svelte";
   import { RESTART } from "../shapes";
@@ -199,9 +199,10 @@
     else if (focus === "open") openPlayer();
     else if (focus === "play" || focus === "previous" || focus === "next") press(focus);
     else if (focus === "pin") {
+      const pin = homePin(player.id);
       card?.press("pin");
-      cue(settings.playerOnHome ? "toggleOff" : "toggleOn");
-      setSetting("playerOnHome", !settings.playerOnHome);
+      cue(settings[pin] ? "toggleOff" : "toggleOn");
+      setSetting(pin, !settings[pin]);
     } else if (focus === "close") {
       cue("remove");
       player?.close?.run();
@@ -357,7 +358,7 @@
     const edit: Hint = { button: "options", label: say.viewMenu.edit };
     if (cube) return [{ button: "confirm", label: cube.kind === "place" ? say.viewMenu.go : say.common.open }, edit, close];
     const opens = focus === "open" || focus === "search";
-    const does = focus === "pin" ? (settings.playerOnHome ? say.shelves.unpin : say.shelves.pin) : opens ? say.common.open : say.common.select;
+    const does = focus === "pin" ? (settings[homePin(player.id)] ? say.shelves.unpin : say.shelves.pin) : opens ? say.common.open : say.common.select;
     return [
       focus === "volume" || focus === "loud" ? { button: "move", label: say.common.volume } : { button: "confirm", label: does },
       ...(player && focus !== "pin" ? [{ button: "pause" as const, label: player.playing ? say.viewMenu.pause : say.viewMenu.play }] : []),

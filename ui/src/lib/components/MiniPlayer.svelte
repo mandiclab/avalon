@@ -5,7 +5,7 @@
   import { say } from "../lang";
   import { heard, media, songName, tagsOf, type Tags } from "../media.svelte";
   import { duration } from "../motion";
-  import { openPlayers } from "../players.svelte";
+  import { homePin, openPlayers } from "../players.svelte";
   import { settings } from "../settings.svelte";
   import type { Game } from "../types";
   import ButtonGlyph from "./ButtonGlyph.svelte";
@@ -17,17 +17,18 @@
   // few seconds with its title and artist; then it is just the cover again. Left of it, Y tells for a moment what it does
   // (Continue, then Pause / Play) when a song starts and when it is pressed.
   //
-  // Pinned to Home it is there for whatever plays, the user's songs and a site
-  // out of sight too, with its names beside it all the while, and goes when that stops.
+  // Pinned to Home it stands there with its names beside it all the while, and
+  // goes when that stops: for the user's songs and a site out of sight, and
+  // apart from those for the music of the games.
   interface Props {
     games: Map<string, Game>;
     /** The screen has room for it (Home, a game's page). */
     shown: boolean;
-    /** Home is seen, and the player is pinned there. */
-    pinned: boolean;
+    /** Home is seen: there it may be pinned. */
+    home: boolean;
   }
 
-  let { games, shown, pinned }: Props = $props();
+  let { games, shown, home }: Props = $props();
 
   const OPEN_MS = 4000;
   const HINT_MS = 4000;
@@ -48,6 +49,7 @@
   });
   const ofGames = $derived(media.own ? null : media.now);
   const other = $derived(others.find(({ id }) => id === (playing ?? (heard(ofGames) ? undefined : last))));
+  const pinned = $derived(home && settings[homePin(other?.id ?? "games")]);
   const told = $derived(other && !("song" in other.what) ? other.what : null);
   const now = $derived(other ? ("song" in other.what ? other.what.song : null) : ofGames);
   const source = $derived(other && "song" in other.what ? other.what.source : media.source);

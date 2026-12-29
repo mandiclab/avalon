@@ -10,7 +10,7 @@
   import { say } from "../lang";
   import { clock, positionNow, songName, tagsOf, type Tags } from "../media.svelte";
   import { duration } from "../motion";
-  import type { Player } from "../players.svelte";
+  import { homePin, type Player } from "../players.svelte";
   import { settings } from "../settings.svelte";
   import { HOUSE } from "../shapes";
   import type { Game } from "../types";
@@ -35,6 +35,7 @@
 
   let { players, player, way, focus, games }: Props = $props();
 
+  const pinned = $derived(settings[homePin(player.id)]);
   const song = $derived("song" in player.what ? player.what : null);
   const told = $derived("song" in player.what ? null : player.what);
   const game = $derived(song?.song.game ? games.get(song.song.game) : undefined);
@@ -81,7 +82,7 @@
 {/snippet}
 
 {#snippet button(part: Part, label: string, path: string, there = true)}
-  <span class="button framed pane {part}" data-spot={part} class:focused={focus === part} class:missing={!there} class:on={part === "pin" && settings.playerOnHome} aria-label={label} role="img">
+  <span class="button framed pane {part}" data-spot={part} class:focused={focus === part} class:missing={!there} class:on={part === "pin" && pinned} aria-label={label} role="img">
     <svg bind:this={buttons[part]} viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
   </span>
 {/snippet}
@@ -129,7 +130,7 @@
         {@render button("previous", say.viewMenu.previous, "M5 5h2.5v14H5zM19 5v14L8.5 12z", !!player.previous)}
         {@render button("play", player.playing ? say.viewMenu.pause : say.viewMenu.play, player.playing ? "M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" : "M7 4l13 8-13 8z")}
         {@render button("next", say.viewMenu.next, "M16.5 5H19v14h-2.5zM5 5v14l10.5-7z", !!player.next)}
-        {@render button("pin", settings.playerOnHome ? say.shelves.unpin : say.shelves.pin, HOUSE)}
+        {@render button("pin", pinned ? say.shelves.unpin : say.shelves.pin, HOUSE)}
       </div>
       <div class="loud framed pane" class:focused={focus === "loud"} data-spot="loud" aria-label={say.common.volume}>
         <Speaker level={player.volume.level} />

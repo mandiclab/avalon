@@ -2202,7 +2202,7 @@
 <MiniPlayer
   games={gamesById}
   shown={cornerFree && (view === "home" || page !== null) && media.corner}
-  pinned={cornerFree && view === "home" && page === null && settings.playerOnHome}
+  home={cornerFree && view === "home" && page === null}
 />
 
 {#if viewMenu}

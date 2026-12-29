@@ -260,9 +260,12 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   igre) stoji omot (12vh), bez pina, ali **samo za muziku igara i addona**: svoja pesma sa računara je samo u levom meniju (Vuk, 2026-12-27). Za muziku igara: kad muzika krene, nežno se pojavi (izbledi i spusti se); kad prestane, nestane isto tako.
   Nova pesma ga na 4 s otvori sa naslovom; theme pesma piše samo "Theme song" i ime igre.
   **Plejer na Home po izboru** (Vuk, 2026-12-28: „da player može da se pinuje i bude na home screen kada se nešto pušta", „samo album art, ime pesme,
-  izvođač"): na istom mestu gore levo, samo na Home i samo dok nešto svira, stoje slika, ime i izvođač, i to za sve: svoju muziku, sajt u pozadini i muziku igara.
-  Ništa se na njemu ne bira i nema dugmadi. Kad se pauzira, ostane 4 s pa nestane. U početku je isključen. Kači se **kućicom u kartici plejera** u levom meniju (puna kućica: zakačen)
-  ili u Settings > Audio > **Player on Home**. Na strani igre sve ostaje kako je bilo. Kod: `MiniPlayer.svelte`.
+  izvođač"): na istom mestu gore levo, samo na Home i samo dok nešto svira, stoje slika, ime i izvođač.
+  **Muzika igara se kači posebno** (Vuk, 2026-12-29: „da mi bude pinovan kada pušta YouTube i muziku sa kompa, a neću kada pušta muziku iz igre”):
+  svoja muzika i sajtovi u Settings > Audio > **Player on Home**, a muzika igara (i addona) u Settings > Game Music > **Stay on Home**; oba su u početku
+  isključena. Kućica u levom meniju kači ono što je na kartici. Dok muzika igre nije zakačena, omot se ponaša kao pre (Corner player).
+  Ništa se na njemu ne bira i nema dugmadi. Kad se pauzira, ostane 4 s pa nestane. Kači se **kućicom u kartici plejera** u levom meniju (puna kućica: zakačen)
+  ili u Settings. Na strani igre sve ostaje kako je bilo. Kod: `MiniPlayer.svelte`.
   Levo od omota se na 4 s pojavi **Y** sa natpisom šta radi (Continue, pa Pause / Play),
   kad krene pesma i kad se pritisne Y, pa se skloni; samo izbledi i nestane na svom mestu.
   **Y** (C na tastaturi) bilo gde: muzika nastavlja gde god da odeš; Y opet pauzira, pa

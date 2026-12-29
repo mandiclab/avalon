@@ -46,6 +46,9 @@ export interface Player {
   close?: { label: string; run: () => void };
 }
 
+/** What pins one to the corner of Home: the music of the games apart from all the rest. */
+export const homePin = (id: Player["id"]) => (id === "games" ? "gameMusicOnHome" : "playerOnHome");
+
 export const SIGNS = {
   music: KIND.music.icon,
   // A game's case.

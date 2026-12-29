@@ -155,12 +155,13 @@
     // A record.
     icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M12 6a6 6 0 0 1 6 6",
   };
+  // The house of the Home tile with a note in it.
+  const HOUSE_NOTE = `${HOUSE}M13 15.8V9.8l2.4 1M13 15.8a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0z`;
   const playerOnHomeRow: Row = {
     key: "playerOnHome",
     name: say.settings.playerOnHome.name,
     description: say.settings.playerOnHome.about,
-    // The house of the Home tile with a note in it.
-    icon: `${HOUSE}M13 15.8V9.8l2.4 1M13 15.8a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0z`,
+    icon: HOUSE_NOTE,
   };
 
   const displayRows: Row[] = [
@@ -358,6 +359,12 @@
       description: say.gameMusic.corner.about,
       // A screen with a small cover top left, its lines beside it.
       icon: "M2.5 4.5h19v15h-19zM5.5 7.5h4v4h-4zM12 8.5h4.5M12 10.5h3",
+    },
+    {
+      key: "gameMusicOnHome",
+      name: say.gameMusic.onHome.name,
+      description: say.gameMusic.onHome.about,
+      icon: HOUSE_NOTE,
     },
   ];
 
