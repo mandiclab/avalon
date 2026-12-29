@@ -1104,6 +1104,8 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
     jezika; ako u nekom jeziku fali, avalon ne može ni da se napravi. Nov jezik je nov fajl i jedan red u `index.ts`.
   - Addon može u `addon.json` (`languages`) da kaže svoj opis i imena podešavanja na drugom jeziku.
 - Ime se svuda piše malim slovima: **avalon** (prozor, aplikacija, dokumenti).
+- **Znak i ikonica** (Vuk, 2026-12-29): "Sečivo", A od dve oštrice i planeta između njih. Do 64 px je posebna ravna sličica, od 128 px slika sa svetlom.
+  To je ikonica programa; u samom avalonu znaka nema nigde.
 - **avalon tema** (opcija "Magla"): tamno teget-plava pozadina sa tri velika meka
   svetla (plavo, cijan, ljubičasto) koja veoma sporo plutaju. Stoji iza svih ekrana:
   vidi se na početnom ekranu kad nije izabrana igra (kocke i Home), u

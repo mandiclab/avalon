@@ -15,6 +15,8 @@ mod front;
 mod gallery;
 mod game_music;
 mod game_window;
+#[cfg(windows)]
+mod icon;
 mod layers;
 mod log;
 mod manual;
@@ -318,6 +320,10 @@ fn main() {
                 window = window.initialization_script(script);
             }
             let main = window.build()?;
+            #[cfg(windows)]
+            if let Ok(window) = main.hwnd() {
+                let _ = icon::wear(windows::Win32::Foundation::HWND(window.0));
+            }
             screens::watch(app.handle(), &main);
             log::watch(&main);
 
