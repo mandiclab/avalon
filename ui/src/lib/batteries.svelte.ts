@@ -2,6 +2,7 @@
 // tell: over Bluetooth a DualSense does so only as a full PlayStation controller.
 
 import { padBatteries, type Charge } from "./input";
+import { cursors } from "./cursors.svelte";
 import { stage } from "./stage.svelte";
 
 const LOW = 20;
@@ -18,6 +19,8 @@ export function batteryWatch(): { readonly all: Charge[] } {
   let all = $state.raw<Charge[]>([]);
   $effect(() => {
     if (stage.away || !stage.front) return;
+    // At once when one comes or goes.
+    void cursors.there;
     const read = () =>
       padBatteries().then(
         (told) => {

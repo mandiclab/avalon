@@ -1055,6 +1055,11 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
     **Only with others** (Vuk, 2026-12-27: „glupo mi je kad sam sam"): uključeno, dok je to jedini povezan kontroler nema ni boje, ni
     izgleda okvira, ni boje na biseru touchpada, samo obično belo svetlo na izabranom; čim se poveže još jedan (ili telefon kao igrač), sve se
     vrati. Početno je ugašeno, a svetlo na samom džojstiku ne dira (ono ima svoj prekidač).
+    **I oni koji nisu povezani su tu, u sivom** (Vuk, 2026-12-29): svaki koji je bio povezan otkad to postoji ostaje u spisku sa „Not connected", pa mu se ime,
+    boja i ostalo menjaju i bez paljenja. **Dugme sa tri crte: Hide** (Vuk: „ako neka aplikacija simulira kontroler") sakrije ga svuda u avalonu: ne vidi se među
+    baterijama, ne broji se kao igrač, ne pomera kursor. Ostaje samo ovde, na dnu spiska kao „Hidden", i isto dugme ga vraća (**Show again**). Igre ga i dalje vide.
+    Jedini povezan ne može da se sakrije, a sakriven koji je jedini povezan proradi čim se na njemu nešto pritisne: tako niko ne ostane bez kontrolera ako
+    pravi i izmišljen nose isto ime (Xbox 360 kontroleri nemaju svoj broj, pa se pamte po imenu). Uz ime i boju se pamti i koji je model (`was` u `cursors.svelte.ts`).
     Pamti se za svaki kontroler zauvek, po njegovom serijskom broju (čuva se samo otisak, ne broj). Izabrana boja važi i kad je
     kontroler sam, i za okvir i za svetlo; bela je kao da ništa nije izabrano. Kutija dobije okvir samo kad je u boji ili kad ih je više.
 - **Telefon kao daljinski** (Vuk, 2026-12-25): kamerom se pročita kod sa TV-a i u telefonu se otvori strana koju daje sam avalon. Ništa

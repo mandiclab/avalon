@@ -12,7 +12,7 @@ mod touch;
 mod wake;
 
 use std::{
-    collections::{HashMap, VecDeque},
+    collections::{HashMap, HashSet, VecDeque},
     marker::PhantomData,
     time::{Duration, Instant},
 };
@@ -34,6 +34,17 @@ pub enum Family {
     Steam,
     /// None at all: see [`Pads::plug`].
     Phone,
+}
+
+/// Which one it is of those that look different.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Model {
+    Ps3,
+    Ps4,
+    Ps5,
+    Xbox360,
+    XboxOne,
+    XboxSeries,
 }
 
 /// The buttons, each a bit of [`State::buttons`] with this number: the order of
@@ -144,6 +155,8 @@ pub struct Pad {
     pub key: String,
     pub name: String,
     pub family: Family,
+    /// None: another, or it does not tell.
+    pub model: Option<Model>,
     pub state: State,
     /// Unknown for some, and for a PlayStation one over Bluetooth until it speaks in full.
     pub battery: Option<Battery>,
@@ -203,8 +216,14 @@ impl Pad {
 
 pub struct Pads {
     pads: Vec<Pad>,
+    /// Those their users do not want here (another program's, made up): as if they were not connected.
+    aside: Vec<Pad>,
+    /// What those are known by for good.
+    hidden: HashSet<String>,
     known: HashMap<String, u32>,
     full: bool,
+    /// Some were hidden, or shown again, since they were last read.
+    moved: bool,
     /// Where their users are the touchpads need no press (see wake.rs).
     awake: bool,
     /// SDL is spoken to from one thread only.
@@ -217,8 +236,11 @@ impl Pads {
         sdl::start()?;
         Ok(Self {
             pads: Vec::new(),
+            aside: Vec::new(),
+            hidden: HashSet::new(),
             known: HashMap::new(),
             full: false,
+            moved: false,
             awake: false,
             _here: PhantomData,
         })
@@ -228,26 +250,30 @@ impl Pads {
     pub fn read(&mut self) -> bool {
         let there = sdl::update();
         let before = self.pads.len();
-        self.pads.retain(|pad| {
+        let stays = |pad: &Pad| {
             (pad.from.handle())
                 .is_none_or(|handle| there.contains(&handle.instance()) && handle.connected())
-        });
+        };
+        self.pads.retain(stays);
+        self.aside.retain(stays);
         let mut changed = self.pads.len() != before;
         let now = Instant::now();
         let mut came = false;
         for instance in there {
             let known = |pad: &Pad| pad.from.handle().is_some_and(|h| h.instance() == instance);
-            if self.pads.iter().any(known) {
+            if self.pads.iter().chain(&self.aside).any(known) {
                 continue;
             }
             if let Some(handle) = sdl::Handle::open(instance) {
                 let id = self.number(&handle.identity());
                 let key = self.key(&handle.lasting());
-                self.pads.push(Pad {
+                let hidden = self.hidden.contains(&key);
+                let pad = Pad {
                     id,
                     key,
                     name: handle.name(),
                     family: handle.family(),
+                    model: handle.model(),
                     state: State::default(),
                     battery: None,
                     wireless: handle.wireless(),
@@ -259,11 +285,25 @@ impl Pads {
                     fingers: touch::Follower::default(),
                     wake: wake::Wake::default(),
                     from: Origin::Controller(handle),
-                });
-                came = true;
+                };
+                if hidden {
+                    self.aside.push(pad);
+                } else {
+                    self.pads.push(pad);
+                    came = true;
+                }
             }
         }
-        changed |= came;
+        // The only one there is, and pressed: somebody holds it, whatever was
+        // chosen for one that is known by the same name.
+        let held = |pad: &Pad| (pad.from.handle()).is_some_and(|handle| handle.state().pushed());
+        if self.pads.is_empty()
+            && let Some(at) = self.aside.iter().position(held)
+        {
+            self.pads.push(self.aside.swap_remove(at));
+            came = true;
+        }
+        changed |= came | std::mem::take(&mut self.moved);
         for pad in &mut self.pads {
             // One is often turned on (or paired) in place of the one held until now.
             if came {
@@ -299,6 +339,17 @@ impl Pads {
         changed
     }
 
+    /// These are not wanted, by what they are known by for good; any other is wanted (again).
+    pub fn hide(&mut self, hidden: HashSet<String>) {
+        if hidden == self.hidden {
+            return;
+        }
+        let all = self.pads.drain(..).chain(self.aside.drain(..));
+        (self.aside, self.pads) = all.partition(|pad| hidden.contains(&pad.key));
+        self.hidden = hidden;
+        self.moved = true;
+    }
+
     /// Their users have gone to another place in avalon, or to another window:
     /// a touchpad that did not lead there sleeps until it is pressed.
     pub fn new_place(&mut self) {
@@ -326,7 +377,7 @@ impl Pads {
         loop {
             let next = self.known.len() as u32;
             let id = *self.known.entry(identity.clone()).or_insert(next);
-            if self.pads.iter().all(|pad| pad.id != id) {
+            if (self.pads.iter().chain(&self.aside)).all(|pad| pad.id != id) {
                 return id;
             }
             identity.push('+');
@@ -339,7 +390,7 @@ impl Pads {
         let mut lasting = lasting.to_owned();
         loop {
             let key = trace(&lasting);
-            if self.pads.iter().all(|pad| pad.key != key) {
+            if (self.pads.iter().chain(&self.aside)).all(|pad| pad.key != key) {
                 return key;
             }
             lasting.push('+');
@@ -359,6 +410,7 @@ impl Pads {
             key: self.key(key),
             name,
             family: Family::Phone,
+            model: None,
             state: State::default(),
             battery: None,
             wireless: true,
@@ -481,6 +533,7 @@ impl Pads {
 impl Drop for Pads {
     fn drop(&mut self) {
         self.pads.clear();
+        self.aside.clear();
         sdl::stop();
     }
 }
@@ -495,7 +548,10 @@ fn trace(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use std::{collections::HashMap, marker::PhantomData};
+    use std::{
+        collections::{HashMap, HashSet},
+        marker::PhantomData,
+    };
 
     use super::{Pads, Row, State};
 
@@ -518,6 +574,9 @@ mod tests {
         // SDL was not started, so no controller of this computer's is among them.
         let mut pads = Pads {
             pads: Vec::new(),
+            aside: Vec::new(),
+            hidden: HashSet::new(),
+            moved: false,
             known: HashMap::new(),
             full: false,
             awake: false,

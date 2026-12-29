@@ -17,7 +17,7 @@
 import { withSound } from "./audio";
 import { emit, isDirection, listener, type Direction, type Input } from "./input/actions";
 import { usedPad } from "./input/haptics";
-import { padBatteries, type Charge, type Pad } from "./input/pads";
+import { PAD_MODELS, padBatteries, type Charge, type Pad } from "./input/pads";
 import { say } from "./lang";
 import { onBeat } from "./pace";
 import type { Lamp } from "./padLight";
@@ -42,6 +42,10 @@ export type Frame = (typeof FRAMES)[number];
 
 /** What was chosen for a controller; whatever was not goes by its place among the players. */
 export interface Chosen {
+  /** What it is, from when it was last here: it can be known while it is away. */
+  was?: Was;
+  /** It is as if it was never connected: one that another program makes up. */
+  hidden?: true;
   name?: string;
   colour?: Colour;
   frame?: Frame;
@@ -50,6 +54,9 @@ export interface Chosen {
   /** Its cursor is its own only in company: while no other controller is connected, it is as if nothing was chosen. */
   company?: true;
 }
+
+export type Was = Pick<Charge, "name" | "family" | "model">;
+const FAMILIES = ["xbox", "playstation", "steam"];
 
 /** One cursor as it is drawn. */
 export interface Cursor {
@@ -70,9 +77,11 @@ function load(): Record<string, Chosen> {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, Chosen>;
     return Object.fromEntries(
-      Object.entries(saved).map(([key, { name, colour, frame, dark, company }]) => [
+      Object.entries(saved).map(([key, { was, hidden, name, colour, frame, dark, company }]) => [
         key,
         {
+          ...(typeof was?.name === "string" && FAMILIES.includes(was.family) && { was: { name: was.name, family: was.family, model: PAD_MODELS.find((model) => model === was.model) ?? null } }),
+          ...(hidden && { hidden }),
           ...(typeof name === "string" && name && { name }),
           ...(colour && colour in COLOURS && { colour }),
           ...(frame && FRAMES.includes(frame) && { frame }),
@@ -103,6 +112,19 @@ let guests = $state.raw<number[]>([]);
 let places = $state.raw(new Map<string, string>());
 
 export const chosenFor = (key: string): Chosen => kept[key] ?? {};
+
+/** Those that are not wanted, by their keys. */
+export const hiddenPads = (): string[] => Object.keys(kept).filter((key) => kept[key].hidden);
+
+/** Every controller that was ever here, but a phone. */
+export const knownPads = (): { key: string; was: Was }[] => Object.entries(kept).flatMap(([key, { was }]) => (was ? [{ key, was }] : []));
+
+function remember(all: Charge[]): void {
+  for (const { key, name, family, model } of all) {
+    const was = { name, family, model };
+    if (family !== "phone" && JSON.stringify(kept[key]?.was) !== JSON.stringify(was)) choose(key, "was", was);
+  }
+}
 
 /** Chooses something for a controller; undefined takes it back. */
 export function choose<K extends keyof Chosen>(key: string, what: K, value: Chosen[K]): void {
@@ -244,7 +266,10 @@ export function seePads(pads: readonly Pad[], now: number): void {
   if (pads.length > 0 && ids !== asked) {
     asked = ids;
     padBatteries().then(
-      (told) => (there = told),
+      (told) => {
+        there = told;
+        remember(told);
+      },
       () => (asked = ""),
     );
   }

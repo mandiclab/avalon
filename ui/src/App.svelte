@@ -18,7 +18,7 @@
   import { addCube, inMenu, removeCube, type MenuCube } from "./lib/menuCubes.svelte";
   import { noteFailure } from "./lib/failures";
   import { fresh } from "./lib/fresh";
-  import { cursorOf, cursors, ownLights } from "./lib/cursors.svelte";
+  import { cursorOf, cursors, hiddenPads, ownLights } from "./lib/cursors.svelte";
   import { dressPads, input, newPlace, onContinue, onMedia, onMenu, onSearch, startInput } from "./lib/input";
   import { command, heard, media, tagsOf, type Tags } from "./lib/media.svelte";
   import type { ArtworkKind, Game, GameBoxes, GameId, Manage, Manual, Playing, Profile, Screen, Shelf } from "./lib/types";
@@ -363,13 +363,13 @@
     if (aside) return;
     const { padLight, fullPads: full, padRow: row, padRowStrength: strength, touchpad: awake } = settings;
     const touchpad = { avalon: awake.includes("avalon"), browser: awake.includes("browser"), films: awake.includes("films"), mouse: awake.includes("mouse") };
-    const lights = ownLights();
+    const [lights, hidden] = [ownLights(), hiddenPads()];
     const own = padLight && settings.padOwn ? ownLamp(settings.padColour) : null;
     const [game, theme] = [lampGame, themeById(settings.theme)];
     let old = false;
     const settle = setTimeout(async () => {
       const lamp = !padLight ? null : own ? own : game ? await gameLamp(game) : themeLamp(theme);
-      if (!old) dressPads({ light: lamp, own: lights, full, row, strength, touchpad });
+      if (!old) dressPads({ light: lamp, own: lights, hidden, full, row, strength, touchpad });
     }, own ? LAMP_MIX_MS : LAMP_SETTLE_MS);
     return () => {
       old = true;

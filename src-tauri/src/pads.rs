@@ -7,7 +7,7 @@
 //! own page sleeps then, and the button is answered from here.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{
         Mutex, OnceLock, PoisonError,
         mpsc::{self, Receiver, RecvTimeoutError, Sender},
@@ -16,7 +16,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use avalon_pads::{Battery, Button, Family, Pad, Pads, Row, State, Strength};
+use avalon_pads::{Battery, Button, Family, Model, Pad, Pads, Row, State, Strength};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::{
@@ -59,6 +59,8 @@ pub struct Charge {
     pub key: String,
     name: String,
     pub family: &'static str,
+    /// Which one it is; none: another, or it does not tell.
+    model: Option<&'static str>,
     /// 0 to 100; none: it does not say.
     percent: Option<u8>,
     charging: bool,
@@ -112,6 +114,8 @@ pub struct Dress {
     light: Option<[u8; 3]>,
     /// Those with a colour of their own, by their ids.
     own: HashMap<u32, OwnLight>,
+    /// Those that are as if they were not connected, by their keys.
+    hidden: HashSet<String>,
     /// A PlayStation one over Bluetooth may be had to speak in full (see avalon-pads).
     full: bool,
     /// What the white row of a DualSense shows, and how bright.
@@ -420,7 +424,10 @@ fn follow(app: &AppHandle, mut pads: Pads, asked: &Receiver<Task>) {
                     browsing = now;
                     pads.new_place();
                 }
-                Task::Dress(wanted) => dress = Some(wanted),
+                Task::Dress(mut wanted) => {
+                    pads.hide(std::mem::take(&mut wanted.hidden));
+                    dress = Some(wanted);
+                }
                 Task::Plug { key, name, number } => {
                     let _ = number.send(pads.plug(&key, name));
                     phones_changed = true;
@@ -549,6 +556,7 @@ impl Charge {
             key: pad.key.clone(),
             name: pad.name.clone(),
             family: family(pad.family),
+            model: pad.model.map(model),
             percent: pad.battery.map(|battery| battery.percent),
             charging: pad.battery.is_some_and(|battery| battery.charging),
             wired: !pad.wireless,
@@ -566,6 +574,17 @@ fn family(family: Family) -> &'static str {
         Family::PlayStation => "playstation",
         Family::Steam => "steam",
         Family::Phone => "phone",
+    }
+}
+
+fn model(model: Model) -> &'static str {
+    match model {
+        Model::Ps3 => "ps3",
+        Model::Ps4 => "ps4",
+        Model::Ps5 => "ps5",
+        Model::Xbox360 => "xbox360",
+        Model::XboxOne => "xboxone",
+        Model::XboxSeries => "xboxseries",
     }
 }
 

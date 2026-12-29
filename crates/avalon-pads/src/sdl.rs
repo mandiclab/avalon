@@ -8,7 +8,7 @@ use std::{
 use sdl3_sys::everything::*;
 
 use crate::{
-    Battery, Button, Family, Row, State, Strength,
+    Battery, Button, Family, Model, Row, State, Strength,
     touch::{Fingers, Touch},
 };
 
@@ -158,6 +158,34 @@ impl Handle {
             SDL_GAMEPAD_TYPE_STEAM => Family::Steam,
             _ => Family::Xbox,
         }
+    }
+
+    /// Which one it is, where that is known.
+    pub fn model(&self) -> Option<Model> {
+        /// Microsoft's before the Series ones; SDL has one word for both.
+        const ONES: [u16; 10] = [
+            0x02d1, 0x02dd, 0x02e0, 0x02e3, 0x02ea, 0x02fd, 0x0b00, 0x0b05, 0x0b20, 0x0b22,
+        ];
+        Some(match unsafe { SDL_GetRealGamepadType(self.pad) } {
+            SDL_GAMEPAD_TYPE_PS3 => Model::Ps3,
+            SDL_GAMEPAD_TYPE_PS4 => Model::Ps4,
+            SDL_GAMEPAD_TYPE_PS5 => Model::Ps5,
+            SDL_GAMEPAD_TYPE_XBOX360 => Model::Xbox360,
+            SDL_GAMEPAD_TYPE_XBOXONE => {
+                let (vendor, product) = unsafe {
+                    (
+                        SDL_GetGamepadVendor(self.pad),
+                        SDL_GetGamepadProduct(self.pad),
+                    )
+                };
+                if vendor == 0x045e && ONES.contains(&product) {
+                    Model::XboxOne
+                } else {
+                    Model::XboxSeries
+                }
+            }
+            _ => return None,
+        })
     }
 
     /// One that starts out simple over Bluetooth.
@@ -381,6 +409,35 @@ mod tests {
         }
         let (changed, ours) = read(&mut pads);
         assert!(changed && ours.is_none());
+
+        // One put away does nothing here, until it is the only one and pressed.
+        let (hidden, stick) = attach(0x045e, 0x02ea);
+        pads.read();
+        let ours = |pads: &crate::Pads| {
+            (pads.all().iter())
+                .find(|pad| pad.from.handle().is_some_and(|h| h.instance() == hidden))
+                .map(|pad| (pad.key.clone(), pad.model))
+        };
+        let (key, model) = ours(&pads).expect("it came");
+        assert_eq!(model, Some(Model::XboxOne));
+        pads.hide([key.clone()].into());
+        assert!(pads.read() && ours(&pads).is_none());
+        assert!(!pads.read() && ours(&pads).is_none());
+        if pads.all().is_empty() {
+            unsafe { SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_SOUTH.0, true) };
+            pads.read();
+            pads.read();
+            assert!(ours(&pads).is_some());
+        }
+        pads.hide([].into());
+        pads.read();
+        assert_eq!(ours(&pads), Some((key, model)));
+        // SAFETY: as above.
+        unsafe {
+            SDL_CloseJoystick(stick);
+            SDL_DetachVirtualJoystick(hidden);
+        }
+        pads.read();
 
         // Steam's own, the new one.
         attach(0x28de, 0x1302);

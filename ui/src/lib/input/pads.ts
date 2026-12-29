@@ -136,6 +136,8 @@ export interface Dress {
   light: [number, number, number] | null;
   /** Those with a colour of their own, by their numbers: while only one is there, and while two or more play; null: as if they had none. */
   own: Record<number, { alone: [number, number, number] | null; together: [number, number, number] | null }>;
+  /** By their keys, those that are as if they were not connected. */
+  hidden: string[];
   /** A PlayStation one over Bluetooth may speak in full. */
   full: boolean;
   row: (typeof PAD_ROWS)[number];
@@ -148,12 +150,18 @@ export function dressPads(dress: Dress): void {
   invoke("pads_dress", { dress }).catch(() => {});
 }
 
+/** Those that look different, each with a drawing of its own. */
+export const PAD_MODELS = ["ps3", "ps4", "ps5", "xbox360", "xboxone", "xboxseries"] as const;
+export type PadModel = (typeof PAD_MODELS)[number];
+
 export interface Charge {
   id: number;
   /** It is known by this for good. */
   key: string;
   name: string;
   family: PadFamily;
+  /** Null: another, or it does not tell. */
+  model: PadModel | null;
   /** 0 to 100; null: it does not tell. */
   percent: number | null;
   charging: boolean;

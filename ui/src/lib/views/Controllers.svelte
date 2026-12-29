@@ -10,7 +10,7 @@
   import PadSign from "../components/PadSign.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import Switch from "../components/Switch.svelte";
-  import { choose, chosenFor, COLOUR_NAMES, colourOf, COLOURS, cursorOf, cursors, FRAMES } from "../cursors.svelte";
+  import { choose, chosenFor, COLOUR_NAMES, colourOf, COLOURS, cursorOf, cursors, FRAMES, knownPads } from "../cursors.svelte";
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
   import { surface } from "../motion";
@@ -19,7 +19,9 @@
 
   // What each controller has of its own: the name, the colour and the look of
   // its cursor, whether that shows also while it is alone, and whether its light takes that colour. Under it is how that
-  // looks round a game. It opens at the one in hand; the bumpers go to the others.
+  // looks round a game. It opens at the one in hand; the bumpers go to the others,
+  // also to those that were here once and are away now, in grey. One that another
+  // program makes up can be hidden: then it is nowhere but here, last in the list.
   interface Props {
     /** Some of these stand in the picture. */
     games: Game[];
@@ -32,13 +34,32 @@
   const SHOWN = 5;
 
   const charges = batteryWatch();
-  let picked = $state<number | null>(null);
-  const pads = $derived(charges.all);
-  const pad = $derived(pads.find(({ id }) => id === (picked ?? cursors.lead?.id)) ?? pads[0]);
-  const cursor = $derived(pad && cursorOf(pad.id));
-  const colour = $derived(pad ? colourOf(pad.id) : "white");
+  let picked = $state<string | null>(null);
+  const isHidden = (key: string) => chosenFor(key).hidden === true;
+  const here = $derived(charges.all.filter(({ key }) => !isHidden(key)));
+  /** Those that are connected, those that are not, the hidden ones. */
+  const pads = $derived([
+    ...here.map((charge) => ({ ...charge, here: true })),
+    ...knownPads()
+      .filter(({ key }) => !here.some((one) => one.key === key))
+      .map(({ key, was }) => ({ ...was, key, id: -1, percent: null, charging: false, here: false }))
+      .sort((one, other) => +isHidden(one.key) - +isHidden(other.key)),
+  ]);
+  type One = (typeof pads)[number];
+  const pad = $derived(pads.find(({ key }) => key === picked) ?? pads.find(({ id }) => id === cursors.lead?.id) ?? pads[0]);
+  /** One that is away has no place among the players: it goes by what was chosen, or by what it is. */
+  const colourFor = (one: One) => (one.here ? colourOf(one.id) : (chosenFor(one.key).colour ?? "white"));
+  const looks = (one: One) => (one.here ? cursorOf(one.id) : { id: -1, colour: COLOURS[colourFor(one)].screen, frame: chosenFor(one.key).frame ?? "line", name: chosenFor(one.key).name ?? one.name });
+  const about = (one: One) => (one.here ? one.name + (one.percent === null ? "" : ` · ${one.percent}%`) : isHidden(one.key) ? say.controllers.hidden : say.controllers.away);
+  /** So many are in the list at once; it goes along with the chosen one. */
+  const LISTED = 5;
+  const first = $derived(Math.max(0, Math.min(pads.indexOf(pad) - LISTED + 2, pads.length - LISTED)));
+  const cursor = $derived(pad && looks(pad));
+  const colour = $derived(pad ? colourFor(pad) : "white");
   /** The colours nobody else has chosen. */
-  const free = $derived(COLOUR_NAMES.filter((one) => one === colour || !pads.some((other) => other.id !== pad?.id && chosenFor(other.key).colour === one)));
+  const free = $derived(COLOUR_NAMES.filter((one) => one === colour || !pads.some(({ key }) => key !== pad?.key && !isHidden(key) && chosenFor(key).colour === one)));
+  /** The only one there is stays: it may be the one in hand. */
+  const canHide = $derived(pad && pad.family !== "phone" && (!pad.here || here.length > 1));
 
   const ROWS = $derived([
     { key: "name", ...say.controllers.name },
@@ -72,7 +93,7 @@
       case "next": {
         const next = pads[pads.indexOf(pad) + (action === "next" ? 1 : -1)];
         if (!next) return cue("bump");
-        picked = next.id;
+        picked = next.key;
         return;
       }
       case "up":
@@ -87,11 +108,23 @@
         return change(action === "left" ? -1 : 1, false);
       case "confirm":
         return change(1, true);
+      case "options":
+        return hide();
       case "back":
         return onBack();
       default:
         cue("bump");
     }
+  }
+
+  /** It is hidden, or it is here again. */
+  function hide() {
+    if (!canHide) return cue("bump");
+    const hidden = !isHidden(pad.key);
+    cue(hidden ? "toggleOff" : "toggleOn");
+    // It goes to its new place in the list, and stays chosen.
+    picked = pad.key;
+    choose(pad.key, "hidden", hidden || undefined);
   }
 
   /** A takes the next one, round and round; to the sides it ends. */
@@ -142,6 +175,7 @@
     hints={[
       row.key === "name" || row.key === "light" || row.key === "company" ? { button: "confirm", label: row.key === "name" ? say.controllers.write : say.settings.toggle } : { button: "move", label: row.name },
       ...(pads.length > 1 ? [{ button: "bumpers" as const, label: say.controllers.others }] : []),
+      ...(canHide ? [{ button: "options" as const, label: isHidden(pad.key) ? say.controllers.unhide : say.controllers.hide }] : []),
       { button: "back", label: say.common.back },
     ]}
   />
@@ -150,13 +184,13 @@
 {#if pad}
   <main style:--own={cursor.colour}>
     <ul class="pads">
-      {#each pads as one (one.id)}
-        {@const { name, colour } = cursorOf(one.id)}
-        <li class:chosen={one === pad} {@attach does(() => (picked = one.id))} style:--own={colour}>
+      {#each pads.slice(first, first + LISTED) as one (one.key)}
+        {@const { name, colour } = looks(one)}
+        <li class:chosen={one === pad} class:away={!one.here} {@attach does(() => (picked = one.key))} style:--own={colour}>
           <span class="sign"><PadSign kind={one.family} percent={one.percent} charging={one.charging} /></span>
           <div>
             <b>{name}</b>
-            <small>{one.name}{one.percent === null ? "" : ` · ${one.percent}%`}</small>
+            <small>{about(one)}</small>
           </div>
         </li>
       {/each}
@@ -303,6 +337,11 @@
     --pad: 4.4vh;
     display: flex;
     color: var(--own);
+  }
+
+  .away .sign,
+  .away b {
+    color: rgb(244 244 245 / 0.4);
   }
 
   .pads div {
