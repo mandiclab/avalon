@@ -37,6 +37,13 @@ export interface SceneGame {
   perfect: boolean;
 }
 
+/** A scene (a page's URL) with the games it shows, in order, and which one is chosen (-1: none). */
+export interface ShownScene {
+  scene: string;
+  games: SceneGame[];
+  chosen: number;
+}
+
 export const stage = $state<{
   shelf: ShelfArea | null;
   /** The row has stepped down so the scene can be explored. */
@@ -78,7 +85,9 @@ export const stage = $state<{
   scene: string | null;
   /** For a scene that shows them: the games of the shelf it stands behind, in order, and which one the cursor is on
       (-1: none). They keep the scene they are for, so one on its way out is never told of the next shelf. */
-  sceneGames: { scene: string; games: SceneGame[]; chosen: number } | null;
+  sceneGames: ShownScene | null;
+  /** The scene the starting game's box brings, which shows instead of avalon's own until the game comes up; null: avalon's. */
+  startScene: ShownScene | null;
   /** That scene is there (or coming in): it covers avalon's own. */
   sceneShows: boolean;
   /** Nothing of avalon's theme is seen: avalon is away, the theme is covered or one picture behind another screen, or a game's art or a shelf's scene is whole in front of it. */
@@ -87,4 +96,4 @@ export const stage = $state<{
   journey: Saver | null;
   /** The scene lights up as avalon wakes and goes out as it goes away. */
   power: Power;
-}>({ shelf: null, exploring: false, find: null, game: null, card: null, artShows: false, focus: null, page: null, starting: null, quiet: false, away: false, covered: false, front: true, look: "clear", softened: false, settled: false, sheet: null, filmShows: false, scene: null, sceneGames: null, sceneShows: false, resting: false, journey: null, power: "booting" });
+}>({ shelf: null, exploring: false, find: null, game: null, card: null, artShows: false, focus: null, page: null, starting: null, quiet: false, away: false, covered: false, front: true, look: "clear", softened: false, settled: false, sheet: null, filmShows: false, scene: null, sceneGames: null, startScene: null, sceneShows: false, resting: false, journey: null, power: "booting" });

@@ -182,6 +182,10 @@ Only `id` and `name` are needed.
   unlocked (never which game it is); `chosen` is the place of the one the
   cursor is on, -1 for none. A scene on its way out keeps its own shelf's
   games; it is never told of the next one's.
+  A game that stands in the theme's box also **starts** in its scene: the shelves go, "starting game" is written at
+  the foot of the screen, and the message carries `starting: true` until the game comes up or the user stops
+  waiting. `chosen` is that game then. A scene that takes no notice stays as it is; one that does may use the
+  whole screen, but for the line of words. When it ends, go back softly while `shown`, and at once while not.
 - `art`: how strongly the chosen game's own art shows over the scene, 0 to 1
   (1 unless given).
 - `case`: the box; plain covers without it. Every length is in millimetres.

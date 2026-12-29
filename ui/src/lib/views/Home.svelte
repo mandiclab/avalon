@@ -28,7 +28,7 @@
   import { columnAt, COVER_VH, FACING_ROOM, firstSeen, frontWidth, lengthOf, opening, shelfRow, SPINE_GAP, type ShelfRow } from "../shelfRow";
   import { boxWidth, CASES, type Case, type ShelfTheme } from "../shelfThemes.svelte";
   import { stage } from "../stage.svelte";
-  import { isPerfect } from "../stats";
+  import { sceneGame } from "../stats";
   import type { Game, GameId } from "../types";
 
   interface Props {
@@ -421,7 +421,7 @@
     const shelf = pinned.find((pin) => pin.id === sceneShelf);
     if (!shelf) return null;
     const own = shelf.id === pinnedShelf?.id ? lane : shelf.games;
-    return own.map((game) => ({ hours: (game.playtime ?? 0) / 60, perfect: isPerfect(game) }));
+    return own.map(sceneGame);
   });
   $effect(() => {
     if (!sceneTheme?.scene || !sceneGames) return;

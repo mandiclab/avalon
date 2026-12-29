@@ -540,6 +540,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     ona bledi, ostaje joj ono što je imala, nikad igre shelfa na koji se prešlo.
   - **Pozadina teme** zameni sliku igre dok je kursor na igrama tog shelfa, a ime teme stoji desno iznad reda.
     Na strani igre je slika igre, kao i uvek. Meni, slova i sve ostalo ostaju avalonovi.
+  - **Igra se pali u pozadini svoje kutije** (Vuk, 2026-12-29), a ne u svemiru: polica nestane, scena teme ostane i dobije `starting`
+    (ADDONS.md), pa sama pokaže da igra kreće. "starting game" je isti, na istom mestu; nema logoa, kutije ni diska. Važi kutija same igre;
+    bez nje kutija shelfa sa kog je otvorena; a otvorena sa glavnog reda ili iz feeda, prvi njen shelf koji ima temu.
+    Bez kutije, ili u kutiji bez pozadine (Cases), kreće u svemiru kao i do sada. Scena kojoj treba da se učita dođe preko svemira.
   - Strana igre otvorena sa tog shelfa ima istu kutiju umesto omota.
   - **Kutija za svaku igru posebno** (Vuk, 2026-12-28): u Library, u opcijama igre, **Game box**, pa spisak svih kutija. Može i
     na igri pinovanog shelfa na Home. Kutija igre je jača od teme shelfa i ide sa njom na svaki shelf; "Same as the shelf" je
@@ -1406,4 +1410,6 @@ Važi za svaku novu stvar. Optimizacija nikad ne menja dogovoren izgled i ponaš
 - Svetlo na izabranom (2026-12-26, 1080p na 165 Hz, RX 6600, proba): dok miruje ne košta ništa, a u brzom kretanju kroz igre i feed oko
   3 % grafičke više nego beli okvir (red igara sa oko 9 na oko 11 %, feed sa 15 na 17 %), bez ijedne preskočene slike. Pomeranje senke i brže gašenje nisu merljivo pomogli.
   Kad svetlo počne da se njiše (2026-12-28, 1080p na 60 Hz, RX 6600, proba): na Home i na igri nema merljive razlike, a u Settings, gde inače sve miruje, oko 1 %.
+  Pokretanje igre u pozadini njene konzole (2026-12-29, RX 6600, proba): slika pozadine košta isto kao iza shelfa (svih devet, najviše 0,22 ms),
+  a ceo ekran u 1080p na 60 Hz 4 do 7 % na High i oko 3,5 % na Low, koliko i shelf pre toga; u 4K najteža (prvi Xbox) oko 8 %.
   Ako nova stvar ovo primetno podigne, nije gotova.

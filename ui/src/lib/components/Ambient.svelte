@@ -21,12 +21,12 @@
 
   // A game's art, a film's, a shelf's scene or a saver covers the whole theme once it has faded in:
   // behind it nothing of the theme moves or is even drawn, and it is back the
-  // moment that starts to leave (or a game starts, the quiet screen comes, or avalon goes away: then
-  // the theme shows alone).
+  // moment that starts to leave (or a game starts without a scene of its own, the quiet screen comes, or
+  // avalon goes away: then the theme shows alone).
   let behind = $state(false);
   $effect(() => {
-    const alone = stage.starting || stage.journey === "space" || stage.journey === "music" || stage.power === "exit" || stage.power === "restart" || stage.power === "shutdown";
-    const art = stage.artShows || stage.filmShows;
+    const alone = (stage.starting && !stage.startScene) || stage.journey === "space" || stage.journey === "music" || stage.power === "exit" || stage.power === "restart" || stage.power === "shutdown";
+    const art = !stage.starting && (stage.artShows || stage.filmShows);
     const saver = stage.journey !== null;
     behind = false;
     if (alone || !(saver || art || stage.sceneShows)) return;

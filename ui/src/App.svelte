@@ -85,9 +85,9 @@
   import { boxThemes, shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { SHADE } from "./lib/sheet";
   import { themeById, tileFill } from "./lib/themes";
-  import { stage, type GoingAway, type Power } from "./lib/stage.svelte";
+  import { stage, type GoingAway, type Power, type ShownScene } from "./lib/stage.svelte";
   import { suited } from "./lib/strength";
-  import { perfectGames, totalHours } from "./lib/stats";
+  import { perfectGames, sceneGame, totalHours } from "./lib/stats";
   import { getUpdate, lookNowAndThen, putUpdate, updates } from "./lib/updates.svelte";
   import { played } from "./lib/versions";
 
@@ -126,6 +126,8 @@
   // A game starting: only the scene shows until the game comes up in front...
   let starting = $state.raw<Game | null>(null);
   let lastStarted: Game | null = null;
+  /** The shelf it was opened on, if on one. */
+  let startedOn: string | null = null;
   // ...and then it is being played, avalon behind it, until it closes.
   let playing = $state(false);
   // The game running behind avalon (the overlay's Go to avalon leaves it there), if one is.
@@ -204,6 +206,21 @@
   /** What a game stands in on a shelf that wears `theme` (its id): its own box, or else the shelf's. */
   const boxIn = (theme: string | null) => (game: Game): Case | null =>
     shelfTheme(gameBoxes[game.id] ?? null)?.case ?? shelfTheme(theme)?.case ?? null;
+  /**
+   * The scene a game starts in, that of the box it stands in: its own box; or that of the shelf it was opened on
+   * (`from`, its id); or, opened anywhere else, of the first of its shelves that has one. Null for a box without a
+   * scene and a game without a box: it starts among avalon's own. The scene shows the games of that shelf, or all
+   * that were given the same box.
+   */
+  function startSceneOf(game: Game, from: string | null): ShownScene | null {
+    const own = shelfTheme(gameBoxes[game.id] ?? null);
+    const dressed = shelves.filter((shelf) => shelfTheme(shelf.theme) && shelf.games.includes(game.id));
+    const shelf = dressed.find(({ id }) => id === from) ?? dressed[0];
+    const theme = own ?? shelfTheme(shelf?.theme ?? null);
+    if (!theme?.scene) return null;
+    const games = own ? allGames.filter(({ id }) => gameBoxes[id] === own.id) : shelf.games.flatMap((id) => gamesById.get(id) ?? []);
+    return { scene: theme.scene, games: games.map(sceneGame), chosen: games.findIndex(({ id }) => id === game.id) };
+  }
   // The shelves pinned under the home row, with their games, in the shelves' order.
   const pinnedShelves = $derived(
     shelves
@@ -335,6 +352,7 @@
   $effect(() => setVolumes(settings.sounds, settings.ambient));
   $effect(() => {
     stage.starting = starting?.id ?? null;
+    stage.startScene = starting && startSceneOf(starting, startedOn);
   });
   // avalon has stepped aside for a game or the store.
   let aside = $state(false);
@@ -859,6 +877,8 @@
     row: GameId[];
     /** The Library's section it was chosen in (a shelf's id); null on Home. */
     section: string | null;
+    /** The shelf it was chosen on, in the Library or on Home; null for the home row and the feed. */
+    shelf: string | null;
     /** What the games of that row stand in; undefined: plain covers. */
     boxOf?: (game: Game) => Case | null;
     /** The game can be moved along that row. */
@@ -882,11 +902,11 @@
   // Something to do once the page has closed and its cover is back in the row.
   let afterPage: (() => void) | null = null;
 
-  function openPage(game: Game, row: Game[], section: string | null, movable: boolean, boxOf?: Page["boxOf"]) {
+  function openPage(game: Game, row: Game[], { section = null, shelf = section, movable, boxOf }: Pick<Page, "movable" | "boxOf"> & Partial<Pick<Page, "section" | "shelf">>) {
     if (page || starting) return cue("bump");
     cue("enter");
     pageLevel = "page";
-    page = { game, row: row.map((other) => other.id), section, boxOf, movable, feed: null, closing: false };
+    page = { game, row: row.map((other) => other.id), section, shelf, boxOf, movable, feed: null, closing: false };
   }
 
   /** A game's page from the feed: on its achievements, if what is `left` of them is the news. */
@@ -894,7 +914,7 @@
     if (page || starting) return cue("bump");
     cue("enter");
     pageLevel = left ? "more" : "page";
-    page = { game, row: [game.id], section: null, movable: false, feed: { left }, closing: false };
+    page = { game, row: [game.id], section: null, shelf: null, movable: false, feed: { left }, closing: false };
   }
 
   /** From the feed: where a series goes on, or the page of one not begun. */
@@ -1165,6 +1185,7 @@
       run(() => api.launchGame(version.id));
       return;
     }
+    startedOn = page?.shelf ?? null;
     starting = lastStarted = game;
     run(async () => {
       try {
@@ -1826,7 +1847,7 @@
         {launchingId}
         bind:focus={homeFocus}
         bind:shelfId={homeShelf}
-        onLaunch={(game, row, shelf) => openPage(game, row, null, true, shelf?.boxOf)}
+        onLaunch={(game, row, shelf) => openPage(game, row, { shelf: shelf?.id ?? null, movable: true, boxOf: shelf?.boxOf })}
         paged={page !== null && !page.closing}
         returning={page?.closing}
         onLibrary={() => openLibrary()}
@@ -1878,7 +1899,7 @@
         onConfirm={(game, section) => {
           if (addingShelf) toggleOnShelf(addingShelf, game);
           else if (adding) toggleHome(game);
-          else openPage(game, section.games, section.key, section.movable ?? false, section.boxOf);
+          else openPage(game, section.games, { section: section.key, movable: section.movable ?? false, boxOf: section.boxOf });
         }}
         onOptions={(game, movable, section) => openGameMenu(game, movable, false, section)}
         onMoved={(section, games) => moveOnShelf(section.key, games)}

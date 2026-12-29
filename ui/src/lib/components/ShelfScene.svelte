@@ -12,6 +12,9 @@
   // it rests when it is not; whether it is there at all, for a menu over it
   // only stills it; and avalon's beat, so they draw in the same frames.
   //
+  // A game that stands in a box of such a theme starts in its scene: that one
+  // stays, or comes, and is told that a game is starting.
+  //
   // Getting a page ready holds the graphics card up (a twentieth of a second),
   // which would be seen as a hitch on the step to its shelf. So the pages of
   // the pinned shelves are made once, one after another while avalon wakes,
@@ -29,7 +32,7 @@
   const depth = $state<Record<string, number>>({});
   let front = 0;
 
-  const wanted = $derived(stage.power === "on" && !stage.starting && !stage.journey ? stage.scene : null);
+  const wanted = $derived(stage.power === "on" && !stage.journey ? (stage.starting ? (stage.startScene?.scene ?? null) : stage.scene) : null);
   /** The pages there are: those already made, the next one to make, and whichever is asked for. Always in the same
       order, as a page that is moved starts anew. */
   const pages = $derived.by(() => {
@@ -66,21 +69,23 @@
 
   // Only scenes in view run, and none while something covers them or another window is in front.
   let inFront = $state(document.hasFocus());
-  const awake = $derived(inFront && !stage.away && !stage.covered && !stage.settled && stage.page === null);
+  // A game starting takes the focus long before it can be seen: its scene goes on until avalon steps aside.
+  const awake = $derived(!stage.away && !stage.covered && !stage.settled && (stage.starting !== null || (inFront && stage.page === null)));
   const beatNow = () => ({ every: pace.beat, at: performance.timeOrigin + pace.grid });
   let beat = $state.raw(beatNow());
   $effect(() => onPace(() => (beat = beatNow())));
   $effect(() => {
     for (const src of loaded) {
       const there = stack.includes(src);
-      frames[src]?.contentWindow?.postMessage({ type: "scene", shown: awake && there, there, beat }, "*");
+      frames[src]?.contentWindow?.postMessage({ type: "scene", shown: awake && there, there, starting: stage.starting !== null && src === wanted, beat }, "*");
     }
   });
 
   // A scene knows the games of its own shelf, and where the cursor is among them. On its way out it keeps them.
   $effect(() => {
-    if (!stage.sceneGames || !loaded.includes(stage.sceneGames.scene)) return;
-    const { scene, games, chosen } = stage.sceneGames;
+    const told = stage.starting ? stage.startScene : stage.sceneGames;
+    if (!told || !loaded.includes(told.scene)) return;
+    const { scene, games, chosen } = told;
     frames[scene]?.contentWindow?.postMessage({ type: "games", games: $state.snapshot(games), chosen }, "*");
   });
 
@@ -111,7 +116,7 @@
     ></iframe>
   {/each}
   <!-- Darker at the top, so the player and the profile stay clear on any scene. -->
-  <div class="top" class:shown={wanted !== null}></div>
+  <div class="top" class:shown={wanted !== null && !stage.starting}></div>
 </div>
 
 <style>
