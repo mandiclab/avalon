@@ -1,10 +1,10 @@
-// What Settings is made of: seven categories, their rows in groups, and what is
-// set inside a row on a page of its own (the screensaver, a list to choose
+// What Settings is made of: seven categories, their rows in groups, and what a
+// row holds inside and opens in its place (the screensaver, a list to choose
 // from). Only what there is and how it is set; views/Settings.svelte shows it
 // and goes through it.
 //
 // A new setting is one more row here. What only matters because of another
-// setting belongs on that one's page, never under it.
+// setting belongs inside that one, never under it.
 
 import { saverName, savers, saverThere } from "../../savers/brought.svelte";
 import { canHear } from "../../savers/music/sound";
@@ -47,9 +47,9 @@ export type Row = {
   /** Left and right, or a finger, from 0 to 1. */
   | { level: number; set: (level: number) => void }
   | { theme: true }
-  /** Goes further in. */
+  /** Opens in its place, and shows what is in it. */
   | { page: Page }
-  /** One of a list: chosen, it goes back out. */
+  /** One of a list: chosen, the list closes. */
   | { pick: () => void; picked: boolean }
   /** Opens a screen of its own. */
   | { open: () => void }
@@ -57,7 +57,6 @@ export type Row = {
 );
 
 export interface Page {
-  name: string;
   /** In groups, set a little apart. */
   rows: () => Row[][];
   /** Asked as it opens: what it shows may have changed elsewhere. */
@@ -66,6 +65,7 @@ export interface Page {
 
 export interface Category extends Page {
   id: string;
+  name: string;
   icon: string;
   /** It has no rows of its own: the addon manager stands in their place. */
   addons?: true;
@@ -107,7 +107,7 @@ const listed = (names: (string | false)[]) => names.filter(Boolean).join(", ");
 /** A row that opens a list to choose one from. */
 function choice<T>(row: Pick<Row, "id" | "name" | "about" | "icon">, all: () => readonly T[], named: (one: T) => string, chosen: () => T, choose: (one: T) => void, ask?: () => Promise<unknown>): Row {
   const rows = () => [all().map((one, i) => ({ id: `${i}`, name: named(one), picked: one === chosen(), pick: () => choose(one) }))];
-  return { ...row, value: named(chosen()), page: { name: row.name, rows, ask } };
+  return { ...row, value: named(chosen()), page: { rows, ask } };
 }
 
 /** One of avalon's own volumes. */
@@ -140,7 +140,6 @@ export function settingsPages(does: Does): Category[] {
   };
 
   const screensaver: Page = {
-    name: words.quiet.name,
     rows: () => [
       [
         choice(
@@ -180,10 +179,9 @@ export function settingsPages(does: Does): Category[] {
   };
 
   const gameMusic: Page = {
-    name: say.gameMusic.name,
     // How it plays only while it does.
     rows: () => [
-      [{ id: "on", toggle: "gameMusic", name: say.gameMusic.name }],
+      [{ id: "on", toggle: "gameMusic", name: say.gameMusic.on }],
       ...(settings.gameMusic
         ? ([
             [{ id: "folder", act: () => does.run(openSongsFolder), label: say.common.open, ...say.gameMusic.folder }],
@@ -200,10 +198,9 @@ export function settingsPages(does: Does): Category[] {
   };
 
   const feedPage: Page = {
-    name: words.feed.name,
     // Its kinds only while there is a feed to show them in.
     rows: () => [
-      [{ id: "on", toggle: "feed", name: words.feed.name }],
+      [{ id: "on", toggle: "feed", name: words.feed.on }],
       ...(settings.feed
         ? ([
             [
@@ -221,7 +218,6 @@ export function settingsPages(does: Does): Category[] {
   };
 
   const playerPage: Page = {
-    name: words.playerOnHome.name,
     // The house in the player's card, in the View menu, turns the same two.
     rows: () => [
       [
@@ -232,7 +228,6 @@ export function settingsPages(does: Does): Category[] {
   };
 
   const touchpad: Page = {
-    name: words.touchpad.name,
     rows: () => [
       TOUCH_PLACES.map((place) => {
         const on = settings.touchpad.includes(place);
@@ -455,8 +450,8 @@ export function settingsPages(does: Does): Category[] {
             name: updates.found ? words.update.here(updates.found) : words.update.name,
             about: about(),
             value: updates.doing === "getting" ? `${updates.percent}%` : updates.doing === "looking" ? words.update.looking : updates.own,
-            // Round and round.
-            icon: "M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18.5 3v4.5H14M5.5 21v-4.5H10",
+            // Who makes it: the crown of mandiclab, in the lines of the icons.
+            icon: "M2 6.3v11.4h20V6.3l-5 3.05-5-3.05-5 3.05z",
             act: __UPDATES__ && updates.renewable ? lookOrInstall : () => cue("bump"),
             label: __UPDATES__ && updates.renewable ? (updates.found ? words.update.install : words.update.look) : "",
           },

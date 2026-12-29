@@ -345,13 +345,17 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Naslovi ekrana se ne animiraju. Library kasnije može da zavisi od broja igara i sati.
 - **Settings** (iz početka, Vuk, 2026-12-29: „What it shows treba da bude u Screensaver, a ne ispod, ispod deluje kao totalno druga stvar”). Pravila,
   i za sve što se ubuduće doda:
-  - **Ono što važi samo zbog drugog podešavanja stoji u njemu, nikad ispod njega.** Red sa strelicom vodi dalje unutra, na istom mestu, pod svojim naslovom:
-    Screensaver, Feed, Game Music, i svaki spisak (Graphics, Screen, Sound output, Language...): izabrano ima štiklu, a izborom se vraća na red.
-  - **Jedan red, jedna linija:** ime levo, desno vrednost, prekidač (**A**), traka (levo/desno) ili strelica. Objašnjenje stoji samo u dnu ekrana, samo za
-    izabrani red, i samo kad ime ne kaže dovoljno. Ikonice imaju samo redovi kategorije; dublje su samo reči.
+  - **Ono što važi samo zbog drugog podešavanja stoji u njemu, nikad ispod njega.** Red sa strelicom na dole se **otvara na svom mestu** (Vuk, 2026-12-29: „da
+    se stvarno expanduje i dok se expanduje da pomeri ovo dole”): njegova ploča raste na dole i gura ono ispod sebe, a ono u njoj stoji mirno i otkriva se.
+    Otvoren je jedan red; kad se otvori drugi, prvi se zatvori istim pokretom. Strelica udesno znači da se ide na drugi ekran.
+  - **Kratka imena stoje u jednoj liniji** (Vuk, 2026-12-29: „imena jezika su kratka i onda ne zauzimaju pola ekrana”): Language, Graphics, Screen, Start after...
+    levo/desno bira, **A** potvrdi i zatvori, gore/dole zatvori bez promene. Duža imena (zvučnici) idu jedno ispod drugog, a spisak je širok samo koliko i ona.
+    Šta staje u liniju računa se samo; izabrano ima štiklu.
+  - **Jedan red, jedna linija:** ime levo, desno vrednost, prekidač (**A**), traka (levo/desno) ili strelica. Dok je red otvoren, vrednost se skloni. Objašnjenje stoji samo u dnu ekrana, samo za
+    izabrani red, i samo kad ime ne kaže dovoljno. Ikonice imaju samo redovi kategorije; u otvorenom redu su samo reči, u liniji sa imenom iznad.
   - Redovi su u grupama, malo razmaknuti, bez naslova grupa. Kategorija treba da stane na ekran bez skrolovanja (do 9 redova).
-  - Levo ili **B** izlazi jedan korak, na red kojim se ušlo. Settings pamti gde je ostao (povratak iz Hidden games je na istom redu).
   - Jačine nemaju procenat, samo tanku traku, levo/desno po 20. deo (0 je Off, početno 18 od 20, za koliko su zvuci napravljeni).
+  - Levo ili **B** zatvara ono što je otvoreno i ostaje na tom redu, a sledeće izlazi na kategorije. Settings pamti gde je ostao (povratak iz Hidden games je na istom redu).
   - Šta sve ima piše u `lib/settings/pages.svelte.ts`: novo podešavanje je tamo jedan red. Izgled reda je `SettingRow.svelte`, kretanje `views/Settings.svelte`.
     Čuva se na računaru. Settings ide i u Steam verziju.
 - **Ekran (TV mod)** (Vuk, 2026-12-17): Settings > Display > **Screen**. Početno je "Main screen": avalon je na glavnom
@@ -455,7 +459,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **Addons** (slagalica): addon manager.
 
   Izabrana kategorija stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor levo). Gore/dole bira kategoriju, desno ili **A**
-  ulazi, **B** iz kolone vodi na Home. Podešavanja nove kategorije se blago podignu na mesto, a ono što je dublje dođe malo sa desne strane i ode na nju.
+  ulazi, **B** iz kolone vodi na Home. Podešavanja nove kategorije se blago podignu na mesto, a red koji se otvara pravi mesto za 450 ms (`--motion-glide`, `--ease-scene`), sve odjednom i samo sa transform.
   **Theme**: sedam kvadratića u boji teme, levo/desno bira i odmah menja temu.
 - Red je uvek iste veličine, gde god da je kursor, i stoji nisko: oko trećine ekrana (Vuk, 2026-12-17). Na pločici
   Home stoji tek malo više, koliko treba da ispod njega vire vrhovi kartica feeda. Gore sa Home red se spusti duboko
@@ -625,8 +629,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   avalon ugasi ekran, i oni onda sami odu na spavanje.
 - **Na početku je odmah avalon** (Vuk, 2026-12-28): mandiclab više ne stoji pre njega, paljenje je kakvo je i bilo. Naše oznake ne smeju
   da remete avalon, samo da ga začine.
-- **Znak mandiclab** (Vuk, 2026-12-28) je samo krunica, na jednom mestu u avalonu: na dnu Settings, levo, uvučena koliko i ikonice kategorija iznad nje (po sredini kolone mu nije legla), u prigušenoj
-  boji teksta (`MadeBy.svelte`). Uz nju nema ni imena ni verzije avalona. Predlozi sa belom krunicom na Home, u meniju, pri paljenju i pri
+- **Znak mandiclab** (Vuk, 2026-12-28) je samo krunica, na jednom mestu u avalonu: Settings > System, kao ikonica reda **Version**, u istim linijama kao
+  ostale ikonice. Na dnu levo mu se nije uklopila (2026-12-29), pa tamo više nema ničega. Predlozi sa belom krunicom na Home, u meniju, pri paljenju i pri
   pokretanju igre su odbijeni: napadno je i liči na reklamu. U instaleru (bočna slika prve i poslednje strane) i dalje piše mandiclab.
 - **Paljenje:** crn ekran, polako se pojavi **avalon** uz tihi zvuk paljenja, dok se iza
   učitavaju igre i pozadine; onda se upale svetla teme i ekran se pretopi u početni.

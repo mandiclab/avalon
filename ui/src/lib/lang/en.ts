@@ -830,7 +830,7 @@ export const en = {
     sounds: { name: "Interface sounds" },
     ambient: { name: "Ambient music", about: "The theme's quiet music, while nothing else plays" },
     player: { name: "Music player", about: "Game Music and your own songs" },
-    feed: { name: "Feed", about: "News of your games, under the row on Home" },
+    feed: { name: "Feed", about: "News of your games, under the row on Home", on: "Show the feed" },
     feedWishlist: {
       name: "Wishlist",
       about: "On the day a game comes out or goes on sale",
@@ -895,6 +895,7 @@ export const en = {
   gameMusic: {
     name: "Game Music",
     about: "A game's own music while it is chosen, from songs you add",
+    on: "Play it",
     folder: { name: "Your songs", about: "Every installed game has its own folder in there" },
     /** A theme song in the player, whatever its file is called. */
     theme: "Theme song",

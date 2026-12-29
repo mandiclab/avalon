@@ -809,7 +809,7 @@ export const sr: Texts = {
     sounds: { name: "Zvukovi interfejsa" },
     ambient: { name: "Ambijentalna muzika", about: "Tiha muzika teme, dok ništa drugo ne svira" },
     player: { name: "Muzički plejer", about: "Muzika iz igara i tvoje pesme" },
-    feed: { name: "Novosti", about: "Vesti o tvojim igrama, ispod reda na Početnoj" },
+    feed: { name: "Novosti", about: "Vesti o tvojim igrama, ispod reda na Početnoj", on: "Prikaži novosti" },
     feedWishlist: {
       name: "Lista želja",
       about: "Na dan kad igra izađe ili ode na popust",
@@ -874,6 +874,7 @@ export const sr: Texts = {
   gameMusic: {
     name: "Game Music",
     about: "Muzika igre dok je izabrana, od pesama koje dodaš",
+    on: "Puštaj je",
     folder: { name: "Tvoje pesme", about: "Svaka instalirana igra u njemu ima svoj folder" },
     theme: "Tema igre",
     themes: { name: "Teme igara", about: "Sviraju prve" },

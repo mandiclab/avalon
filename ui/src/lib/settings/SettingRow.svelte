@@ -9,10 +9,19 @@
 
   // One setting, on one line: its name, and at the end what it is set to, a
   // switch, a volume's bar, the theme's colours or where it goes.
-  let { row, focused }: { row: Row; focused: boolean } = $props();
+  interface Props {
+    row: Row;
+    focused: boolean;
+    /** It has opened: what it is set to is seen inside. */
+    open?: boolean;
+    /** It stands in a card that is there already: another row's, or its own that opens. */
+    bare?: boolean;
+  }
+
+  let { row, focused, open = false, bare = false }: Props = $props();
 </script>
 
-<div class="row framed pane" class:focused>
+<div class="row framed pane" class:focused class:bare class:open>
   {#if row.icon}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={row.icon} /></svg>{/if}
   <span class="name">{row.name}</span>
 
@@ -47,7 +56,9 @@
     </div>
   {:else}
     {#if row.value}<span class="value">{row.value}</span>{/if}
-    {#if "page" in row || "open" in row}
+    {#if "page" in row}
+      <svg class="sign opens" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
+    {:else if "open" in row}
       <svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
     {:else if "pick" in row && row.picked}
       <svg class="sign" viewBox="0 0 24 24" role="img" aria-label={say.common.on}><path d="M4.5 12.5l5 5L19.5 7" /></svg>
@@ -61,9 +72,13 @@
     align-items: center;
     gap: 2vh;
     height: 100%;
-    padding: 0 3vh;
+    padding: 0 var(--row-end, 3vh) 0 3vh;
     background: rgb(255 255 255 / 0.06);
     transition: transform var(--motion-element) var(--ease-out);
+  }
+
+  .row.bare {
+    background: none;
   }
 
   .row.focused {
@@ -113,6 +128,22 @@
 
   .focused .value {
     color: var(--text);
+  }
+
+  /* Opened, the sign turns over and the value makes way for what is inside. */
+  .value,
+  .opens {
+    transition:
+      opacity var(--motion-element) var(--ease-out),
+      transform var(--motion-glide) var(--ease-scene);
+  }
+
+  .open .value {
+    opacity: 0;
+  }
+
+  .open .opens {
+    transform: scaleY(-1);
   }
 
   /* Volume: a thin track that fills from the left. */

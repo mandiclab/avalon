@@ -20,7 +20,6 @@
   import { fade, type TransitionConfig } from "svelte/transition";
   import { cue } from "../audio";
   import Hints, { type Hint } from "../components/Hints.svelte";
-  import MadeBy from "../components/MadeBy.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import { readGallery, gallery } from "../gallery.svelte";
   import { onAction, type Action } from "../input";
@@ -30,7 +29,7 @@
   import { Led, takeSpots, type Spots } from "../pointer.svelte";
   import { readScreens } from "../screens.svelte";
   import { setSetting, settings } from "../settings.svelte";
-  import { settingsPages, type Does, type Page, type Row } from "../settings/pages.svelte";
+  import { settingsPages, type Does, type Row } from "../settings/pages.svelte";
   import SettingRow from "../settings/SettingRow.svelte";
   import { readSound } from "../sound.svelte";
   import { stage } from "../stage.svelte";
@@ -39,9 +38,11 @@
   // Settings: the categories in a column on the left, the chosen one's rows on
   // the right, each on one line (settings/pages.svelte.ts says what there is).
   // What a row needs said is at the foot of the screen, only while it is
-  // chosen. A row with an arrow goes further in, in the same place. Up/down
-  // choose; right or A goes in, left or B comes back out one step; left/right
-  // set a volume and the theme. The Addons tab holds the addon manager itself.
+  // chosen. A row with more in it opens where it stands: its card grows down and
+  // carries what is under it along. One is open at a time. Up/down choose; right
+  // or A opens, left or B closes, and then goes back to the categories;
+  // left/right set a volume and the theme, and go along a list of short names,
+  // which stand on one line. The Addons tab holds the addon manager itself.
   interface Props extends Does {
     onBack: () => void;
   }
@@ -52,28 +53,99 @@
   const categories = settingsPages(does);
 
   let category = $state(Math.max(categories.findIndex(({ id }) => id === remembered.category), 0));
-  /** The rows gone through, by their ids, to the chosen one; none: the cursor is on the categories. */
+  /** The chosen row, by its id and those of the rows it is in; none: the cursor is on the categories. */
   let path = $state.raw(remembered.path);
+  /** The row that is open, the same way (and with it those it is in). */
+  let open = $state.raw(remembered.path.slice(0, -1));
   $effect(() => {
     Object.assign(remembered, { category: categories[category].id, path });
   });
 
   const inRows = $derived(path.length > 0);
   const inAddons = $derived(categories[category].addons === true);
-  /** Which page is open: the rows gone into, without the chosen one. */
-  const into = $derived(path.slice(0, -1));
-  const page = $derived.by(() => {
-    let open: Page = categories[category];
-    for (const id of into) {
-      const row = open.rows().flat().find((row) => row.id === id);
-      if (row && "page" in row) open = row.page;
-    }
-    return open;
+
+  // How tall it all is (vh). Rows stand as far from each other as the
+  // categories do, groups a little further; inside a card they are closer.
+  const LINE = 6.6;
+  const BETWEEN = 0.6;
+  const APART = 2;
+  const INNER = { line: 6.2, apart: 1, end: 1.2 };
+  /** Names on one line, and what is under them. */
+  const STRIP = 5.4;
+  /** As much of all of it is seen at once. */
+  const SEEN = 72;
+
+  /** Where everything stands: a row, how far down in its card or on the page, and what is in it. */
+  interface Cell {
+    path: string[];
+    key: string;
+    row: Row;
+    y: number;
+    /** From the top of the page. */
+    top: number;
+    /** The row itself, and with what is open in it. */
+    line: number;
+    tall: number;
+    open: boolean;
+    inside?: Block;
+  }
+  interface Block {
+    cells: Cell[];
+    tall: number;
+    /** Short names to choose from: side by side. */
+    strip: boolean;
+    /** Longer ones, under each other: only as wide as they are (vh). */
+    wide?: number;
+  }
+
+  const within = (outer: string[], inner: string[]) => outer.every((id, i) => id === inner[i]);
+  const WIDTH = 1.35;
+  const wideAs = (name: string) => name.length * WIDTH + 5.6;
+
+  function lay(groups: Row[][], parent: string[], top: number): Block {
+    const rows = groups.flat();
+    const inner = parent.length > 0;
+    const picks = inner && rows.every((row) => "pick" in row);
+    const room = (innerWidth / innerHeight) * 90 - 54;
+    const strip = picks && rows.reduce((sum, { name }) => sum + wideAs(name), 4) <= room;
+    const line = strip ? STRIP : inner ? INNER.line : LINE;
+    let y = 0;
+    const cells = groups.filter((group) => group.length > 0).flatMap((group, g) => {
+      if (g > 0) y += inner ? INNER.apart : APART;
+      return group.map((row): Cell => {
+        const at = [...parent, row.id];
+        const opened = "page" in row && at.length <= open.length && within(at, open);
+        const inside = "page" in row ? lay(row.page.rows(), at, top + y + line) : undefined;
+        const cell = { path: at, key: at.join("/"), row, y, top: top + y, line, tall: line + (opened ? inside!.tall : 0), open: opened, inside };
+        if (!strip) y += cell.tall + (inner ? 0 : BETWEEN);
+        return cell;
+      });
+    });
+    return { cells, tall: (strip ? STRIP : y) + (inner ? INNER.end : 0), strip, wide: picks && !strip ? Math.max(...rows.map(({ name }) => wideAs(name))) + 8 : undefined };
+  }
+
+  const block = $derived(lay(categories[category].rows(), [], 0));
+  /** All that can be chosen now, from the top; a line of names is one of them, by what is chosen in it. */
+  type Stop = Cell | Cell[];
+  const stopsOf = ({ cells, strip }: Block): Stop[] =>
+    strip ? [cells] : cells.flatMap((cell) => [cell, ...(cell.open ? stopsOf(cell.inside!) : [])]);
+  const stops = $derived(stopsOf(block));
+  const index = $derived(
+    Math.max(
+      stops.findIndex((stop) => [stop].flat().some(({ key }) => key === path.join("/"))),
+      0,
+    ),
+  );
+  /** The line of names the cursor is on. */
+  const line = $derived.by(() => {
+    const stop = stops[index];
+    return Array.isArray(stop) ? stop : null;
   });
-  const groups = $derived(page.rows().filter((group) => group.length > 0));
-  const rows = $derived(groups.flat());
-  const index = $derived(Math.max(rows.findIndex(({ id }) => id === path.at(-1)), 0));
-  const row = $derived<Row | undefined>(rows[index]);
+  const cell = $derived(line ? (line.find(({ key }) => key === path.join("/")) ?? line[0]) : (stops[index] as Cell | undefined));
+  const row = $derived(cell?.row);
+  /** What is open around the chosen row, the innermost last. */
+  const around = $derived(stops.flat().filter((one) => one.open && one.path.length < path.length && within(one.path, path)));
+  const about = $derived(row?.about ?? (row && "pick" in row ? around.at(-1)?.row.about : undefined));
 
   // They may have changed elsewhere since the last time.
   $effect(() => {
@@ -82,23 +154,20 @@
   readScreens().catch(() => {});
   if (gallery.ready === null) readGallery().catch(() => {});
 
-  // Rows stand as far from each other as the categories do, groups a little further (vh).
-  const ROW = 7.2;
-  const APART = 2;
-  /** As much of them is seen at once. */
-  const SEEN = 72;
-  const head = $derived(into.length > 0 ? ROW : 0);
-  const tops = $derived(groups.flatMap((group, g) => group.map((_, i) => ({ g, i }))).map(({ g }, at) => head + at * ROW + g * APART));
-  const most = $derived(Math.max((tops.at(-1) ?? 0) + ROW - SEEN, 0));
-  // The next one is in view too. A touchpad (lib/pointer.svelte.ts): two fingers take them.
-  const led = new Led(() => clamp((tops[index] ?? 0) + 2 * ROW - SEEN, most), () => most);
+  const most = $derived(Math.max(block.tall - BETWEEN - SEEN, 0));
+  /** The next one is in view too; inside a card all of it, if it fits. */
+  function natural(): number {
+    if (!cell) return 0;
+    const card = around[0];
+    const foot = Math.max(cell.top + cell.tall + LINE, card && card.tall <= SEEN ? card.top + card.tall : 0);
+    return clamp(foot - SEEN, most);
+  }
+  // A touchpad (lib/pointer.svelte.ts): two fingers take them.
+  const led = new Led(natural, () => most);
 
   // The addon manager while it is the tab shown, and what its buttons do.
   let manager = $state<{ handle: (action: Action) => void; spots: Spots } | null>(null);
   let addonHints = $state<Hint[]>([]);
-
-  /** Where what comes now comes from: from below (another category), or from the side it is gone to. */
-  let from = $state<"below" | "right" | "left">("below");
 
   let main: HTMLElement;
   const TAB = "tab ";
@@ -107,19 +176,16 @@
       onAction(handle),
       takeSpots({
         root: () => main,
-        here: () => (!inRows ? `${TAB}${category}` : inAddons ? manager?.spots.here?.() : row?.id),
+        here: () => (!inRows ? `${TAB}${category}` : inAddons ? manager?.spots.here?.() : cell?.key),
         choose: (spot) => {
           if (spot.startsWith(TAB)) {
             const next = Number(spot.slice(TAB.length));
-            if (next !== category || into.length > 0) led.free();
-            from = next === category ? "left" : "below";
             path = [];
-            if (next !== category) left = null;
-            category = next;
+            if (next !== category) show(next);
           } else if (inAddons) {
             path = ["addons"];
             manager?.spots.choose?.(spot);
-          } else path = [...into, spot];
+          } else path = spot.split("/");
         },
         slide: (_, part) => row && "level" in row && slideTo(row, part),
         scroll: (x, y) => (inAddons ? manager?.spots.scroll?.(x, y) : led.by((y / innerHeight) * 100)),
@@ -138,7 +204,14 @@
   }
 
   /** The row a category was left on, until another is looked at. */
-  let left: string | null = null;
+  let left: string[] | null = null;
+
+  function show(next: number) {
+    led.free();
+    category = next;
+    open = [];
+    left = null;
+  }
 
   function handleCategories(action: Action) {
     switch (action) {
@@ -146,15 +219,13 @@
       case "down": {
         const next = clamp(category + (action === "up" ? -1 : 1), categories.length - 1);
         if (next === category) return cue("bump");
-        from = "below";
-        category = next;
-        left = null;
+        show(next);
         break;
       }
       case "right":
       case "confirm":
         if (inAddons && !manager) return cue("bump");
-        path = [inAddons ? "addons" : (left ?? rows[0].id)];
+        path = inAddons ? ["addons"] : (left ?? [block.cells[0].row.id]);
         cue("move");
         break;
       case "left":
@@ -167,21 +238,32 @@
   }
 
   function handleRows(action: Action) {
-    if (!row) return goOut();
+    if (!row || !cell) return leave();
     switch (action) {
       case "up":
       case "down": {
-        const next = clamp(index + (action === "up" ? -1 : 1), rows.length - 1);
+        const next = clamp(index + (action === "up" ? -1 : 1), stops.length - 1);
         if (next === index) return cue("bump");
-        path = [...into, rows[next].id];
+        const stop = stops[next];
+        making = false;
+        // A line of names closes behind the cursor; a card stays, it is on the way.
+        if (line) shut(around.at(-1)!);
+        path = Array.isArray(stop) ? pickedOf(stop).path : stop.path;
         break;
       }
       case "left":
       case "right": {
         const step = action === "left" ? -1 : 1;
+        if (line) {
+          const next = line[line.indexOf(cell) + step];
+          if (!next) return cue("bump");
+          path = next.path;
+          break;
+        }
         if ("level" in row) return stepLevel(row, step);
         if ("theme" in row) return stepTheme(step);
         if (action === "left") return goOut();
+        if (cell.open) return goInto(cell);
         if ("page" in row || "open" in row) return choose(row);
         cue("bump");
         break;
@@ -194,11 +276,11 @@
   }
 
   function choose(row: Row) {
-    if ("page" in row) return goInto(row.page);
+    if ("page" in row) return cell!.open ? goOut() : goInto(cell!);
     if ("open" in row) return row.open();
     if ("act" in row) return row.act();
     if ("pick" in row) {
-      // Out first: what it shows at once waits for the next press.
+      // Closed first: what it shows at once waits for the next press.
       goOut("add");
       return row.pick();
     }
@@ -211,28 +293,44 @@
     cue(settings[row.toggle] ? "toggleOn" : "toggleOff");
   }
 
-  /** Into a row's own page, on what is chosen there. */
-  function goInto(next: Page) {
-    next.ask?.().catch(() => {});
-    const there = next.rows().flat();
-    from = "right";
+  /** Room is being made or taken back: the page goes along with it. */
+  let making = $state(false);
+
+  const pickedOf = (cells: Cell[]) => cells.find(({ row }) => "pick" in row && row.picked) ?? cells[0];
+
+  /** Opens a row, if it is not yet, and goes to what is chosen in it. */
+  function goInto(cell: Cell) {
+    if (!cell.open && "page" in cell.row) cell.row.page.ask?.().catch(() => {});
+    making = true;
     led.free();
-    path = [...into, rows[index].id, (there.find((row) => "pick" in row && row.picked) ?? there[0]).id];
+    open = cell.path;
+    path = pickedOf(cell.inside!.cells).path;
     cue("menuOpen");
   }
 
-  /** One step back: to the row that opened this page, or to the categories. */
-  function goOut(sound: "menuClose" | "add" = "menuClose") {
-    if (into.length === 0) {
-      left = inAddons ? null : (path.at(-1) ?? null);
-      path = [];
-      return cue("move");
-    }
-    from = "left";
+  function shut(cell: Cell) {
+    making = true;
     led.free();
-    path = into;
+    open = cell.path.slice(0, -1);
+  }
+
+  /** One step back: what is open here closes; with nothing open, to the categories. */
+  function goOut(sound: "menuClose" | "add" = "menuClose") {
+    const here = cell?.open ? cell : around.at(-1);
+    if (inAddons || !here) return leave();
+    shut(here);
+    path = here.path;
     cue(sound);
   }
+
+  function leave() {
+    left = inAddons || !inRows ? null : path;
+    path = [];
+    cue("move");
+  }
+
+  /** What a finger finds it by, while it is there to be found. */
+  const seen = ({ path, key }: Cell) => (path.length === 1 || within(path.slice(0, -1), open) ? key : undefined);
 
   type Level = Extract<Row, { level: number }>;
 
@@ -266,20 +364,15 @@
     if (!inRows || !row) return [{ button: "confirm", label: say.common.open }, back];
     if ("level" in row) return [{ button: "move", label: say.common.volume }, back];
     if ("theme" in row) return [{ button: "move", label: row.name }, back];
-    const label = "act" in row ? row.label : "toggle" in row || "flip" in row ? say.settings.toggle : "pick" in row ? say.common.choose : say.common.open;
+    const label = "act" in row ? row.label : "toggle" in row || "flip" in row ? say.settings.toggle : "pick" in row ? say.common.choose : cell?.open ? say.common.close : say.common.open;
     return label ? [{ button: "confirm", label }, back] : [back];
   });
 
-  // What comes moves a little into place, from where it was gone to; what was
-  // there only fades, quickly, so the two never crowd each other.
+  // Another category rises a little into place; what was there only fades,
+  // quickly, so the two never crowd each other.
   function arrive(_node: Element, { leaving }: { leaving: boolean }): TransitionConfig {
     if (leaving) return { duration: duration.micro, css: (t) => `opacity: ${t}` };
-    const way = { below: "0, 2vh", right: "3vh, 0", left: "-3vh, 0" }[from].split(", ");
-    return {
-      duration: duration.element,
-      easing: cubicOut,
-      css: (t, u) => `opacity: ${t}; transform: translate(calc(${way[0]} * ${u}), calc(${way[1]} * ${u}))`,
-    };
+    return { duration: duration.element, easing: cubicOut, css: (t, u) => `opacity: ${t}; transform: translateY(${2 * u}vh)` };
   }
 </script>
 
@@ -287,6 +380,38 @@
   <ScreenTitle place="settings" name={say.places.settings} />
   <Hints {hints} />
 </header>
+
+<!-- Rows, each where it stands. One that opens has a card behind it, drawn at its
+     full height behind a door: the door slides down as the rows under it do, and
+     what is in the card stands still. Only transforms move. -->
+{#snippet rowsOf(block: Block)}
+  <ul class="block" class:strip={block.strip} class:narrow={block.wide} style:--wide="{block.wide}vh">
+    {#each block.cells as cell (cell.key)}
+      {@const focused = inRows && cell.key === path.join("/")}
+      {#if block.strip}
+        <li class="pick framed pane" class:focused class:picked={"pick" in cell.row && cell.row.picked} data-spot={seen(cell)}>
+          {cell.row.name}
+          {#if "pick" in cell.row && cell.row.picked}
+            <svg viewBox="0 0 24 24" role="img" aria-label={say.common.on}><path d="M4.5 12.5l5 5L19.5 7" /></svg>
+          {/if}
+        </li>
+      {:else}
+        <li class="cell" style:transform="translateY({cell.y}vh)" in:fade={{ duration: duration.element }} out:fade={{ duration: duration.micro }}>
+          {#if cell.inside}
+            <div class="door" class:opened={cell.open} style:transform="translateY(calc({cell.tall}vh - var(--card)))">
+              <div class="card" class:bare={cell.path.length > 1} style:transform="translateY(calc(var(--card) - {cell.tall}vh))" style:padding-top="{cell.line}vh">
+                <div class="inside">{@render rowsOf(cell.inside)}</div>
+              </div>
+            </div>
+          {/if}
+          <div class="line" style:height="{cell.line}vh" data-spot={seen(cell)}>
+            <SettingRow row={cell.row} {focused} open={cell.open} bare={cell.inside !== undefined || cell.path.length > 1} />
+          </div>
+        </li>
+      {/if}
+    {/each}
+  </ul>
+{/snippet}
 
 <main class="settings" bind:this={main}>
   <ul class="categories">
@@ -300,36 +425,24 @@
   </ul>
 
   <div class="rows-pane" class:resting={!inRows}>
-    {#key `${category} ${into.join(" ")}`}
+    {#key category}
       <div class="tab" in:arrive={{ leaving: false }} out:arrive={{ leaving: true }}>
         {#if inAddons && AddonManager}
           {#await AddonManager then Manager}
             <Manager bind:this={manager} run={does.run} active={inRows} onHints={(hints) => (addonHints = hints)} onBack={goOut} />
           {/await}
         {:else}
-          <div class="page" class:led={led.at !== null} style:transform="translateY({-led.now}vh)">
-            {#if into.length > 0}<h2>{page.name}</h2>{/if}
-            {#each groups as group, g (g)}
-              <ul>
-                {#each group as row (row.id)}
-                  <li data-spot={row.id}><SettingRow {row} focused={inRows && rows[index]?.id === row.id} /></li>
-                {/each}
-              </ul>
-            {/each}
-          </div>
+          <div class="page" class:led={led.at !== null} class:making style:transform="translateY({-led.now}vh)">{@render rowsOf(block)}</div>
         {/if}
       </div>
     {/key}
   </div>
 </main>
 
-<!-- In line with the icons above it. -->
-<div class="made-by"><MadeBy /></div>
-
 <div class="about" aria-live="polite">
-  {#key row?.id}
-    {#if inRows && !inAddons && row?.about}
-      <p in:fade={{ duration: duration.element }} out:fade={{ duration: duration.micro }}>{row.about}</p>
+  {#key about}
+    {#if inRows && !inAddons && about}
+      <p in:fade={{ duration: duration.element }} out:fade={{ duration: duration.micro }}>{about}</p>
     {/if}
   {/key}
 </div>
@@ -360,7 +473,6 @@
   }
 
   ul,
-  h2,
   p {
     margin: 0;
     padding: 0;
@@ -450,9 +562,6 @@
   }
 
   .page {
-    display: flex;
-    flex-direction: column;
-    gap: 2vh;
     padding-top: 1vh;
     transition: transform var(--motion-element) var(--ease-out);
   }
@@ -462,32 +571,115 @@
     transition-duration: var(--motion-micro);
   }
 
-  .page li {
-    height: 7.2vh;
-    padding-bottom: 0.6vh;
+  /* All that makes room moves as one. */
+  .page.making,
+  .cell,
+  .door,
+  .card {
+    transition: transform var(--motion-glide) var(--ease-scene);
   }
 
-  /* The name of a page further in, over the names of its rows. */
-  h2 {
-    height: 5.2vh;
-    padding-left: 3vh;
-    font-size: 2.4vh;
-    font-weight: 700;
-    line-height: 4.4vh;
+  .block {
+    position: relative;
   }
 
-  /* On one line at the foot: who makes it, and what there is to say of the chosen row. */
-  .made-by,
+  .cell {
+    position: absolute;
+    inset: 0 0 auto;
+  }
+
+  .line {
+    position: relative;
+  }
+
+  /* Taller than any card gets; a little wider, for the light of what is chosen in it. */
+  .door {
+    --card: 120vh;
+    position: absolute;
+    top: 0;
+    left: -2vh;
+    right: -2vh;
+    height: var(--card);
+    padding: 0 2vh;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .card {
+    height: 100%;
+    background: rgb(255 255 255 / 0.06);
+  }
+
+  .card.bare {
+    background: none;
+  }
+
+  /* Its rows in line with its own name and value. */
+  .inside {
+    --row-end: 1.8vh;
+    margin: 0 1.2vh 0 5.8vh;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--motion-element) var(--ease-out),
+      visibility 0s var(--motion-glide);
+  }
+
+  .card.bare .inside {
+    margin: 0;
+  }
+
+  .opened > .card > .inside {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+    pointer-events: auto;
+  }
+
+  .narrow {
+    max-width: 100%;
+    width: var(--wide);
+  }
+
+  /* Short names on one line, the first in line with the name over them. */
+  .strip {
+    display: flex;
+    gap: 0.8vh;
+    padding-left: 0.6vh;
+  }
+
+  .pick {
+    display: flex;
+    align-items: center;
+    gap: 1.2vh;
+    height: 5.4vh;
+    padding: 0 2.4vh;
+    font-size: 2.2vh;
+    font-weight: 600;
+    color: rgb(244 244 245 / 0.72);
+    white-space: nowrap;
+    transition: color var(--motion-micro) var(--ease-out);
+  }
+
+  .pick.picked,
+  .pick.focused {
+    color: var(--text);
+  }
+
+  .pick svg {
+    width: 2.4vh;
+    height: 2.4vh;
+    margin-right: -0.4vh;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+  }
+
+  /* At the foot: what there is to say of the chosen row. */
   .about {
     position: fixed;
-    bottom: 4vh;
-    left: calc(var(--edge) + 2.6vh);
-    font-size: 2.4vh;
-    color: var(--text-dim);
-  }
-
-  .about {
     right: var(--edge);
+    bottom: 4vh;
     left: calc(var(--edge) + 45vh);
     display: grid;
     align-items: end;
