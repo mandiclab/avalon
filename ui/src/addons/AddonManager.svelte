@@ -456,7 +456,7 @@
 
   .meta,
   .description {
-    font-size: 1.5vh;
+    font-size: 1.8vh;
     font-weight: 500;
     color: var(--text-dim);
     white-space: nowrap;
@@ -465,7 +465,6 @@
   }
 
   .description {
-    font-size: 1.6vh;
     color: rgb(244 244 245 / 0.75);
   }
 

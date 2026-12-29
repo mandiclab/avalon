@@ -134,7 +134,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     tastatura i strana igre su isto mesto. Svaki džojstik se budi za sebe, telefon je uvek budan, a Steam kontroler ne javlja pritisak pa radi na
     dodir (`crates/avalon-pads/src/wake.rs`).
   - **Gde je uvek aktivan, bira se** (Vuk, 2026-12-29: „u browser da bude uvek aktivan ili posebno u podešavanjima za touchpad da se bira gde je uvek
-    aktivan a gde posebno”): Settings > Controls > **Touchpad always on** otvara spisak mesta, i svako se pali i gasi: avalon (svi ekrani, meniji i meni
+    aktivan a gde posebno”): Settings > Controls > **Touchpad always on** ulazi u spisak mesta, i svako se pali i gasi: avalon (svi ekrani, meniji i meni
     preko igre), Browser (stranice i ekran browsera), Films (filmovi i serije) i Launchers (gde je džojstik miš). U početku je upaljen samo Browser. Gde je
     uvek aktivan radi od prvog dodira i pritisak je odmah klik, a biser se ne pojavi dok se ne dodirne; na ostalim mestima se budi pritiskom, kao gore.
   - **Biser dođe tamo gde je izabrano**, a kad se skloni, prvi dodir ga samo pokaže, jer ruke leže na touchpadu. Skloni se posle 3,5 sekundi ili čim
@@ -158,7 +158,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   kvadrati u dva reda, zajedno visoki kao omot (kocka 14,2vh, razmak 1,6vh, ikonica 6,8vh). Sleva: Settings (dva klizača sa kvadratnim
   dugmićima) dole, pa **Media** (dve note kojima je greda filmska klapa) iznad **Browser** (globus), pa **Library** (4 kvadrata) iznad **Store** (radnja
   sa tendom i roletnom), pa Home. Uz Home stoji ono što je za igre, a Settings je skroz na kraju. Mesto iznad Settings je prazno;
-  ko hoće, u Settings > Shelves > **Trophies on Home** (isključen, Vuk 2026-12-23: "nek bude toggle ali default na off") tu dobije kocku
+  ko hoće, u Settings > Home and Library > **Trophies on Home** (isključen, Vuk 2026-12-23: "nek bude toggle ali default na off") tu dobije kocku
   **Trophies** (pehar sa dve drške, kome blesne ivica), a ništa drugo se ne pomera.
   **Dok je kursor na Home vide se i sve kocke** (Vuk, 2026-12-25: "sada se oseca neka teskoba"): kocke, Home i igre stoje zajedno na
   ekranu, a red klizi tek kad se krene na igre. Između kocki i Home se ništa ne pomera, ni red ni feed ispod njega.
@@ -218,7 +218,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     Verify files, Uninstall (poslednja tri otvaraju Steam). Za Move i Hide se strana prvo zatvori.
   - **Change artwork:** Cover, Background ili Logo. Svaki otvara mrežu slika (Vuk, 2026-12-23): prvo mesto je "From this
     computer", a ostalo su slike koje su igrači napravili, sa **SteamGridDB**-a (samo mirne, bez nsfw, u obliku koji avalon koristi).
-    A je odmah stavlja na igru, Options menja ključ. Ključ je besplatan sa njihovog sajta: upisuje se tu ili u Settings > System
+    A je odmah stavlja na igru, Options menja ključ. Ključ je besplatan sa njihovog sajta: upisuje se tu ili u Settings > Home and Library
     (SteamGridDB key), proverava se odmah, čuva samo na ovom računaru (nije u backup-u ni u izveštaju o greškama) i tamo se i briše.
     Bez ključa na drugom mestu stoji "From SteamGridDB, with a free key". Sa ovog računara: avalon pravi svoju kopiju
     (`artwork` u njegovom folderu), važi svuda u avalonu, a Steamove slike se ne diraju. "Use Steam's
@@ -266,7 +266,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   **Plejer na Home po izboru** (Vuk, 2026-12-28: „da player može da se pinuje i bude na home screen kada se nešto pušta", „samo album art, ime pesme,
   izvođač"): na istom mestu gore levo, samo na Home i samo dok nešto svira, stoje slika, ime i izvođač.
   **Muzika igara se kači posebno** (Vuk, 2026-12-29: „da mi bude pinovan kada pušta YouTube i muziku sa kompa, a neću kada pušta muziku iz igre”):
-  svoja muzika i sajtovi u Settings > Audio > **Player on Home**, a muzika igara (i addona) u Settings > Game Music > **Stay on Home**; oba su u početku
+  u Settings > Home and Library > **Player on Home**, svaka sa svojim prekidačem: **Your music and sites** i **Game Music** (i muzika addona); oba su u početku
   isključena. Kućica u levom meniju kači ono što je na kartici. Dok muzika igre nije zakačena, omot se ponaša kao pre (Corner player).
   **Traka i dugmad** (Vuk, 2026-12-29: „seek bar da se vidi koliko pesma traje i play/pause back i forward i dugmići koji to rade, tipa LB i RB, ali ako
   se drži onda se premotava trenutna pesma”): zakačen, pod imenom ima tanku liniju sa vremenima i jedan red po sredini: **LB** prethodna, **Y** pauza i pusti, **RB** sledeća. Gore je znak šta
@@ -341,12 +341,17 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   je baš greda tih nota; onda se opet otvori kao pre (1,7 s). `ClapNote.svelte`.
   Pomeraju se samo linije same ikonice, uvek iste debljine, ništa ne ulazi u nju i ništa ne poskakuje.
   Naslovi ekrana se ne animiraju. Library kasnije može da zavisi od broja igara i sati.
-- **Settings:** podešavanja jedno ispod drugog u dugim pravougaonicima kao addoni (ime, opis,
-  pill prekidač desno), a levo je tanka ikonica svakog podešavanja (Vibration: kontroler pravih
-  proporcija, sa dve drške, D-padom i dva dugmeta, i po jedan luk sa svake strane kao da
-  vibrira). Gore/dole bira, **A** pali i gasi, **B** nazad. **Total volume**, **Sounds** i **Ambient music** nemaju
-  prekidač nego jačinu: tanka traka, bez procenta, levo/desno menja po 10% (0% je ugašeno,
-  početno 70%, što je jačina za koju su zvuci napravljeni). Čuvaju se na računaru. Settings ide i u Steam verziju.
+- **Settings** (iz početka, Vuk, 2026-12-29: „What it shows treba da bude u Screensaver, a ne ispod, ispod deluje kao totalno druga stvar”). Pravila,
+  i za sve što se ubuduće doda:
+  - **Ono što važi samo zbog drugog podešavanja stoji u njemu, nikad ispod njega.** Red sa strelicom vodi dalje unutra, na istom mestu, pod svojim naslovom:
+    Screensaver, Feed, Game Music, i svaki spisak (Graphics, Screen, Sound output, Language...): izabrano ima štiklu, a izborom se vraća na red.
+  - **Jedan red, jedna linija:** ime levo, desno vrednost, prekidač (**A**), traka (levo/desno) ili strelica. Objašnjenje stoji samo u dnu ekrana, samo za
+    izabrani red, i samo kad ime ne kaže dovoljno. Ikonice imaju samo redovi kategorije; dublje su samo reči.
+  - Redovi su u grupama, malo razmaknuti, bez naslova grupa. Kategorija treba da stane na ekran bez skrolovanja (do 9 redova).
+  - Levo ili **B** izlazi jedan korak, na red kojim se ušlo. Settings pamti gde je ostao (povratak iz Hidden games je na istom redu).
+  - Jačine nemaju procenat, samo tanku traku, levo/desno po 10%, računar po 5% (0 je Off, početno 70%, za koliko su zvuci napravljeni).
+  - Šta sve ima piše u `lib/settings/pages.svelte.ts`: novo podešavanje je tamo jedan red. Izgled reda je `SettingRow.svelte`, kretanje `views/Settings.svelte`.
+    Čuva se na računaru. Settings ide i u Steam verziju.
 - **Ekran (TV mod)** (Vuk, 2026-12-17): Settings > Display > **Screen**. Početno je "Main screen": avalon je na glavnom
   ekranu, a ostali se ne diraju. Kad se izabere drugi (TV, po imenu koje mu je dao proizvođač), dok avalon radi upaljen je **samo
   taj ekran**, pa se i igre otvaraju na njemu. Razlog: kad TV ponavlja monitor (Duplicate), slika može da se cepa, jer se dva ekrana
@@ -369,8 +374,8 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   traje, traka; pa "Downloaded, installing" dok Steam raspakuje, i "Waiting in Steam" dok čeka red), a ispod sve instalirane igre od
   najveće. A otvara stranicu igre, Options: Uninstall, Verify files, Properties, a kod skidanja Steamov ekran za pauzu i red
   (to radi samo Steam). Sve se čita sa diska; brzina je prosek poslednjih 30 s, jer Steam upisuje na nekoliko sekundi.
-- **Mirni ekran** (Vuk, 2026-12-23): Settings > Display > **Screensaver**: posle 2, 5, 10 ili 20 minuta bez ijednog dodira (početno 5, može
-  i Off) sve nestane i ostane ono što je izabrano u redu ispod, **What it shows** (Vuk, 2026-12-28); izbor se odmah i pokaže. Početno je **samo svemir** (Vuk, 2026-12-27: bez sata i bez slika iz igara; „jedan prolaz, pa tranzicija, prolaz sa druge strane").
+- **Mirni ekran** (Vuk, 2026-12-23): Settings > Display > **Screensaver** > Start after: posle 2, 5, 10 ili 20 minuta bez ijednog dodira (početno 5, može
+  i Off) sve nestane i ostane ono što je izabrano u **What it shows** (Vuk, 2026-12-28); izbor se odmah i pokaže. Početno je **samo svemir** (Vuk, 2026-12-27: bez sata i bez slika iz igara; „jedan prolaz, pa tranzicija, prolaz sa druge strane").
   Ništa na njemu nikad ne stoji, pa čuva OLED.
   - To je film tvog svemira (`scenes/space/film.ts`): kamera nisko i polako prolazi pored planeta 75 s, u jednom potezu, bez stajanja. Ima dubinu:
     što je blizu veliko je i prolazi brže, što je daleko jedva se pomera. Poslednjih 7 s se pretapa u sledeći prolaz, sa druge strane sistema i u
@@ -385,7 +390,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Svemir počinje pretapanjem preko svemira sa Home (5 s). **Dodir samo budi**: prvi pritisak ne radi ništa drugo, film se za 0,65 s pretopi nazad, a sve je
     gde je bilo (i meni, i istraživanje svemira).
   - **Vizualizer** (Vuk, 2026-12-28: „da može da se bira stil a ne da se smenjuje sam, a možda i opcija da se smenjuje”, „samo iz media playera, tj. ne muzika za igre”):
-    dok sviraju tvoje pesme iz Medije, umesto izabranog dolazi slika same muzike. Bira se u redu ispod, **With your music**: **Silk** (početno), **Mountains**,
+    dok sviraju tvoje pesme iz Medije, umesto izabranog dolazi slika same muzike. Bira se u istom Screensaver, **With your music**: **Silk** (početno), **Mountains**,
     **Take turns** (druga slika sa svakom pesmom) ili **Off**. **Muzika igara ga nikad ne pokreće**, ni sajt. Boje su iz teme, preko njenog neba, bez planeta.
     - **I među screensaverima** (Vuk, 2026-12-29: „treba opcija u screensaverima da bude i audio vizualizer”): u What it shows je i **Music visualizer**, pa
       dolazi uvek, i kad ništa ne svira. Tada se sam mirno njiše, kao da čuje nekoliko tihih tonova (niko ih ne čuje), pa ne stoji nikad. Kad pesma
@@ -401,7 +406,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Zvuk računara** (Vuk, 2026-12-22): prva dva reda u Settings > Audio. **Computer volume** je jačina celog računara, i igara
   (levo/desno po 5%; pojačavanje skida i mute), a **Sound output** otvara spisak odakle zvuk izlazi: TV, zvučnici, slušalice.
   Ako Windows za pozive koristi drugi izlaz (recimo slušalice), taj ostaje kakav jeste.
-  To su podešavanja sistema, pa ostaju i kad se avalon ugasi. Total volume ispod njih je samo za ono što avalon pušta.
+  To su podešavanja sistema, pa ostaju i kad se avalon ugasi. avalon volume ispod njih je samo za ono što avalon pušta.
   - Pročita se kad se uđe u Settings i kad se avalon vrati napred, ništa se ne proverava u međuvremenu.
   - Linux (i SteamOS) preko `pactl`. Na Macu postoji samo jačina: za izbor izlaza nema komande, pa se taj red ne vidi.
 - **Zapis o grešci** (Vuk, 2026-12-22): Settings > System > **Error report**. **A** sačuva na desktop jedan tekst fajl sa svim što je
@@ -434,14 +439,18 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - Slova u redovima su krupna, da se čitaju sa kauča: ime 2,7vh, a šta je to 2,2vh (Vuk, 2026-12-23; bilo je 2 i 1,7).
   - Nalazi po početku, po rečima, po početnim slovima ("gta v") i po izvođaču, bez obzira na kvačice i znakove.
   - Traži se samo u onome što avalon već zna: ništa se ne čita sa diska ni sa interneta dok se kuca.
-- **Kategorije u Settings** (Vuk, 2026-12-10): levo kolona sa ikonicom i imenom: **Audio**
-  (slušalice: Computer volume, Sound output, Total volume, Sounds, Ambient music, jačina plejera, dok ga nešto puni, i Player on Home), **Game Music** (kutija sa notom; vidi **Game Music**), **Display** (ekran: Theme, Language, 24-hour clock, Screensaver, What it shows, With your music, Graphics, Screen), **Shelves** (kutije na polici: sve što je po izboru na shelfovima; Vuk, 2026-12-15), **Controls**
-  (D-pad: Pair a controller, Vibration, Controller light, Battery percentage, Full PlayStation controller over Bluetooth, Invert rotation), **System** (čip: Hidden games, Back up avalon, Restore a backup, Error report), **Addons** (slagalica: addon manager). Izabrana kategorija
-  stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor
-  levo). Gore/dole bira kategoriju, desno ili **A** ulazi, levo ili **B** izlazi, **B** iz
-  kolone nazad na Home. Podešavanja nove kategorije se blago podignu na mesto. **Theme**: sedam
-  kvadratića u boji teme, levo/desno bira i odmah menja temu. Settings pamti gde je ostao
-  (povratak iz Hidden games je na istom redu).
+- **Kategorije u Settings** (Vuk, 2026-12-29; ranije deset), levo kolona sa ikonicom i imenom:
+  - **Display** (ekran): Theme, Graphics, Screen; Screensaver (Start after, What it shows, With your music).
+  - **Audio** (slušalice): Computer volume, Sound output; avalon volume, Interface sounds, Ambient music, Music player; Game Music.
+  - **Home and Library** (kućica): Feed, Player on Home (Your music and sites, Game Music), Trophies on Home; Compact shelves, Themes in the Library, Add card; Hidden games, SteamGridDB key.
+  - **Media** (ekran sa play): folderi četiri dela; Hidden, Details from the internet; YouTube on TV.
+  - **Controls** (D-pad): Controllers, Pair a controller, Phone as a remote; Vibration, Touchpad always on, Controller light, Battery percentage, Invert rotation; Full PlayStation controller over Bluetooth.
+  - **System** (čip): Version (verzija avalona; A traži novu); Language, 24-hour clock; Back up avalon, Restore a backup, Error report.
+  - **Addons** (slagalica): addon manager.
+
+  Izabrana kategorija stoji na ploči, ostale su prigušene; desno su njena podešavanja (prigušena dok je kursor levo). Gore/dole bira kategoriju, desno ili **A**
+  ulazi, **B** iz kolone vodi na Home. Podešavanja nove kategorije se blago podignu na mesto, a ono što je dublje dođe malo sa desne strane i ode na nju.
+  **Theme**: sedam kvadratića u boji teme, levo/desno bira i odmah menja temu.
 - Red je uvek iste veličine, gde god da je kursor, i stoji nisko: oko trećine ekrana (Vuk, 2026-12-17). Na pločici
   Home stoji tek malo više, koliko treba da ispod njega vire vrhovi kartica feeda. Gore sa Home red se spusti duboko
   i samo viri.
@@ -501,7 +510,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - **Add kartica** (Vuk, 2026-12-15): na kraju svakog pinovanog shelfa na Home stoji **+**, obučen u temu shelfa (prazna
   kutija sa plusom umesto omota). Naslov je "Add to PlayStation 2". **A** otvara sve igre od A do Z: A stavi igru na
   taj shelf ili je skine, igre koje su na njemu imaju štiklu u uglu, **B** vraća na istu karticu. Shelf se menja samo u
-  avalonu (i na Home i u Library), Steam kolekcija ostaje kakva jeste. Gasi se u Settings > Shelves > **Add card**.
+  avalonu (i na Home i u Library), Steam kolekcija ostaje kakva jeste. Gasi se u Settings > Home and Library > **Add card**.
 - **Shelf themes** (Vuk, 2026-12-15): pinovan shelf može da ima temu. Bira se u opcijama shelfa (Shelves)
   ili u opcijama bilo koje igre na pinovanom shelfu: **Shelf theme**, pa spisak sa štiklom na
   izabranoj. Čuva se u `library.json`. "Shelf themes" je ime za sada, dok se opseg ne poveća.
@@ -512,7 +521,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **Kutije** su prave 3D kutije, visine i širine kao prave. Izabrana se okrene ka tebi (18 stepeni) i, kad kutije stoje
     nakrivljene, cela se uveća (1,12x); među hrptovima se samo okrene. Svetlo ni okvir nema nigde dok igra jedan, ni u Library, i odsjaj ne
     klizi (Vuk, 2026-12-16).
-  - **Compact shelves** (Vuk, 2026-12-15; Settings > Shelves, početno upaljeno): kutije stoje jedna do druge kao na pravoj
+  - **Compact shelves** (Vuk, 2026-12-15; Settings > Home and Library, početno upaljeno): kutije stoje jedna do druge kao na pravoj
     polici, vide se samo hrptovi, a izabrana se okrene i vidi se cela; one posle nje se sklone u stranu. Kursor ide duž
     police, a polica klizi tek kad ne staje na ekran. Važi i na Home i u Library, samo za shelfove sa temom koja ima kutije.
     Ugašeno: kutije stoje nakrivljene (34 stepena, vidi se i hrbat i prednja strana).
@@ -533,7 +542,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
       mešanog shelfa: avalonova pozadina ili slika igre.
   - **Kutija se ne otvara** kad se igra pali i nema diska (Vuk, 2026-12-28: ta animacija je uklonjena, ni za jednu temu je ne vraćati).
     Igra iz kutije se pali isto kao i svaka druga.
-  - **I u Library** (Vuk, 2026-12-15), po izboru: Settings > Shelves > **Themes in the Library** (početno upaljeno, od kad postoji compact). Shelf sa
+  - **I u Library** (Vuk, 2026-12-15), po izboru: Settings > Home and Library > **Themes in the Library** (početno upaljeno, od kad postoji compact). Shelf sa
     temom i u Library stoji u svojim kutijama, sa kućicom ili štiklom u uglu kutije; pozadine teme tu nema, jer je
     na ekranu više shelfova odjednom. Dok je upaljeno, temu može da dobije i shelf koji nije pinovan.
   - Pozadine tema pinovanih shelfova se naprave jednom, jedna po jedna dok se avalon pali, i ostaju spremne (miruju dok
@@ -543,7 +552,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
 - Kad igra nestane ispod kursora (Remove from home na redu, Hide u Library), kursor ide na
   sledeću igru, a ako je bila poslednja, na prethodnu (ne na prvu).
 - **Hide game:** u opcijama igre u Library. Sakrivena igra nestaje svuda (Library,
-  red, scena) dok se ne vrati u **Settings > Hidden games** (**A** = Show again).
+  red, scena) dok se ne vrati u **Settings > Home and Library > Hidden games** (**A** = Show again).
   Na redu igra čuva mesto i vrati se na njega.
 - **Opcije igre na početnom redu:** **Move** i **Remove from home** (igra ostaje u Library).
   Ikonice (Vuk, 2026-12-21): Move je omot sa strelicom levo i desno (kod shelfa traka sa strelicama gore i dole), a Remove
@@ -677,7 +686,7 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
 - **Serija** (Vuk, 2026-12-23), jedna, na drugom mestu: sledeća epizoda serije koja se gleda (ili ona koja je ostala na pola),
   sa crticom za svaku epizodu sezone; A je odmah pušta. Kad se nijedna ne gleda, jedna serija iz tvojih foldera koja još nije
   počela, svaki dan druga, a nedavno dodate prve; A otvara njenu stranicu. Ne prebacuje: o seriji ostavljenoj duže od
-  45 dana se ne pita. Pravi se od onoga što avalon već zna, diskovi se zbog nje ne pregledaju. Settings > Feed > Series.
+  45 dana se ne pita. Pravi se od onoga što avalon već zna, diskovi se zbog nje ne pregledaju. Settings > Home and Library > Feed > Series.
 
 - **Cela wishlist**: poslednja kartica, vodi na njen ekran.
 
@@ -699,7 +708,7 @@ Novosti o tvojim igrama, ispod reda na Home (Vuk, 2026-12-17).
   godina, pa prve dolaze tek kad se skupi cela nedelja, odnosno godina.
 - Feed se pokaže odmah sa diska, a pravi se iz početka kad se avalon upali, posle igre, posle ponoći i na šest sati.
   Dok si u feedu, kartice se ne menjaju.
-- Settings > Feed: ceo feed i svaka vrsta kartice se gase posebno. Ugašen wishlist se i ne pita od Steama.
+- Settings > Home and Library > Feed: ceo feed i svaka vrsta kartice se gase posebno. Ugašen wishlist se i ne pita od Steama.
 
 ## Browser
 
@@ -798,7 +807,7 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - Stranice nemaju kameru, mikrofon, lokaciju ni obaveštenja, ne skidaju fajlove i ne pokreću druge programe.
 
 **YouTube on TV** (Vuk, 2026-12-23: „avalonu mnogo lepše stoji onaj običan sa našom tastaturom”)
-- Početno isključen. Ko ga hoće, upali ga u Settings > **Browser** > YouTube on TV i dobije njegovu pločicu, devetu, odmah iza običnog.
+- Početno isključen. Ko ga hoće, upali ga u Settings > Media > **YouTube on TV** i dobije njegovu pločicu, devetu, odmah iza običnog.
   Kad se isključi, nestane i iz predloga u pretrazi i sa Home ako je bio zakačen (i ne zauzima mesto); kad se upali, vrati se.
 - To je YouTube kakav je na televizorima i konzolama (youtube.com/tv), svoja pločica pored običnog. YouTube ga daje samo
   televizorima, pa mu se avalon tu predstavlja kao PS4 (sa drugim predstavljanjima je najviše 720p, sa ovim do 4K). Važi samo za tu
@@ -920,7 +929,7 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
   svoje. Zato je i u Steam verziji.
 - **Folderi:** avalon sam napravi folder za svaku instaliranu igru, sa njenim imenom, a u njemu `theme`, `soundtrack` i
   `user tracks`. Igra koja već ima folder (bilo kako napisan) ga zadržava. Stoje u `game-music` u avalonovom folderu sa podacima.
-- **Settings > Game Music:** prekidač, a dok je upaljen i: Your songs (otvori folder), Theme songs, Soundtrack, User tracks, Shuffle
+- **Settings > Audio > Game Music:** prekidač, a dok je upaljen i: Your songs (otvori folder), Theme songs, Soundtrack, User tracks, Shuffle
   (ugašen na početku) i Corner player.
 - **Kako svira:** prvo theme pesme, pa soundtrack, pa user tracks (svako po imenu), pa ukrug; Shuffle meša sve, iznova svaki put.
   Muzika se pojača za 1,5 s kad se igra izabere, a ode za 1 s; puna jačina je 40%, a jačina plejera je deo nje. Pesme idu jedna za
@@ -989,7 +998,7 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
 - Sve se utiša dok igra radi ili kad avalon nije u prvom planu. Muzika (ambijent i plejer) se povuče već čim igra krene da
   se pali, a vrati se kad avalon opet dođe napred (Vuk, 2026-12-16). avalon to zna sam, ne oslanja se na to šta mu Windows
   javi o fokusu.
-- **Total volume** (Vuk, 2026-12-15): prvi red u Settings > Audio, jačina svega što avalon pušta zajedno
+- **avalon volume** (Vuk, 2026-12-15; do 2026-12-29 Total volume): Settings > Audio, jačina svega što avalon pušta zajedno
   (zvukovi, ambijent i muzika iz plejera); ostale jačine su ispod nje. Početno 100%. Jačinu igara ne dira.
 - **Džojstici** (Vuk, 2026-12-23): sve ih čita Rust kroz **SDL** (`crates/avalon-pads`, ugrađen u avalon, bez dodatnih
   fajlova), svaki zasebno, a stranici javlja samo kad se nešto promeni. Zato glavno dugme radi isto na svakom (Xbox, PS,
@@ -1086,7 +1095,7 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
 - Font: Montserrat, ugrađen u aplikaciju.
 - Neizabrane igre nisu zatamnjene, a ni neinstalirane.
 - **Jezici** (Vuk, 2026-12-22): tekst je izvučen iz koda, **engleski** ostaje početni, prvi novi je **srpski** (latinica, ekavica, na „ti”).
-  - Bira se u Settings > Display > **Language**: spisak jezika, svaki pod svojim imenom, izabrani sa štiklom. Ekran se
+  - Bira se u Settings > System > **Language**: spisak jezika, svaki pod svojim imenom, izabrani sa štiklom. Ekran se
     zatamni i avalon za par sekundi progovori novim jezikom, na istom redu u Settings, bez paljenja iz početka.
   - Prevedeno je sve što avalon sam kaže, i na meniju preko igre, u filmu i u browseru, i greške, datumi, brojevi
     (1.337, 4,2 GB) i Windowsovi prozori za izbor fajla. Ono što kaže Steam (imena, opisi, dostignuća, patch notes) ostaje kako jeste.

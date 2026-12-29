@@ -12,18 +12,18 @@
   import { feed, feedIsOld, feedItems, keepFeed, readFeed, readSeries } from "./lib/feed.svelte";
   import type { FeedLevel } from "./lib/components/Feed.svelte";
   import { hoursOf } from "./lib/format";
-  import { explain, language, LANGUAGES, say, type Language } from "./lib/lang";
+  import { explain, language, say, type Language } from "./lib/lang";
   import { onSale, readWishlist, wishLine, wishlist, wishlistSections, wishTag } from "./lib/wishlist.svelte";
   import { WISH_SORTS, WISH_SORT_NAMES, type WishSort } from "./lib/wishSort";
   import { addCube, inMenu, removeCube, type MenuCube } from "./lib/menuCubes.svelte";
   import { noteFailure } from "./lib/failures";
   import { fresh } from "./lib/fresh";
   import { cursorOf, cursors, ownLights } from "./lib/cursors.svelte";
-  import { dressPads, input, newPlace, onContinue, onMedia, onMenu, onSearch, startInput, TOUCH_PLACES } from "./lib/input";
+  import { dressPads, input, newPlace, onContinue, onMedia, onMenu, onSearch, startInput } from "./lib/input";
   import { command, heard, media, tagsOf, type Tags } from "./lib/media.svelte";
   import type { ArtworkKind, Game, GameBoxes, GameId, Manage, Manual, Playing, Profile, Screen, Shelf } from "./lib/types";
   import { duration, viewSwap } from "./lib/motion";
-  import { readScreens, screenName, screens } from "./lib/screens.svelte";
+  import { readScreens, screens } from "./lib/screens.svelte";
   import Ambient from "./lib/components/Ambient.svelte";
   import Boot from "./lib/components/Boot.svelte";
   import Pointer from "./lib/components/Pointer.svelte";
@@ -75,17 +75,16 @@
   import type { Programme } from "./lib/film/film";
   import Settings, { openOnUpdate } from "./lib/views/Settings.svelte";
   import { holdLamps, startLamps } from "./lib/lamplight";
-  import { rest, songsShow, watchQuiet, watchSongPicture } from "./lib/quiet.svelte";
+  import { watchQuiet, watchSongPicture } from "./lib/quiet.svelte";
   import { SAVER } from "./savers";
-  import { broughtSaver, saverName, savers, saverThere } from "./savers/brought.svelte";
+  import { broughtSaver } from "./savers/brought.svelte";
   import type { OwnSaver } from "./savers/ids";
   import Music from "./savers/music/Music.svelte";
   import SaverPage from "./savers/Page.svelte";
-  import { DESIGNED_VOLUME, setSetting, settings, SONG_PICTURES, speak, spokeAnew } from "./lib/settings.svelte";
+  import { DESIGNED_VOLUME, setSetting, settings, speak, spokeAnew } from "./lib/settings.svelte";
   import { boxThemes, shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { SHADE } from "./lib/sheet";
   import { themeById, tileFill } from "./lib/themes";
-  import { chooseOutput, readSound, sound } from "./lib/sound.svelte";
   import { stage, type GoingAway, type Power } from "./lib/stage.svelte";
   import { suited } from "./lib/strength";
   import { perfectGames, totalHours } from "./lib/stats";
@@ -183,14 +182,8 @@
   let mediaMenu = $state.raw<{ title: string; options: MenuOption[] } | null>(null);
   // The merged game whose version to play is being chosen, if any.
   let versionMenu = $state.raw<Game | null>(null);
-  // The screen being chosen (Settings > Display), or one gone to, until it is kept.
-  let screenMenu = $state<"choose" | "keep" | null>(null);
-  /** The menu with what sound can come out of (Settings > Audio). */
-  let outputMenu = $state(false);
-  let saverMenu = $state(false);
-  let songPictureMenu = $state(false);
-  let touchpadMenu = $state(false);
-  let languageMenu = $state(false);
+  /** Another screen was gone to (Settings > Display): it asks whether to stay on it. */
+  let keepingScreen = $state(false);
   /** The language chosen: everything goes dark, and the page starts anew in it. */
   let speaking = $state<Language | null>(null);
   /** Controllers are being paired (Settings > Controls). */
@@ -297,7 +290,7 @@
 
   /** A menu of something chosen is open (a game's, a shelf's). */
   const optionsOpen = $derived(
-    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || boxMenu !== null || versionMenu !== null || screenMenu !== null || outputMenu || saverMenu || songPictureMenu || touchpadMenu || languageMenu || speaking !== null || backupMenu || picking !== null || renaming !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
+    gameMenu !== null || pageMenu !== null || shelfMenu !== null || themeMenu !== null || boxMenu !== null || versionMenu !== null || keepingScreen || speaking !== null || backupMenu || picking !== null || renaming !== null || givingKey || wishSortMenu || browserMenu !== null || mediaMenu !== null,
   );
   const covering = $derived(!stage.journey && (menuOpen || optionsOpen || searching || dark));
   // Behind every screen but Home the scene steps back, so what is being set or
@@ -464,7 +457,7 @@
   const saverPage = $derived(broughtSaver(stage.journey)?.page);
   const Saver = $derived(stage.journey && SAVER[stage.journey as OwnSaver]);
   // Not while something is being waited for: a controller, an answer, a game.
-  const mayRest = $derived(power === "on" && stage.front && !stage.away && !starting && view !== "pairing" && view !== "phone" && screenMenu !== "keep");
+  const mayRest = $derived(power === "on" && stage.front && !stage.away && !starting && view !== "pairing" && view !== "phone" && !keepingScreen);
   $effect(() => {
     if (mayRest) return watchQuiet();
   });
@@ -534,7 +527,7 @@
     });
     // View opens its menu wherever you are, over whatever is open, and closes it.
     const stopMedia = onMedia(() => {
-      if (power !== "on" || starting || screenMenu === "keep") return;
+      if (power !== "on" || starting || keepingScreen) return;
       menuOpen = false;
       cue(viewMenu ? "menuClose" : "menuOpen");
       viewMenu = !viewMenu;
@@ -1224,18 +1217,6 @@
     theme: "M4 6l6-2.5v17L4 18zM10 3.5h10v17H10",
     properties: "M4 7h9M17 7h3M15 4.5v5M4 17h3M11 17h9M9 14.5v5",
     verify: "M4 12.5l5 5L20 6.5",
-    // Its rune.
-    // A TV on its two feet.
-    screen: "M3 5h18v12H3zM7.5 17L6 20M16.5 17l1.5 3",
-    // A speech bubble with an A in it.
-    language: "M3.5 4h17v12.5H11L6.5 20.5v-4h-3zM9 13l3-7 3 7M10 10.8h4",
-    // A loudspeaker.
-    // The moon.
-    saver: "M19.5 14.5A8.5 8.5 0 1 1 10 4a7 7 0 0 0 9.5 10.5z",
-    // A touchpad, with its two buttons.
-    touchpad: "M3 5h18v14H3zM3 15h18M12 15v4",
-    songPicture: "M3 9.5c3-5 6-5 9 0s6 5 9 0M3 15.5c3-5 6-5 9 0s6 5 9 0",
-    output: "M4 9.5h4L13 5v14l-5-4.5H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11",
     // The orders of the wishlist: a percent sign, prices going up and down, a calendar, letters, a list.
     discount: "M18.5 5.5l-13 13M7.5 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M16.5 14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5",
     cheapest: "M4 19v-4M10 19v-8M16 19V7M21 19V4",
@@ -1417,82 +1398,6 @@
   // Which screen avalon is on (Settings > Display > Screen).
   const KEEP_SECONDS = 15;
 
-  async function chooseScreen() {
-    await run(readScreens);
-    cue("menuOpen");
-    screenMenu = "choose";
-  }
-
-  async function openOutputs() {
-    await run(readSound);
-    cue("menuOpen");
-    outputMenu = true;
-  }
-
-  const outputOptions = (): MenuOption[] =>
-    sound.outputs.map(({ id, name }) => ({
-      label: name,
-      icon: id === sound.chosen ? ICONS.verify : ICONS.output,
-      run: () => {
-        outputMenu = false;
-        // Heard from the new one, once it is in use.
-        run(() => chooseOutput(id)).then(() => cue("add"));
-      },
-    }));
-
-  /** Each by the name it calls itself. */
-  const languageOptions = (): MenuOption[] =>
-    (Object.keys(LANGUAGES) as Language[]).map((one) => ({
-      label: LANGUAGES[one],
-      icon: one === language ? ICONS.verify : ICONS.language,
-      run: () => {
-        languageMenu = false;
-        if (one === language) return cue("menuClose");
-        cue("add");
-        speaking = one;
-      },
-    }));
-
-  /** Chosen, it shows itself at once, until something is touched. */
-  const saverOptions = (): MenuOption[] =>
-    savers().map((one) => ({
-      label: saverName(one),
-      icon: one === saverThere(settings.saver) ? ICONS.verify : ICONS.saver,
-      run: () => {
-        saverMenu = false;
-        setSetting("saver", one);
-        cue("add");
-        rest(saverThere(one));
-      },
-    }));
-
-  /** Chosen while the user's songs play, it shows itself at once too. */
-  const songPictureOptions = (): MenuOption[] =>
-    SONG_PICTURES.map((one) => ({
-      label: say.settings.songPicture.names[one],
-      icon: one === settings.songPicture ? ICONS.verify : ICONS.songPicture,
-      run: () => {
-        songPictureMenu = false;
-        setSetting("songPicture", one);
-        cue("add");
-        if (songsShow() || (settings.saver === "music" && one !== "none")) rest("music");
-      },
-    }));
-
-  /** Where the touchpads need no press: any of them, so it stays open. */
-  const touchpadOptions = (): MenuOption[] =>
-    TOUCH_PLACES.map((place) => {
-      const on = settings.touchpad.includes(place);
-      return {
-        label: say.settings.touchpad.places[place],
-        icon: on ? ICONS.verify : ICONS.touchpad,
-        run: () => {
-          setSetting("touchpad", TOUCH_PLACES.filter((one) => (one === place ? !on : settings.touchpad.includes(one))));
-          cue(on ? "toggleOff" : "toggleOn");
-        },
-      };
-    });
-
   /** Downloads the new version, and avalon goes away for it. */
   async function update() {
     if (running) return showError(say.game.stillOn);
@@ -1526,29 +1431,19 @@
     { label: say.asked.restoreNo, icon: ICONS.verify, run: () => (backupMenu = false) },
   ];
 
-  function screenOptions(): MenuOption[] {
-    return [null, ...screens.connected].map((screen) => ({
-      label: screen ? screenName(screen) : say.asked.mainScreen,
-      icon: ICONS.screen,
-      run: () => goToScreen(screen),
-    }));
-  }
-
   async function goToScreen(screen: Screen | null) {
-    cue("enter");
-    screenMenu = null;
     if (screen?.id === screens.chosen?.id) return;
     await run(async () => {
       await api.screenTry(screen);
       // Back on the main one there is nothing to be sure of.
       if (!screen) return keepScreen();
       screenSeconds = KEEP_SECONDS;
-      screenMenu = "keep";
+      keepingScreen = true;
     });
   }
 
   async function keepScreen() {
-    screenMenu = null;
+    keepingScreen = false;
     await run(async () => {
       await api.screenKeep();
       await readScreens();
@@ -1557,12 +1452,12 @@
 
   function leaveScreen() {
     cue("menuClose");
-    screenMenu = null;
+    keepingScreen = false;
     run(() => api.screenTry(screens.chosen));
   }
 
   $effect(() => {
-    if (screenMenu !== "keep") return;
+    if (!keepingScreen) return;
     const timer = setInterval(() => {
       screenSeconds -= 1;
       if (screenSeconds <= 0) leaveScreen();
@@ -1580,8 +1475,8 @@
   /** Whatever is open over the screen itself. */
   function closeMenus() {
     menuOpen = viewMenu = searching = false;
-    gameMenu = pageMenu = shelfMenu = themeMenu = boxMenu = versionMenu = screenMenu = null;
-    outputMenu = saverMenu = songPictureMenu = touchpadMenu = languageMenu = backupMenu = givingKey = wishSortMenu = false;
+    gameMenu = pageMenu = shelfMenu = themeMenu = boxMenu = versionMenu = null;
+    keepingScreen = backupMenu = givingKey = wishSortMenu = false;
     picking = renaming = browserMenu = mediaMenu = null;
   }
 
@@ -2039,28 +1934,12 @@
           onHiddenGames={openHidden}
           onMediaFolders={openMediaFolders}
           onHiddenMedia={() => openMediaList("mediaHidden")}
-          onScreen={chooseScreen}
+          onScreen={goToScreen}
           onPadLight={() => go("padLight")}
           onControllers={() => go("controllers")}
           onPair={() => go("pairing")}
           onPhone={() => go("phone")}
-          onLanguage={() => {
-            cue("menuOpen");
-            languageMenu = true;
-          }}
-          onOutput={openOutputs}
-          onSaver={() => {
-            cue("menuOpen");
-            saverMenu = true;
-          }}
-          onSongPicture={() => {
-            cue("menuOpen");
-            songPictureMenu = true;
-          }}
-          onTouchpad={() => {
-            cue("menuOpen");
-            touchpadMenu = true;
-          }}
+          onLanguage={(language) => (speaking = language)}
           onGalleryKey={() => {
             cue("enter");
             givingKey = true;
@@ -2352,67 +2231,6 @@
   />
 {/if}
 
-{#if outputMenu}
-  <Menu
-    title={say.asked.output}
-    options={outputOptions()}
-    start={Math.max(sound.outputs.findIndex(({ id }) => id === sound.chosen), 0)}
-    onClose={() => {
-      cue("menuClose");
-      outputMenu = false;
-    }}
-  />
-{/if}
-
-{#if saverMenu}
-  <Menu
-    title={say.settings.saver.name}
-    options={saverOptions()}
-    start={savers().indexOf(saverThere(settings.saver))}
-    onClose={() => {
-      cue("menuClose");
-      saverMenu = false;
-    }}
-  />
-{/if}
-
-{#if songPictureMenu}
-  <Menu
-    title={say.settings.songPicture.name}
-    options={songPictureOptions()}
-    start={SONG_PICTURES.indexOf(settings.songPicture)}
-    onClose={() => {
-      cue("menuClose");
-      songPictureMenu = false;
-    }}
-  />
-{/if}
-
-{#if touchpadMenu}
-  <Menu
-    title={say.settings.touchpad.name}
-    lines={[say.settings.touchpad.lead]}
-    options={touchpadOptions()}
-    start={TOUCH_PLACES.indexOf("browser")}
-    onClose={() => {
-      cue("menuClose");
-      touchpadMenu = false;
-    }}
-  />
-{/if}
-
-{#if languageMenu}
-  <Menu
-    title={say.asked.language}
-    options={languageOptions()}
-    start={Object.keys(LANGUAGES).indexOf(language)}
-    onClose={() => {
-      cue("menuClose");
-      languageMenu = false;
-    }}
-  />
-{/if}
-
 {#if backupMenu}
   <Menu
     title={say.asked.restore}
@@ -2425,17 +2243,7 @@
   />
 {/if}
 
-{#if screenMenu === "choose"}
-  <Menu
-    title={say.asked.screen}
-    options={screenOptions()}
-    start={screens.connected.findIndex((screen) => screen.id === screens.chosen?.id) + 1}
-    onClose={() => {
-      cue("menuClose");
-      screenMenu = null;
-    }}
-  />
-{:else if screenMenu === "keep"}
+{#if keepingScreen}
   <Menu
     title={say.asked.keepScreen}
     options={[

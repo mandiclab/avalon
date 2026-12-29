@@ -59,7 +59,7 @@ pub struct Words {
     pub savers: BTreeMap<String, String>,
 }
 
-/// Something for the quiet screen to show (Settings > Display > What it shows).
+/// Something for the quiet screen to show (Settings > Display > Screensaver).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Saver {

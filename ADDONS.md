@@ -204,7 +204,7 @@ computer's own: draw its words as lines.
 ## Screensavers
 
 An addon can bring something for avalon's screensaver to show. It is offered in
-**Settings** → **Display** → **What it shows** while the addon is on.
+**Settings** → **Display** → **Screensaver** → **What it shows** while the addon is on.
 
 ```json
 "savers": [{ "id": "rain", "name": "Rain", "page": "rain.html" }]

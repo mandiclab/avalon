@@ -76,9 +76,9 @@ None comes with avalon, and the Steam edition has no addons at all.
 ## Game Music
 
 While a game is chosen, its own music plays. avalon brings no songs, only a folder
-for each installed game to put yours in: **Settings** → **Game Music** → **Your songs**
-opens them. In each there are three: `theme` (plays first), `soundtrack` and
-`user tracks`. MP3, FLAC, OGG, OPUS, WAV, M4A and AAC all play, and what you add is
+for each installed game to put yours in: **Settings** → **Audio** → **Game Music** →
+**Your songs** opens them. In each there are three: `theme` (plays first),
+`soundtrack` and `user tracks`. MP3, FLAC, OGG, OPUS, WAV, M4A and AAC all play, and what you add is
 there when you come back to avalon.
 
 ## Structure
