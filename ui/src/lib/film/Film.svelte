@@ -14,13 +14,14 @@
   import { clock as clockOf } from "../format";
   import { onAction, onContinue, onMedia, onMenu, startInput, takeTouch, type Action, type Pointing } from "../input";
   import { explain, say } from "../lang";
+  import { gainOf, levelOf, rounded, stepped } from "../loudness";
   import { clock } from "../media.svelte";
   import ViewPanel, { type Choice } from "../media/ViewPanel.svelte";
   import { duration } from "../motion";
   import { askPlayer, playingOf, sharePhone } from "../phone.svelte";
   import type { Ask } from "../phoneTalk";
   import { SIGNS, type Player } from "../players.svelte";
-  import { DESIGNED_VOLUME, settings } from "../settings.svelte";
+  import { settings } from "../settings.svelte";
   import { film, languageOf, trackName, type FilmState, type Picture, type Programme, type Start, type Tracks } from "./film";
 
   // avalon's window over a film (src-tauri/src/film). Only the film is seen
@@ -34,7 +35,6 @@
 
   const SEEK_S = 10;
   const FAR_S = 60;
-  const VOLUME_STEP = 0.05;
   const SUBTITLE_STEP_S = 0.25;
   const SOUND_STEP_S = 0.05;
   const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -62,13 +62,19 @@
   const WORTH_S = 3;
 
   /** This window's own, so it never writes over avalon's settings. */
-  const VOLUME_KEY = "avalon.film";
+  const VOLUME_KEY = "avalon.film.volume";
+  /** Until 2026-12-29 what VLC was told, which cubes it. */
+  const OLD_VOLUME_KEY = "avalon.film";
   let volume = $state(readVolume());
 
   function readVolume(): number {
     const saved = Number.parseFloat(localStorage.getItem(VOLUME_KEY) ?? "");
-    return saved >= 0 && saved <= 1 ? saved : 1;
+    if (saved >= 0 && saved <= 1) return saved;
+    const old = Number.parseFloat(localStorage.getItem(OLD_VOLUME_KEY) ?? "");
+    return old >= 0 && old <= 1 ? rounded(levelOf(old ** 3)) : 1;
   }
+
+  const loud = () => gainOf(volume) * gainOf(settings.volume);
 
   // What the user likes, for every film.
   const LIKES_KEY = "avalon.film.likes";
@@ -178,7 +184,7 @@
   const start = (anew: boolean, from: number | null): Start => ({
     anew,
     from,
-    volume: volume * settings.volume,
+    volume: loud(),
     subtitles: { size: TEXT_SIZES[likes.text], ground: likes.ground },
   });
 
@@ -337,10 +343,10 @@
   }
 
   let hideLoudness = 0;
-  function louder(by: number) {
-    const level = Math.round((volume + by) * 100) / 100;
+  function louder(by: 1 | -1) {
+    const level = stepped(volume, by);
     showLoudness();
-    if (level < 0 || level > 1) return cue("bump");
+    if (level === null) return cue("bump");
     setLoudness(level);
   }
 
@@ -355,7 +361,7 @@
     localStorage.setItem(VOLUME_KEY, String(level));
   }
   $effect(() => {
-    film.control({ kind: "volume", value: volume * settings.volume });
+    film.control({ kind: "volume", value: loud() });
   });
 
   function chooseSubtitles(id: number) {
@@ -464,7 +470,7 @@
         return seek(action === "previous" ? -FAR_S : FAR_S);
       case "up":
       case "down":
-        return louder(action === "up" ? VOLUME_STEP : -VOLUME_STEP);
+        return louder(action === "up" ? 1 : -1);
       case "options":
         return openMenu();
     }
@@ -644,7 +650,7 @@
   ];
 
   $effect(() => setMasterVolume(settings.volume));
-  $effect(() => setVolumes(settings.sounds / DESIGNED_VOLUME, 0));
+  $effect(() => setVolumes(settings.sounds, 0));
 
   onMount(() => {
     // Seen through, down to the film.

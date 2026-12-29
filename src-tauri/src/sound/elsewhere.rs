@@ -4,7 +4,7 @@
 
 use std::process::Command;
 
-use super::{Output, Sound};
+use super::{Output, SPAN_DB, Sound};
 
 /// What a program of the system's answers.
 fn ask(program: &str, args: &[&str]) -> Result<String, String> {
@@ -61,7 +61,7 @@ fn read(answer: &str, chosen: String) -> Result<Sound, String> {
                 .parse()
                 .ok()?;
             // It may have been set louder than the whole.
-            Some((percent / 100.0).min(1.0))
+            Some(level_of(percent))
         });
     Ok(Sound {
         volume,
@@ -76,15 +76,31 @@ fn read(answer: &str, chosen: String) -> Result<Sound, String> {
     })
 }
 
+/// PulseAudio's percents are cube roots of the gain: 60 dB for ten times as many.
+fn percent_of(level: f32) -> f32 {
+    if level <= 0.0 {
+        return 0.0;
+    }
+    100.0 * 10f32.powf((level - 1.0) * SPAN_DB / 60.0)
+}
+
+fn level_of(percent: f32) -> f32 {
+    if percent <= 0.0 {
+        return 0.0;
+    }
+    (1.0 + 60.0 * (percent / 100.0).log10() / SPAN_DB).clamp(0.0, 1.0)
+}
+
 pub fn set_volume(level: f32) -> Result<(), String> {
-    let percent = (level * 100.0).round();
     if cfg!(target_os = "macos") {
+        let percent = (level * 100.0).round();
         let set = format!(
             "set volume output volume {percent} output muted {}",
             level == 0.0
         );
         return ask("osascript", &["-e", &set]).map(drop);
     }
+    let percent = percent_of(level).round();
     const IN_USE: &str = "@DEFAULT_SINK@";
     ask(
         "pactl",
@@ -112,7 +128,11 @@ mod tests {
             {"index":2,"name":"usb","description":"Headphones","mute":true,"volume":{}}
         ]"#;
         let sound = read(answer, "hdmi".into()).unwrap();
-        assert_eq!(sound.volume, Some(0.4));
+        assert_eq!(sound.volume, Some(level_of(40.0)));
+        for step in 0..=20 {
+            let level = step as f32 / 20.0;
+            assert!((level_of(percent_of(level).round()) - level).abs() < 0.025);
+        }
         assert_eq!(sound.outputs[1].name, "Headphones");
         assert_eq!(read(answer, "usb".into()).unwrap().volume, Some(0.0));
     }

@@ -3,6 +3,7 @@
 
 import { api } from "./api";
 import { say } from "./lang";
+import { stepped } from "./loudness";
 import type { Sound } from "./types";
 
 export const sound = $state<Sound>({ volume: null, outputs: [], chosen: null });
@@ -31,13 +32,11 @@ export async function setComputerVolume(level: number): Promise<void> {
   }
 }
 
-/** From silence to all there is. */
-const STEPS = 20;
 /** A step louder or quieter; false at the end of it. */
 export function stepVolume(by: 1 | -1): boolean {
   if (sound.volume === null) return false;
-  const next = Math.min(Math.max(Math.round(sound.volume * STEPS) + by, 0), STEPS) / STEPS;
-  if (next === sound.volume) return false;
+  const next = stepped(sound.volume, by);
+  if (next === null) return false;
   setComputerVolume(next).catch(() => {});
   return true;
 }

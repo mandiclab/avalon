@@ -23,6 +23,12 @@ pub struct Output {
     name: String,
 }
 
+/// How far below all there is the first sound is, in decibels. Each step of the
+/// volume is as many of them as any other, which is what sounds even to the ear;
+/// a system's own percents are not. avalon's own volumes go the same way
+/// (ui/src/lib/loudness.ts).
+const SPAN_DB: f32 = 40.0;
+
 #[derive(Debug, Default, Serialize)]
 pub struct Sound {
     /// 0 to 1 (0 while it is muted); none where it cannot be read.

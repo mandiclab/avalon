@@ -347,9 +347,9 @@ impl Film {
         }
     }
 
-    /// 0 to 1.
-    pub fn volume(&self, level: f64) {
-        let percent = (level.clamp(0.0, 1.0) * 100.0).round() as c_int;
+    /// The gain, 0 to 1. VLC cubes what it is told.
+    pub fn volume(&self, gain: f64) {
+        let percent = (gain.clamp(0.0, 1.0).cbrt() * 100.0).round() as c_int;
         unsafe { (self.engine.audio_set_volume)(self.player.as_ptr(), percent) };
     }
 

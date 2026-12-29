@@ -25,6 +25,7 @@
   import { readGallery, gallery } from "../gallery.svelte";
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
+  import { rounded, stepped } from "../loudness";
   import { duration } from "../motion";
   import { Led, takeSpots, type Spots } from "../pointer.svelte";
   import { readScreens } from "../screens.svelte";
@@ -236,16 +237,16 @@
   type Level = Extract<Row, { level: number }>;
 
   function stepLevel(row: Level, step: number) {
-    const next = clamp(Math.round(row.level * row.steps) + step, row.steps) / row.steps;
-    if (next === row.level) return cue("bump");
+    const next = stepped(row.level, step);
+    if (next === null) return cue("bump");
     // It answers itself, at the new level.
     cue(null);
     row.set(next);
   }
 
-  /** A finger on the bar: by twentieths. */
+  /** A finger on the bar. */
   function slideTo(row: Level, part: number) {
-    const next = Math.round(part * 20) / 20;
+    const next = rounded(part);
     if (next !== row.level) row.set(next);
   }
 

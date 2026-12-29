@@ -7,17 +7,20 @@ import { isSaver, type Saver } from "../savers/ids";
 import { isThemeId, type ThemeId } from "./themes";
 import { PAD_ROWS, PAD_ROW_STRENGTHS, TOUCH_PLACES, type Dress, type TouchPlace } from "./input/pads";
 import { isOwn, type Own } from "./padLight";
+import { DESIGNED_VOLUME, levelOf, rounded } from "./loudness";
 import { isWishSort, type WishSort } from "./wishSort";
 
 export interface Settings {
-  /** Volume of everything avalon plays, over the ones below; 0 to 1 in tenths. */
+  /** The volumes are in steps even to the ear (loudness.ts). Until 2026-12-29 they were gains: without this they are turned into the same loudness. */
+  evenVolumes: true;
+  /** Volume of everything avalon plays, over the ones below; 0 to 1 in twentieths. */
   volume: number;
   /** Volume of the interface sounds (moving, choosing, menus, startup and
-      shutdown), 0 to 1 in tenths; 0 is silent. */
+      shutdown), 0 to 1 in twentieths; 0 is silent. */
   sounds: number;
-  /** Volume of the theme's quiet ambient music, 0 to 1 in tenths; 0 is off. */
+  /** Volume of the theme's quiet ambient music, 0 to 1 in twentieths; 0 is off. */
   ambient: number;
-  /** Volume of the music player (the games' music, the user's own songs), 0 to 1 in tenths. */
+  /** Volume of the music player (the games' music, the user's own songs), 0 to 1 in twentieths. */
   player: number;
   /** A game's own music while it is chosen (gameMusic): whether it plays, which of its songs, in what order,
       and the small player in the corner. */
@@ -91,12 +94,10 @@ export interface Settings {
 export const SONG_PICTURES = ["silk", "ridges", "turns", "none"] as const;
 export type SongPicture = (typeof SONG_PICTURES)[number];
 
-/** The volume that plays the sounds at the level they were made for. */
-export const DESIGNED_VOLUME = 0.7;
 /** The player starts low: a game's music is there behind everything, not over it. */
-const PLAYER_VOLUME = 0.3;
+const PLAYER_VOLUME = 0.75;
 
-const DEFAULTS: Settings = { volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, gameMusic: true, gameMusicTheme: true, gameMusicSoundtrack: true, gameMusicUserTracks: true, gameMusicShuffle: false, gameMusicCorner: true, gameMusicOnHome: false, playerOnHome: false, vibration: true, padPercent: false, padLight: true, padOwn: false, padColour: [265, 100, 100], padRow: "nothing", padRowStrength: "medium", touchpad: ["browser"], fullPads: false, clock24: true, invertRotation: false, addCards: true, trophiesOnHome: false, youtubeTv: false, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, feedSeries: true, mediaDetails: true, wishlistSort: "discount", language: "en", theme: "avalon", quietAfter: 5, saver: "space", songPicture: "silk", graphics: null };
+const DEFAULTS: Settings = { evenVolumes: true, volume: 1, sounds: DESIGNED_VOLUME, ambient: DESIGNED_VOLUME, player: PLAYER_VOLUME, gameMusic: true, gameMusicTheme: true, gameMusicSoundtrack: true, gameMusicUserTracks: true, gameMusicShuffle: false, gameMusicCorner: true, gameMusicOnHome: false, playerOnHome: false, vibration: true, padPercent: false, padLight: true, padOwn: false, padColour: [265, 100, 100], padRow: "nothing", padRowStrength: "medium", touchpad: ["browser"], fullPads: false, clock24: true, invertRotation: false, addCards: true, trophiesOnHome: false, youtubeTv: false, libraryBoxes: true, compactShelves: true, feed: true, feedWishlist: true, feedMilestones: true, feedMemories: true, feedAlmost: true, feedUpdates: true, feedWeek: true, feedSeries: true, mediaDetails: true, wishlistSort: "discount", language: "en", theme: "avalon", quietAfter: 5, saver: "space", songPicture: "silk", graphics: null };
 const KEY = "avalon.settings";
 
 export const settings = $state<Settings>(load());
@@ -142,6 +143,9 @@ function load(): Settings {
     // Sounds and ambient were on/off switches before they had a volume.
     for (const key of ["sounds", "ambient"] as const) {
       if (typeof loaded[key] === "boolean") loaded[key] = loaded[key] ? DESIGNED_VOLUME : 0;
+    }
+    for (const key of ["volume", "sounds", "ambient", "player"] as const) {
+      if (!("evenVolumes" in saved) && typeof saved[key] === "number") loaded[key] = rounded(levelOf(saved[key]));
     }
     // A theme that is no longer there falls back to avalon's own.
     if (!isThemeId(loaded.theme)) loaded.theme = DEFAULTS.theme;

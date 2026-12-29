@@ -284,14 +284,14 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   (ili addon), sajt u pozadini, i ono što je ispred (film, epizoda, stranica). Gore su njihovi znaci (sajt ima svoj, isti beli znak kao u kockicama; Vuk, 2026-12-24), izabrani sa imenom, a
   LB i RB ih menjaju; kad je otvoren samo jedan, LB i RB su prethodna i sledeća pesma. Ispod su slika, naslov, linija sa vremenima (**po njoj se premotava**, vidi ispod) i
   dugmad (X zatvara sajt ili film, prethodna, pusti, sledeća, kućica za Home), pa **jačina samo onoga što je na kartici** (Vuk, 2026-12-24: „da može njen zvuk da se
-  šteluje a ne ceo avalonov"): levo i desno po 5%, jedan red iznad jačine celog računara. Za sajt je to njegova sopstvena jačina, pa što se na YouTube Music
+  šteluje a ne ceo avalonov"): levo i desno po 20. deo (vidi „Jačina ide ravnomerno”), jedan red iznad jačine celog računara. Za sajt je to njegova sopstvena jačina, pa što se na YouTube Music
   stiša na pola, odavde se pojača do kraja, i ostane tako za sledeće pesme; za muziku je to jačina plejera iz Settings, za film jačina filma. A na slici otvara to gde se vidi celo. **Svira samo jedan:** ko krene, ostale
   pauzira, i svako posle nastavi gde je stao; svoja muzika čuva i svoj red pesama. X pušta i pauzira onog koji je na kartici, bilo
   gde u meniju; Y ostaje Continue. **Premotavanje** (Vuk, 2026-12-29: „ne može da se seekuje na seek baru”): na liniji levo i desno idu po 5 s, a
   po 10 s kad je duže od 15 minuta; kad se drži, koraci porastu, pa se i film pređe za nekoliko sekundi. Prst na touchpadu je vuče. Linija ide odmah, a
   zvuk skoči kad se stane, da sajt ne secka. Važi za sve na kartici: svoju muziku, muziku igara, sajt i film; prenos uživo nema dužinu, pa ni to. Kod: `seeking.svelte.ts`. Meni se otvara na onome što se čuje. **Slika** (Vuk, 2026-12-24): video ima
   pravougaonik kao thumbnail, a pesma kvadrat kao omot albuma. avalon to vidi po samoj slici (YouTube Music za pesmu da kvadratnu, za spot
-  široku); dok slika ne stigne, muzički sajtovi su kvadrat, ostali pravougaonik. Pesma sa YouTube kanala „Topic" je kvadrat i na YouTube-u. Jačina plejera je u Settings > Audio (početno 30%, da muzika iz igara bude
+  široku); dok slika ne stigne, muzički sajtovi su kvadrat, ostali pravougaonik. Pesma sa YouTube kanala „Topic" je kvadrat i na YouTube-u. Jačina plejera je u Settings > Audio (početno 15 od 20 koraka, da muzika iz igara bude
   diskretna; Vuk, 2026-12-15). Kod: `players.svelte.ts`, `PlayerCard.svelte`.
   **Nov plejer** (Vuk, 2026-12-24: "bataljuj player", dizajnira ga sam): prvi izgled (ceo ekran, muzička biblioteka) je sklonjen, a sa njim i motor koji ga
   pušta (equalizer, direktan izlaz, slike pesama). Sve je na grani `player`; na `main` se vraća tek uz izgled koji Vuk odobri.
@@ -304,7 +304,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **plejer**, jedna kartica za sve što je otvoreno (vidi **Muzički plejer**), samo dok ima šta da svira;
   - **jačina se nigde ne piše u procentima** (Vuk, 2026-12-28: „pojačaš koliko ti treba, a ne da zaokružuješ na procente”): ni ovde, ni u plejeru,
     ni u overlayu, ni u Settings, ni na telefonu. Vidi se samo traka; u Settings na nuli piše Off.
-  - **jačina** celog računara, u koracima od 5% (Vuk: "kao daljinski na televizoru, odmah smanjiš, pojačaš, bilo gde da si"). Na njoj je kursor kad se
+  - **jačina** celog računara, u 20 koraka (Vuk: "kao daljinski na televizoru, odmah smanjiš, pojačaš, bilo gde da si"). Na njoj je kursor kad se
     meni otvori, iako nije na vrhu, pa su levo i desno odmah tiše i glasnije;
   - **mesta kao kockice**, 4 u redu, ikonica i ime: Home, Library, Browser, Media, pa Wishlist, Trophies, Downloads, Settings. One su od tamnog
     stakla, ne u boji teme (Vuk: "ne moraju ti dugmići da budu u boji avalona");
@@ -349,7 +349,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
     izabrani red, i samo kad ime ne kaže dovoljno. Ikonice imaju samo redovi kategorije; dublje su samo reči.
   - Redovi su u grupama, malo razmaknuti, bez naslova grupa. Kategorija treba da stane na ekran bez skrolovanja (do 9 redova).
   - Levo ili **B** izlazi jedan korak, na red kojim se ušlo. Settings pamti gde je ostao (povratak iz Hidden games je na istom redu).
-  - Jačine nemaju procenat, samo tanku traku, levo/desno po 10%, računar po 5% (0 je Off, početno 70%, za koliko su zvuci napravljeni).
+  - Jačine nemaju procenat, samo tanku traku, levo/desno po 20. deo (0 je Off, početno 18 od 20, za koliko su zvuci napravljeni).
   - Šta sve ima piše u `lib/settings/pages.svelte.ts`: novo podešavanje je tamo jedan red. Izgled reda je `SettingRow.svelte`, kretanje `views/Settings.svelte`.
     Čuva se na računaru. Settings ide i u Steam verziju.
 - **Ekran (TV mod)** (Vuk, 2026-12-17): Settings > Display > **Screen**. Početno je "Main screen": avalon je na glavnom
@@ -403,6 +403,10 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
       Kod: `ui/src/savers/music`.
   - Ne dolazi preko igre, filma i browsera, ni dok se uparuje džojstik ili pita za ekran. Muzika i ambijent sviraju dalje.
   - Crta se kao i svemir na Home (60 na High, 30 na Low); ono ispod se ne crta uopšte. U 4K na RX 6600 od 14 do 23 % grafičke (Home je u istoj probi 13 %).
+- **Jačina ide ravnomerno** (Vuk, 2026-12-29: „na početku su koraci jaki, posle toga od pola do kraja” skoro ništa): svaki od 20 koraka je
+  isto toliko decibela (2), pa se uhu svaki čini isti, od prvog do poslednjeg. Važi svuda: računar (i u overlayu i na telefonu), avalon, zvuci,
+  ambijent, plejer, sajt i film. Ranije podešene jačine se prevedu tako da se čuje isto kao pre, samo traka stoji drugde
+  (`loudness.ts`, `src-tauri/src/sound`). Windows svoj procenat računa drugačije, pa se njegov broj ne slaže sa našom trakom.
 - **Zvuk računara** (Vuk, 2026-12-22): prva dva reda u Settings > Audio. **Computer volume** je jačina celog računara, i igara
   (levo/desno po 5%; pojačavanje skida i mute), a **Sound output** otvara spisak odakle zvuk izlazi: TV, zvučnici, slušalice.
   Ako Windows za pozive koristi drugi izlaz (recimo slušalice), taj ostaje kakav jeste.

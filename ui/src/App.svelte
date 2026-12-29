@@ -81,7 +81,7 @@
   import type { OwnSaver } from "./savers/ids";
   import Music from "./savers/music/Music.svelte";
   import SaverPage from "./savers/Page.svelte";
-  import { DESIGNED_VOLUME, setSetting, settings, speak, spokeAnew } from "./lib/settings.svelte";
+  import { setSetting, settings, speak, spokeAnew } from "./lib/settings.svelte";
   import { boxThemes, shelfTheme, shelfThemes, type Case } from "./lib/shelfThemes.svelte";
   import { SHADE } from "./lib/sheet";
   import { themeById, tileFill } from "./lib/themes";
@@ -332,7 +332,7 @@
     stage.covered = underMenu;
   });
   $effect(() => setMasterVolume(settings.volume));
-  $effect(() => setVolumes(settings.sounds / DESIGNED_VOLUME, settings.ambient / DESIGNED_VOLUME));
+  $effect(() => setVolumes(settings.sounds, settings.ambient));
   $effect(() => {
     stage.starting = starting?.id ?? null;
   });

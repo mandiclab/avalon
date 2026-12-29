@@ -1,3 +1,4 @@
+import { gainOf } from "./loudness";
 import { setSetting, settings } from "./settings.svelte";
 
 // avalon's music player. It only shows the music and passes on what is pressed;
@@ -185,8 +186,8 @@ export function command(command: Command): void {
   media.source.send(command);
 }
 
-/** How loud the source plays: the player's volume, under the total one. */
-const loudness = () => settings.player * settings.volume;
+/** How loud the source plays, as a gain: the player's volume, under the total one. */
+const loudness = () => gainOf(settings.player) * gainOf(settings.volume);
 
 /** Every source plays as loud as the player is, the one that waits too. */
 function tellVolume(): void {

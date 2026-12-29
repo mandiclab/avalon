@@ -19,7 +19,7 @@ use windows::{
     core::{GUID, HRESULT, HSTRING, IUnknown, Interface, PCWSTR, Result},
 };
 
-use super::{Output, Sound};
+use super::{Output, SPAN_DB, Sound};
 
 pub fn sound() -> Result<Sound> {
     let _com = Com::begin();
@@ -31,10 +31,11 @@ pub fn sound() -> Result<Sound> {
     // SAFETY: plain calls on objects held here.
     unsafe {
         let volume = volume_of(&now)?;
-        let level = if volume.GetMute()?.as_bool() {
+        let level = if volume.GetMute()?.as_bool() || volume.GetMasterVolumeLevelScalar()? == 0.0 {
             0.0
         } else {
-            volume.GetMasterVolumeLevelScalar()?
+            let (top, span) = reach(&volume)?;
+            (1.0 + (volume.GetMasterVolumeLevel()? - top) / span).clamp(0.0, 1.0)
         };
         let all = devices.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)?;
         let mut outputs = Vec::new();
@@ -61,9 +62,12 @@ pub fn set_volume(level: f32) -> Result<()> {
     // SAFETY: plain calls on objects held here.
     unsafe {
         let volume = volume_of(&in_use(&devices()?)?)?;
-        volume.SetMasterVolumeLevelScalar(level, std::ptr::null())?;
         if level > 0.0 {
+            let (top, span) = reach(&volume)?;
+            volume.SetMasterVolumeLevel(top - span * (1.0 - level), std::ptr::null())?;
             volume.SetMute(false, std::ptr::null())?;
+        } else {
+            volume.SetMasterVolumeLevelScalar(0.0, std::ptr::null())?;
         }
     }
     Ok(())
@@ -118,6 +122,15 @@ fn id_of(device: &IMMDevice) -> Result<String> {
         CoTaskMemFree(Some(id.as_ptr().cast()));
         Ok(copy?)
     }
+}
+
+/// The loudest an output goes, and how far below that a volume begins: some do
+/// not go down as far as others. In decibels.
+fn reach(volume: &IAudioEndpointVolume) -> Result<(f32, f32)> {
+    let (mut least, mut most, mut step) = (0.0, 0.0, 0.0);
+    // SAFETY: the three are there to be written to.
+    unsafe { volume.GetVolumeRange(&mut least, &mut most, &mut step)? };
+    Ok((most, SPAN_DB.min((most - least).max(1.0))))
 }
 
 /// COM on this thread, until it is dropped.

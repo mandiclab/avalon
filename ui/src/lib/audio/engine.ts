@@ -7,6 +7,8 @@
 //   ambient ─┬────────┼─ reverb ─────┤
 //            └─ send ─┘              │
 
+import { DESIGNED_VOLUME, gainOf } from "../loudness";
+
 /** Loudness of everything, 0 to 1. */
 const MASTER_LEVEL = 0.9;
 /** How much of each bus goes into the room. */
@@ -70,22 +72,24 @@ export function audioEngine(): Engine {
   return engine;
 }
 
+const asMade = (volume: number) => gainOf(volume) / gainOf(DESIGNED_VOLUME);
+
 // The user's volumes as gains (1: the level the sounds were made for); `all` is over both.
 const volumes = { all: 1, sfx: 1, ambient: 1 };
 
-/** Sets the interface sounds' and the ambient's gain (1: as designed). */
+/** Sets the volume of the interface sounds and of the ambient (loudness.ts). */
 export function setVolumes(sfx: number, ambient: number): void {
-  volumes.sfx = sfx;
-  volumes.ambient = ambient;
+  volumes.sfx = asMade(sfx);
+  volumes.ambient = asMade(ambient);
   if (!engine) return;
   const now = engine.ctx.currentTime;
-  engine.sfx.gain.setTargetAtTime(sfx, now, 0.03);
-  engine.ambient.gain.setTargetAtTime(ambient, now, 0.08);
+  engine.sfx.gain.setTargetAtTime(volumes.sfx, now, 0.03);
+  engine.ambient.gain.setTargetAtTime(volumes.ambient, now, 0.08);
 }
 
 /** Sets the volume of everything avalon plays (1: whole). */
 export function setMasterVolume(all: number): void {
-  volumes.all = all;
+  volumes.all = gainOf(all);
   applyMaster(STEP_FADE);
 }
 

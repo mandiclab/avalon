@@ -15,13 +15,14 @@
   import { explain, say } from "../lang";
   import { positionNow } from "../media.svelte";
   import { duration } from "../motion";
-  import { DESIGNED_VOLUME, settings } from "../settings.svelte";
+  import { settings } from "../settings.svelte";
   import Address from "./Address.svelte";
   import { isMusic, MUSIC_HOSTS } from "./apps";
   import Bar from "./Bar.svelte";
   import Choices from "./Choices.svelte";
   import Cursor from "./Cursor.svelte";
   import Keyboard, { KEYBOARD_VH } from "./Keyboard.svelte";
+  import { gainOf } from "../loudness";
   import { page, type Choice, type Leave, type NamedKey, type PageState, type Target, type Told } from "./page";
   import { askPlayer, playingOf, sharePhone } from "../phone.svelte";
   import type { Ask } from "../phoneTalk";
@@ -486,7 +487,7 @@
         level: plays.volume,
         set: (level) => {
           if (plays) plays = turned(plays, level);
-          page.tell({ task: "volume", level });
+          page.tell({ task: "volume", level: gainOf(level) });
         },
       },
       open: () => {},
@@ -551,7 +552,7 @@
   }
 
   $effect(() => setMasterVolume(settings.volume));
-  $effect(() => setVolumes(settings.sounds / DESIGNED_VOLUME, 0));
+  $effect(() => setVolumes(settings.sounds, 0));
 
   onMount(() => {
     // Seen through, down to the page.

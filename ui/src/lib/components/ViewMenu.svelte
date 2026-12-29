@@ -20,6 +20,7 @@
   import SiteIcon from "../browser/SiteIcon.svelte";
   import { onAction, type Action } from "../input";
   import { say } from "../lang";
+  import { rounded, stepped } from "../loudness";
   import { addCube, cubeKey, inMenu, isUsual, menuCubes, menuOffers, moveCube, putCube, removeCube, titleOf, urlOf, usualCubes, type MenuCube } from "../menuCubes.svelte";
   import { duration, glide } from "../motion";
   import { homePin, openPlayers } from "../players.svelte";
@@ -64,8 +65,6 @@
   type Key = "search" | "volume" | Part | Away | `${MenuCube["kind"]} ${string}`;
 
   const ACROSS = 4;
-  /** From silence to all there is, as the computer's. */
-  const LOUD_STEPS = 20;
   const AWAY: { next: Away; name: string }[] = [
     { next: "sleep", name: say.power.sleep },
     { next: "restart", name: say.viewMenu.restart },
@@ -151,7 +150,7 @@
         },
         slide: (spot, part) => {
           if (spot === "seek") return void (player && seekTo(player, part));
-          const level = Math.round(part * LOUD_STEPS) / LOUD_STEPS;
+          const level = rounded(part);
           if (spot === "loud") player?.volume.set(level);
           else if (level !== sound.volume) setComputerVolume(level).catch(() => {});
         },
@@ -191,8 +190,8 @@
   /** What plays, louder or quieter by itself. */
   function turnPlayer(by: 1 | -1) {
     const { level, set } = player!.volume;
-    const next = Math.min(Math.max(Math.round(level * LOUD_STEPS) + by, 0), LOUD_STEPS) / LOUD_STEPS;
-    if (next === level) return cue("bump");
+    const next = stepped(level, by);
+    if (next === null) return cue("bump");
     cue("move");
     set(next);
   }

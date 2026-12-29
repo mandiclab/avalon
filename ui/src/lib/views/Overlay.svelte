@@ -17,6 +17,7 @@
   import { sharePhone } from "../phone.svelte";
   import { takeSpots } from "../pointer.svelte";
   import { settings } from "../settings.svelte";
+  import { rounded } from "../loudness";
   import { readSound, setComputerVolume, sound, stepVolume } from "../sound.svelte";
   import { stage } from "../stage.svelte";
   import type { Achievement, Game, GameId } from "../types";
@@ -178,7 +179,7 @@
           quitting = false;
         },
         slide: (_, part) => {
-          const level = Math.round(part * 20) / 20;
+          const level = rounded(part);
           if (level !== sound.volume) setComputerVolume(level).catch(() => {});
         },
       }),

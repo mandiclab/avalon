@@ -45,7 +45,7 @@ export type Row = {
   /** A switch of one thing in a list of them. */
   | { on: boolean; flip: () => void }
   /** Left and right, or a finger, from 0 to 1. */
-  | { level: number; steps: number; set: (level: number) => void }
+  | { level: number; set: (level: number) => void }
   | { theme: true }
   /** Goes further in. */
   | { page: Page }
@@ -119,7 +119,7 @@ function volume(key: KeysOf<number>, row: Pick<Row, "name" | "about" | "icon">):
     // A sound at the new level answers, once it has reached the audio engine (music is heard as it changes).
     if (key !== "ambient") setTimeout(() => play("move"));
   };
-  return { id: key, level: settings[key], steps: 10, set, ...row };
+  return { id: key, level: settings[key], set, ...row };
 }
 
 export function settingsPages(does: Does): Category[] {
@@ -294,8 +294,6 @@ export function settingsPages(does: Does): Category[] {
             {
               id: "computer",
               level: sound.volume,
-              // Finer than avalon's own: how loud half of it is depends on what it comes out of.
-              steps: 20,
               set: (level: number) =>
                 void does.run(async () => {
                   await setComputerVolume(level);

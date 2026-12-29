@@ -7,6 +7,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { api } from "../api";
 import { APPS, isMusic } from "./apps";
+import { gainOf, levelOf } from "../loudness";
 import { hostOf } from "./sites.svelte";
 
 /** As the page last said. */
@@ -28,7 +29,7 @@ interface Told {
   position: number;
   /** In seconds; 0 when unknown, or for a broadcast. */
   duration: number;
-  /** How loud the page has it, 0 to 1. */
+  /** How loud the page has it, 0 to 1: the gain it says, and what is played has avalon's volume of that (loudness.ts). */
   volume: number;
   canNext: boolean;
   canPrevious: boolean;
@@ -62,7 +63,7 @@ export const previousWeb = () => order({ kind: "previous" });
 /** Its own volume, which its page has too; nothing else is louder or quieter for it. */
 export const setWebVolume = (level: number) => {
   if (web.now) web.now = turned(web.now, level);
-  return order({ kind: "volume", value: level });
+  return order({ kind: "volume", value: gainOf(level) });
 };
 /** To this second of it. */
 export const seekWeb = (to: number) => {
@@ -115,7 +116,9 @@ export function turned(now: WebPlaying, level: number): WebPlaying {
 
 function received(told: Told | null): WebPlaying | null {
   if (!told) return null;
-  const volume = turning && performance.now() < turning.until ? turning.level : told.volume;
+  // A page rounds it: said back, it is still what was asked.
+  const same = turning && Math.round(gainOf(turning.level) * 100) === Math.round(told.volume * 100);
+  const volume = turning && (same || performance.now() < turning.until) ? turning.level : levelOf(told.volume);
   return { ...told, volume, site: siteOf(told), at: performance.now() };
 }
 const take = (told: Told | null) => (web.now = received(told));
