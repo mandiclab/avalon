@@ -2,7 +2,8 @@
 //!
 //! Tauri gives the window the largest picture there is, and Windows shrinks it:
 //! the one with light and reflections, a blur when it is small. The program
-//! itself carries one drawn for each size, so the window takes those.
+//! itself carries one for each size, the small ones drawn flat, so the window
+//! takes those.
 
 use windows::{
     Win32::{

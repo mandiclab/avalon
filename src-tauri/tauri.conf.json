@@ -51,6 +51,8 @@
     ],
     "windows": {
       "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
         "headerImage": "installer/top.bmp",
         "sidebarImage": "installer/side.bmp"
       }
