@@ -36,9 +36,10 @@
 
   // Opening and closing are the same: the scene darkens (or clears) in one short
   // fade (element), quick from the first frame, and the options come and go
-  // quicker still (micro). Their fades are global: inside their own blocks they
-  // would otherwise not play when the whole menu goes, and the options would
-  // stay solid until the darkness had lifted.
+  // quicker still (micro), and the signs of the buttons with them. All of these
+  // are global: when what the menu was opened from goes along with it (the left
+  // menu, as avalon is left), they would otherwise not play, and stay solid
+  // until that is gone.
   const veil = { duration: duration.element, easing: cubicOut };
   const quick = { duration: duration.micro, easing: cubicOut };
 
@@ -101,7 +102,7 @@
 </script>
 
 <div class="system" role="dialog" aria-label={title ?? say.common.menu} bind:this={root}>
-  <div class="veil" transition:fade={veil}></div>
+  <div class="veil" transition:fade|global={veil}></div>
   <div class="panel" data-inside>
     <!-- A menu opened from this one fades over it, in the same place. -->
     <div class="lists">
@@ -126,7 +127,7 @@
         </div>
       {/key}
     </div>
-    <div transition:fade={quick}>
+    <div transition:fade|global={quick}>
       <Hints
         hints={[
           { button: "confirm", label: say.common.select },

@@ -587,6 +587,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   Ikonice: mesec (Sleep), kružna strelica (Restart), vrata sa strelicom (Exit avalon) i znak za gašenje (Shut down computer).
   **Sva četiri izlaza prvo pitaju „Are you sure?”** (Vuk, 2026-12-28), ovde i u levom meniju, i preko sajta i filma: ispod pitanja je to što je
   izabrano, po imenu, i Cancel. Kursor je na Cancel, pa dvaput pritisnuto A ne gasi ništa. B i Cancel vraćaju tamo odakle se došlo (`away.ts`).
+  Kad se izabere, pitanje bledi celo odjednom: zatamnjenje, ponuđeno i znakovi dugmića ispod (Vuk, 2026-12-29).
   Update i vraćanje backup-a ne pitaju ovako: imaju svoje pitanje.
   **Sleep** nema oproštaj: meni se skloni, muzika se pauzira i računar zaspi, a kad se probudi avalon (i igra iza njega) je kako je i ostavljen.
   **Restart** ima isti oproštaj kao gašenje, sa natpisom "restarting". Na laptopovima koji nemaju pravi sleep (Modern Standby)
