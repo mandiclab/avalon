@@ -26,9 +26,9 @@
   //
   // Pinned to Home it stands there with its names beside it all the while, and
   // goes when that stops: for the user's songs and a site out of sight, and
-  // apart from those for the music of the games. Under its names is how far it
-  // is, and under that the buttons that are its own there: the bumpers go to the
-  // song before and the next, and held they go along this one; Y pauses and plays.
+  // apart from those for the music of the games. Under its names are the buttons
+  // that are its own there: the bumpers go to the song before and the next, and
+  // held they go along this one; Y pauses and plays. Under them is how far it is.
   // All of it is as high as the cover.
   interface Props {
     games: Map<string, Game>;
@@ -217,13 +217,6 @@
         {/key}
         {#if there && moment}
           <div class="own" transition:fade={{ duration: duration.element, easing: cubicOut }}>
-            {#if moment.duration}
-              <div class="along">
-                <span>{clock(elapsed)}</span>
-                <div class="line"><Progress now={moment} /></div>
-                <span>{clock(moment.duration)}</span>
-              </div>
-            {/if}
             <div class="buttons">
               {@render does("previous", PREVIOUS, !!there.previous)}
               <span class="does">
@@ -232,6 +225,13 @@
               </span>
               {@render does("next", NEXT, !!there.next)}
             </div>
+            {#if moment.duration}
+              <div class="along">
+                <span>{clock(elapsed)}</span>
+                <div class="line"><Progress now={moment} /></div>
+                <span>{clock(moment.duration)}</span>
+              </div>
+            {/if}
           </div>
         {/if}
       </div>
@@ -360,7 +360,6 @@
   }
 
   /* Under the names, down to the foot of the cover. */
-  /* Under the names, down to the foot of the cover. */
   .own {
     position: absolute;
     top: 6vh;
@@ -377,7 +376,6 @@
     align-items: flex-end;
     justify-content: center;
     gap: 4vh;
-    margin-top: auto;
     font-size: 2.2vh;
   }
 

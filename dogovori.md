@@ -269,7 +269,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   u Settings > Home and Library > **Player on Home**, svaka sa svojim prekidačem: **Your music and sites** i **Game Music** (i muzika addona); oba su u početku
   isključena. Kućica u levom meniju kači ono što je na kartici. Dok muzika igre nije zakačena, omot se ponaša kao pre (Corner player).
   **Traka i dugmad** (Vuk, 2026-12-29: „seek bar da se vidi koliko pesma traje i play/pause back i forward i dugmići koji to rade, tipa LB i RB, ali ako
-  se drži onda se premotava trenutna pesma”): zakačen, pod imenom ima tanku liniju sa vremenima, a ispod nje jedan red po sredini: **LB** prethodna, **Y** pauza i pusti, **RB** sledeća. Gore je znak šta
+  se drži onda se premotava trenutna pesma”): zakačen, pod imenom ima jedan red po sredini, a ispod njega, u dnu omota, tanku liniju sa vremenima (Vuk, 2026-12-29: „da im zameniš mesta samo”): **LB** prethodna, **Y** pauza i pusti, **RB** sledeća. Gore je znak šta
   radi, a **dugme je ispod njega** (Vuk, 2026-12-29: „ne sviđa mi se da ikonica bude pored, bolje ispod”); **sve je pored omota i u njegovoj visini** (Vuk, 2026-12-29: „nisam mislio seek bar skroz
   ispod nego ispod naslova i album naziva, u visini slike sve da bude”). Znakovi su veći („sitni su ovi simboli”), pa je zakačen omot malo viši, 14vh.
   LB ili RB držan (preko 0,35 s) premotava pesmu, a kad se pusti, odatle svira. Ako nema prethodne ili sledeće, znak je bleđi. Važi na celom Home i na karticama
