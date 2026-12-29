@@ -302,6 +302,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **pretraga** kao prava traka, široka koliko i meni. Na njoj su samo lupa i **Search**, bez nabrajanja šta sve traži, a tako piše i u
     praznom polju pretrage (Vuk, 2026-12-25);
   - **plejer**, jedna kartica za sve što je otvoreno (vidi **Muzički plejer**), samo dok ima šta da svira;
+  - **traka jačine je na sredini svog reda** (Vuk, 2026-12-29), u plejeru i za ceo računar: iza nje je prazno onoliko koliko znak zvučnika zauzima ispred.
   - **jačina se nigde ne piše u procentima** (Vuk, 2026-12-28: „pojačaš koliko ti treba, a ne da zaokružuješ na procente”): ni ovde, ni u plejeru,
     ni u overlayu, ni u Settings, ni na telefonu. Vidi se samo traka; u Settings na nuli piše Off.
   - **jačina** celog računara, u 20 koraka (Vuk: "kao daljinski na televizoru, odmah smanjiš, pojačaš, bilo gde da si"). Na njoj je kursor kad se

@@ -386,6 +386,8 @@
 
   .level {
     flex: 1;
+    /* As much room after it as the sign takes before it: it is in the middle. */
+    margin-right: 3.7vh;
     height: 0.36vh;
     overflow: hidden;
     background: rgb(255 255 255 / 0.25);
