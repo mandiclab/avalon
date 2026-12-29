@@ -539,7 +539,7 @@
       if (power !== "on" || starting || menuOpen || viewMenu || optionsOpen || searching) return;
       openSearch();
     });
-    /** Y paused what plays in the browser: Y again is for that, unless a song of the user's was begun. */
+    /** Y paused what plays in the browser: Y again is for that, but where a game's music has begun since or a song of the user's. */
     let webStilled = false;
     // Y keeps the music playing wherever you go; pressed again it pauses, and
     // again it carries on.
@@ -548,7 +548,7 @@
       // What stands pinned on Home says what this does to it.
       const there = corner?.player();
       // What plays in the browser is what is heard, whatever else waits.
-      const goesOn = webStilled && !(media.own && heard(now));
+      const goesOn = webStilled && media.own && !heard(now);
       if (power === "on" && !starting && web.now && (there ? there.id === "web" : web.now.playing || !now || goesOn)) {
         webStilled = web.now.playing;
         cue(webStilled ? "toggleOff" : "toggleOn");
@@ -560,6 +560,7 @@
         return there.toggle();
       }
       if (power !== "on" || starting || !now) return cue("bump");
+      webStilled = false;
       if (!now.pinned) {
         cue("toggleOn");
         command({ action: "continue" });

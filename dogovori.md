@@ -762,7 +762,9 @@ Browser. Kod: `src-tauri/src/browser`, `ui/src/lib/browser`, `views/Browser.svel
 - **Pločica otvara sajt iznova, a tab vraća gde se stalo** (Vuk, 2026-12-28); tako i sa Home i iz levog menija. Drugi sajt dođe preko onog što svira, a taj svira dalje
   dok i novi nešto ne pusti: **čuje se samo ono što je poslednje krenulo**. Iz trake na stranici: Spotify preko YouTube-a, i nazad.
 - Tab koji svira ne gasi se kad se izađe iz neke druge strane.
-- **Y** bilo gde u avalonu pauzira sajt i pušta ga dalje. **Držan B na YouTube on TV** isto ostavlja snimak da svira, a B na njegovom prvom ekranu ga gasi. Sopstvena muzika i sajt pauziraju jedno drugo; ambijent i muzika addona ćute dok
+- **Y** bilo gde u avalonu pauzira sajt i pušta ga dalje. **Y je uvek za ono što se čuje** (Vuk, 2026-12-29: „sudaraju se plejeri, ne mogu da pauziram pesmu od igre jer onda odpauzira pesmu sa YT-a"): kad se
+  sajt pauzira pa krene muzika igre, Y je od tad za muziku igre, a sajt se nastavlja iz levog menija. Sajt nastavlja samo gde ništa drugo ne svira, i na Home dok stoji zakačen
+  (tamo Y radi ono što na njemu piše, i ako je u međuvremenu krenula muzika igre koja nije zakačena). Na strani igre u uglu je zato uvek njena muzika, a dok svira sajt u uglu nema ničega. **Držan B na YouTube on TV** isto ostavlja snimak da svira, a B na njegovom prvom ekranu ga gasi. Sopstvena muzika i sajt pauziraju jedno drugo; ambijent i muzika addona ćute dok
   sajt svira.
 - Ućuti čim igra počne da se pokreće, u Steamovoj prodavnici i dok ide film, pa sam nastavi posle. Uspavljivanje ga pauzira, izlazak iz
   avalona ga gasi, a „Forget history and sign-ins" ga prvo zatvori.

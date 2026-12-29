@@ -2,6 +2,7 @@
   import { onDestroy, untrack } from "svelte";
   import { cubicInOut, cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
+  import { web } from "../browser/playing.svelte";
   import SiteIcon from "../browser/SiteIcon.svelte";
   import { cue } from "../audio";
   import { onceReleased } from "../input";
@@ -56,7 +57,11 @@
     return () => clearTimeout(gone);
   });
   const ofGames = $derived(media.own ? null : media.now);
-  const other = $derived(others.find(({ id }) => id === (playing ?? (heard(ofGames) ? undefined : last))));
+  // Off Home, and pinned there itself, the music of a game has the corner as soon as nothing else is heard.
+  const waits = $derived(!(home && !settings.gameMusicOnHome) && ofGames ? undefined : last);
+  const other = $derived(others.find(({ id }) => id === (playing ?? waits)));
+  /** The music of the games is silent for a site: it is not what is played. */
+  const silenced = $derived(!!web.now?.playing);
   const pinned = $derived(home && settings[homePin(other?.id ?? "games")]);
   /** The one that stands there, if one does. */
   const there = $derived<Player | null>(!pinned ? null : (other ?? (ofGames && openPlayers().find(({ id }) => id === "games")) ?? null));
@@ -98,7 +103,7 @@
     void file;
     void yDoes;
     // Pinned, its buttons say so all the while.
-    if (!file || other || pinned || !untrack(() => shown)) {
+    if (!file || other || silenced || pinned || !untrack(() => shown)) {
       hinting = false;
       return;
     }
@@ -184,7 +189,7 @@
 
 {#if now || told}
   <div class="mini" in:appear out:appear={{ going: true }}>
-    <div class="frame" class:shown={pinned || (shown && !other)} class:open={open || pinned}>
+    <div class="frame" class:shown={pinned || (shown && !other && !silenced)} class:open={open || pinned}>
       <div class="hint" class:hinting aria-hidden={!hinting}>
         <ButtonGlyph button="continue" />
         {#key yDoes}<span class="says">{yDoes}</span>{/key}
