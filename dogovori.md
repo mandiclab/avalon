@@ -1035,7 +1035,8 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
 - **Baterija džojstika** (Vuk, 2026-12-28): svaki džojstik je sam svoja baterija. Nacrtan je kakav jeste spreda (DualSense sa PS5 ili Xbox
   Series, po merama pravih, bez znakova proizvođača), linijom, a ispunjen sleva onoliko koliko je pun; dugmići su u punom delu izrezani, a u praznom nacrtani. U boji je svog kursora
   (bela ako je nema), na 20% i manje ceo crven, a dok se puni na njemu je munja. Koji bateriju ne javlja ostaje samo linija. **Procenti** pored
-  njega su izbor u Settings > Controls (Battery percentage), početno isključeni. Stoji uvek u uglu View menija i u overlayu, svi povezani jedan do
+  njega su izbor u Settings > Controls (Battery percentage), početno isključeni. Stoji uvek u vrhu View menija, po sredini, bio jedan ili više
+  njih (Vuk, 2026-12-29), i u uglu overlaya, svi povezani jedan do
   drugog, a na Home (ispred sata) samo onaj koji je pri kraju. Pita se na pola minuta, i to samo dok je avalon napred. DualSense preko
   Bluetooth-a je javlja samo u punom režimu. Isti crtež, sa više detalja, je na uparivanju i u Controller light: `padShapes.ts`.
 - **Vibracije:** uz svaki zvuk kontroler koji je poslednji korišćen diskretno zavibrira,

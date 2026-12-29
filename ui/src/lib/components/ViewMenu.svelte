@@ -43,7 +43,7 @@
   // places at first, and whatever of those, the browser's apps and the user's sites
   // they put there and in what order (the options button, or the right trigger held to carry one); and apart from those the way out: the computer asleep or
   // restarted, avalon left, the computer off. X and the bumpers are for the
-  // player wherever the cursor is. In the corner is how full the controllers are.
+  // player wherever the cursor is. Over it all is how full the controllers are.
   interface Props {
     games: Map<string, Game>;
     onTravel: (to: Destination) => void;
@@ -493,8 +493,14 @@
 
   .batteries {
     position: absolute;
-    top: 2vh;
+    top: 1.6vh;
     right: var(--around);
+    left: var(--around);
+  }
+
+  /* One or more, in the middle, over the search. */
+  .batteries > :global(ul) {
+    justify-content: center;
   }
 
   .rest {
