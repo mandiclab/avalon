@@ -334,7 +334,9 @@
 
   /* Its line and buttons end with the cover. */
   .about.pinned {
+    margin-top: -0.4vh;
     padding-top: 0;
+    line-height: 1.2;
   }
 
   .open .about {
@@ -345,7 +347,7 @@
   /* Under the names, down to the foot of the cover. */
   .own {
     position: absolute;
-    top: 6.9vh;
+    top: 5.75vh;
     left: 0;
     width: 40vh;
   }
@@ -367,16 +369,19 @@
 
   .buttons {
     display: flex;
-    align-items: center;
-    gap: 2.6vh;
-    margin-top: 0.6vh;
-    font-size: 2.1vh;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 3.4vh;
+    font-size: 1.6vh;
   }
 
+  /* What it does, and under it, smaller, the button that does it. */
   .does {
-    display: inline-flex;
+    display: flex;
+    flex-direction: column-reverse;
     align-items: center;
-    gap: 0.7vh;
+    gap: 0.3vh;
+    min-width: 3vh;
   }
 
   .does > svg {
@@ -387,8 +392,9 @@
   }
 
   .goes-on {
-    font-size: 1.8vh;
+    font-size: 1.6vh;
     font-weight: 600;
+    line-height: 2.1vh;
   }
 
   .missing > svg {
