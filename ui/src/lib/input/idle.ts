@@ -4,23 +4,31 @@
 
 let last = performance.now();
 let asleep: (() => void) | null = null;
+/** The press that put it to sleep is still held. */
+let held = false;
+/** A controller says it is touched again and again while it is; after so long without (ms) it was let go. */
+const LET_GO_MS = 150;
 
 /** How long nothing has been touched (ms). */
 export const idleFor = () => performance.now() - last;
 
 /** Something was touched, or avalon has just come back to the front. True: it only woke avalon. */
 export function touch(): boolean {
+  const since = idleFor();
   last = performance.now();
   if (!asleep) return false;
+  if (held && since < LET_GO_MS) return true;
+  held = false;
   const wake = asleep;
   asleep = null;
   wake();
   return true;
 }
 
-/** From now on the first press only calls `wake`. Returns the function that ends that. */
+/** From now on the first press only calls `wake`; one that is held already does not count. Returns the function that ends that. */
 export function sleepUntilTouched(wake: () => void): () => void {
   asleep = wake;
+  held = idleFor() < LET_GO_MS;
   return () => {
     if (asleep === wake) asleep = null;
   };
@@ -31,7 +39,8 @@ export function startIdle(): () => void {
   /** The key that woke avalon counts for nothing until it is let go. */
   let woke: string | null = null;
   const onKeyDown = (event: KeyboardEvent) => {
-    if (touch()) woke = event.code;
+    // Held on, a key is no new press.
+    if (event.repeat ? asleep : touch()) woke = event.code;
     if (woke !== event.code) return;
     event.preventDefault();
     event.stopImmediatePropagation();
