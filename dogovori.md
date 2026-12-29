@@ -269,8 +269,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   u Settings > Home and Library > **Player on Home**, svaka sa svojim prekidačem: **Your music and sites** i **Game Music** (i muzika addona); oba su u početku
   isključena. Kućica u levom meniju kači ono što je na kartici. Dok muzika igre nije zakačena, omot se ponaša kao pre (Corner player).
   **Traka i dugmad** (Vuk, 2026-12-29: „seek bar da se vidi koliko pesma traje i play/pause back i forward i dugmići koji to rade, tipa LB i RB, ali ako
-  se drži onda se premotava trenutna pesma”): zakačen, pod imenom ima tanku liniju sa vremenima i jedan red po sredini: **LB** prethodna, **Y** pauza i pusti, **RB** sledeća. Gore je znak šta
-  radi, a **dugme je ispod njega**, manje (Vuk, 2026-12-29: „ne sviđa mi se da ikonica bude pored, bolje ispod”); red se završava gde i omot.
+  se drži onda se premotava trenutna pesma”): zakačen, pod imenom ima jedan red: **LB** prethodna, **Y** pauza i pusti, **RB** sledeća. Gore je znak šta
+  radi, a **dugme je ispod njega** (Vuk, 2026-12-29: „ne sviđa mi se da ikonica bude pored, bolje ispod”); red se završava gde i omot. **Znakovi su veći, a traka sa
+  vremenima je na dnu**, ispod omota i imena, široka kao oboje (Vuk, 2026-12-29: „sitni su ovi simboli”, „seek bar definitivno da spustiš”).
   LB ili RB držan (preko 0,35 s) premotava pesmu, a kad se pusti, odatle svira. Ako nema prethodne ili sledeće, znak je bleđi. Važi na celom Home i na karticama
   feeda, gde LB i RB ranije nisu radili ništa; u igri, meniju i ostalim ekranima rade što i pre. Y zakačenog plejera se odnosi na ono što piše na njemu.
   Ništa se na njemu ne bira kursorom. Kad se pauzira, ostane 30 s (da može opet da se pusti) pa nestane. Kači se **kućicom u kartici plejera** u levom meniju (puna kućica: zakačen)

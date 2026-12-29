@@ -25,9 +25,9 @@
   //
   // Pinned to Home it stands there with its names beside it all the while, and
   // goes when that stops: for the user's songs and a site out of sight, and
-  // apart from those for the music of the games. How far it is stands under its
-  // names, and the buttons that are its own there: the bumpers go to the song
-  // before and the next, and held they go along this one; Y pauses and plays.
+  // apart from those for the music of the games. Under its names are the buttons
+  // that are its own there: the bumpers go to the song before and the next, and
+  // held they go along this one; Y pauses and plays. How far it is stands under it all.
   interface Props {
     games: Map<string, Game>;
     /** The screen has room for it (Home, a game's page). */
@@ -211,24 +211,22 @@
         {/key}
         {#if there && moment}
           <div class="own" transition:fade={{ duration: duration.element, easing: cubicOut }}>
-            {#if moment.duration}
-              <div class="along">
-                <span>{clock(elapsed)}</span>
-                <div class="line"><Progress now={moment} /></div>
-                <span>{clock(moment.duration)}</span>
-              </div>
-            {/if}
-            <div class="buttons">
-              {@render does("previous", PREVIOUS, !!there.previous)}
-              <span class="does">
-                <ButtonGlyph button="continue" />
-                {#if !other && !now?.pinned}<span class="goes-on">{say.viewMenu.goOn}</span>{:else}<svg viewBox="0 0 24 24" aria-label={there.playing ? say.viewMenu.pause : say.viewMenu.play}><path d={there.playing ? PAUSE : PLAY} /></svg>{/if}
-              </span>
-              {@render does("next", NEXT, !!there.next)}
-            </div>
+            {@render does("previous", PREVIOUS, !!there.previous)}
+            <span class="does">
+              <ButtonGlyph button="continue" />
+              {#if !other && !now?.pinned}<span class="goes-on">{say.viewMenu.goOn}</span>{:else}<svg viewBox="0 0 24 24" aria-label={there.playing ? say.viewMenu.pause : say.viewMenu.play}><path d={there.playing ? PAUSE : PLAY} /></svg>{/if}
+            </span>
+            {@render does("next", NEXT, !!there.next)}
           </div>
         {/if}
       </div>
+      {#if there && moment?.duration}
+        <div class="along" transition:fade={{ duration: duration.element, easing: cubicOut }}>
+          <span>{clock(elapsed)}</span>
+          <div class="line"><Progress now={moment} /></div>
+          <span>{clock(moment.duration)}</span>
+        </div>
+      {/if}
     </div>
   </div>
 {/if}
@@ -332,8 +330,9 @@
       transform var(--motion-element) var(--ease-out);
   }
 
-  /* Its line and buttons end with the cover. */
+  /* Its buttons end with the cover. */
   .about.pinned {
+    width: 44vh;
     margin-top: -0.4vh;
     padding-top: 0;
     line-height: 1.2;
@@ -347,18 +346,28 @@
   /* Under the names, down to the foot of the cover. */
   .own {
     position: absolute;
-    top: 5.75vh;
+    top: 6.5vh;
     left: 0;
-    width: 40vh;
+    display: flex;
+    align-items: flex-end;
+    gap: 4vh;
+    font-size: 2.3vh;
   }
 
+  /* Under the cover and the names, as wide as both. */
   .along {
+    position: absolute;
+    top: calc(100% + 1.2vh);
+    right: 0;
+    left: 0;
     display: flex;
     align-items: center;
     gap: 1.2vh;
     font-size: 1.8vh;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    text-shadow: 0 0.2vh 1vh rgb(0 0 0 / 0.6);
     --dot: 0.9vh;
     --line: 0.3vh;
   }
@@ -367,34 +376,26 @@
     flex: 1;
   }
 
-  .buttons {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 3.4vh;
-    font-size: 1.6vh;
-  }
-
   /* What it does, and under it, smaller, the button that does it. */
   .does {
     display: flex;
     flex-direction: column-reverse;
     align-items: center;
     gap: 0.3vh;
-    min-width: 3vh;
+    min-width: 4vh;
   }
 
   .does > svg {
-    width: 2.1vh;
-    height: 2.1vh;
+    width: 3.1vh;
+    height: 3.1vh;
     fill: var(--text);
     filter: drop-shadow(0 0.2vh 0.6vh rgb(0 0 0 / 0.5));
   }
 
   .goes-on {
-    font-size: 1.6vh;
+    font-size: 2vh;
     font-weight: 600;
-    line-height: 2.1vh;
+    line-height: 3.1vh;
   }
 
   .missing > svg {
