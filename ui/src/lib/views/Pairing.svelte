@@ -2,9 +2,9 @@
   import { cue } from "../audio";
   import Hints from "../components/Hints.svelte";
   import PadPicture from "../components/PadPicture.svelte";
-  import type { PadKind } from "../components/padShapes";
   import ScreenTitle from "../components/ScreenTitle.svelte";
   import { onAction, type Action } from "../input";
+  import type { PadModel } from "../input/pads";
   import { say } from "../lang";
   import { textRise } from "../motion";
   import { ownLamp, themeLamp } from "../padLight";
@@ -22,12 +22,15 @@
 
   $effect(() => pairControllers(() => cue("add")));
 
-  const KINDS: { kind: PadKind; how: string }[] = $derived([
+  type Kind = "playstation" | "xbox";
+  const KINDS: { kind: Kind; how: string }[] = $derived([
     { kind: "playstation", how: say.controllers.playstation },
     { kind: "xbox", how: say.controllers.xbox },
   ]);
   const last = $derived(pairing.bluetooth === "on" ? pairing.found.at(-1) : undefined);
-  const lastKind = $derived<PadKind | null>(!last ? null : /dualsense|dualshock|^wireless controller/i.test(last.name) ? "playstation" : "xbox");
+  const lastKind = $derived<Kind | null>(!last ? null : /dualsense|dualshock|^wireless controller/i.test(last.name) ? "playstation" : "xbox");
+  /** A DualShock 4 says only that it is a wireless controller. Those of an Xbox all have one name. */
+  const lastModel = $derived<PadModel | Kind | null>(lastKind === "playstation" && !/dualsense/i.test(last!.name) ? "ps4" : lastKind);
   const done = $derived(last?.stage === "paired");
   const waits = $derived(pairing.bluetooth === "on" && !done);
 
@@ -93,7 +96,7 @@
       {@const asks = pairing.bluetooth === "on" && (!last || (found && (last.stage === "failed" || last.stage === "known")))}
       <figure class={kind} class:found class:gone={last && !found}>
         <PadPicture
-          {kind}
+          kind={found ? (lastModel ?? kind) : kind}
           colour={found ? colour : "var(--accent)"}
           light={found && last?.stage === "pairing" ? "blinks" : found && done ? "on" : "out"}
           {asks}

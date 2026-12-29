@@ -1090,6 +1090,8 @@ addon, želim da bude ugrađeno u avalon pod nazivom game music").
   njih (Vuk, 2026-12-29), i u uglu overlaya, svi povezani jedan do
   drugog, a na Home (ispred sata) samo onaj koji je pri kraju. Pita se na pola minuta, i to samo dok je avalon napred. DualSense preko
   Bluetooth-a je javlja samo u punom režimu. Isti crtež, sa više detalja, je na uparivanju i u Controller light: `padShapes.ts`.
+  Isto su nacrtani i stariji (Vuk, 2026-12-29): DualShock 4, PS3, Xbox One i Xbox 360. Svaki ima svoj `PadModel`; gde se ne zna
+  koji je, crta se najnoviji iz porodice. Onaj koji je ranije bio povezan, a sada nije, stoji u sivim linijama, bez baterije (`away`). Controller light crta onaj koji je u ruci (DualSense ili DualShock 4).
 - **Vibracije:** uz svaki zvuk kontroler koji je poslednji korišćen diskretno zavibrira,
   kratko i lagano, različito za svaku radnju (najjače pri pokretanju igre). Prekidač
   zavibrira kad kuglica stigne. Nema vibracija dok se koristi tastatura ili avalon nije

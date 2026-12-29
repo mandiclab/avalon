@@ -3,6 +3,7 @@
   import Hints from "../components/Hints.svelte";
   import PadPicture from "../components/PadPicture.svelte";
   import ScreenTitle from "../components/ScreenTitle.svelte";
+  import { cursors } from "../cursors.svelte";
   import { onAction, type Action } from "../input";
   import { PAD_ROWS, PAD_ROW_STRENGTHS } from "../input/pads";
   import { say } from "../lang";
@@ -22,6 +23,12 @@
   const own = $derived(settings.padColour);
   const css = (colour: number[]) => `rgb(${colour.join(" ")})`;
   const shines = $derived(way === "off" ? null : css(way === "own" ? ownLamp(own) : themeLamp(themeById(settings.theme))));
+
+  /** The one it is seen on: that in hand, or else the first that has such a light. */
+  const model = $derived.by(() => {
+    const lit = cursors.there.filter(({ model }) => model === "ps4" || model === "ps5");
+    return (lit.find(({ id }) => id === cursors.lead?.id) ?? lit[0])?.model ?? "ps5";
+  });
 
   /** What is mixed, in the order of `Own`: how far one press goes, and what the bar runs through. */
   const BARS = $derived([
@@ -117,7 +124,7 @@
 
 <main>
   <div class="pad">
-    <PadPicture kind="playstation" light={shines ? "on" : "out"} colour={shines ?? "transparent"} row={white} />
+    <PadPicture kind={model} light={shines ? "on" : "out"} colour={shines ?? "transparent"} row={white} />
   </div>
 
   {#snippet choice(row: number, name: string, ways: readonly string[], chosen: number, dim = false)}

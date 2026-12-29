@@ -14,10 +14,10 @@
 </script>
 
 <ul>
-  {#each batteries as { id, name, family, percent, charging } (id)}
+  {#each batteries as { id, name, family, model, percent, charging } (id)}
     {@const low = isLow({ percent, charging })}
     <li class:low aria-label={percent === null ? say.controllers.batteryUnknown(name) : say.controllers.battery(name, percent, charging)}>
-      <span style:color={low ? null : tint(id)}><PadSign kind={family} {percent} {charging} /></span>
+      <span style:color={low ? null : tint(id)}><PadSign kind={model ?? family} {percent} {charging} /></span>
       {#if settings.padPercent && percent !== null}<small>{percent}%</small>{/if}
     </li>
   {/each}

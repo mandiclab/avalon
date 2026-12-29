@@ -187,7 +187,7 @@
       {#each pads.slice(first, first + LISTED) as one (one.key)}
         {@const { name, colour } = looks(one)}
         <li class:chosen={one === pad} class:away={!one.here} {@attach does(() => (picked = one.key))} style:--own={colour}>
-          <span class="sign"><PadSign kind={one.family} percent={one.percent} charging={one.charging} /></span>
+          <span class="sign"><PadSign kind={one.model ?? one.family} percent={one.percent} charging={one.charging} away={!one.here} /></span>
           <div>
             <b>{name}</b>
             <small>{about(one)}</small>
@@ -339,7 +339,6 @@
     color: var(--own);
   }
 
-  .away .sign,
   .away b {
     color: rgb(244 244 245 / 0.4);
   }
