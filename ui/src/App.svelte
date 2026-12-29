@@ -1475,7 +1475,7 @@
         songPictureMenu = false;
         setSetting("songPicture", one);
         cue("add");
-        if (songsShow()) rest("music");
+        if (songsShow() || (settings.saver === "music" && one !== "none")) rest("music");
       },
     }));
 

@@ -15,14 +15,16 @@
   import { duration } from "../../lib/motion";
   import { settings } from "../../lib/settings.svelte";
   import { themeById } from "../../lib/themes";
+  import { createCalm } from "./calm";
   import { createEar, SAMPLES } from "./ear";
   import type { Picture } from "./gl";
   import { ridges } from "./ridges";
   import { silk } from "./silk";
   import { listen, samples, stopListening } from "./sound";
 
-  // What the quiet screen shows while the user's own songs play: the music
-  // itself, in light, over the theme's sky. Which picture of it, Settings says.
+  // What the quiet screen shows while the user's own songs play, or always if
+  // that was chosen: the music itself, in light, over the theme's sky. Which
+  // picture of it, Settings says. With no song it moves calmly by itself.
   // A new song says its name for a moment, where the player stands on Home.
 
   const PICTURES = [silk, ridges];
@@ -31,6 +33,10 @@
   const GO_S = 1.6;
   const MAX_STEP_S = 0.05;
   const NAMED_MS = 6000;
+  /** Paused for this long, it no longer waits for the song; and how slowly it begins to move by itself, and stops (s). */
+  const WAITS_S = 20;
+  const CALM_IN_S = 5;
+  const CALM_OUT_S = 1.5;
 
   let canvas: HTMLCanvasElement;
   const wanted = () => (settings.songPicture === "turns" ? turn : settings.songPicture === "ridges" ? 1 : 0);
@@ -66,7 +72,12 @@
     const gl = canvas.getContext("webgl2", { antialias: false });
     if (!gl) return;
     let shown: { i: number; picture: Picture; share: number } = { i: wanted(), picture: PICTURES[wanted()](gl), share: 0 };
-    const ear = createEar(listen());
+    const rate = listen();
+    const ear = createEar(rate);
+    const calm = createCalm(rate);
+    // It came with no song: there is none to wait for.
+    let still = plays ? 0 : WAITS_S;
+    let calmness = 0;
     const heard = new Float32Array(SAMPLES);
     let time = 0;
     const stop = atBeats(1, (passed) => {
@@ -78,6 +89,9 @@
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       samples(heard);
+      still = plays ? 0 : still + dt;
+      calmness = Math.min(1, Math.max(0, calmness + (still >= WAITS_S ? dt / CALM_IN_S : -dt / CALM_OUT_S)));
+      calm(heard, calmness, dt);
       ear.hear(heard, dt);
       const next = wanted();
       const going = shown.i !== next;

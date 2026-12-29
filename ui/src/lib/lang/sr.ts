@@ -796,7 +796,7 @@ export const sr: Texts = {
     saver: {
       name: "Šta prikazuje",
       about: "Izaberi i odmah ga vidiš",
-      names: { space: "Tvoj svemir", name: "Ime avalon" },
+      names: { space: "Tvoj svemir", name: "Ime avalon", music: "Vizualizator muzike" },
     },
     songPicture: {
       name: "Uz tvoju muziku",

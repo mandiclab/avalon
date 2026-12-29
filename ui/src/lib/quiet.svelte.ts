@@ -5,7 +5,7 @@
 
 import { untrack } from "svelte";
 import { saverThere } from "../savers/brought.svelte";
-import type { Shown } from "../savers/ids";
+import type { Saver } from "../savers/ids";
 import { canHear } from "../savers/music/sound";
 import { idleFor, sleepUntilTouched, touch } from "./input";
 import { heard, media } from "./media.svelte";
@@ -47,10 +47,10 @@ const wake = () => void (stage.journey = null);
 let music = false;
 /** What it shows was asked for: it stays, whatever plays. */
 let asked = false;
-const fitting = (): Shown => (music ? "music" : saverThere(settings.saver));
+const fitting = (): Saver => (music ? "music" : saverThere(settings.saver));
 
 /** Brings it now, with what fits or what is asked for, until something is touched; `then` is called once it was. Returns the function that no longer waits for that. */
-export function rest(what?: Shown, then = () => {}): () => void {
+export function rest(what?: Saver, then = () => {}): () => void {
   asked = what !== undefined && what !== "music";
   stage.journey = what ?? fitting();
   return sleepUntilTouched(() => {

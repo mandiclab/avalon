@@ -386,6 +386,9 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
   - **Vizualizer** (Vuk, 2026-12-28: „da može da se bira stil a ne da se smenjuje sam, a možda i opcija da se smenjuje”, „samo iz media playera, tj. ne muzika za igre”):
     dok sviraju tvoje pesme iz Medije, umesto izabranog dolazi slika same muzike. Bira se u redu ispod, **With your music**: **Silk** (početno), **Mountains**,
     **Take turns** (druga slika sa svakom pesmom) ili **Off**. **Muzika igara ga nikad ne pokreće**, ni sajt. Boje su iz teme, preko njenog neba, bez planeta.
+    - **I među screensaverima** (Vuk, 2026-12-29: „treba opcija u screensaverima da bude i audio vizualizer”): u What it shows je i **Music visualizer**, pa
+      dolazi uvek, i kad ništa ne svira. Tada se sam mirno njiše, kao da čuje nekoliko tihih tonova (niko ih ne čuje), pa ne stoji nikad. Kad pesma
+      krene, prati nju; na pauzi se smiri i posle 20 s opet sam krene. Stil je onaj iz With your music, a kad je tamo Off, Silk.
     - Kad počne nova pesma, slika, ime i izvođač stoje 6 s gore levo. Na pauzi se linije smire, a posle 30 s dođe ono iz What it shows.
     - Otvara se i odmah, i kad je Screensaver na Off: A na slici pesme koja svira, u levom meniju. Izbor u Settings se odmah vidi ako pesma svira.
     - Dugme kojim je pozvan (i on i svaki čuvar iz Settings) ne gasi ga dok se drži; gasi ga tek sledeći pritisak.

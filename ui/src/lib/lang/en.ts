@@ -816,7 +816,7 @@ export const en = {
     saver: {
       name: "What it shows",
       about: "Choose one and see it at once",
-      names: { space: "Your space", name: "The avalon name" },
+      names: { space: "Your space", name: "The avalon name", music: "Music visualizer" },
     },
     songPicture: {
       name: "With your music",

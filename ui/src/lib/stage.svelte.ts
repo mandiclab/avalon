@@ -2,7 +2,7 @@
 // the room that is free, stay clear of what is on top, and wake up and go
 // away with avalon.
 
-import type { Shown } from "../savers/ids";
+import type { Saver } from "../savers/ids";
 import type { Game } from "./types";
 
 export interface ShelfArea {
@@ -84,7 +84,7 @@ export const stage = $state<{
   /** Nothing of avalon's theme is seen: avalon is away, the theme is covered or one picture behind another screen, or a game's art or a shelf's scene is whole in front of it. */
   resting: boolean;
   /** The quiet screen (quiet.svelte.ts), and what it shows: a film of the scene, the user's songs over the theme's sky, or a saver over everything. */
-  journey: Shown | null;
+  journey: Saver | null;
   /** The scene lights up as avalon wakes and goes out as it goes away. */
   power: Power;
 }>({ shelf: null, exploring: false, find: null, game: null, card: null, artShows: false, focus: null, page: null, starting: null, quiet: false, away: false, covered: false, front: true, look: "clear", softened: false, settled: false, sheet: null, filmShows: false, scene: null, sceneGames: null, sceneShows: false, resting: false, journey: null, power: "booting" });

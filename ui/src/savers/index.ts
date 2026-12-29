@@ -7,5 +7,5 @@ import type { Component } from "svelte";
 import Bounce from "./bounce/Bounce.svelte";
 import type { OwnSaver } from "./ids";
 
-/** null: the scene behind everything shows it. */
-export const SAVER: Record<OwnSaver, Component | null> = { space: null, name: Bounce };
+/** null: the scene behind everything shows it (space), or it draws itself in (music, App.svelte). */
+export const SAVER: Record<OwnSaver, Component | null> = { space: null, name: Bounce, music: null };
