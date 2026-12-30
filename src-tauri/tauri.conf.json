@@ -39,6 +39,7 @@
   },
   "bundle": {
     "active": true,
+    "publisher": "mandiclab",
     "targets": [
       "nsis"
     ],
@@ -54,7 +55,8 @@
         "installerIcon": "icons/icon.ico",
         "uninstallerIcon": "icons/icon.ico",
         "headerImage": "installer/top.bmp",
-        "sidebarImage": "installer/side.bmp"
+        "sidebarImage": "installer/side.bmp",
+        "installerHooks": "installer/hooks.nsh"
       }
     }
   }
