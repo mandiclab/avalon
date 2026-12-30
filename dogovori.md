@@ -563,6 +563,7 @@ prvo predloži, pa tek kad je odobrena upisuje se ovde i pravi.
       mešanog shelfa: avalonova pozadina ili slika igre.
   - **Kutija se ne otvara** kad se igra pali i nema diska (Vuk, 2026-12-28: ta animacija je uklonjena, ni za jednu temu je ne vraćati).
     Igra iz kutije se pali isto kao i svaka druga.
+  - **Izabrani omot ne dodiruje naslov iznad** (Vuk, 2026-12-29: „ovde okvir dodiruje naslov iznad”): kad poraste, do slova u naslovu ostane oko 1,5vh, i kod omota i kod kutija.
   - **I u Library** (Vuk, 2026-12-15), po izboru: Settings > Home and Library > **Themes in the Library** (početno upaljeno, od kad postoji compact). Shelf sa
     temom i u Library stoji u svojim kutijama, sa kućicom ili štiklom u uglu kutije; pozadine teme tu nema, jer je
     na ekranu više shelfova odjednom. Dok je upaljeno, temu može da dobije i shelf koji nije pinovan.

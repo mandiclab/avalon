@@ -519,12 +519,13 @@
     flex-wrap: wrap;
     /* Room above each row for the focused tile, which grows upwards. */
     gap: calc(var(--cover-height) * 0.12) var(--gap);
-    padding: 1.2vh 0;
+    /* Grown, it is still well clear of the name above. */
+    padding: 2.6vh 0 1.2vh;
   }
 
-  /* Boxes come nearer as they turn: clear of the name above them. */
+  /* Boxes come nearer as they turn, so they need more. */
   .grid.boxes {
-    padding-top: 2.2vh;
+    padding-top: 3.7vh;
   }
 
   /* As large as its cover, drawn or not. */
@@ -549,6 +550,8 @@
     --cover-height: 28vh;
     --room: 1.6vh;
     column-gap: 0.2vh;
+    /* Among spines they only turn. */
+    padding-top: 2.2vh;
     padding-right: calc(var(--cover-height) * var(--widest) + var(--room));
   }
 
